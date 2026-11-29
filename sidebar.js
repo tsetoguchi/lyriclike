@@ -36,6 +36,8 @@
     document.body.classList.toggle('sidebar-open', isOpen);
     document.getElementById('rail-open-btn').setAttribute('aria-expanded', String(isOpen));
     setNotebookButtonActive(isOpen);
+    // auth.js moves the account between the sidebar and the rail.
+    document.dispatchEvent(new Event('sidebar-change'));
     if (remember && isDocked()) {
       try {
         localStorage.setItem(SIDEBAR_STORAGE_KEY, isOpen ? '1' : '0');

@@ -10,7 +10,7 @@ import { describe, it } from 'node:test';
 import vm from 'node:vm';
 
 const FOOT_ACTION_SLOT_ID = 'sidebar-foot-action-slot';
-const EXPECTED_HOOK_VERSION = 11;
+const EXPECTED_HOOK_VERSION = 12;
 
 function readScript(name) {
   return readFileSync(new URL(`../${name}`, import.meta.url), 'utf8');
@@ -40,6 +40,32 @@ describe('the sidebar foot action slot hook', () => {
 
   it('answers null on a page without the slot', () => {
     assert.equal(loadHooks(new Map()).sidebarFootActionSlot(), null);
+  });
+
+  it('hands out the foot slot while the account is in the sidebar', () => {
+    const footSlot = fakeNode();
+    const userInfo = { parentElement: { id: 'sidebar-account-slot' } };
+    const hooks = loadHooks(new Map([[FOOT_ACTION_SLOT_ID, footSlot], ['user-info', userInfo]]));
+    assert.equal(hooks.accountActionSlot(), footSlot);
+  });
+
+  it('hands out the rail spot while the account is in the folded rail', () => {
+    const railSpot = fakeNode();
+    const userInfo = { parentElement: { id: 'rail-account-slot' } };
+    const hooks = loadHooks(new Map([['rail-account-action-slot', railSpot], ['user-info', userInfo]]));
+    assert.equal(hooks.accountActionSlot(), railSpot);
+  });
+
+  it('hands out the header slot while the account is in the header', () => {
+    const headerSlot = fakeNode();
+    const userInfo = { parentElement: { id: 'user-area' } };
+    const hooks = loadHooks(new Map([['header-slot', headerSlot], ['user-info', userInfo]]));
+    assert.equal(hooks.accountActionSlot(), headerSlot);
+  });
+
+  it('hands out the line under the account name', () => {
+    const line = fakeNode();
+    assert.equal(loadHooks(new Map([['account-plan', line]])).accountPlanLine(), line);
   });
 
   it(`announces hook version ${EXPECTED_HOOK_VERSION}`, () => {

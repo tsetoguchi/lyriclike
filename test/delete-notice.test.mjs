@@ -94,8 +94,8 @@ function loadPage() {
 }
 
 describe('the delete notice extension hook', () => {
-  it('hooks report version 11', () => {
-    assert.equal(loadPage().hooks.version, 11);
+  it('hooks report version 12', () => {
+    assert.equal(loadPage().hooks.version, 12);
   });
 
   it('the delete dialog shows the notice an extension set', () => {

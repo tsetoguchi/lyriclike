@@ -94,7 +94,11 @@ body {
    name, and the header keeps its old height. The hairline is the pad's
    binding: the header is only a shade off the page, and without it the two
    ran together. */
+/* Held at the account button's height plus its padding, the height it had
+   when the account lived here: the switches float over it on wide screens
+   and add none, and the account now sits in the sidebar or the rail. */
 header {
+  min-height: var(--header-height);
   padding: var(--space-2) var(--space-6);
   background: var(--paper);
   border-bottom: var(--hairline) solid var(--margin-line);
@@ -210,13 +214,40 @@ header .header-tools .toggle-btn:focus-visible .nav-label {
 @media (min-width: 1200px) {
   header {
     position: relative;
+    height: var(--header-height);
+    /* The rhymes panel and its handle run up to the top of the page, so
+       the header stops at them and its line meets the handle's. */
+    margin-right: calc(var(--rhymes-panel-width) + var(--resize-handle-width));
   }
 
   header .header-tools {
     position: absolute;
     top: 50%;
-    left: calc((100% - var(--rhymes-panel-width) - var(--resize-handle-width)) / 2);
+    left: 50%;
     transform: translate(-50%, -50%);
+  }
+
+  /* Log in and Sign up keep their old spot at the page's top right, over
+     the strip the rhymes panel leaves empty above its words. */
+  header .header-right {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: calc(var(--space-6) - var(--rhymes-panel-width) - var(--resize-handle-width));
+    z-index: 1;
+  }
+
+  /* Pulled up beside the header by its height, with that height again as
+     padding inside, so the panel's own words stay where they were. */
+  .resize-handle,
+  .rhymes-panel,
+  .side-panel {
+    margin-top: calc(-1 * var(--header-height));
+  }
+
+  .rhymes-panel,
+  .side-panel {
+    padding-top: var(--header-height);
   }
 
   /* The icon-over-word stack the phone's bar uses turns on its side. */
@@ -5073,26 +5104,27 @@ body.sidebar-open #sidebar-scrim {
   }
 }
 
-/* Phones only: auth.js moves the account here, to the foot's far right. Its
-   menu opens upward, as the foot is the sidebar's bottom edge. */
+/* Signed in, auth.js moves the account here whenever the sidebar shows: one
+   row of the round initial, the name and the account's kind, filling the
+   foot after the envelope. The extension hook's spot comes after it, for the
+   script's button at the far right. */
 .sidebar-account-slot {
-  margin-left: auto;
+  flex: 1;
+  min-width: 0;
 }
 
-/* The extension hook's spot left of the account. It takes the push to the
-   right while it holds something, so the two sit together; empty, it hides. */
+.sidebar-account-slot:empty {
+  display: none;
+}
+
 .sidebar-foot-action-slot {
   display: flex;
   align-items: center;
-  margin-left: auto;
+  order: 1;
 }
 
 .sidebar-foot-action-slot:empty {
   display: none;
-}
-
-.sidebar-foot-action-slot:not(:empty) + .sidebar-account-slot {
-  margin-left: 0;
 }
 
 /* On phones the foot holds the envelope and the account, so both step in
@@ -5106,10 +5138,135 @@ body.sidebar-open #sidebar-scrim {
   }
 }
 
+/* In the sidebar the account is a full row, so the button drops its circle
+   for the initial inside it and grows to hold the name. */
+.sidebar-account-slot .account-menu {
+  display: flex;
+  min-width: 0;
+}
+
+.sidebar-account-slot .account-avatar {
+  justify-content: flex-start;
+  gap: var(--space-2);
+  width: 100%;
+  min-width: 0;
+  height: auto;
+  min-height: var(--tap-target);
+  padding: var(--space-1);
+  border: none;
+  border-radius: var(--radius-md);
+  background: none;
+  text-align: left;
+  transition: background-color var(--duration-fast) ease;
+}
+
+.sidebar-account-slot .account-avatar::after {
+  content: none;
+}
+
+.sidebar-account-slot .account-avatar:hover,
+.sidebar-account-slot .account-avatar[aria-expanded="true"] {
+  background: var(--ink-wash);
+}
+
+.sidebar-account-slot .account-initial {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: var(--space-8);
+  height: var(--space-8);
+  border-radius: 50%;
+  background: var(--ink-wash-strong);
+  background-clip: padding-box;
+  border: var(--hairline) solid var(--ink-border);
+}
+
+.account-row-text {
+  display: none;
+}
+
+.sidebar-account-slot .account-row-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.account-row-name,
+.account-row-plan {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.account-row-name {
+  color: var(--ink);
+  font-size: var(--text-footnote);
+}
+
+.account-row-plan {
+  color: var(--ink-faded);
+  font-size: var(--text-caption-1);
+}
+
+.account-row-plan:empty {
+  display: none;
+}
+
+/* The menu rises from the foot and spans the sidebar, as the foot is its
+   bottom edge and the row is too narrow to anchor a full menu on. */
+.sidebar-foot {
+  position: relative;
+}
+
+.sidebar-account-slot .account-menu {
+  position: static;
+}
+
 .sidebar-account-slot .account-menu-popover {
   top: auto;
-  bottom: calc(100% + var(--space-2));
-  transform-origin: bottom right;
+  bottom: calc(100% + var(--space-1));
+  left: var(--space-2);
+  right: var(--space-2);
+  width: auto;
+  max-width: none;
+  transform-origin: bottom left;
+}
+
+/* Folded, the rail keeps the account at its foot, under the envelope, with
+   the script's button above it. The menu opens out to the right of the
+   rail, its bottom level with the account. */
+.rail-account-slot {
+  display: none;
+}
+
+body.signed-in .rail-account-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+body.signed-in .rail-feedback-btn {
+  margin-bottom: var(--space-1);
+}
+
+.rail-account-action-slot {
+  display: flex;
+}
+
+.rail-account-action-slot:empty {
+  display: none;
+}
+
+.rail-account-slot .account-menu-popover {
+  top: auto;
+  bottom: 0;
+  left: calc(100% + var(--space-3));
+  right: auto;
+  transform-origin: bottom left;
 }
 
 /* Signed in, these links live in the account menu instead. */
