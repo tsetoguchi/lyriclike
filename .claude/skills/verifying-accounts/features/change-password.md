@@ -11,7 +11,9 @@ old one stops working and they stay signed in.
 
 ## How to get to it (user POV)
 
-- Account avatar, then "Change password". An account with no password
+- The account row at the sidebar's foot (or the bottom of the rail when
+  the sidebar is folded), then Account, then "Change password". An
+  account with no password
   (Google or Apple only) sees "Add a password" instead, which emails a
   link. That email can't be checked locally.
 
@@ -21,11 +23,11 @@ Preconditions:
 
 - Fresh seed, logged in as Pat.
 
-- **Open.** Click `#account-settings-btn`, then `#change-password-btn`.
-  `#password-overlay` gets `open`.
+- **Open.** Click `#account-settings-btn`, then `#account-page-btn`, then
+  `#change-password-btn`. `#password-overlay` gets `open`.
 - **Wrong.** Fill `#current-password` with a wrong one and `#new-password`
   with `changed-pass-55-kv`, then click `#save-password-btn`.
-  `#security-error` reads "That password isn't right."
+  `#security-error` reads "That password isn't right." (a 403).
 - **Save.** Current `lyric-test-pass-42`, same new one. The box closes and
   a dialog reads "Password changed" and "Any other devices were signed
   out." Click `#dialog-confirm`. `/api/me` is still Pat.

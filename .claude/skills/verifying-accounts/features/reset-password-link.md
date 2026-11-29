@@ -14,6 +14,10 @@ sets a new one, and is signed in. The old password stops working.
 ## How to get to it (user POV)
 
 - Click the reset link in the password reset email.
+- To ask for that email: "Log in", enter the email, then "Forgot
+  password?" on the password step. The "Reset password" box opens with the
+  email filled in. Locally no email is sent, so the link comes from the
+  seed instead.
 
 ## Driving it with Playwright MCP
 

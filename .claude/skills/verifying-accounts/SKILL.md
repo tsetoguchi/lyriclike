@@ -65,8 +65,10 @@ covers the page and every click times out.
    blank page with the title `#lyrics-panel-title` focused; no dialog. Type
    a title, press Enter, type a line, wait 2-3s. `/api/lyrics` lists the
    page, and `/api/lyrics/<id>` has the line as its `body`.
-5. **Sign out.** `#account-settings-btn`, then `#settings-sign-out-btn`.
-   `/api/me` is 401 and the editor is empty.
+5. **Sign out.** `#account-settings-btn`, then "Account" (`#account-page-btn`),
+   then `#settings-sign-out-btn`. `/api/me` is 401 and the editor is empty.
+   The account button is the row at the sidebar's foot, or the bottom of
+   the rail when the sidebar is folded (see the README's account menu note).
 6. **Log in again** as `PAT@Local.test` (mixed case). The saved page and its
    text come back.
 7. **Confirm link.** Sign out, open
@@ -92,6 +94,7 @@ Screenshot each new screen into `.playwright-mcp/`.
 | Sign-up form says the security check failed | Expected locally. Use the seeded pending sign-up |
 | Click hangs for 30s, "coach-tour ... intercepts pointer events" | The first-visit tour is open. Set `localStorage.tour_seen = '1'` and reload |
 | 429 answers | Rate limits. Rerun the seed |
+| Click on Sign out, Change password or Delete account times out | They are in the menu's Account view. Click `#account-page-btn` first; the menu opens on its main view every time |
 | Only Google shows | `PASSWORD_AUTH_ENABLED` binding missing |
 | Seed fails with `FOREIGN KEY constraint failed` | An older copy of the seed script. The current one clears every row that points at either test account |
 | The extension script 404s in the console | A `.dev.vars` copied from the main folder sets `EXTENSION_SCRIPT_URL`. Harmless here |
