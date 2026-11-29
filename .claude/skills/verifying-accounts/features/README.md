@@ -12,6 +12,17 @@ common mistakes live in `../SKILL.md`.
 - Cookies and `localStorage` cleared, then `localStorage.tour_seen` set to
   `'1'`. Without it the first-visit tour covers the page and blocks clicks.
 
+## The account menu
+
+- The account button, `#account-settings-btn`, is a row at the sidebar's
+  foot with the initial and name. With the sidebar folded on a wide
+  screen it moves to the bottom of the rail, under the feedback envelope.
+  On the phone start screen it stays in the top bar. Same id everywhere.
+- The menu opens on its main view: "Signed in as", then Settings with
+  Notifications, Account and Legal. Sign out, Change password and Delete
+  account are in the Account view (`#account-page-btn`). Until that view
+  is open they are hidden and can't be clicked.
+
 ## Proof rules
 
 - Capture the screen after each step, plus `/api/me` as a second view.

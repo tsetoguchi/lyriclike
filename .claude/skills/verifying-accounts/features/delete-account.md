@@ -11,8 +11,12 @@ password they give it again, and a wrong one asks again.
 
 ## How to get to it (user POV)
 
-- Account avatar, then "Delete account". An account with no password types
-  its email instead (or DELETE, with Sign in with Apple).
+- The account row at the sidebar's foot (or the bottom of the rail when
+  the sidebar is folded), then Account, then "Delete account". An account
+  with no password types its email instead (or DELETE, with Sign in with
+  Apple).
+- `/delete-account/` is a public page that explains these steps (Google
+  Play links to it). It is not part of the in-app flow.
 
 ## Driving it with Playwright MCP
 
@@ -20,13 +24,13 @@ Preconditions:
 
 - Fresh seed, logged in as Pat.
 
-- **Ask.** Click `#account-settings-btn`, then
+- **Ask.** Click `#account-settings-btn`, then `#account-page-btn`, then
   `#settings-delete-account-btn`. A "Delete account" dialog says "This
   deletes your account and every page saved to it. It cannot be undone.
   Enter your password to confirm."
 - **Wrong.** Fill `#dialog-input` with a wrong password and click
-  `#dialog-confirm`. The dialog stays, now starting "That password isn't
-  right."
+  `#dialog-confirm`. `DELETE /api/account` answers 403 and the dialog
+  stays, now starting "That password isn't right."
 - **Done.** Fill the right password and confirm. `/api/me` is 401, "Log
   in" shows, and a login POST as Pat gets 401.
 - **Proof.** Screenshots to `.playwright-mcp/delete-account/`.

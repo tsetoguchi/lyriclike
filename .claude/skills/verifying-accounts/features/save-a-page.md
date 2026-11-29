@@ -12,8 +12,10 @@ again after signing out and back in.
 
 ## How to get to it (user POV)
 
-- Signed in, click "Create page" in the sidebar. At phone width the
-  sidebar is a drawer, and the start screen has its own "Create".
+- Signed in, click "Create page" in the sidebar. With the sidebar folded
+  on a wide screen, the rail's pencil (`#rail-new-btn`) does the same. At
+  phone width the sidebar is a drawer, and the start screen has its own
+  "Create".
 
 ## Driving it with Playwright MCP
 

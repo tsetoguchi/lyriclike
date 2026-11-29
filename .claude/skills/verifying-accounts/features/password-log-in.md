@@ -14,7 +14,8 @@ message on a wrong password, and can sign out.
 ## How to get to it (user POV)
 
 - Click "Log in" in the top bar.
-- Sign out: account avatar, then Sign out.
+- Sign out: the account row at the sidebar's foot (or the bottom of the
+  rail when the sidebar is folded), then Account, then Sign out.
 
 ## Driving it with Playwright MCP
 
@@ -29,8 +30,8 @@ Preconditions:
   isn't right. Try again or reset it."
 - **Right.** Submit `lyric-test-pass-42`. The box closes. `/api/me`
   returns Pat.
-- **Sign out.** Click `#account-settings-btn`, then
-  `#settings-sign-out-btn`. `/api/me` is 401 and the editor is empty.
+- **Sign out.** Click `#account-settings-btn`, then `#account-page-btn`,
+  then `#settings-sign-out-btn`. `/api/me` is 401 and the editor is empty.
 - **Mixed case.** Log in again as `PAT@Local.test`. `/api/me` returns Pat.
 - **Proof.** Screenshots of each box to
   `.playwright-mcp/password-log-in/`.
