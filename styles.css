@@ -215,15 +215,33 @@ header .header-tools .toggle-btn:focus-visible .nav-label {
   header {
     position: relative;
     height: var(--header-height);
-    /* The rhymes panel's side runs up to the top of the page, so the
-       header stops at the handle's line and its own line meets it. */
+  }
+
+  /* Signed out, the header runs across the whole page, over the rhymes
+     panel too, with Log in and Sign up at its right end. The switches
+     centre over the lyrics, which are the header less the panel. */
+  header .header-tools {
+    position: absolute;
+    top: 50%;
+    left: calc((100% - var(--rhymes-panel-width) - var(--resize-handle-width)) / 2);
+    transform: translate(-50%, -50%);
+  }
+
+  /* Signed in, the rhymes panel's side runs up to the top of the page
+     instead: the header stops at the handle's line and its own line meets
+     it, and the switches centre in what is left. */
+  body.signed-in header {
     margin-right: calc(var(--rhymes-panel-width) + var(--resize-handle-width) / 2);
+  }
+
+  body.signed-in header .header-tools {
+    left: 50%;
   }
 
   /* The handle's line, carried up beside the header to the top of the page.
      The handle itself starts under the header: .main clips anything above
      its top edge, so the header draws this part. */
-  header::after {
+  body.signed-in header::after {
     content: '';
     position: absolute;
     top: 0;
@@ -235,21 +253,14 @@ header .header-tools .toggle-btn:focus-visible .nav-label {
   }
 
   /* It lights up with the rest of the line while the handle is held. */
-  header:has(~ .main .resize-handle:hover)::after,
-  header:has(~ .main .resize-handle.active)::after {
+  body.signed-in header:has(~ .main .resize-handle:hover)::after,
+  body.signed-in header:has(~ .main .resize-handle.active)::after {
     background: var(--accent);
   }
 
-  header .header-tools {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-  }
-
-  /* Log in and Sign up keep their old spot at the page's top right, over
-     the strip the rhymes panel leaves empty above its words. */
-  header .header-right {
+  /* What is left on the right (the save status) keeps the page's top
+     right, over the strip the rhymes panel leaves empty above its words. */
+  body.signed-in header .header-right {
     position: absolute;
     top: 0;
     bottom: 0;
