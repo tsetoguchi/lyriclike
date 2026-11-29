@@ -215,9 +215,29 @@ header .header-tools .toggle-btn:focus-visible .nav-label {
   header {
     position: relative;
     height: var(--header-height);
-    /* The rhymes panel and its handle run up to the top of the page, so
-       the header stops at them and its line meets the handle's. */
-    margin-right: calc(var(--rhymes-panel-width) + var(--resize-handle-width));
+    /* The rhymes panel's side runs up to the top of the page, so the
+       header stops at the handle's line and its own line meets it. */
+    margin-right: calc(var(--rhymes-panel-width) + var(--resize-handle-width) / 2);
+  }
+
+  /* The handle's line, carried up beside the header to the top of the page.
+     The handle itself starts under the header: .main clips anything above
+     its top edge, so the header draws this part. */
+  header::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: calc(-1 * var(--hairline));
+    left: 100%;
+    width: var(--hairline);
+    background: var(--rule);
+    transition: background var(--duration-fast);
+  }
+
+  /* It lights up with the rest of the line while the handle is held. */
+  header:has(~ .main .resize-handle:hover)::after,
+  header:has(~ .main .resize-handle.active)::after {
+    background: var(--accent);
   }
 
   header .header-tools {
@@ -233,21 +253,8 @@ header .header-tools .toggle-btn:focus-visible .nav-label {
     position: absolute;
     top: 0;
     bottom: 0;
-    right: calc(var(--space-6) - var(--rhymes-panel-width) - var(--resize-handle-width));
+    right: calc(var(--space-6) - var(--rhymes-panel-width) - var(--resize-handle-width) / 2);
     z-index: 1;
-  }
-
-  /* Pulled up beside the header by its height, with that height again as
-     padding inside, so the panel's own words stay where they were. */
-  .resize-handle,
-  .rhymes-panel,
-  .side-panel {
-    margin-top: calc(-1 * var(--header-height));
-  }
-
-  .rhymes-panel,
-  .side-panel {
-    padding-top: var(--header-height);
   }
 
   /* The icon-over-word stack the phone's bar uses turns on its side. */
