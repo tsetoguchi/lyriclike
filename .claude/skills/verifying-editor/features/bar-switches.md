@@ -4,11 +4,14 @@ On a phone, Syllables and Highlights in the bottom bar are switches. Their
 icon dots show the state: hollow grey when off, filled white when on. The
 labels stay grey, so a switch never looks like the selected tab.
 
-On a desktop, the same switches (Syllables, Rhyme Scheme, Internal Rhymes)
-sit in the header with no pill behind them. On is amber, off is grey. From
-1200px wide they show their names beside the icons and sit centred over
-the lyrics column. Narrower, they show icons only, with the name in a
-hover tip.
+On a desktop (above 768px), the same switches (Syllables, Rhyme Scheme,
+Internal Rhymes) sit in the bar under the lyrics (`#lyric-bar`), a rounded
+bar as wide as the lyrics (720px at most). An on switch has a lighter chip
+behind it and light text; an off one has no chip and grey text. Names
+always show beside the icons. The bar also holds Share, the page's own
+buttons (`#page-actions`) and Invite on the right, signed in. Signed in,
+there is no header on desktop; signed out, the header keeps only the
+wordmark, Log in and Sign up.
 
 ## Sub-features
 
@@ -18,20 +21,20 @@ hover tip.
 - `highlights-on` Highlights counts as on while either overlay is on.
 - `places-plain` Create never changes look. Notebook's icon turns
   white while the sidebar is open; its label stays grey.
-- `desktop-ink` in the desktop header an on switch is amber and an off
-  one grey, with no fill behind either. An off switch goes white under
-  the pointer.
-- `desktop-names` from 1200px the names show beside the icons and the
-  group is centred over the lyrics, clear of Log in or the account
-  button. Below 1200px the names are hover tips.
+- `desktop-chips` in the bar an on switch has the chip fill
+  (`--bar-chip`, `rgb(44, 52, 65)`) and an off one none.
+- `desktop-bar` the bar sits under the scrolling words, never over them,
+  centred in the lyrics panel. Share, `#page-actions` and
+  `#invite-btn-panel` move into `#lyric-bar-actions` on desktop and back
+  to the title row and corner at phone width.
 - `desktop-forced` in forced-colours mode an off switch's dots go hollow.
 
 ## How to get to it (user POV)
 
 - Open the site on a phone. Tap Syllables. Open Highlights and switch the
   overlays.
-- Open the site on a desktop. Click the three switches at the top. Make
-  the window narrower than 1200px and wider again.
+- Open the site on a desktop. Click the three switches in the bar under
+  the lyrics. Make the window phone-narrow and wide again.
 
 ## Driving it with Playwright MCP
 
@@ -81,64 +84,49 @@ Preconditions:
 - 1440×900, `localStorage.tour_seen = '1'`, `sessionStorage` cleared, then
   reload. Syllables and Rhyme Scheme start on, Internal Rhymes off.
 
-Read the header with:
+Read the bar with:
 
 ```js
-const head = () => page.evaluate(() => {
-  const group = document.querySelector('header .header-tools');
-  const g = group.getBoundingClientRect();
-  const lyrics = document.querySelector('.lyrics-area').getBoundingClientRect();
+const bar = () => page.evaluate(() => {
+  const box = el => { const r = el.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round); };
   const sw = ['syllable-toggle', 'rhyme-scheme-toggle', 'internal-rhyme-toggle'].map(id => {
     const b = document.getElementById(id);
-    const icon = b.querySelector('.nav-icon').getBoundingClientRect();
-    const name = b.querySelector('.nav-label');
-    const n = name.getBoundingClientRect();
-    return { id, on: b.classList.contains('active'), color: getComputedStyle(b).color,
-      fill: getComputedStyle(b).backgroundColor, nameShown: getComputedStyle(name).position !== 'absolute',
-      beside: Math.abs((icon.top + icon.bottom) / 2 - (n.top + n.bottom) / 2) <= 3 && n.left >= icon.right };
+    return { id, parent: b.parentElement.id, on: b.getAttribute('aria-pressed'),
+      fill: getComputedStyle(b).backgroundColor };
   });
-  return { innerWidth, pill: getComputedStyle(group).backgroundColor,
-    groupCentre: Math.round(g.left + g.width / 2),
-    lyricsCentre: Math.round(lyrics.left + lyrics.width / 2), sw };
+  const area = document.querySelector('.lyrics-area').getBoundingClientRect();
+  return { innerWidth, bar: box(document.getElementById('lyric-bar')),
+    areaBottom: Math.round(area.bottom),
+    header: getComputedStyle(document.querySelector('header')).display,
+    actions: [...document.getElementById('lyric-bar-actions').children].map(e => e.id), sw };
 });
 ```
 
-Amber is `rgb(233, 180, 95)`, grey `rgb(139, 150, 166)`, no fill
-`rgba(0, 0, 0, 0)`.
-
-- **Ink.** `head()`: `pill` is no fill. The two on switches have `color`
-  amber, Internal Rhymes grey. Every `fill` is no fill.
-- **Click.** `page.click('#internal-rhyme-toggle')`, then move the
-  pointer away (`page.mouse.move(5, 600)`): it reads on and amber,
-  `aria-pressed="true"`. Click it again and move away: grey.
-- **Names.** At 1440 and at 1200, every switch has `nameShown` and
-  `beside` true, and `groupCentre` is within 8px of `lyricsCentre`. Check
-  once signed out and once signed in as Ann (see
-  `running-lyriclike-locally`), and once with `window.Sidebar.hide()`.
-  The group must stay at least 12px clear of the leftmost visible button
-  in `#user-area` (Log in signed out, the account button signed in).
-  Skip any with a zero-width box: signed in, `#sign-in-btn` is still in
-  the page but hidden.
-- **Resize.** At 1440, drag `#resize-handle` with `page.mouse` (down on
-  its middle, move to x=700, up), then to x=1040. After each drag
-  `groupCentre` is still within 8px of `lyricsCentre`.
-- **Narrow.** At 1024, `nameShown` is false for all three. Colours are as
-  in **Ink**.
+- **Chips.** `bar()`: every switch's `parent` is `lyric-switches`. The two
+  on switches have `fill` `rgb(44, 52, 65)`, Internal Rhymes
+  `rgba(0, 0, 0, 0)`. The bar's top is at or below `areaBottom`.
+- **Click.** `page.click('#internal-rhyme-toggle')`, move the pointer away
+  (`page.mouse.move(5, 600)`): `aria-pressed="true"` and the chip fill.
+- **Signed in** as Ann (see `running-lyriclike-locally`): `header` is
+  `none`, and `actions` is `share-btn, page-actions, invite-btn-panel`.
+  Signed out, `header` is `flex` and holds Log in and Sign up.
+- **Phone and back.** Resize to 393: `#lyric-bar` is `display: none`, the
+  switches are in `#bottom-nav` / `#rhymes-menu-popover`, `#share-btn` is
+  back in `.panel-header` and `#invite-btn-panel` back in `.lyrics-panel`.
+  Resize to 1440: all back in the bar.
 - **Forced colours.** `page.emulateMedia({ forcedColors: 'active' })`:
   `#internal-rhyme-toggle .nav-icon circle` has `fill` `none`, and
   `#syllable-toggle`'s circle does not.
-- **Proof.** Screenshots of the header (`clip` the top 70px) at 1440, 1200
-  and 1024, to `.playwright-mcp/bar-switches/`.
+- **Proof.** Screenshots of the bar (`clip` the bottom 90px) signed in and
+  out at 1440 and 1000, to `.playwright-mcp/bar-switches/`.
 
 ## Gotchas
 
-- The phone bar and the desktop header share the buttons but not the
-  rules: the phone colours above hold only at phone width, and the
-  desktop ones only above 768px.
+- The phone bar and the desktop bar share the buttons but not the rules:
+  the phone colours above hold only at phone width, and the desktop ones
+  only above 768px. `app.js` (`placeControlsForViewport`) moves them.
 - A switch you just clicked is still under the pointer. Under the pointer
   an off switch is white, not grey, so move the pointer away before you
   read it.
-- `.header-right` stretches to the middle of the header. Measure the
-  buttons inside it, not the box, when you check for overlap.
 - Forced-colours mode paints everything one colour. Hollow against filled
   still shows the state there, colour doesn't.

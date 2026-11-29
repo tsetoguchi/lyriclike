@@ -118,7 +118,15 @@ const rhymesMenuPopoverEl = document.getElementById('rhymes-menu-popover');
 const headerEl = document.querySelector('header');
 const headerRightEl = document.querySelector('.header-right');
 const headerActionsEl = document.querySelector('.header-actions');
-const headerToolsEl = document.querySelector('.header-tools');
+const lyricSwitchesEl = document.getElementById('lyric-switches');
+// The bar under the lyrics (desktop) holds the page's own buttons too, which
+// sit in the title row and its corner on phones.
+const lyricBarActionsEl = document.getElementById('lyric-bar-actions');
+const panelHeaderEl = document.querySelector('.panel-header');
+const presenceHeaderEl = document.getElementById('presence-header');
+const pageHeadEl = document.getElementById('page-head');
+const barActionEls = ['share-btn', 'page-actions', 'invite-btn-panel']
+  .map(id => document.getElementById(id));
 const userAreaEl = document.getElementById('user-area');
 const rhymeSortEl = document.getElementById('rhyme-sort');
 const rhymeSortBtn = document.getElementById('rhyme-sort-btn');
@@ -1888,7 +1896,9 @@ mobileTabsEl.addEventListener('click', function handleTabClick(event) {
 
 // ── Bottom navigation (mobile) ──
 
-let controlsAreInBottomNav = false;
+// Null until the first placement, which runs either way: desktop moves the
+// page's buttons into the bar under the lyrics.
+let controlsAreInBottomNav = null;
 
 // The controls are moved rather than duplicated, so their ids stay unique and
 // the listeners bound at startup keep working in either position.
@@ -1901,10 +1911,15 @@ function placeControlsForViewport() {
     rhymesMenuPopoverEl.append(rhymeSchemeToggleEl, internalRhymeToggleEl);
     bottomNavEl.append(toggleBtn, rhymesMenuEl, notebookBtn, createBtn);
     headerEl.insertBefore(userAreaEl, headerEl.firstElementChild);
+    const [shareBtn, pageActionsEl, inviteBtnPanel] = barActionEls;
+    panelHeaderEl.insertBefore(shareBtn, presenceHeaderEl);
+    panelHeaderEl.insertBefore(pageActionsEl, presenceHeaderEl);
+    pageHeadEl.before(inviteBtnPanel);
   } else {
     setRhymesMenuOpen(false);
     headerActionsEl.append(notebookBtn, createBtn);
-    headerToolsEl.append(toggleBtn, rhymeSchemeToggleEl, internalRhymeToggleEl);
+    lyricSwitchesEl.append(toggleBtn, rhymeSchemeToggleEl, internalRhymeToggleEl);
+    lyricBarActionsEl.append(...barActionEls);
     headerRightEl.appendChild(userAreaEl);
   }
   controlsAreInBottomNav = wantsBottomNav;
