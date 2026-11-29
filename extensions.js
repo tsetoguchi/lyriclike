@@ -17,13 +17,17 @@
 (function exposeSiteExtensions(root) {
   'use strict';
 
-  const HOOK_VERSION = 11;
+  const HOOK_VERSION = 12;
   const ACCOUNT_LEGAL_SLOT_ID = 'account-legal-slot';
   const ACCOUNT_MENU_SLOT_ID = 'account-menu-slot';
   const ANSWER_DELETE = 'delete';
   const ANSWER_OK = 'ok';
   const AUTH_FINE_PRINT_SLOT_ID = 'auth-fine-print-slot';
+  const ACCOUNT_PLAN_ID = 'account-plan';
   const HEADER_SLOT_ID = 'header-slot';
+  const RAIL_ACCOUNT_ACTION_SLOT_ID = 'rail-account-action-slot';
+  const RAIL_ACCOUNT_SLOT_ID = 'rail-account-slot';
+  const SIDEBAR_ACCOUNT_SLOT_ID = 'sidebar-account-slot';
   const RAIL_SLOT_ID = 'rail-slot';
   const SIDEBAR_FOOT_ACTION_SLOT_ID = 'sidebar-foot-action-slot';
   const SIDEBAR_FOOT_SLOT_ID = 'sidebar-foot-slot';
@@ -140,6 +144,25 @@
   // small buttons. Empty, it takes no room.
   function sidebarFootActionSlot() {
     return document.getElementById(SIDEBAR_FOOT_ACTION_SLOT_ID);
+  }
+
+  // The spot for the script's own small button beside the account, wherever
+  // the account is now: the sidebar's foot, the folded rail's foot, or the
+  // header. auth.js sends account-placed each time the account moves.
+  function accountActionSlot() {
+    const userInfo = document.getElementById('user-info');
+    const home = userInfo ? userInfo.parentElement : null;
+    if (home && home.id === SIDEBAR_ACCOUNT_SLOT_ID) return sidebarFootActionSlot();
+    if (home && home.id === RAIL_ACCOUNT_SLOT_ID) {
+      return document.getElementById(RAIL_ACCOUNT_ACTION_SLOT_ID);
+    }
+    return headerSlot();
+  }
+
+  // The short line under the account's name in the sidebar, such as the
+  // account's kind. Empty, it takes no room.
+  function accountPlanLine() {
+    return document.getElementById(ACCOUNT_PLAN_ID);
   }
 
   function railSlot() {
@@ -432,6 +455,8 @@
     accountLegalSlot,
     sidebarFootSlot,
     sidebarFootActionSlot,
+    accountActionSlot,
+    accountPlanLine,
     sidebarSlot,
     railSlot,
     accountMenuSlot,

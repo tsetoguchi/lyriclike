@@ -103,8 +103,8 @@ function recordingTab(label = 'More') {
 }
 
 describe('the word panel tab hook', () => {
-  it('hooks report version 11', () => {
-    assert.equal(loadPage().hooks.version, 11);
+  it('hooks report version 12', () => {
+    assert.equal(loadPage().hooks.version, 12);
   });
 
   it('keeps the strip hidden until a tab is added', () => {

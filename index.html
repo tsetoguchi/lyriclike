@@ -56,6 +56,7 @@
     <div id="rail-slot" class="rail-slot"></div>
     <button type="button" class="icon-btn sidebar-toggle rail-feedback-btn" data-feedback-open aria-haspopup="dialog"
             aria-label="Send feedback" title="Send feedback"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></button>
+    <div id="rail-account-slot" class="rail-account-slot"><span id="rail-account-action-slot" class="rail-account-action-slot"></span></div>
   </nav>
   <div id="sidebar-scrim"></div>
   <aside id="sidebar" aria-label="Notebook">
@@ -106,7 +107,10 @@
         <span id="user-info" class="account-menu" style="display:none">
           <button id="account-settings-btn" class="account-avatar" type="button"
                   aria-label="Account" aria-expanded="false" aria-controls="account-menu"><span
-                  id="account-initial" aria-hidden="true"></span></button>
+                  id="account-initial" class="account-initial" aria-hidden="true"></span><span
+                  class="account-row-text" aria-hidden="true"><span id="account-name"
+                  class="account-row-name"></span><span id="account-plan"
+                  class="account-row-plan"></span></span></button>
           <div id="account-menu" class="account-menu-popover" hidden>
             <div id="account-menu-views" class="account-menu-views">
             <div id="account-menu-main" class="account-menu-view is-current">

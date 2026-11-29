@@ -10,23 +10,39 @@ const ACCOUNT_OPEN_WAIT_MS = 600;
 const APPLE_RELAY_DOMAIN = '@privaterelay.appleid.com';
 const CAPTION_SIGNED_IN_AS = 'Signed in as';
 const CAPTION_SIGNED_IN_WITH_APPLE = 'Signed in with Apple';
+// The sidebar's name for a hidden Apple address whose name was not shared.
+const ACCOUNT_NAME_FALLBACK = 'Account';
 
 const accountButton = document.getElementById('account-settings-btn');
 const accountMenu = document.getElementById('account-menu');
-// Phones keep the account in the sidebar's foot, since the header is bare,
-// except on the start screen (hub.js), whose top bar is the header.
+// The account sits at the sidebar's foot whenever the sidebar is showing,
+// and at the foot of the folded rail otherwise. The phone start screen
+// (hub.js) keeps it in its top bar, which is the header. Phones always show
+// the sidebar's, since they have no rail.
 const PHONE_QUERY = window.matchMedia('(max-width: 768px)');
 const HUB_CLASS = 'is-hub';
+const SIDEBAR_OPEN_CLASS = 'sidebar-open';
 
+function accountHome() {
+  if (document.documentElement.classList.contains(HUB_CLASS)) {
+    return document.getElementById('user-area');
+  }
+  const isSidebarShowing = PHONE_QUERY.matches
+    || document.body.classList.contains(SIDEBAR_OPEN_CLASS);
+  return document.getElementById(isSidebarShowing ? 'sidebar-account-slot' : 'rail-account-slot');
+}
+
+// Tells the extension script, which keeps its button beside the account.
 function placeAccountMenu() {
   const userInfo = document.getElementById('user-info');
-  const isHub = document.documentElement.classList.contains(HUB_CLASS);
-  const home = PHONE_QUERY.matches && !isHub
-    ? document.getElementById('sidebar-account-slot')
-    : document.getElementById('user-area');
-  if (userInfo.parentElement !== home) home.appendChild(userInfo);
+  const home = accountHome();
+  if (userInfo.parentElement === home) return;
+  if (isAccountMenuOpen()) closeAccountMenu();
+  home.appendChild(userInfo);
+  document.dispatchEvent(new Event('account-placed'));
 }
 PHONE_QUERY.addEventListener('change', placeAccountMenu);
+document.addEventListener('sidebar-change', placeAccountMenu);
 placeAccountMenu();
 
 async function initAuth() {
@@ -113,8 +129,17 @@ function accountInitial(user) {
   return accountWho(user).line.charAt(0).toUpperCase();
 }
 
+// The name beside the account in the sidebar: the shared name, or the
+// address before the @, which fits the narrow row better than all of it.
+function accountName(user) {
+  const line = accountWho(user).line;
+  const name = hasHiddenAppleEmail(user) ? line : line.split('@')[0];
+  return name || ACCOUNT_NAME_FALLBACK;
+}
+
 // With no letter to show, the Apple logo from the sign-in button stands in.
 function drawAccountInitial(user) {
+  document.getElementById('account-name').textContent = accountName(user);
   const slot = document.getElementById('account-initial');
   slot.textContent = accountInitial(user);
   if (slot.textContent || !hasHiddenAppleEmail(user)) return;
