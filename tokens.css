@@ -215,6 +215,13 @@
   --switch-fill: #2e3644;
   --switch-fill-hover: #374050;
   --switch-fill-strong: #434c5c;
+  /* The bar under the lyrics (desktop): a shade lighter than the desk, with
+     a lighter chip behind a switch that is on, like Muse's message bar. */
+  --bar-fill: #1b212c;
+  --bar-chip: #2c3441;
+  --bar-chip-hover: #242b38;
+  --bar-ink-off: #7d8899;
+  --bar-ink-on: #eef1f6;
   --panel-radius: 24px;
   --field-radius: 14px;
   --field-action-radius: 10px;

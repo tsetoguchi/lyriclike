@@ -134,97 +134,12 @@ header h1 {
   display: none;
 }
 
-/* What the lyrics show: three switches in a .switch-group (below), which
-   draws the dividers. In the header the group drops its slate pill, and a
-   switch shows its state in ink instead: amber when on, pencil grey when
-   off, the way the app marks what is picked. The header's own icon rules
-   would otherwise win over the group's shape, so these restate it. */
-header .header-tools.switch-group {
-  background: transparent;
-}
-
-header .header-tools .toggle-btn:has(> .nav-icon) {
-  position: relative;
-  padding: var(--space-2) var(--space-5);
-  border-radius: var(--radius-pill);
-  color: var(--ink-faded);
-  transition: background var(--duration-fast), color var(--duration-fast);
-}
-
-header .header-tools .toggle-btn:has(> .nav-icon):hover {
-  background: var(--ink-wash);
-}
-
-header .header-tools .toggle-btn:has(> .nav-icon).active {
-  background: transparent;
-  color: var(--accent);
-}
-
-header .header-tools .toggle-btn:has(> .nav-icon).active:hover {
-  background: var(--ink-wash);
-}
-
-/* With no fill to mark the edge, the dividers stay beside a switch that is
-   on. Only a hover's wash still hides them. */
-header .header-tools > .toggle-btn.active:not(:hover) + .toggle-btn:not(:hover)::before,
-header .header-tools > .toggle-btn:not(:hover) + .toggle-btn.active:not(:hover)::before {
-  opacity: 1;
-}
-
-/* Forced colours paint on and off in one colour, so an off switch's dots
-   go hollow, as on the phone's bar. */
-@media (forced-colors: active) {
-  header .header-tools .toggle-btn:not(.active) .nav-icon circle {
-    fill: none;
-    stroke: currentColor;
-  }
-}
-
-/* The name hides until the cursor rests on the switch, then eases in below
-   it. Kept in the page rather than removed, so it still names the button.
-   Wide screens show it beside the icon instead (below). */
-header .header-tools .nav-label {
-  position: absolute;
-  top: calc(100% + var(--space-2));
-  left: 50%;
-  z-index: 20;
-  padding: var(--space-1) var(--space-2);
-  background: var(--paper-card);
-  border: var(--hairline) solid var(--ink-border);
-  border-radius: var(--radius-sm);
-  box-shadow: var(--shadow-popup);
-  color: var(--ink);
-  opacity: 0;
-  transform: translate(-50%, calc(-1 * var(--space-1)));
-  transition: opacity var(--duration-fast), transform var(--duration-fast);
-  pointer-events: none;
-}
-
-header .header-tools .toggle-btn:hover .nav-label,
-header .header-tools .toggle-btn:focus-visible .nav-label {
-  opacity: 1;
-  transform: translate(-50%, 0);
-}
-
-/* Wide enough for the names to sit beside the icons, and for the group to
-   centre over the lyrics rather than the whole header. The rhymes panel
-   (or a side panel in its place) and its resize handle always fill the
-   right of the page at these widths, so the lyrics column is the header
-   less their width. */
+/* The rhymes panel (or a side panel in its place) and its resize handle
+   always fill the right of the page at these widths. */
 @media (min-width: 1200px) {
   header {
     position: relative;
     height: var(--header-height);
-  }
-
-  /* Signed out, the header runs across the whole page, over the rhymes
-     panel too, with Log in and Sign up at its right end. The switches
-     centre over the lyrics, which are the header less the panel. */
-  header .header-tools {
-    position: absolute;
-    top: 50%;
-    left: calc((100% - var(--rhymes-panel-width) - var(--resize-handle-width)) / 2);
-    transform: translate(-50%, -50%);
   }
 
   /* Signed in, the rhymes panel's side runs up to the top of the page
@@ -232,10 +147,6 @@ header .header-tools .toggle-btn:focus-visible .nav-label {
      it, and the switches centre in what is left. */
   body.signed-in header {
     margin-right: calc(var(--rhymes-panel-width) + var(--resize-handle-width) / 2);
-  }
-
-  body.signed-in header .header-tools {
-    left: 50%;
   }
 
   /* The handle's line, carried up beside the header to the top of the page.
@@ -266,30 +177,6 @@ header .header-tools .toggle-btn:focus-visible .nav-label {
     bottom: 0;
     right: calc(var(--space-6) - var(--rhymes-panel-width) - var(--resize-handle-width) / 2);
     z-index: 1;
-  }
-
-  /* The icon-over-word stack the phone's bar uses turns on its side. */
-  header .header-tools .toggle-btn:has(> .nav-icon) {
-    flex-direction: row;
-    gap: var(--space-2);
-    padding: var(--space-2) var(--space-3);
-  }
-
-  header .header-tools .nav-label,
-  header .header-tools .toggle-btn:hover .nav-label,
-  header .header-tools .toggle-btn:focus-visible .nav-label {
-    position: static;
-    padding: 0;
-    background: none;
-    border: 0;
-    box-shadow: none;
-    color: inherit;
-    font-size: var(--text-subhead);
-    font-weight: var(--weight-semibold);
-    white-space: nowrap;
-    opacity: 1;
-    transform: none;
-    transition: none;
   }
 }
 
@@ -1270,6 +1157,143 @@ header .nav-icon circle {
 .switch-group > .toggle-btn + .toggle-btn.active::before,
 .switch-group > .toggle-btn + .toggle-btn:hover::before {
   opacity: 0;
+}
+
+/* ── The bar under the lyrics (desktop) ──
+
+   The middle of the page is for the words, so what used to sit over them
+   (the three switches, Share, the page's own buttons and Invite) waits in
+   one rounded bar under them, as wide as the lyrics. It sits below the
+   scrolling words rather than over them, so it never covers a line.
+   app.js moves the buttons in on desktop and back out on phones, where the
+   bottom nav and the title row hold them instead. */
+.lyric-bar {
+  display: none;
+}
+
+@media (min-width: 769px) {
+  .lyric-bar {
+    flex-shrink: 0;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    width: calc(100% - var(--space-6) * 2);
+    max-width: 720px;
+    min-height: 56px;
+    margin: var(--space-2) auto var(--space-5);
+    padding: var(--space-2);
+    background: var(--bar-fill);
+    border-radius: var(--radius-pill);
+  }
+
+  .lyric-bar-switches.switch-group {
+    padding: 0;
+    background: transparent;
+  }
+
+  .lyric-bar-switches > .toggle-btn {
+    height: 40px;
+    padding: 0 var(--space-4);
+    color: var(--bar-ink-off);
+    font-size: var(--text-subhead);
+    font-weight: var(--weight-semibold);
+  }
+
+  .lyric-bar-switches > .toggle-btn:hover {
+    background: var(--bar-chip-hover);
+    color: var(--ink);
+  }
+
+  .lyric-bar-switches > .toggle-btn.active {
+    background: var(--bar-chip);
+    color: var(--bar-ink-on);
+  }
+
+  /* Drawn as in the header and the phone's bar: a round-capped stroke in
+     the switch's colour, with filled dots. */
+  .lyric-bar .nav-icon {
+    display: block;
+    width: 18px;
+    height: 18px;
+  }
+
+  .lyric-bar .nav-icon circle {
+    fill: currentColor;
+    stroke: none;
+  }
+
+  /* Chips mark the edges, so the group's hairlines go. */
+  .lyric-bar-switches > .toggle-btn + .toggle-btn::before {
+    display: none;
+  }
+
+  .lyric-bar-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-width: 0;
+  }
+
+  .lyric-bar-actions:empty {
+    display: none;
+  }
+
+  /* Share, the page's buttons and Invite lose the title row's outline and
+     the corner's placing, and match the switches: plain until hovered. */
+  .lyric-bar-actions .toggle-btn:not([hidden]) {
+    position: relative;
+    top: auto;
+    right: auto;
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    height: 40px;
+    margin: 0;
+    padding: 0 var(--space-3);
+    background: transparent;
+    border: 0;
+    border-radius: var(--radius-pill);
+    color: var(--bar-ink-on);
+    font-size: var(--text-subhead);
+  }
+
+  .lyric-bar-actions .toggle-btn:not([hidden]):hover {
+    background: var(--bar-chip-hover);
+  }
+
+  .lyric-bar-actions .page-actions {
+    margin: 0;
+  }
+
+  /* Names show above these buttons: the bar is at the bottom of the page,
+     where a name below would be cut off. */
+  .lyric-bar-actions .page-action-btn .tip-btn-label {
+    top: auto;
+    bottom: calc(100% + var(--space-2));
+  }
+
+  /* With the bar holding them, the title row no longer stops short of a
+     corner Invite. */
+  body.signed-in .lyrics-panel:has(.invite-btn-panel:not([hidden])) .panel-header {
+    padding-right: 0;
+  }
+
+  /* Signed in, nothing is left over the lyrics: the account is in the
+     sidebar and the switches are in the bar, so the header goes. Signed out,
+     it stays for the wordmark and Log in and Sign up. */
+  body.signed-in header {
+    display: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .lyric-bar-switches > .toggle-btn:not(.active) .nav-icon circle {
+    fill: none;
+    stroke: currentColor;
+  }
 }
 
 .share-result-text {
@@ -5362,8 +5386,7 @@ body.signed-in .sidebar-links {
 
   /* Their buttons move to the bottom bar on phones, leaving these empty,
      and the bar's Notebook opens the sidebar. */
-  .header-actions,
-  .header-tools {
+  .header-actions {
     display: none;
   }
 
