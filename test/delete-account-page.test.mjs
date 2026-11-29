@@ -61,6 +61,13 @@ describe('delete account page', () => {
     assert.match(html, /<strong>Delete account<\/strong>/);
   });
 
+  // Delete account sits in the menu's Account view, and on the website the
+  // account is at the sidebar's foot, not the top right.
+  it('walks through the Account view to Delete account', () => {
+    assert.match(html, /<strong>Account<\/strong>, then <strong>Delete account<\/strong>/);
+    assert.match(html, /bottom of the sidebar/);
+  });
+
   it('covers the iOS and Android apps', () => {
     assert.match(html, /iOS/);
     assert.match(html, /Android/);
