@@ -1021,15 +1021,25 @@ function showPendingRhymes(word) {
 // A swipe that scrolls the writing also ends in a touchend on the editor. It
 // leaves the caret where it was, so taking it for a tap would pick the old
 // word again and scroll back to it.
+// A tap that lands while the writing is still gliding from a flick only stops
+// it; the caret stays put, so it is no pick either.
+const STILL_SCROLLING_MS = 120;
 let touchStartScrollTop = null;
+let lastEditorScrollAt = 0;
+let touchStartedWhileScrolling = false;
+
+lyricsAreaEl.addEventListener('scroll', function noteEditorScroll() {
+  lastEditorScrollAt = Date.now();
+}, { passive: true });
 
 textareaEl.addEventListener('touchstart', function noteTouchStart() {
   touchStartScrollTop = lyricsAreaEl.scrollTop;
+  touchStartedWhileScrolling = Date.now() - lastEditorScrollAt < STILL_SCROLLING_MS;
 }, { passive: true });
 
 function isSwipeEnd(event) {
   if (event.type !== 'touchend' || touchStartScrollTop === null) return false;
-  return lyricsAreaEl.scrollTop !== touchStartScrollTop;
+  return touchStartedWhileScrolling || lyricsAreaEl.scrollTop !== touchStartScrollTop;
 }
 
 // pickHighlightWord() has no way to know what triggered it once this is
@@ -1185,7 +1195,9 @@ function resizeEditorToContent() {
   // it back once the height returns; Safari keeps the clamped value, then
   // scrolls the caret back into view — which is the view jumping a line on
   // every letter typed at the bottom of a lyric. Hold the offset ourselves so
-  // it does not depend on which browser is asked.
+  // it does not depend on which browser is asked. Only write it back when it
+  // moved: any write stops a smooth scroll on the way, and the keyboard rising
+  // lands here just as a tapped word starts gliding to the middle.
   const scrollTop = lyricsAreaEl.scrollTop;
 
   textareaEl.style.height = 'auto';
@@ -1195,7 +1207,7 @@ function resizeEditorToContent() {
   textareaEl.style.height =
     realHeight + lyricsAreaEl.clientHeight * EDITOR_OVERSCROLL_PAGES + 'px';
 
-  lyricsAreaEl.scrollTop = scrollTop;
+  if (lyricsAreaEl.scrollTop !== scrollTop) lyricsAreaEl.scrollTop = scrollTop;
   updateEditorFade();
 }
 
@@ -1243,7 +1255,7 @@ function revealCaretLine() {
   if (document.activeElement !== textareaEl) return;
   if (!canMeasureEditor()) return;
 
-  const line = caretLineBounds();
+  const line = caretLineInScroller();
   const obstruction = bottomNavObstruction();
   const viewTop = lyricsAreaEl.scrollTop;
   const viewBottom = viewTop + lyricsAreaEl.clientHeight - obstruction;
@@ -1278,20 +1290,34 @@ function isNearEdge(line, view) {
   return line.top < topEdge || line.bottom > bottomEdge;
 }
 
+// The caret's line in the scroller's own coordinates, past the title above
+// the editor.
+function caretLineInScroller() {
+  const offset = editorOffsetInScroller();
+  const caretLine = caretLineBounds();
+  return { top: caretLine.top + offset, bottom: caretLine.bottom + offset };
+}
+
 // A word tapped near the top or bottom of the writing is brought to the
 // middle, so the lines around it show as well.
 function centerTappedLine() {
+  moveTappedLineToMiddle(isMotionReduced() ? 'auto' : 'smooth');
+}
+
+// The keyboard rising resizes the writing as it goes, and a glide still on
+// its way is stopped by that, leaving the word under the keyboard. Once the
+// keyboard is in, jump.
+function centerTappedLineNow() {
+  moveTappedLineToMiddle('auto');
+}
+
+function moveTappedLineToMiddle(behavior) {
   if (!canMeasureEditor()) return;
-  const offset = editorOffsetInScroller();
-  const caretLine = caretLineBounds();
-  const line = { top: caretLine.top + offset, bottom: caretLine.bottom + offset };
+  const line = caretLineInScroller();
   const view = visibleWritingSpan();
   if (!isNearEdge(line, view)) return;
   const target = (line.top + line.bottom) / 2 - view.height / 2;
-  lyricsAreaEl.scrollTo({
-    top: Math.max(0, target),
-    behavior: isMotionReduced() ? 'auto' : 'smooth',
-  });
+  lyricsAreaEl.scrollTo({ top: Math.max(0, target), behavior });
 }
 
 function isKeyboardRisingAfterTap() {
@@ -2056,7 +2082,7 @@ function hideBottomNavUnderKeyboard() {
 function handleViewportResize() {
   hideBottomNavUnderKeyboard();
   fitAppToVisualViewport();
-  requestAnimationFrame(isKeyboardRisingAfterTap() ? centerTappedLine : revealCaretLine);
+  requestAnimationFrame(isKeyboardRisingAfterTap() ? centerTappedLineNow : revealCaretLine);
 }
 
 if (window.visualViewport) {
