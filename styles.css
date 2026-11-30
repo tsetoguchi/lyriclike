@@ -2256,7 +2256,7 @@ header .nav-icon circle {
 }
 
 .selected-word-bar {
-  padding: calc(var(--space-8) * 2) var(--space-5) var(--space-3);
+  padding: var(--space-16) var(--space-5) var(--space-3);
   display: flex;
   align-items: center;
   gap: var(--space-3);
@@ -3045,6 +3045,17 @@ body:not(.signed-in) .invite-btn {
 @media (min-width: 769px) {
   .invite-btn-phone {
     display: none;
+  }
+
+  /* The title starts as far down as the word in the rhymes panel, so the two
+     columns share one top line instead of crowding the edge. */
+  .panel-header {
+    padding-top: var(--space-16);
+  }
+
+  /* Invite stays level with the title as it moves down. */
+  .invite-btn-panel {
+    top: var(--space-16);
   }
 
   /* Share, the page's own buttons and Invite stand as tall as an icon
