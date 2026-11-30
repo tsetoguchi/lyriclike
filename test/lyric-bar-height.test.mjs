@@ -15,6 +15,12 @@ describe('--lyric-bar-height', () => {
     assert.match(TOKENS, /--lyric-bar-height:\s*56px;/);
   });
 
+  it('sizes the bar buttons from a token', () => {
+    assert.match(TOKENS, /--bar-button-height:\s*40px;/);
+    const typed = CSS.match(/\.lyric-bar[^{]*\{[^}]*height:\s*40px/g);
+    assert.equal(typed, null, 'a bar button still types 40px');
+  });
+
   it('sets the bar height', () => {
     const bar = CSS.match(/\n {2}\.lyric-bar \{([^}]*)\}/);
     assert.ok(bar, 'no .lyric-bar rule');
