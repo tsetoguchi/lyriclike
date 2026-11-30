@@ -141,6 +141,9 @@
 /side-panel.js
   Cache-Control: no-cache
 
+/rhymes-close.js
+  Cache-Control: no-cache
+
 /bottom-bar.js
   Cache-Control: no-cache
 

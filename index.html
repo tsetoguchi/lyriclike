@@ -188,6 +188,11 @@
   </nav>
   <div class="main show-lyrics">
     <div class="lyrics-panel">
+      <button type="button" id="rhymes-chip" class="rhymes-chip" aria-controls="rhymes-panel"
+              aria-label="Open rhymes"><span class="rhymes-chip-text"><span class="rhymes-chip-word"
+              id="rhymes-chip-word">Rhymes</span><span class="rhymes-chip-note"
+              id="rhymes-chip-note">Click a word in your lyrics</span></span><span class="rhymes-chip-go"
+              aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span></button>
       <button type="button" id="invite-btn-panel" class="toggle-btn invite-btn invite-btn-panel"
               aria-haspopup="dialog" hidden><svg class="invite-btn-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C9.5 3 12 5.5 12 8c0-2.5 2.5-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg><span class="invite-btn-label">Invite</span></button>
       <div class="page-head" id="page-head">
@@ -246,6 +251,8 @@
     <div class="resize-handle" id="resize-handle"></div>
     <div class="rhymes-panel" id="rhymes-panel">
       <div class="panel-tabs" id="panel-tabs" role="tablist" hidden></div>
+      <button type="button" id="rhymes-close-btn" class="rhymes-close-btn" aria-label="Close rhymes"
+              title="Close rhymes" aria-controls="rhymes-panel"><svg viewBox="0 0 24 24" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg></button>
       <div class="selected-word-bar">
         <span class="word" id="selected-word"></span>
         <div class="rhyme-sort" id="rhyme-sort">
@@ -523,6 +530,7 @@
   <script src="app.js"></script>
   <script src="highlights-hold.js"></script>
   <script src="side-panel.js"></script>
+  <script src="rhymes-close.js"></script>
   <script src="bottom-bar.js"></script>
   <script src="page-preview.js"></script>
   <script src="auth.js"></script>

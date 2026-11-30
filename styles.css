@@ -2001,6 +2001,177 @@ header .nav-icon circle {
   display: none;
 }
 
+/* ── Closing the rhymes panel (desktop) ──
+
+   A faint X in the panel's top right corner puts it away, as in Muse's right
+   panel, and the lyrics take the room. A chip centred over the lyrics then
+   names the word the panel holds and its perfect rhymes, like Muse's chip
+   at the top of its page, and brings the panel back. rhymes-close.js sets
+   the class and keeps it per device. Phones have their own Lyrics and
+   Rhymes tabs, so none of this shows there. */
+.rhymes-close-btn {
+  display: none;
+}
+
+.rhymes-chip {
+  display: none;
+}
+
+@media (min-width: 769px) {
+  .rhymes-panel {
+    position: relative;
+  }
+
+  /* Centred 28px in from the top and right, where Muse's X sits, and well
+     above the picked word on the 64px top line. */
+  .rhymes-close-btn {
+    position: absolute;
+    top: var(--space-3);
+    right: var(--space-3);
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--space-8);
+    height: var(--space-8);
+    padding: 0;
+    background: transparent;
+    border: 0;
+    border-radius: var(--radius-pill);
+    color: var(--ink-faded);
+    cursor: pointer;
+    transition: background var(--duration-fast), color var(--duration-fast);
+  }
+
+  .rhymes-close-btn:hover {
+    background: var(--ink-wash);
+    color: var(--ink);
+  }
+
+  .rhymes-close-btn svg {
+    width: var(--header-icon-size);
+    height: var(--header-icon-size);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+
+  /* With an added tab the X sits in the tab row, and the tabs leave it room. */
+  .rhymes-panel:has(> .panel-tabs:not([hidden])) .rhymes-close-btn {
+    top: calc((var(--tap-target) - var(--space-8)) / 2);
+  }
+
+  .rhymes-panel:has(> .panel-tabs:not([hidden])) .panel-tabs {
+    padding-right: calc(var(--space-8) + var(--space-3) * 2);
+  }
+
+  .main.rhymes-closed .rhymes-panel,
+  .main.rhymes-closed .resize-handle {
+    display: none;
+  }
+
+  /* In the band above the title, so it never sits on the writing. Hidden
+     while an extension's panel holds the right side. */
+  .main.rhymes-closed:not(.has-side-panel) .rhymes-chip {
+    position: absolute;
+    top: var(--space-3);
+    left: 50%;
+    translate: -50% 0;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-2) var(--space-2) var(--space-5);
+    background: var(--bar-fill);
+    border: 0;
+    border-radius: var(--radius-pill);
+    box-shadow: var(--chip-shadow);
+    font-family: var(--font-ui);
+    cursor: pointer;
+    animation: rhymes-chip-arrive var(--duration-base) var(--ease-pop);
+  }
+
+  .rhymes-chip-text {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  .rhymes-chip-word {
+    font-size: var(--text-subhead);
+    font-weight: var(--weight-bold);
+    line-height: 1.2;
+    color: var(--accent);
+  }
+
+  .rhymes-chip-note {
+    font-size: var(--text-caption-1);
+    line-height: 1.2;
+    color: var(--ink-faded);
+  }
+
+  /* Until a word is picked the chip names the panel itself, in plain ink. */
+  .rhymes-chip.is-empty .rhymes-chip-word {
+    color: var(--ink);
+  }
+
+  .rhymes-chip-go {
+    display: grid;
+    place-items: center;
+    width: var(--chip-go-size);
+    height: var(--chip-go-size);
+    border-radius: 50%;
+    background: var(--ink-wash);
+    color: var(--ink);
+    transition: background var(--duration-fast);
+  }
+
+  .rhymes-chip:hover .rhymes-chip-go {
+    background: var(--bar-chip-hover);
+  }
+
+  .rhymes-chip-go svg {
+    width: var(--space-4);
+    height: var(--space-4);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  /* Opened from the chip, the panel comes in from the right edge, where it
+     lives, so the two read as one thing. */
+  .main.rhymes-opening .rhymes-panel {
+    animation: rhymes-panel-arrive var(--duration-base) var(--ease-glide);
+  }
+}
+
+/* The chip drifts in from where the panel went. */
+@keyframes rhymes-chip-arrive {
+  from {
+    opacity: 0;
+    transform: translateX(var(--space-6));
+  }
+}
+
+@keyframes rhymes-panel-arrive {
+  from {
+    opacity: 0;
+    transform: translateX(var(--space-8));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rhymes-chip,
+  .main.rhymes-opening .rhymes-panel {
+    animation: none !important;
+  }
+}
+
 /* Tabs across the top of the word panel: Rhymes, and any an extension adds.
    Hidden until one is added. They look like the phone's Lyrics and Rhymes
    tabs, since they do the same job one level down. */
@@ -2058,7 +2229,7 @@ header .nav-icon circle {
   display: none;
 }
 
-.rhymes-panel.shows-added-tab > :not(.panel-tabs):not(.panel-tab-body) {
+.rhymes-panel.shows-added-tab > :not(.panel-tabs):not(.panel-tab-body):not(.rhymes-close-btn) {
   display: none;
 }
 

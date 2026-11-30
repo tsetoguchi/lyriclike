@@ -478,12 +478,24 @@ function rollGroup(group, isOpening) {
   if (plan) playGroupRoll(group, fold, plan, isOpening);
 }
 
+// The closed panel's chip (rhymes-close.js) names the word the panel holds
+// and how many perfect rhymes it has, so it keeps up while the panel is shut.
+const WORD_SHOWN_EVENT = 'rhymes-word-shown';
+
+function announceShownWord(word, status, perfectCount = null) {
+  document.dispatchEvent(new CustomEvent(WORD_SHOWN_EVENT, {
+    detail: { word, status, perfectCount }
+  }));
+}
+
 function renderResults(word, results) {
   if (typeof word !== 'string') return;
   selectedWordEl.textContent = word;
   // The tab names the word it is holding, so the rhymes are visibly one tap
   // away without anything switching underneath the writer.
   tabRhymeWordEl.textContent = word;
+  if (results) announceShownWord(word, 'ready', results.perfect.length);
+  else announceShownWord(word, 'missing');
   // Only a sort change fades the chips in; setRhymeSort() adds this back.
   resultsEl.classList.remove(RESORTED_CLASS);
   // The same word comes back often without anyone asking: a swipe back to
@@ -1015,6 +1027,7 @@ function announcePointerPick() {
 function showPendingRhymes(word) {
   selectedWordEl.textContent = word;
   tabRhymeWordEl.textContent = word;
+  announceShownWord(word, 'pending');
   resultsEl.innerHTML = '<div class="empty-state">' + RHYMES_PENDING_MESSAGE + '</div>';
 }
 
@@ -2135,6 +2148,7 @@ function resetRhymesPanel() {
   selectedWordEl.textContent = '';
   selectedContextEl.textContent = '';
   tabRhymeWordEl.textContent = '';
+  announceShownWord('', 'empty');
   const pointer = isTouchPrimary() ? EMPTY_RESULTS_TOUCH : EMPTY_RESULTS_POINTER;
   resultsEl.innerHTML = '<div class="empty-state">' + pointer + '</div>';
   markPickedWord();
