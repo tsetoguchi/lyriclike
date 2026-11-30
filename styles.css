@@ -1162,7 +1162,7 @@ header .nav-icon circle {
 /* ── The bar under the lyrics (desktop) ──
 
    The middle of the page is for the words, so what used to sit over them
-   (the three switches, Share, the page's own buttons and Invite) waits in
+   (the three switches, Share and the page's own buttons) waits in
    one rounded bar under them, as wide as the lyrics. It sits below the
    scrolling words rather than over them, so it never covers a line.
    app.js moves the buttons in on desktop and back out on phones, where the
@@ -1211,17 +1211,10 @@ header .nav-icon circle {
     color: var(--bar-ink-on);
   }
 
-  /* Drawn as in the header and the phone's bar: a round-capped stroke in
-     the switch's colour, with filled dots. */
+  /* Words only: the chip shows which are on. The icons are for the
+     phone's bar, which these same buttons move into. */
   .lyric-bar .nav-icon {
-    display: block;
-    width: 18px;
-    height: 18px;
-  }
-
-  .lyric-bar .nav-icon circle {
-    fill: currentColor;
-    stroke: none;
+    display: none;
   }
 
   /* Chips mark the edges, so the group's hairlines go. */
@@ -1240,12 +1233,9 @@ header .nav-icon circle {
     display: none;
   }
 
-  /* Share, the page's buttons and Invite lose the title row's outline and
-     the corner's placing, and match the switches: plain until hovered. */
+  /* Share and the page's buttons lose the title row's outline and match
+     the switches: plain until hovered. */
   .lyric-bar-actions .toggle-btn:not([hidden]) {
-    position: relative;
-    top: auto;
-    right: auto;
     box-sizing: border-box;
     display: inline-flex;
     align-items: center;
@@ -1275,24 +1265,13 @@ header .nav-icon circle {
     bottom: calc(100% + var(--space-2));
   }
 
-  /* With the bar holding them, the title row no longer stops short of a
-     corner Invite. */
-  body.signed-in .lyrics-panel:has(.invite-btn-panel:not([hidden])) .panel-header {
-    padding-right: 0;
-  }
-
-  /* Signed in, nothing is left over the lyrics: the account is in the
-     sidebar and the switches are in the bar, so the header goes. Signed out,
-     it stays for the wordmark and Log in and Sign up. */
-  body.signed-in header {
+  /* Nothing is left over the lyrics: the account, or Log in and Sign up,
+     sit in the sidebar and the switches are in the bar, so the header goes.
+     With the sidebar folded, a visitor's Log in and Sign up stay in the
+     header (auth.js), so it stays for them. */
+  body.signed-in header,
+  body:has(#sidebar-sign-in #signed-out-actions) header {
     display: none;
-  }
-}
-
-@media (forced-colors: active) {
-  .lyric-bar-switches > .toggle-btn:not(.active) .nav-icon circle {
-    fill: none;
-    stroke: currentColor;
   }
 }
 
@@ -2841,6 +2820,8 @@ body:has(.coach-tour:not([hidden])) .def-popup {
   display: flex;
   align-items: center;
   gap: var(--space-2);
+  /* First in the header, wherever auth.js put them back. */
+  order: -1;
 }
 
 /* Rounded like the switches in the middle, so the header has one shape. */
@@ -5013,6 +4994,22 @@ body.sidebar-open #sidebar-scrim {
 
 .sidebar-slot:empty {
   display: none;
+}
+
+/* A visitor's Log in and Sign up, at the sidebar's foot above the links
+   (auth.js moves them here on desktop while the sidebar is open). */
+.sidebar-sign-in {
+  padding: var(--space-2) var(--space-2) 0;
+  flex-shrink: 0;
+}
+
+.sidebar-sign-in:empty,
+body.signed-in .sidebar-sign-in {
+  display: none;
+}
+
+.sidebar-sign-in #signed-out-actions {
+  justify-content: space-between;
 }
 
 /* Down here the items are fine print, not actions: a step smaller and

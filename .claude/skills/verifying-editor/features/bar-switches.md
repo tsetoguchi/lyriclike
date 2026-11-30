@@ -7,11 +7,13 @@ labels stay grey, so a switch never looks like the selected tab.
 On a desktop (above 768px), the same switches (Syllables, Rhyme Scheme,
 Internal Rhymes) sit in the bar under the lyrics (`#lyric-bar`), a rounded
 bar as wide as the lyrics (720px at most). An on switch has a lighter chip
-behind it and light text; an off one has no chip and grey text. Names
-always show beside the icons. The bar also holds Share, the page's own
-buttons (`#page-actions`) and Invite on the right, signed in. Signed in,
-there is no header on desktop; signed out, the header keeps only the
-wordmark, Log in and Sign up.
+behind it and light text; an off one has no chip and grey text. The bar
+shows words only: the icons are hidden there. It also holds Share and the
+page's own buttons (`#page-actions`) on the right, signed in. Invite stays
+in the lyrics' top corner. There is no header on desktop while the sidebar
+is open: signed out, Log in and Sign up sit at the sidebar's foot
+(`#sidebar-sign-in`). With the sidebar folded, a visitor's header comes
+back to hold them.
 
 ## Sub-features
 
@@ -24,10 +26,12 @@ wordmark, Log in and Sign up.
 - `desktop-chips` in the bar an on switch has the chip fill
   (`--bar-chip`, `rgb(44, 52, 65)`) and an off one none.
 - `desktop-bar` the bar sits under the scrolling words, never over them,
-  centred in the lyrics panel. Share, `#page-actions` and
-  `#invite-btn-panel` move into `#lyric-bar-actions` on desktop and back
-  to the title row and corner at phone width.
-- `desktop-forced` in forced-colours mode an off switch's dots go hollow.
+  centred in the lyrics panel. Share and `#page-actions` move into
+  `#lyric-bar-actions` on desktop and back to the title row at phone
+  width. `#invite-btn-panel` never moves.
+- `desktop-sign-in` signed out, `#signed-out-actions` is in
+  `#sidebar-sign-in` while the sidebar is open on desktop, and in
+  `#user-area` (the header) when it is folded or on a phone.
 
 ## How to get to it (user POV)
 
@@ -108,15 +112,13 @@ const bar = () => page.evaluate(() => {
 - **Click.** `page.click('#internal-rhyme-toggle')`, move the pointer away
   (`page.mouse.move(5, 600)`): `aria-pressed="true"` and the chip fill.
 - **Signed in** as Ann (see `running-lyriclike-locally`): `header` is
-  `none`, and `actions` is `share-btn, page-actions, invite-btn-panel`.
-  Signed out, `header` is `flex` and holds Log in and Sign up.
+  `none`, and `actions` is `share-btn, page-actions`. `#invite-btn-panel`
+  is in the lyrics' top-right corner. Signed out, `header` is `none` and
+  `#signed-out-actions`' parent is `sidebar-sign-in`. Click
+  `#sidebar-close-btn`: `header` is `flex` and the parent is `user-area`.
 - **Phone and back.** Resize to 393: `#lyric-bar` is `display: none`, the
   switches are in `#bottom-nav` / `#rhymes-menu-popover`, `#share-btn` is
-  back in `.panel-header` and `#invite-btn-panel` back in `.lyrics-panel`.
-  Resize to 1440: all back in the bar.
-- **Forced colours.** `page.emulateMedia({ forcedColors: 'active' })`:
-  `#internal-rhyme-toggle .nav-icon circle` has `fill` `none`, and
-  `#syllable-toggle`'s circle does not.
+  back in `.panel-header`. Resize to 1440: all back in the bar.
 - **Proof.** Screenshots of the bar (`clip` the bottom 90px) signed in and
   out at 1440 and 1000, to `.playwright-mcp/bar-switches/`.
 

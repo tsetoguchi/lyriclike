@@ -45,6 +45,24 @@ PHONE_QUERY.addEventListener('change', placeAccountMenu);
 document.addEventListener('sidebar-change', placeAccountMenu);
 placeAccountMenu();
 
+// A visitor's Log in and Sign up sit at the sidebar's foot on desktop while
+// it is open, so the header can go. Folded, and on phones, they stay in the
+// header.
+function placeSignedOutActions() {
+  const actions = document.getElementById('signed-out-actions');
+  const inSidebar = !PHONE_QUERY.matches
+    && document.body.classList.contains(SIDEBAR_OPEN_CLASS);
+  const home = inSidebar
+    ? document.getElementById('sidebar-sign-in')
+    : document.getElementById('user-area');
+  if (actions.parentElement === home) return;
+  // Back in the header they are added last; styles.css puts them first.
+  home.appendChild(actions);
+}
+PHONE_QUERY.addEventListener('change', placeSignedOutActions);
+document.addEventListener('sidebar-change', placeSignedOutActions);
+placeSignedOutActions();
+
 async function initAuth() {
   try {
     const res = await fetch('/api/me');
