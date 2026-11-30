@@ -1,4 +1,4 @@
-// The small quiet button: a grey icon and word that sits beside content
+// The quiet button: a grey icon and word that sits beside content
 // without a fill or border of its own. These check styles.css keeps it to
 // the colors the rest of the page already uses.
 //
@@ -38,8 +38,16 @@ describe('.quiet-btn', () => {
     assert.match(base.body, /color:\s*var\(--ink-faded\)/);
     assert.match(base.body, /border:\s*(0|none)/);
     assert.match(base.body, /background:\s*(transparent|none)/);
-    assert.match(base.body, /font-size:\s*var\(--text-footnote\)/);
     assert.match(base.body, /border-radius:\s*var\(--radius-sm\)/);
+  });
+
+  // The same size as the buttons in the bar under the lyrics.
+  it('is the size of the bar buttons', () => {
+    const base = ruleFor('.quiet-btn');
+    assert.match(base.body, /min-height:\s*var\(--bar-button-height\)/);
+    assert.match(base.body, /padding:\s*0 var\(--space-3\)/);
+    assert.match(base.body, /font-size:\s*var\(--bar-text\)/);
+    assert.match(base.body, /font-weight:\s*var\(--weight-semibold\)/);
   });
 
   it('turns white with a wash on hover', () => {

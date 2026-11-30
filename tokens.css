@@ -105,7 +105,8 @@
   --bar-icon-size: 26px;
   --header-icon-size: 20px;
   --quiet-icon-size: 16px;
-  --quiet-btn-height: 28px;
+  /* A button in the bar under the lyrics, and any button sized like it. */
+  --bar-button-height: 40px;
   /* The bar under the lyrics on a wide screen. */
   --lyric-bar-height: 56px;
   --def-popup-max-height: 280px;
