@@ -3047,6 +3047,17 @@ body:not(.signed-in) .invite-btn {
     display: none;
   }
 
+  /* The title starts as far down as the word in the rhymes panel, so the two
+     columns share one top line instead of crowding the edge. */
+  .panel-header {
+    padding-top: calc(var(--space-8) * 2);
+  }
+
+  /* Invite stays level with the title as it moves down. */
+  .invite-btn-panel {
+    top: calc(var(--space-8) * 2);
+  }
+
   /* Share, the page's own buttons and Invite stand as tall as an icon
      button (the icon and its padding), so the title row reads as one set. */
   .panel-header .toggle-btn:not([hidden]),
