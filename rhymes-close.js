@@ -1,19 +1,21 @@
 // Closing the rhymes panel on desktop. The X in its corner puts it away and
-// the lyrics take the room; the Rhymes button in the bar under the lyrics
-// brings it back. Kept per device, like the sidebar. styles.css only acts on
-// the closed state at desktop widths, so phones keep their two tabs.
+// the lyrics take the room; clicking a word in the lyrics brings it back with
+// that word's rhymes. Kept per device, like the sidebar. styles.css only acts
+// on the closed state at desktop widths, so phones keep their two tabs.
 (function exposeRhymesPanel(root) {
   'use strict';
 
   const STORAGE_KEY = 'rhymes_panel_open';
   const CLOSED_CLASS = 'rhymes-closed';
+  // app.js sends it for a clicked word only, never for the word picked at a
+  // new line, so writing on never reopens the panel.
+  const WORD_CLICKED_EVENT = 'lyric-word-clicked';
 
   const main = document.querySelector('.main');
   const panel = document.getElementById('rhymes-panel');
   const closeBtn = document.getElementById('rhymes-close-btn');
-  const openBtn = document.getElementById('rhymes-open-btn');
   const sortEl = document.getElementById('rhyme-sort');
-  if (!main || !panel || !closeBtn || !openBtn) return;
+  if (!main || !panel || !closeBtn) return;
 
   // Storage that cannot be read leaves it open: the rhymes are the default.
   function readPreference() {
@@ -36,12 +38,20 @@
     return !main.classList.contains(CLOSED_CLASS);
   }
 
-  // Either button disappears once pressed, so focus goes back to the words.
   function setOpen(open) {
     main.classList.toggle(CLOSED_CLASS, !open);
     remember(open);
+  }
+
+  // The X disappears once pressed, so focus goes back to the words.
+  function closeFromPanel() {
+    setOpen(false);
     const lyrics = document.getElementById('lyrics');
     if (lyrics) lyrics.focus();
+  }
+
+  function openForClickedWord() {
+    if (!isOpen()) setOpen(true);
   }
 
   // Esc only counts inside the panel: pressed while writing, it would make
@@ -50,13 +60,13 @@
     if (event.key !== 'Escape' || !isOpen()) return;
     if (!panel.contains(event.target)) return;
     if (sortEl && sortEl.contains(event.target)) return;
-    setOpen(false);
+    closeFromPanel();
   }
 
-  closeBtn.addEventListener('click', () => setOpen(false));
-  openBtn.addEventListener('click', () => setOpen(true));
+  closeBtn.addEventListener('click', closeFromPanel);
+  document.addEventListener(WORD_CLICKED_EVENT, openForClickedWord);
   document.addEventListener('keydown', handleKey);
   main.classList.toggle(CLOSED_CLASS, !readPreference());
 
-  root.RhymesPanel = { isOpen, open: () => setOpen(true), close: () => setOpen(false) };
+  root.RhymesPanel = { isOpen, open: () => setOpen(true), close: closeFromPanel };
 })(this);

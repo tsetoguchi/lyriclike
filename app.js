@@ -1042,6 +1042,10 @@ function isSwipeEnd(event) {
   return touchStartedWhileScrolling || lyricsAreaEl.scrollTop !== touchStartScrollTop;
 }
 
+// A word clicked or tapped in the lyrics, not one picked for the writer at a
+// new line. rhymes-close.js opens a closed rhymes panel on it.
+const WORD_CLICKED_EVENT = 'lyric-word-clicked';
+
 // pickHighlightWord() has no way to know what triggered it once this is
 // debounced, so the event type is read now, synchronously, and carried
 // through the closure to where the pick actually happens.
@@ -1065,6 +1069,7 @@ function handleSelection(event) {
 
     insertCaret = null;
     showPickedRhymes(word, pickedBoundsForSelection(text, start, end), isPointerPick);
+    if (isPointerPick) document.dispatchEvent(new Event(WORD_CLICKED_EVENT));
   }, DEBOUNCE_DELAY_MS);
 }
 

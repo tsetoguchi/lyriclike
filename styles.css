@@ -2004,15 +2004,10 @@ header .nav-icon circle {
 /* ── Closing the rhymes panel (desktop) ──
 
    A faint X in the panel's top right corner puts it away, as in Muse's right
-   panel, and the lyrics take the room. A Rhymes button at the end of the bar
-   under the lyrics brings it back. rhymes-close.js sets the class and keeps
-   it per device. Phones have their own Lyrics and Rhymes tabs, so none of
-   this shows there. */
+   panel, and the lyrics take the room. Clicking a word brings it back.
+   rhymes-close.js sets the class and keeps it per device. Phones have their
+   own Lyrics and Rhymes tabs, so none of this shows there. */
 .rhymes-close-btn {
-  display: none;
-}
-
-.rhymes-open-btn {
   display: none;
 }
 
@@ -2068,17 +2063,6 @@ header .nav-icon circle {
   .main.rhymes-closed .rhymes-panel,
   .main.rhymes-closed .resize-handle {
     display: none;
-  }
-
-  /* Out of the bar until the panel is closed. Last in the bar, nearest to
-     where the panel was. */
-  .lyric-bar-actions .rhymes-open-btn.toggle-btn {
-    display: none;
-    order: 1;
-  }
-
-  .main.rhymes-closed:not(.has-side-panel) .lyric-bar-actions .rhymes-open-btn {
-    display: inline-flex;
   }
 }
 
