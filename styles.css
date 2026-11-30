@@ -5158,25 +5158,30 @@ body.sidebar-open #sidebar-scrim {
   line-height: 1.25;
 }
 
-.account-row-name,
-.account-row-plan {
+.account-row-name {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-}
-
-.account-row-name {
   color: var(--ink);
-  font-size: var(--text-footnote);
+  font-size: var(--text-subhead);
 }
 
+/* The script's button beside the name already shows the plan, so the line under
+   the name stays hidden. The hook still fills it for the script. */
 .account-row-plan {
-  color: var(--ink-faded);
-  font-size: var(--text-caption-1);
+  display: none;
 }
 
-.account-row-plan:empty {
-  display: none;
+/* Signed in, the envelope sits at the far right of the foot, after the
+   account and the script's button. Its tip opens leftward to stay inside
+   the sidebar. */
+body.signed-in .sidebar-foot [data-feedback-open] {
+  order: 2;
+}
+
+body.signed-in .sidebar-foot [data-feedback-open] .hover-tip {
+  left: auto;
+  right: 0;
 }
 
 /* The menu rises from the foot and spans the sidebar, as the foot is its
