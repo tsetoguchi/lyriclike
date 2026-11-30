@@ -1197,7 +1197,7 @@ header .nav-icon circle {
     height: 40px;
     padding: 0 var(--space-4);
     color: var(--bar-ink-off);
-    font-size: var(--text-subhead);
+    font-size: var(--bar-text);
     font-weight: var(--weight-semibold);
   }
 
@@ -1247,7 +1247,8 @@ header .nav-icon circle {
     border: 0;
     border-radius: var(--radius-pill);
     color: var(--bar-ink-on);
-    font-size: var(--text-subhead);
+    font-size: var(--bar-text);
+    font-weight: var(--weight-semibold);
   }
 
   .lyric-bar-actions .toggle-btn:not([hidden]):hover {
@@ -1265,12 +1266,10 @@ header .nav-icon circle {
     bottom: calc(100% + var(--space-2));
   }
 
-  /* Nothing is left over the lyrics: the account, or Log in and Sign up,
-     sit in the sidebar and the switches are in the bar, so the header goes.
-     With the sidebar folded, a visitor's Log in and Sign up stay in the
-     header (auth.js), so it stays for them. */
-  body.signed-in header,
-  body:has(#sidebar-sign-in #signed-out-actions) header {
+  /* Signed in, nothing is left over the lyrics: the account is in the
+     sidebar and the switches are in the bar, so the header goes. Signed out,
+     it stays for the wordmark and Log in and Sign up. */
+  body.signed-in header {
     display: none;
   }
 }
@@ -2820,8 +2819,6 @@ body:has(.coach-tour:not([hidden])) .def-popup {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  /* First in the header, wherever auth.js put them back. */
-  order: -1;
 }
 
 /* Rounded like the switches in the middle, so the header has one shape. */
@@ -4994,22 +4991,6 @@ body.sidebar-open #sidebar-scrim {
 
 .sidebar-slot:empty {
   display: none;
-}
-
-/* A visitor's Log in and Sign up, at the sidebar's foot above the links
-   (auth.js moves them here on desktop while the sidebar is open). */
-.sidebar-sign-in {
-  padding: var(--space-2) var(--space-2) 0;
-  flex-shrink: 0;
-}
-
-.sidebar-sign-in:empty,
-body.signed-in .sidebar-sign-in {
-  display: none;
-}
-
-.sidebar-sign-in #signed-out-actions {
-  justify-content: space-between;
 }
 
 /* Down here the items are fine print, not actions: a step smaller and

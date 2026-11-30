@@ -222,6 +222,8 @@
   --bar-chip-hover: #242b38;
   --bar-ink-off: #7d8899;
   --bar-ink-on: #eef1f6;
+  /* A step under --text-subhead: the bar's words sit quieter than the lyrics. */
+  --bar-text: 14px;
   --panel-radius: 24px;
   --field-radius: 14px;
   --field-action-radius: 10px;
