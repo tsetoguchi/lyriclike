@@ -119,13 +119,12 @@ const headerEl = document.querySelector('header');
 const headerRightEl = document.querySelector('.header-right');
 const headerActionsEl = document.querySelector('.header-actions');
 const lyricSwitchesEl = document.getElementById('lyric-switches');
-// The bar under the lyrics (desktop) holds the page's own buttons too, which
-// sit in the title row and its corner on phones.
+// The bar under the lyrics (desktop) holds Share and the page's own buttons
+// too, which sit in the title row on phones. Invite keeps the lyrics' corner.
 const lyricBarActionsEl = document.getElementById('lyric-bar-actions');
 const panelHeaderEl = document.querySelector('.panel-header');
 const presenceHeaderEl = document.getElementById('presence-header');
-const pageHeadEl = document.getElementById('page-head');
-const barActionEls = ['share-btn', 'page-actions', 'invite-btn-panel']
+const barActionEls = ['share-btn', 'page-actions']
   .map(id => document.getElementById(id));
 const userAreaEl = document.getElementById('user-area');
 const rhymeSortEl = document.getElementById('rhyme-sort');
@@ -1911,10 +1910,9 @@ function placeControlsForViewport() {
     rhymesMenuPopoverEl.append(rhymeSchemeToggleEl, internalRhymeToggleEl);
     bottomNavEl.append(toggleBtn, rhymesMenuEl, notebookBtn, createBtn);
     headerEl.insertBefore(userAreaEl, headerEl.firstElementChild);
-    const [shareBtn, pageActionsEl, inviteBtnPanel] = barActionEls;
+    const [shareBtn, pageActionsEl] = barActionEls;
     panelHeaderEl.insertBefore(shareBtn, presenceHeaderEl);
     panelHeaderEl.insertBefore(pageActionsEl, presenceHeaderEl);
-    pageHeadEl.before(inviteBtnPanel);
   } else {
     setRhymesMenuOpen(false);
     headerActionsEl.append(notebookBtn, createBtn);
