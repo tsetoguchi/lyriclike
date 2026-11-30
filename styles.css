@@ -2256,7 +2256,7 @@ header .nav-icon circle {
 }
 
 .selected-word-bar {
-  padding: var(--space-6) var(--space-5) var(--space-3);
+  padding: var(--space-10) var(--space-5) var(--space-3);
   display: flex;
   align-items: center;
   gap: var(--space-3);
