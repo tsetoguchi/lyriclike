@@ -211,6 +211,10 @@
   --panel-fill-strong-hover: #343d4b;
   --panel-button-ink: #c9d0da;
   --panel-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+  /* The closed rhymes panel's chip: lifted off the page, far less than a
+     panel, and its arrow's round button. */
+  --chip-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+  --chip-go-size: 28px;
   /* The header's switches keep the slate the panels used to wear: on the
      dark header, the panels' darker fills would vanish. */
   --switch-fill: #2e3644;

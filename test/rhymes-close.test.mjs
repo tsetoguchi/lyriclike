@@ -1,8 +1,10 @@
-// Closing the rhymes panel on desktop: the X in its corner closes it,
-// clicking a word in the lyrics brings it back, Esc inside the panel closes
-// it, and the choice is kept across reloads. Runs the real rhymes-close.js
-// against a small fake page, and checks that styles.css only acts on the
-// closed state at desktop widths, so phones never change.
+// Closing the rhymes panel on desktop: the X in its corner closes it, Esc
+// inside the panel closes it, and the choice is kept across reloads. While
+// it is closed, a chip over the lyrics names the word the panel holds and
+// how many perfect rhymes it has; clicking the chip is the way back.
+// Clicking a word in the lyrics does not reopen it. Runs the real
+// rhymes-close.js against a small fake page, and checks that styles.css only
+// acts on the closed state at desktop widths, so phones never change.
 //
 //   node --test test/rhymes-close.test.mjs
 
@@ -13,7 +15,7 @@ import vm from 'node:vm';
 
 const STORAGE_KEY = 'rhymes_panel_open';
 const CLOSED_CLASS = 'rhymes-closed';
-const WORD_CLICKED_EVENT = 'lyric-word-clicked';
+const WORD_SHOWN_EVENT = 'rhymes-word-shown';
 const DESKTOP_MEDIA = '@media (min-width: 769px)';
 
 function readFile(name) {
@@ -30,6 +32,8 @@ class FakeElement {
     this.parent = parent;
     this.listeners = {};
     this.focused = false;
+    this.textContent = '';
+    this.attributes = {};
     const classes = new Set();
     this.classList = {
       add: (name) => classes.add(name),
@@ -60,6 +64,10 @@ class FakeElement {
   focus() {
     this.focused = true;
   }
+
+  setAttribute(name, value) {
+    this.attributes[name] = String(value);
+  }
 }
 
 function loadPage({ stored = null, storageThrows = false } = {}) {
@@ -69,13 +77,20 @@ function loadPage({ stored = null, storageThrows = false } = {}) {
   const sort = new FakeElement('rhyme-sort', panel);
   const sortOption = new FakeElement('sort-option', sort);
   const lyrics = new FakeElement('lyrics', main);
+  const chip = new FakeElement('rhymes-chip', main);
+  const chipWord = new FakeElement('rhymes-chip-word', chip);
+  const chipNote = new FakeElement('rhymes-chip-note', chip);
   const byId = {
     'rhymes-panel': panel,
     'rhymes-close-btn': closeBtn,
     'rhyme-sort': sort,
+    'rhymes-chip': chip,
+    'rhymes-chip-word': chipWord,
+    'rhymes-chip-note': chipNote,
     lyrics,
   };
   const saved = new Map(stored === null ? [] : [[STORAGE_KEY, stored]]);
+  const tracked = [];
   const document = new FakeElement('document');
   document.getElementById = (id) => byId[id] || null;
   document.querySelector = (selector) => (selector === '.main' ? main : null);
@@ -89,13 +104,20 @@ function loadPage({ stored = null, storageThrows = false } = {}) {
       saved.set(key, value);
     },
   };
-  const context = { document, localStorage };
+  const context = {
+    document,
+    localStorage,
+    trackEvent: (name, params) => tracked.push({ name, ...params }),
+  };
   context.window = context;
   vm.createContext(context);
   vm.runInContext(readFile('rhymes-close.js'), context);
   const pressKey = (target, key) => document.dispatch('keydown', { key, target });
-  const clickWord = () => document.dispatch(WORD_CLICKED_EVENT);
-  return { context, main, closeBtn, sortOption, lyrics, saved, pressKey, clickWord };
+  const showWord = (detail) => document.dispatch(WORD_SHOWN_EVENT, { detail });
+  return {
+    context, main, panel, closeBtn, sortOption, lyrics, chip, chipWord, chipNote,
+    saved, tracked, pressKey, showWord,
+  };
 }
 
 describe('closing the rhymes panel', () => {
@@ -111,26 +133,14 @@ describe('closing the rhymes panel', () => {
     assert.equal(page.main.classList.contains(CLOSED_CLASS), true);
     assert.equal(page.saved.get(STORAGE_KEY), '0');
     assert.equal(page.lyrics.focused, true);
-  });
-
-  it('opens again when a word in the lyrics is clicked, and remembers it', () => {
-    const page = loadPage({ stored: '0' });
-    page.clickWord();
-    assert.equal(page.main.classList.contains(CLOSED_CLASS), false);
-    assert.equal(page.saved.get(STORAGE_KEY), '1');
-  });
-
-  it('leaves an open panel alone when a word is clicked', () => {
-    const page = loadPage();
-    page.clickWord();
-    assert.equal(page.main.classList.contains(CLOSED_CLASS), false);
-    assert.equal(page.saved.has(STORAGE_KEY), false);
+    assert.deepEqual(page.tracked, [{ name: 'rhymes_panel_close', via: 'x' }]);
   });
 
   it('closes on Esc while focus is in the panel', () => {
     const page = loadPage();
     page.pressKey(page.closeBtn, 'Escape');
     assert.equal(page.main.classList.contains(CLOSED_CLASS), true);
+    assert.deepEqual(page.tracked, [{ name: 'rhymes_panel_close', via: 'esc' }]);
   });
 
   it('ignores Esc while writing, so the panel never vanishes mid-line', () => {
@@ -156,16 +166,78 @@ describe('closing the rhymes panel', () => {
     assert.equal(page.main.classList.contains(CLOSED_CLASS), false);
     page.closeBtn.dispatch('click');
     assert.equal(page.main.classList.contains(CLOSED_CLASS), true);
-    page.clickWord();
+    page.chip.dispatch('click');
     assert.equal(page.main.classList.contains(CLOSED_CLASS), false);
   });
 });
 
-describe('app.js tells the panel about clicked words', () => {
-  it('sends the event only for a word picked by a click or tap', () => {
-    const app = readFile('app.js');
-    assert.match(app, /const WORD_CLICKED_EVENT = 'lyric-word-clicked';/);
-    assert.match(app, /if \(isPointerPick\) document\.dispatchEvent\(new Event\(WORD_CLICKED_EVENT\)\);/);
+describe('the chip over the lyrics', () => {
+  it('opens the panel, remembers it, focuses the X and counts the open', () => {
+    const page = loadPage({ stored: '0' });
+    page.chip.dispatch('click');
+    assert.equal(page.main.classList.contains(CLOSED_CLASS), false);
+    assert.equal(page.saved.get(STORAGE_KEY), '1');
+    assert.equal(page.closeBtn.focused, true);
+    assert.deepEqual(page.tracked, [{ name: 'rhymes_panel_open', via: 'chip' }]);
+  });
+
+  it('starts by asking for a word', () => {
+    const page = loadPage();
+    assert.equal(page.chipWord.textContent, 'Rhymes');
+    assert.equal(page.chipNote.textContent, 'Click a word in your lyrics');
+    assert.equal(page.chip.attributes['aria-label'], 'Open rhymes');
+  });
+
+  it('names the word and its perfect rhymes as each word is shown', () => {
+    const page = loadPage({ stored: '0' });
+    page.showWord({ word: 'you', status: 'ready', perfectCount: 162 });
+    assert.equal(page.chipWord.textContent, 'you');
+    assert.equal(page.chipNote.textContent, '162 perfect rhymes');
+    assert.equal(page.chip.attributes['aria-label'], 'Open rhymes for you');
+    page.showWord({ word: 'night', status: 'ready', perfectCount: 1 });
+    assert.equal(page.chipWord.textContent, 'night');
+    assert.equal(page.chipNote.textContent, '1 perfect rhyme');
+  });
+
+  it('says when there are none, when the word is unknown and while loading', () => {
+    const page = loadPage();
+    page.showWord({ word: 'orange', status: 'ready', perfectCount: 0 });
+    assert.equal(page.chipNote.textContent, 'No perfect rhymes');
+    page.showWord({ word: 'zzxq', status: 'missing', perfectCount: null });
+    assert.equal(page.chipNote.textContent, 'Not in the dictionary');
+    page.showWord({ word: 'blue', status: 'pending', perfectCount: null });
+    assert.equal(page.chipNote.textContent, 'Finding rhymes…');
+  });
+
+  it('goes back to asking for a word when the panel is reset', () => {
+    const page = loadPage();
+    page.showWord({ word: 'you', status: 'ready', perfectCount: 162 });
+    page.showWord({ word: '', status: 'empty', perfectCount: null });
+    assert.equal(page.chipWord.textContent, 'Rhymes');
+    assert.equal(page.chipNote.textContent, 'Click a word in your lyrics');
+  });
+
+  it('a new word only updates the chip; the panel stays closed', () => {
+    const page = loadPage({ stored: '0' });
+    page.showWord({ word: 'you', status: 'ready', perfectCount: 162 });
+    assert.equal(page.main.classList.contains(CLOSED_CLASS), true);
+  });
+});
+
+describe('app.js tells the chip what the panel holds', () => {
+  const app = readFile('app.js');
+
+  it('announces each shown word with its perfect rhyme count', () => {
+    assert.match(app, /const WORD_SHOWN_EVENT = 'rhymes-word-shown';/);
+    assert.match(app, /announceShownWord\(word, 'ready', results\.perfect\.length\)/);
+    assert.match(app, /announceShownWord\(word, 'missing'\)/);
+    assert.match(app, /announceShownWord\(word, 'pending'\)/);
+    assert.match(app, /announceShownWord\('', 'empty'\)/);
+  });
+
+  it('no longer reopens the panel when a word is clicked', () => {
+    assert.doesNotMatch(app, /lyric-word-clicked/);
+    assert.doesNotMatch(readFile('rhymes-close.js'), /lyric-word-clicked/);
   });
 });
 
@@ -197,21 +269,26 @@ describe('phone layout is untouched', () => {
 
   it('every closed-panel rule sits inside the desktop media query', () => {
     const closedRules = cssRules(css).filter((rule) => rule.selector.includes(CLOSED_CLASS));
-    assert.ok(closedRules.length >= 1, 'expected a rule that hides the panel');
+    assert.ok(closedRules.length >= 2, 'expected rules that hide the panel and show the chip');
     for (const rule of closedRules) {
       assert.ok(rule.media.includes(DESKTOP_MEDIA), `${rule.selector} is outside ${DESKTOP_MEDIA}`);
     }
   });
 
-  it('the X is hidden outside desktop widths', () => {
-    const base = stripComments(css).match(/(?:^|\n)\.rhymes-close-btn\s*\{([^}]*)\}/);
-    assert.ok(base, '.rhymes-close-btn needs a base rule that hides it');
-    assert.match(base[1], /display:\s*none/);
+  it('the X and the chip are hidden outside desktop widths', () => {
+    for (const name of ['rhymes-close-btn', 'rhymes-chip']) {
+      const base = stripComments(css).match(new RegExp(`(?:^|\\n)\\.${name}\\s*\\{([^}]*)\\}`));
+      assert.ok(base, `.${name} needs a base rule that hides it`);
+      assert.match(base[1], /display:\s*none/);
+    }
   });
 
-  it('the page loads the script and has the X', () => {
+  it('the page loads the script and has the X and the chip', () => {
     const html = readFile('index.html');
     assert.match(html, /<script src="rhymes-close\.js"><\/script>/);
     assert.match(html, /id="rhymes-close-btn"[^>]*aria-label="Close rhymes"/);
+    assert.match(html, /<button[^>]*id="rhymes-chip"/);
+    assert.match(html, /id="rhymes-chip-word"/);
+    assert.match(html, /id="rhymes-chip-note"/);
   });
 });
