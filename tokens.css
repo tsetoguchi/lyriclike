@@ -141,6 +141,7 @@
   --space-6: 24px;
   --space-8: 32px;
   --space-10: 40px;
+  --space-16: 64px;
 
   /* How much of a shared page's title shows before it trails off. */
   --shared-title-width: 15ch;
