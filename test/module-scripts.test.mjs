@@ -21,7 +21,7 @@ import { APP_SCRIPTS, MODULE_SCRIPTS } from './support/app-scripts.mjs';
 const CONVERTED = [
   'limits.js', 'friend-invite.js', 'slot-inputs.js', 'panel-tabs.js', 'extensions.js',
   'in-app-browser.js', 'account-menu-views.js', 'sample-start.js', 'save-nudge.js',
-  'whats-new.js', 'live-core.js', 'live-binding.js', 'live-store.js',
+  'live-core.js', 'live-binding.js', 'live-store.js',
   'live-presence-view.js', 'live.js', 'feedback-box.js', 'back-button.js', 'rail-tips.js',
   'scroll-reveal.js', 'pill-scrollbar.js',
 ];
