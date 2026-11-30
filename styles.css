@@ -2001,6 +2001,87 @@ header .nav-icon circle {
   display: none;
 }
 
+/* ── Closing the rhymes panel (desktop) ──
+
+   A faint X in the panel's top right corner puts it away, as in Muse's right
+   panel, and the lyrics take the room. A Rhymes button at the end of the bar
+   under the lyrics brings it back. rhymes-close.js sets the class and keeps
+   it per device. Phones have their own Lyrics and Rhymes tabs, so none of
+   this shows there. */
+.rhymes-close-btn {
+  display: none;
+}
+
+.rhymes-open-btn {
+  display: none;
+}
+
+@media (min-width: 769px) {
+  .rhymes-panel {
+    position: relative;
+  }
+
+  /* Centred 28px in from the top and right, where Muse's X sits, and well
+     above the picked word on the 64px top line. */
+  .rhymes-close-btn {
+    position: absolute;
+    top: var(--space-3);
+    right: var(--space-3);
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--space-8);
+    height: var(--space-8);
+    padding: 0;
+    background: transparent;
+    border: 0;
+    border-radius: var(--radius-pill);
+    color: var(--ink-faded);
+    cursor: pointer;
+    transition: background var(--duration-fast), color var(--duration-fast);
+  }
+
+  .rhymes-close-btn:hover {
+    background: var(--ink-wash);
+    color: var(--ink);
+  }
+
+  .rhymes-close-btn svg {
+    width: var(--header-icon-size);
+    height: var(--header-icon-size);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+
+  /* With an added tab the X sits in the tab row, and the tabs leave it room. */
+  .rhymes-panel:has(> .panel-tabs:not([hidden])) .rhymes-close-btn {
+    top: calc((var(--tap-target) - var(--space-8)) / 2);
+  }
+
+  .rhymes-panel:has(> .panel-tabs:not([hidden])) .panel-tabs {
+    padding-right: calc(var(--space-8) + var(--space-3) * 2);
+  }
+
+  .main.rhymes-closed .rhymes-panel,
+  .main.rhymes-closed .resize-handle {
+    display: none;
+  }
+
+  /* Out of the bar until the panel is closed. Last in the bar, nearest to
+     where the panel was. */
+  .lyric-bar-actions .rhymes-open-btn.toggle-btn {
+    display: none;
+    order: 1;
+  }
+
+  .main.rhymes-closed:not(.has-side-panel) .lyric-bar-actions .rhymes-open-btn {
+    display: inline-flex;
+  }
+}
+
 /* Tabs across the top of the word panel: Rhymes, and any an extension adds.
    Hidden until one is added. They look like the phone's Lyrics and Rhymes
    tabs, since they do the same job one level down. */
@@ -2058,7 +2139,7 @@ header .nav-icon circle {
   display: none;
 }
 
-.rhymes-panel.shows-added-tab > :not(.panel-tabs):not(.panel-tab-body) {
+.rhymes-panel.shows-added-tab > :not(.panel-tabs):not(.panel-tab-body):not(.rhymes-close-btn) {
   display: none;
 }
 
