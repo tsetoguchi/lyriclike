@@ -4839,6 +4839,49 @@ body.sidebar-open #sidebar-scrim {
   color: var(--ink);
 }
 
+/* A small button that names itself and stays quiet beside content: grey
+   at rest, white under the pointer, and the stronger wash while it is on.
+   No fill or border of its own, so a row of them reads as plain words. The
+   page-wide :focus-visible ring still shows on it. */
+.quiet-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--quiet-btn-height);
+  padding: var(--space-1) var(--space-2);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: var(--ink-faded);
+  font-family: var(--font-ui);
+  font-size: var(--text-footnote);
+  font-weight: var(--weight-regular);
+  cursor: pointer;
+  transition: background var(--duration-fast), color var(--duration-fast);
+}
+
+.quiet-btn svg {
+  flex-shrink: 0;
+  width: var(--quiet-icon-size);
+  height: var(--quiet-icon-size);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.quiet-btn:hover {
+  color: var(--ink);
+  background: var(--ink-wash);
+}
+
+.quiet-btn.active,
+.quiet-btn[aria-pressed="true"] {
+  color: var(--ink);
+  background: var(--ink-wash-strong);
+}
+
 .lyrics-delete-btn:hover {
   color: var(--danger);
 }
