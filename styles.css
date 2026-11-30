@@ -2996,6 +2996,11 @@ body:not(.signed-in) .invite-btn {
     top: var(--space-16);
   }
 
+  /* With no word picked, the hint takes the word's place on the top line. */
+  .rhymes-panel:has(#selected-word:empty) #rhyme-results > .empty-state {
+    padding-top: var(--space-16);
+  }
+
   /* Share, the page's own buttons and Invite stand as tall as an icon
      button (the icon and its padding), so the title row reads as one set. */
   .panel-header .toggle-btn:not([hidden]),
