@@ -2,7 +2,8 @@
 
 On a phone, or any touch screen, small controls get an unseen strip that
 gives them a tap target's height (`--tap-target`, 44px) without moving
-anything. Nothing changes on a desktop with a mouse.
+anything. Any window 768px wide or less gets them too, mouse or not.
+Nothing changes on a wider desktop window with a mouse.
 
 ## Sub-features
 
@@ -54,7 +55,9 @@ const tapZone = sel => page.evaluate(sel => [...document.querySelectorAll(sel)]
 - **Neighbours.** Every other `button` and `a[href]` in the sidebar with a
   box, outside `.account-menu-popover`, still gets its own middle back
   from `elementFromPoint`.
-- Run it at 393 and 360, signed out and signed in as Ann.
+- Run it at 393 and 360, signed out and signed in as Ann. Signed in, the
+  foot links are hidden (`#sidebar-foot-slot` is `display: none`), so
+  only the Notebook and neighbours checks apply there.
 - **Desktop.** At 1440 with no touch,
   `getComputedStyle(document.querySelector('.list-group-toggle'), '::after').content`
   is `none`.

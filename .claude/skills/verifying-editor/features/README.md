@@ -7,8 +7,8 @@ mistakes live in `../SKILL.md`.
 ## Baseline
 
 - Site running on `http://localhost:8788` per `running-lyriclike-locally`.
-- Signed out, `localStorage` and `sessionStorage` cleared, `rhymeSort`
-  unset. The toggles live in `sessionStorage`.
+- Signed out, `localStorage` and `sessionStorage` cleared, so `rhymeSort`
+  and `rhymes_panel_open` are unset. The toggles live in `sessionStorage`.
 - Desktop 1440×900 unless the file says phone.
 
 ## Proof rules
@@ -23,7 +23,7 @@ mistakes live in `../SKILL.md`.
 - [Counts and scheme](./counts-and-scheme.md): syllable gutter, rhyme
   scheme letters, internal rhyme marks.
 - [Pick a word](./pick-a-word.md): picking, rhyme chips, sort menu,
-  a rhyme's meaning.
+  a rhyme's meaning, closing and reopening the rhymes panel.
 - [Draft saving](./draft-saving.md): signed-out text survives a reload.
 - [Phone layout](./phone-layout.md): Lyrics and Rhymes tabs at 393px.
 - [Phone page head](./phone-page-head.md): title and buttons scroll away,
@@ -31,8 +31,8 @@ mistakes live in `../SKILL.md`.
 - [Phone gestures](./phone-gestures.md): swipes to the sidebar and between
   tabs, hold Highlights to pick an overlay.
 - [Bar switches](./bar-switches.md): hollow and filled icons for off and
-  on in the bottom bar; named amber and grey switches in the desktop
-  header.
+  on in the phone's bottom bar; word switches with a chip behind the on
+  ones in the desktop bar under the lyrics.
 - [Edge fades](./edge-fades.md): top and bottom of the lyrics fade while
   there is more past them.
 - [Tap targets](./tap-targets.md): unseen 44px strips on small sidebar

@@ -68,8 +68,8 @@ White ink is `rgb(226, 231, 239)`, grey is `rgb(139, 150, 166)`.
 - **Off.** `page.click('#syllable-toggle')`. Now `fill` is `none`,
   `stroke` grey, `icon` grey.
 - **Highlights.** Click `#rhymes-menu-btn` to open its menu. It holds
-  `#rhyme-scheme-toggle` and `#internal-rhyme-toggle` (moved down from
-  the header). Turn both off: `#rhymes-menu-btn` reads off. Turn one on:
+  `#rhyme-scheme-toggle` and `#internal-rhyme-toggle` (moved there from
+  the desktop bar). Turn both off: `#rhymes-menu-btn` reads off. Turn one on:
   it reads on.
 - **Places.** `#create-btn` keeps the grey icon. Click `#notebook-btn`:
   the sidebar opens and its `icon` is white. `window.Sidebar.hide()`: grey
