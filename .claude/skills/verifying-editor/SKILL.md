@@ -1,6 +1,6 @@
 ---
 name: verifying-editor
-description: Use when a change touches the LyricLike lyrics editor or rhyme panel - typing, syllable counts, rhyme scheme letters, internal rhyme marks, picking a word, rhyme chips, the sort menu, the sample verse, the page's title and buttons (Share, Invite), or the phone layout - and needs checking in a real browser before a PR
+description: Use when a change touches the LyricLike lyrics editor or rhyme panel - typing, syllable counts, rhyme scheme letters, internal rhyme marks, picking a word, rhyme chips, the sort menu, closing the rhymes panel, the sample verse, the bar under the lyrics, the page's title and buttons (Share, Invite), or the phone layout - and needs checking in a real browser before a PR
 ---
 
 # Verifying the editor
@@ -117,6 +117,7 @@ reporting. Put the ones that show the change in the PR.
 | Click hangs for 30s | A dialog (`.modal-overlay.open`) or a rhyme's meaning (`.def-overlay`) is covering the editor. `Escape` doesn't close the meaning; click outside it |
 | Toggles start in the wrong state | An earlier run left them in `sessionStorage`. Clear it too |
 | Chips in an odd order | An earlier run left `rhymeSort` set |
+| No rhymes panel on desktop, a word chip over the lyrics instead | An earlier run closed it: `localStorage.rhymes_panel_open` is `'0'`. Click `#rhymes-chip` or clear `localStorage` |
 
 ## Hand to the user
 

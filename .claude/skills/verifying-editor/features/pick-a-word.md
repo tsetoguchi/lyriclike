@@ -9,12 +9,19 @@ it, which they can sort and click to see what each one means.
 - `pick-rhymes` shows grouped rhyme chips (Perfect first).
 - `pick-sort` reorders chips: Closest, Popular, A–Z, Random.
 - `pick-meaning` opens a chip's meaning; the lyrics do not change.
+- `pick-close` (desktop) the ✕ on the rhymes panel closes it. A chip at
+  the top centre of the lyrics shows the picked word and its perfect
+  rhyme count, and reopens the panel.
+- `pick-empty` before any pick, the panel says "Click a word in your
+  lyrics / to see what rhymes with it".
 
 ## How to get to it (user POV)
 
 - Click a word in the lyrics (desktop) or tap it (phone).
 - Use the sort button above the chips.
 - Click a chip.
+- Click the ✕ at the top of the rhymes panel. Click the chip over the
+  lyrics to bring it back.
 
 ## Driving it with Playwright MCP
 
@@ -35,13 +42,34 @@ Preconditions:
   line still says "night". Close it by clicking outside it.
 - **Proof.** Screenshot the open meaning to
   `.playwright-mcp/pick-a-word/`.
-- **Reset.** Pick `[data-order="closest"]` to set the sort back.
+- **Close.** Click `#rhymes-close-btn`. `.main` gains `rhymes-closed`,
+  `#rhymes-panel` and `#resize-handle` are `display: none`,
+  `localStorage.rhymes_panel_open` is `'0'`, and focus is on `#lyrics`.
+  `#rhymes-chip` shows, centred over the lyrics panel, with
+  `#rhymes-chip-word` = `night`, `#rhymes-chip-note` = `72 perfect
+  rhymes` and `aria-label` "Open rhymes for night".
+- **Pick while closed.** `pickWord(page, 'light')`. The panel stays closed
+  and the chip word turns to `light`.
+- **Reopen.** Click `#rhymes-chip`. `rhymes-closed` goes, `rhymes-opening`
+  stays on, storage is `'1'`, the chip hides, focus is on the ✕, and
+  `#selected-word` is `light`.
+- **Escape.** With focus on the ✕, `Escape` closes the panel again.
+  Click the chip to reopen.
+- **Reload.** Closed stays closed after `page.goto`. The chip then reads
+  "Rhymes" with class `is-empty`, since the pick isn't kept. Click it:
+  the panel shows the empty hint until a word is picked.
+- **Proof.** Screenshot the closed panel with the chip to
+  `.playwright-mcp/pick-a-word/`.
+- **Reset.** Pick `[data-order="closest"]` to set the sort back, and make
+  sure the panel is open (`rhymes_panel_open` not `'0'`).
 
 ## Gotchas
 
 - A Playwright click can't aim at one word. Use `pickWord`.
 - Words under 2 letters don't pick.
 - The sort choice is saved in `localStorage.rhymeSort` and leaks into the
-  next run.
+  next run. So does a closed panel (`localStorage.rhymes_panel_open`).
+- The ✕ and the chip exist only above 768px. On a phone they are
+  `display: none` and the tabs do the job.
 - `Escape` doesn't close a meaning. Its `.def-overlay` then blocks every
   later click. Click outside the sheet (or the overlay) to close it.
