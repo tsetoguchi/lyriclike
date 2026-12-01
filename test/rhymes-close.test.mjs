@@ -15,6 +15,7 @@ import vm from 'node:vm';
 
 const STORAGE_KEY = 'rhymes_panel_open';
 const CLOSED_CLASS = 'rhymes-closed';
+const OPENING_CLASS = 'rhymes-opening';
 const WORD_SHOWN_EVENT = 'rhymes-word-shown';
 const DESKTOP_MEDIA = '@media (min-width: 769px)';
 
@@ -179,6 +180,18 @@ describe('the chip over the lyrics', () => {
     assert.equal(page.saved.get(STORAGE_KEY), '1');
     assert.equal(page.closeBtn.focused, true);
     assert.deepEqual(page.tracked, [{ name: 'rhymes_panel_open', via: 'chip' }]);
+  });
+
+  // Taking the slide class off while the panel shows swaps its animation back
+  // to the page-load settle, which replays from blank: the panel blinks.
+  it('keeps the slide-in class until the panel is closed again', () => {
+    const page = loadPage({ stored: '0' });
+    page.chip.dispatch('click');
+    assert.equal(page.main.classList.contains(OPENING_CLASS), true);
+    page.panel.dispatch('animationend', { animationName: 'rhymes-panel-arrive' });
+    assert.equal(page.main.classList.contains(OPENING_CLASS), true);
+    page.closeBtn.dispatch('click');
+    assert.equal(page.main.classList.contains(OPENING_CLASS), false);
   });
 
   it('starts by asking for a word', () => {
