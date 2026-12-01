@@ -10,7 +10,9 @@
 
   const STORAGE_KEY = 'rhymes_panel_open';
   const CLOSED_CLASS = 'rhymes-closed';
-  // Plays the panel's slide in from the right; taken off once it has run.
+  // Plays the panel's slide in from the right. It stays on until the panel
+  // closes: taken off while the panel shows, the panel would fall back to
+  // its page-load settle and replay it from blank, a visible blink.
   const OPENING_CLASS = 'rhymes-opening';
   // Before any word is picked the chip names the panel itself, in plain ink.
   const EMPTY_CLASS = 'is-empty';
@@ -63,6 +65,7 @@
 
   function setOpen(open) {
     main.classList.toggle(CLOSED_CLASS, !open);
+    if (!open) main.classList.remove(OPENING_CLASS);
     remember(open);
   }
 
@@ -80,10 +83,6 @@
     setOpen(true);
     track(OPEN_EVENT, 'chip');
     closeBtn.focus();
-  }
-
-  function endOpening() {
-    main.classList.remove(OPENING_CLASS);
   }
 
   function noteFor({ status, perfectCount }) {
@@ -112,7 +111,6 @@
 
   closeBtn.addEventListener('click', () => closeFromPanel('x'));
   chip.addEventListener('click', openFromChip);
-  panel.addEventListener('animationend', endOpening);
   document.addEventListener(WORD_SHOWN_EVENT, (event) => showInChip(event.detail));
   document.addEventListener('keydown', handleKey);
   showInChip(null);
