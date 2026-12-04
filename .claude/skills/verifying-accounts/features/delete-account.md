@@ -30,7 +30,8 @@ Preconditions:
   Enter your password to confirm."
 - **Wrong.** Fill `#dialog-input` with a wrong password and click
   `#dialog-confirm`. `DELETE /api/account` answers 403 and the dialog
-  stays, now starting "That password isn't right."
+  closes and opens again, now starting "That password isn't right." Wait
+  for `#dialog-input` again before filling it; it is a new dialog.
 - **Done.** Fill the right password and confirm. `/api/me` is 401, "Log
   in" shows, and a login POST as Pat gets 401.
 - **Proof.** Screenshots to `.playwright-mcp/delete-account/`.
