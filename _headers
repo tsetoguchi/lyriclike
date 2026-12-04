@@ -99,6 +99,9 @@
 /sidebar-boot.js
   Cache-Control: no-cache
 
+/theme-boot.js
+  Cache-Control: no-cache
+
 /syllable-gutter-boot.js
   Cache-Control: no-cache
 
