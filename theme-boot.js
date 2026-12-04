@@ -29,8 +29,23 @@
 
   const system = window.matchMedia(LIGHT_QUERY);
   const systemTheme = () => (system.matches ? 'light' : 'dark');
-  apply(savedTheme() || systemTheme());
+  const current = () => savedTheme() || systemTheme();
+  apply(current());
   system.addEventListener('change', () => {
     if (!savedTheme()) apply(systemTheme());
   });
+
+  // The account menu's Light mode switch (theme-switch.js) reads and sets it
+  // here. Choosing saves the choice, so it no longer follows the system.
+  window.AppTheme = {
+    current,
+    set(theme) {
+      try {
+        localStorage.setItem(THEME_STORAGE_KEY, theme);
+      } catch {
+        // Private mode: the choice holds for this page only.
+      }
+      apply(theme);
+    },
+  };
 })();
