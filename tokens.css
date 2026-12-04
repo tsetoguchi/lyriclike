@@ -304,3 +304,130 @@
   --font-editor: 'iA Writer Quattro', -apple-system, 'SF Pro Text', 'Helvetica Neue', 'Segoe UI', system-ui, sans-serif;
   --font-ui: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 }
+
+/* ── Light: the notepad by day ──
+   theme-boot.js sets data-theme="light" before the first paint, from the
+   writer's saved choice or else the system's. Only colors change here.
+
+   Not a flipped dark theme. After dark, depth comes from light: an amber
+   lamp glow, rims, and panels in the desk's own deep blue. By day there is
+   no lamp, so depth comes from shadow instead:
+   - the lamp's glow is dropped;
+   - panels and menus are near-white cards on a warm off-white page, set
+     apart by a soft two-layer shadow and a hairline, not a rim on dark;
+   - the dark dimming behind panels is much lighter, so the page stays
+     readable behind it.
+   The paper is a warm off-white and the ink a soft slate, never pure white
+   on pure black, for long writing sessions. Amber keeps its hue but is
+   darkened until it reads as text on the paper. The rhyme colors keep their
+   hues and are deepened the same way. Colors are OKLCH so each step is an
+   even step to the eye. tools/theme-contrast.mjs checks every pair. */
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  /* Surfaces: page, then the cards raised off it. */
+  --desk: oklch(97.6% 0.007 85);
+  --paper-card: oklch(99.5% 0.003 85);
+  --panel-card: var(--paper-card);
+
+  /* Lines: a hairline inside a surface, and a firmer one where chrome
+     meets paper. */
+  --rule: oklch(90.5% 0.009 85);
+  --margin-line: oklch(85.5% 0.011 85);
+
+  /* Ink: soft slate, and its pencil grey. */
+  --ink: oklch(27% 0.02 255);
+  --ink-faded: oklch(50% 0.02 255);
+  --ink-wash: oklch(27% 0.02 255 / 0.055);
+  --ink-wash-strong: oklch(27% 0.02 255 / 0.1);
+  --field-fill: oklch(27% 0.02 255 / 0.035);
+  --ink-border: oklch(27% 0.02 255 / 0.2);
+  --border-focus: oklch(55% 0.02 255);
+
+  /* Amber, darkened to read as ink on paper; solid amber now carries
+     paper-white words instead of dark ones. */
+  --accent: oklch(50% 0.115 68);
+  --accent-wash: oklch(50% 0.115 68 / 0.1);
+  --accent-wash-strong: oklch(50% 0.115 68 / 0.15);
+  --accent-border: oklch(50% 0.115 68 / 0.8);
+  --hover-dim: brightness(0.9);
+  --on-accent: oklch(99.5% 0.003 85);
+
+  /* No lamp by day. The tour's dark is a softer slate veil. */
+  --lamp-glow: transparent;
+  --desk-dim: oklch(25% 0.02 255 / 0.5);
+
+  /* Red ink, deepened the same way. */
+  --danger: oklch(52% 0.17 25);
+  --danger-hover: oklch(45% 0.17 25);
+  --danger-border: oklch(52% 0.17 25 / 0.4);
+  --danger-border-hover: oklch(52% 0.17 25);
+  --danger-bg: oklch(52% 0.17 25 / 0.09);
+  --danger-tint: oklch(52% 0.17 20 / 0.09);
+  --danger-tint-hover: oklch(52% 0.17 20 / 0.15);
+  --danger-text: oklch(49% 0.17 22);
+
+  /* Panels: fields and buttons are a step or two darker than the card,
+     the way the dark ones are a step or two lighter. */
+  --panel-field: oklch(97.2% 0.006 85);
+  --panel-field-hover: oklch(95.8% 0.007 85);
+  --panel-fill: oklch(95.6% 0.007 85);
+  --panel-fill-hover: oklch(93.6% 0.008 85);
+  --panel-fill-strong: oklch(91.4% 0.009 85);
+  --panel-fill-strong-hover: oklch(89% 0.01 85);
+  --panel-button-ink: oklch(33% 0.02 255);
+  --panel-shadow: 0 1px 2px oklch(30% 0.02 70 / 0.06), 0 16px 40px oklch(30% 0.02 70 / 0.14);
+  --chip-shadow: 0 1px 2px oklch(30% 0.02 70 / 0.06), 0 4px 14px oklch(30% 0.02 70 / 0.1);
+  --shadow-popup: 0 1px 2px oklch(30% 0.02 70 / 0.08), 0 10px 28px oklch(30% 0.02 70 / 0.16);
+
+  /* Header switches and the bar under the lyrics: a tray a shade darker
+     than the page, with a paper-white chip behind a switch that is on. */
+  --switch-fill: oklch(92.5% 0.008 85);
+  --switch-fill-hover: oklch(90% 0.009 85);
+  --switch-fill-strong: oklch(86% 0.011 85);
+  --bar-fill: oklch(95.2% 0.008 85);
+  --bar-chip: oklch(99.5% 0.003 85);
+  --bar-chip-hover: oklch(97.6% 0.006 85);
+  --bar-ink-off: oklch(50% 0.02 255);
+  --bar-ink-on: var(--ink);
+
+  /* Rhyme categories and scheme letters: the same hues, deepened until each
+     reads as a letter on the paper. */
+  --rhyme-perfect: oklch(52% 0.13 158);
+  --rhyme-family: oklch(52% 0.15 255);
+  --rhyme-additive: oklch(51% 0.1 100);
+  --rhyme-subtractive: oklch(54% 0.16 45);
+  --rhyme-assonance: oklch(53% 0.18 355);
+  --rhyme-consonance: oklch(52% 0.16 292);
+  --scheme-0: var(--rhyme-perfect);
+  --scheme-1: var(--rhyme-family);
+  --scheme-2: var(--rhyme-additive);
+  --scheme-3: var(--rhyme-subtractive);
+  --scheme-4: var(--rhyme-assonance);
+  --scheme-5: var(--rhyme-consonance);
+  --scheme-6: oklch(52% 0.1 190);
+  --scheme-7: oklch(52% 0.17 25);
+  --scheme-8: oklch(52% 0.12 230);
+  --scheme-9: oklch(52% 0.16 318);
+
+  /* Washes. Deeper hues tint more per percent, so less of each goes in. */
+  --mark-wash-rest: 22%;
+  --mark-wash-slant: 15%;
+  --mark-wash-focus: 30%;
+  --mark-wash-faded: 7%;
+  --selection: oklch(27% 0.02 255 / 0.14);
+  --scrim: oklch(25% 0.02 255 / 0.32);
+  --scrim-light: oklch(25% 0.02 255 / 0.24);
+  --sheet-handle: oklch(27% 0.02 255 / 0.22);
+  --scrollbar-thumb: oklch(27% 0.02 255 / 0.5);
+  --scrollbar-thumb-rest: oklch(27% 0.02 255 / 0.1);
+  --scrollbar-thumb-hover: oklch(27% 0.02 255 / 0.66);
+
+  /* Google's light sign-in button and Apple's black one, as their
+     guidelines give them for a light page. */
+  --google-fill: #ffffff;
+  --google-border: #747775;
+  --google-text: #1f1f1f;
+  --apple-fill: #000000;
+  --apple-text: #ffffff;
+}
