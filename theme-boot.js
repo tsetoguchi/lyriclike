@@ -2,10 +2,16 @@
 // white and a light one never flashes dark. The writer's saved choice wins;
 // with none saved, the page follows the system and keeps following it.
 // Dark is the page with no data-theme at all, so it stays exactly as it was.
+// Signed out, the page is always dark: the switch lives in the account menu,
+// so a visitor would have no way back from light. The session cookie can't be
+// read here, so the first paint goes by the note splash.js leaves at sign-in,
+// and auth.js's 'auth-checked' settles it.
 (function pickThemeEarly() {
   'use strict';
 
   const THEME_STORAGE_KEY = 'theme';
+  // Written by splash.js's rememberSignedIn, which auth.js calls.
+  const SIGNED_IN_HINT_KEY = 'signed_in_hint';
   const LIGHT_QUERY = '(prefers-color-scheme: light)';
   // The browser bar's color, matching --desk in each theme.
   const BAR_COLOR = { dark: '#0a0d13', light: '#f9f7f2' };
@@ -27,12 +33,25 @@
     if (bar) bar.setAttribute('content', BAR_COLOR[theme]);
   }
 
+  function hintsSignedIn() {
+    try {
+      return localStorage.getItem(SIGNED_IN_HINT_KEY) === '1';
+    } catch {
+      return false;
+    }
+  }
+
+  let signedIn = hintsSignedIn();
   const system = window.matchMedia(LIGHT_QUERY);
   const systemTheme = () => (system.matches ? 'light' : 'dark');
   const current = () => savedTheme() || systemTheme();
-  apply(current());
-  system.addEventListener('change', () => {
-    if (!savedTheme()) apply(systemTheme());
+  const shown = () => (signedIn ? current() : 'dark');
+  apply(shown());
+  system.addEventListener('change', () => apply(shown()));
+  // auth.js sets window.currentUser before it sends this, on every answer.
+  document.addEventListener('auth-checked', () => {
+    signedIn = Boolean(window.currentUser);
+    apply(shown());
   });
 
   // The account menu's Light mode switch (theme-switch.js) reads and sets it
