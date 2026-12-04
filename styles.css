@@ -4380,6 +4380,34 @@ body.sidebar-open #sidebar {
   visibility: visible;
 }
 
+/* iPhone Safari keeps a strip under the status bar and another under its
+   floating toolbar outside the viewport, and fills each with a color it
+   picks from the page. Over the scrim that color was the scrim's, so in light
+   mode the paper sidebar looked cut off top and bottom. These run the paper
+   and the scrim on past both edges, so the strips show what lies beneath. */
+#sidebar::before,
+#sidebar::after,
+#sidebar-scrim::before,
+#sidebar-scrim::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 200px;
+  background: inherit;
+  pointer-events: none;
+}
+
+#sidebar::before,
+#sidebar-scrim::before {
+  bottom: 100%;
+}
+
+#sidebar::after,
+#sidebar-scrim::after {
+  top: 100%;
+}
+
 /* Only once the page has first been drawn: the sidebar is placed by script
    as the page loads, and must not slide in on every visit. Same easing and
    duration as the bottom bar, so the two pieces of chrome move like they
