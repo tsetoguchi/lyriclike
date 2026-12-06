@@ -1666,7 +1666,7 @@ header .nav-icon circle {
 
 /* The picked word, only where it was clicked. */
 #lyrics-highlight .highlight-word {
-  color: var(--accent);
+  color: var(--picked-ink);
 }
 
 /* Each word is its own element and its colour transitions from wherever it
@@ -1690,7 +1690,7 @@ header .nav-icon circle {
   inset-inline: calc(var(--space-1) * -1);
   z-index: -1;
   border-radius: var(--radius-sm);
-  background: var(--accent-wash-strong);
+  background: var(--picked-fill);
   opacity: 0;
   transition: opacity var(--duration-slow) ease-out;
 }
@@ -1710,6 +1710,12 @@ header .nav-icon circle {
 /* Desktop only: the word under the pointer. */
 #lyrics-highlight .lyric-word.is-hovered {
   color: var(--accent);
+}
+
+/* Under the pointer the picked word keeps its own letters, which by day are
+   dark on a solid amber box. */
+#lyrics-highlight .lyric-word.highlight-word.is-hovered {
+  color: var(--picked-ink);
 }
 
 /* ── Internal rhyme marks ──

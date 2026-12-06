@@ -142,7 +142,7 @@ add('bar words, hover', ['--bar-ink-on'], ['--bar-fill', '--bar-chip-hover']);
 add('amber words on page', ['--accent'], ['--desk']);
 add('amber words on card', ['--accent'], ['--paper-card']);
 add('amber words on active page tint', ['--accent'], ['--desk', '--accent-wash']);
-add('picked word (amber on amber wash)', ['--accent'], ['--desk', '--accent-wash-strong']);
+add('picked word (its letters on its box)', ['--picked-ink'], ['--desk', '--picked-fill']);
 add('words on solid amber', ['--on-accent'], ['--accent']);
 add('danger words on page', ['--danger'], ['--desk']);
 add('danger words on panel', ['--danger'], ['--panel-card']);

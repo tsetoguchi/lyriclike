@@ -24,6 +24,8 @@
   --accent-border: rgba(233, 180, 95, 0.45);  /* the rim of a switch that is on */
   --hover-dim: brightness(0.85); /* an amber button under the pointer */
   --on-accent: #141922;         /* text on solid amber (9.6:1) */
+  --picked-fill: var(--accent-wash-strong);  /* the box behind the picked word */
+  --picked-ink: var(--accent);  /* the picked word's letters */
   --ink: #e2e7ef;               /* cool off-white writing ink (12.9:1 on the card) */
   --ink-faded: #8b96a6;         /* pencil: marginalia, placeholders (5.3:1 on the card) */
   --ink-wash: rgba(226, 231, 239, 0.07);  /* hover/focus tint on paper */
@@ -318,9 +320,10 @@
    - the dark dimming behind panels is much lighter, so the page stays
      readable behind it.
    The paper is a warm off-white and the ink a soft slate, never pure white
-   on pure black, for long writing sessions. Amber keeps its hue but is
-   darkened until it reads as text on the paper. The rhyme colors keep their
-   hues and are deepened the same way. Colors are OKLCH so each step is an
+   on pure black, for long writing sessions. Amber stays the same amber as
+   by night, by choice: amber words read softer on paper than the ink does.
+   The rhyme colors keep their hues and are deepened until each reads as a
+   letter on the paper. Colors are OKLCH so each step is an
    even step to the eye. tools/theme-contrast.mjs checks every pair. */
 :root[data-theme="light"] {
   color-scheme: light;
@@ -344,14 +347,16 @@
   --ink-border: oklch(27% 0.02 255 / 0.2);
   --border-focus: oklch(55% 0.02 255);
 
-  /* Amber, darkened to read as ink on paper; solid amber now carries
-     paper-white words instead of dark ones. */
-  --accent: oklch(50% 0.115 68);
-  --accent-wash: oklch(50% 0.115 68 / 0.1);
-  --accent-wash-strong: oklch(50% 0.115 68 / 0.15);
-  --accent-border: oklch(50% 0.115 68 / 0.8);
-  --hover-dim: brightness(0.9);
-  --on-accent: oklch(99.5% 0.003 85);
+  /* The same amber as the dark theme. Solid amber keeps its dark words.
+     The picked word is a highlighter stroke: solid amber, dark letters. */
+  --accent: #e9b45f;
+  --accent-wash: rgba(233, 180, 95, 0.16);
+  --accent-wash-strong: rgba(233, 180, 95, 0.26);
+  --picked-fill: var(--accent);
+  --picked-ink: var(--on-accent);
+  --accent-border: rgba(233, 180, 95, 0.9);
+  --hover-dim: brightness(0.92);
+  --on-accent: #141922;
 
   /* No lamp by day. The tour's dark is a softer slate veil. */
   --lamp-glow: transparent;
