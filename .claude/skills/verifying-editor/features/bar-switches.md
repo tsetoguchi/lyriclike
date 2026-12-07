@@ -107,7 +107,9 @@ const bar = () => page.evaluate(() => {
   `rgba(0, 0, 0, 0)`. The bar's top is at or below `areaBottom`.
 - **Click.** `page.click('#internal-rhyme-toggle')`, move the pointer away
   (`page.mouse.move(5, 600)`): `aria-pressed="true"` and the chip fill.
-- **Signed in** as Ann (see `running-lyriclike-locally`): `header` is
+- **Signed in** as Ann (see `running-lyriclike-locally`), with
+  `localStorage.theme = 'dark'` set first. Without it the page comes up
+  light and an on chip's fill is `oklch(0.995 0.003 85)`. `header` is
   `none`, and `actions` is `share-btn, page-actions`. `#invite-btn-panel`
   is in the lyrics' top-right corner. Signed out, `header` is `flex` and
   holds Log in and Sign up.

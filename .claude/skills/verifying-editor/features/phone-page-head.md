@@ -24,7 +24,8 @@ Preconditions:
 
 - Signed in as Ann (`smoke-token-ann`, see `running-lyriclike-locally`).
   Invite only shows signed in with limits on: `window.currentUser.page_limit`
-  is a number. The seeded Ann has it.
+  is a number. The seeded Ann gets 5 from `DEFAULT_PAGE_LIMIT` in
+  `.dev.vars`, so copy `.dev.vars` into a new worktree first.
 - `page.setViewportSize({ width: 393, height: 852 })`, `innerWidth` is 393.
 - A long page. Fill `#lyrics` with 60 lines and fire `input`:
   ```js

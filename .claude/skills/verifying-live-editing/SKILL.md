@@ -48,12 +48,13 @@ app.
    `[not connected]`, the room isn't running.
 5. Open a second window for Bo. Set the first-visit keys in both before
    the first load: on a fresh browser the tour ("Syllables and rhymes")
-   and Ann's "Write together" card cover the page and swallow clicks.
+   covers the page and swallows clicks. `theme = 'dark'` keeps both
+   windows dark (see `running-lyriclike-locally`).
    Each `browser_run_code_unsafe` call starts fresh, so find Bo's page
    through the browser every time:
    ```js
    // once
-   const seen = () => { localStorage.tour_seen = '1'; localStorage.sample_seen = '1'; localStorage.whats_new_seen = 'live-editing'; };
+   const seen = () => { localStorage.tour_seen = '1'; localStorage.sample_seen = '1'; localStorage.theme = 'dark'; };
    const ctxB = await page.context().browser().newContext({ viewport: { width: 1440, height: 900 } });
    await ctxB.newPage();
    await page.context().addInitScript(seen);
@@ -65,7 +66,9 @@ app.
    ```
    Ann's window is the main context and keeps storage from earlier
    sessions. Clear it first, as in Reset step 1: an old draft there gets
-   saved as an extra page.
+   saved as an extra page. Its init script also keeps running on every
+   later load until `browser_close`, so close the browser before other
+   guides.
 
 Two console errors and one warning are normal on every load: a 404 for
 the extension script `site.js`, its MIME refusal, and "Extension script
@@ -120,7 +123,7 @@ talks to the site on 8788, so it only works when your site has that port.
 | Old text after a reset | The room kept its copy, Ann's IndexedDB kept one, or an open tab pushed it back. Follow "Reset between runs" |
 | Console shows `WebSocket ... failed` up to about a dozen times, then works | Cold room start, up to a minute. Normal locally. The site log shows `500 ... Network connection lost`, then `101` and the room log shows `join` |
 | "Offline, changes will sync" stays up while typing still reaches the other window | After a cold start the notice stays until that person types. Trust the room's `join` lines and the typing, not the notice |
-| Clicks time out on a fresh browser | The tour or the Write together card is open. Set the first-visit keys (Set up, step 5) |
+| Clicks time out on a fresh browser | The tour is open. Set the first-visit keys (Set up, step 5) |
 | Paused notice never shows | `.dev.vars` turned live editing back on. Restart with `--binding LIVE_EDITING=off` |
 | `bo` is undefined | Variables don't survive between run-code calls. Look it up again |
 | Close codes (4001, 4004...) never arrive locally | Known: the local two-process proxy drops them. Check on the preview site |
