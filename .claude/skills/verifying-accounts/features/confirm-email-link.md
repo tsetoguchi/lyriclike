@@ -32,7 +32,8 @@ Preconditions:
 - **Used, signed in.** Stay signed in, open the same link again and
   submit. The form hides and `#auth-message` reads "That link was already
   used. You're signed in."
-- **Used, signed out.** Clear cookies, open it again and submit. It reads
+- **Used, signed out.** Clear cookies, load `/` fresh (`page.goto`), then
+  open the link again and submit. It reads
   "That link has expired or was already used. Sign up again." with a
   "Sign up again" button (`[data-auth-link=sign-up-again]`).
 - **Proof.** Screenshots to `.playwright-mcp/confirm-email-link/`.
@@ -43,3 +44,6 @@ Preconditions:
   hostname check). Use the seeded pending sign-up.
 - "Confirm your email" is the email's subject, not the dialog's title.
 - Five wrong passwords delete the pending sign-up. Rerun the seed.
+- Clearing cookies isn't enough for "Used, signed out". The open page
+  still remembers who was signed in, and changing only the link's `#` part
+  doesn't reload it, so it says "You're signed in." Load the page fresh.

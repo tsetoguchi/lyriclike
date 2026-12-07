@@ -83,6 +83,8 @@ covers the page and every click times out.
 10. **Change password and delete account.** Rerun the seed, log in as Pat,
    and follow `features/change-password.md`, then
    `features/delete-account.md`.
+11. **Song reminders.** Rerun the seed, log in as Pat, and follow
+   `features/song-reminders.md`.
 
 Screenshot each new screen into `.playwright-mcp/`.
 
@@ -97,7 +99,7 @@ Screenshot each new screen into `.playwright-mcp/`.
 | Click on Sign out, Change password or Delete account times out | They are in the menu's Account view. Click `#account-page-btn` first; the menu opens on its main view every time |
 | Only Google shows | `PASSWORD_AUTH_ENABLED` binding missing |
 | Seed fails with `FOREIGN KEY constraint failed` | An older copy of the seed script. The current one clears every row that points at either test account |
-| The extension script 404s in the console | A `.dev.vars` copied from the main folder sets `EXTENSION_SCRIPT_URL`. Harmless here |
+| The extension script 404s in the console, then "Refused to execute script" | A `.dev.vars` copied from the main folder sets `EXTENSION_SCRIPT_URL`. Harmless here. So are the 400 and 403 lines from steps that send a wrong password on purpose |
 
 ## Hand to the user
 

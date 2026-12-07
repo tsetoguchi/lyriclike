@@ -19,9 +19,13 @@ common mistakes live in `../SKILL.md`.
   screen it moves to the bottom of the rail, under the feedback envelope.
   On the phone start screen it stays in the top bar. Same id everywhere.
 - The menu opens on its main view: "Signed in as", then Settings with
-  Notifications, Account and Legal. Sign out, Change password and Delete
-  account are in the Account view (`#account-page-btn`). Until that view
-  is open they are hidden and can't be clicked.
+  Notifications, Account and Legal. Each opens its own view, and a view's
+  items can't be clicked until it is open:
+  - Notifications (`#notifications-page-btn`): the Song reminders switch.
+  - Account (`#account-page-btn`): Sign out, Change password and Delete
+    account.
+  - Legal (`#account-legal-btn`): a Privacy link only.
+- "Rate LyricLike" shows only in the iPhone app, never on the web.
 
 ## Proof rules
 
@@ -42,6 +46,8 @@ common mistakes live in `../SKILL.md`.
 - [Change password](./change-password.md): change it from the account
   menu.
 - [Delete account](./delete-account.md): delete it from the account menu.
+- [Song reminders](./song-reminders.md): turn the unfinished-song email
+  off and on from the account menu.
 
 ## Not coverable locally
 
