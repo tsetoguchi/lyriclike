@@ -3,7 +3,8 @@
 On a phone, or any touch screen, small controls get an unseen strip that
 gives them a tap target's height (`--tap-target`, 44px) without moving
 anything. Any window 768px wide or less gets them too, mouse or not.
-Nothing changes on a wider desktop window with a mouse.
+On a wider desktop window with a mouse the sidebar strips are off; the
+✕ marks keep theirs at every width.
 
 ## Sub-features
 

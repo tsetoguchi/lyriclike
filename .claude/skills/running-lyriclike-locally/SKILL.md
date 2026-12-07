@@ -64,6 +64,8 @@ Email and password sign-up need extra bindings. See `verifying-accounts`.
 | Desktop | `browser_resize` 1440×900 |
 | Phone | `page.setViewportSize({ width: 393, height: 852 })` |
 | Screenshots | Save under `.playwright-mcp/` (gitignored). Other folders are refused |
+| Dark colours signed in | Set `localStorage.theme = 'dark'` before the load. Signed in, the page follows the system's light or dark setting, and the test browser reports light. Signed out is always dark |
+| `page.goto` fails with `net::ERR_ABORTED` | `page.goto('about:blank')` first, then go to the page |
 
 - Return `innerWidth` from every measuring script. It sometimes reports 393
   after a 1440 resize. Trust only numbers taken at the width you meant.

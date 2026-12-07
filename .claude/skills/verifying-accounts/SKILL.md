@@ -85,6 +85,7 @@ covers the page and every click times out.
    `features/delete-account.md`.
 11. **Song reminders.** Rerun the seed, log in as Pat, and follow
    `features/song-reminders.md`.
+12. **Light mode.** Logged in as Pat, follow `features/light-mode.md`.
 
 Screenshot each new screen into `.playwright-mcp/`.
 

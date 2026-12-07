@@ -10,6 +10,9 @@ mistakes live in `../SKILL.md`.
 - Signed out, `localStorage` and `sessionStorage` cleared, so `rhymeSort`
   and `rhymes_panel_open` are unset. The toggles live in `sessionStorage`.
 - Desktop 1440×900 unless the file says phone.
+- Signed in, the test browser comes up in light mode. Every colour in
+  these files is the dark theme, so set `localStorage.theme = 'dark'`
+  before a signed-in load (`running-lyriclike-locally`).
 
 ## Proof rules
 
