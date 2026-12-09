@@ -327,7 +327,8 @@ describe('the first-song email', () => {
   it('a held-back account with no page gets no page either', async () => {
     await addGoogleUser(env, { id: HAL.id, email: HAL.email });
     await setSignUp(HAL.id, SIGNED_UP);
-    await setSignUp(ANN.id, 1);
+    // Too new for the email, so only Hal is looked at.
+    await setSignUp(ANN.id, NOW - HOUR_MS);
     const result = await runReminders(env, NOW);
     assert.deepEqual(result.firstSongs, { due: 1, sent: 0, held: 1 });
     assert.deepEqual(await query(env, 'SELECT * FROM lyrics'), []);
@@ -355,6 +356,27 @@ describe('the first-song email', () => {
   it('not after a visit on a later day', async () => {
     await addSong(ANN.id, { body: '' });
     await addVisit(ANN.id, SIGNED_UP + 30 * HOUR_MS);
+    assert.deepEqual(await firstSongIds(), []);
+  });
+
+  it('not after a page was saved on a later day', async () => {
+    await addSong(ANN.id, { body: 'one line', updatedAt: SIGNED_UP + 30 * HOUR_MS });
+    assert.deepEqual(await firstSongIds(), []);
+  });
+
+  it('an account from before the email existed gets it once too', async () => {
+    const BEFORE = Date.UTC(2026, 10, 1);
+    await setSignUp(ANN.id, BEFORE);
+    await addSong(ANN.id, { body: '', updatedAt: BEFORE + HOUR_MS });
+    assert.deepEqual(await firstSongIds(), [ANN.id]);
+    await runReminders(env, NOW);
+    assert.deepEqual(await firstSongIds(), []);
+  });
+
+  it('but not one made after that, outside its own 2 to 3 days', async () => {
+    const AFTER = Date.UTC(2026, 11, 8, 2);
+    await setSignUp(ANN.id, AFTER);
+    await addSong(ANN.id, { body: '', updatedAt: AFTER + HOUR_MS });
     assert.deepEqual(await firstSongIds(), []);
   });
 
@@ -393,7 +415,8 @@ describe('the first-song email', () => {
   it('holds back the same one in five as the song reminder', async () => {
     await addGoogleUser(env, { id: HAL.id, email: HAL.email });
     await setSignUp(HAL.id, SIGNED_UP);
-    await setSignUp(ANN.id, 1);
+    // Too new for the email, so only Hal is looked at.
+    await setSignUp(ANN.id, NOW - HOUR_MS);
     await addSong(HAL.id, { id: 'song-2', body: '' });
     const result = await runReminders(env, NOW);
     assert.deepEqual(result.firstSongs, { due: 1, sent: 0, held: 1 });
