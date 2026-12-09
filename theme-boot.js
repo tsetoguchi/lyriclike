@@ -15,6 +15,9 @@
   const LIGHT_QUERY = '(prefers-color-scheme: light)';
   // The browser bar's color, matching --desk in each theme.
   const BAR_COLOR = { dark: '#0a0d13', light: '#f9f7f2' };
+  // The phone's clock and battery in the apps (@capacitor/status-bar). Its
+  // DARK is light text for a dark page, and LIGHT is dark text for a light one.
+  const STATUS_BAR_STYLE = { dark: 'DARK', light: 'LIGHT' };
 
   function savedTheme() {
     try {
@@ -43,6 +46,21 @@
     }
     const bar = document.querySelector('meta[name="theme-color"]');
     if (bar) bar.setAttribute('content', BAR_COLOR[theme]);
+    setStatusBar(theme);
+  }
+
+  // On the website, and in an app build without the plugin, this does
+  // nothing. A refused call must not surface as an unhandled rejection.
+  function setStatusBar(theme) {
+    const plugins = window.Capacitor && window.Capacitor.Plugins;
+    const statusBar = plugins && plugins.StatusBar;
+    if (!statusBar || typeof statusBar.setStyle !== 'function') return;
+    try {
+      const result = statusBar.setStyle({ style: STATUS_BAR_STYLE[theme] });
+      if (result && typeof result.catch === 'function') result.catch(() => {});
+    } catch {
+      // The clock keeps its last color; the page itself is still right.
+    }
   }
 
   function hintsSignedIn() {
