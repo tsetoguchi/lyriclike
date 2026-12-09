@@ -25,10 +25,22 @@
     }
   }
 
+  // Hover fades on background and color would play on a theme change too, so
+  // the elements that have one (rhyme group headers, chips) trailed the rest
+  // of the page. They are off for the one style pass that flips the colors.
+  const SWAP_CLASS = 'is-theme-swapping';
+
   function apply(theme) {
     const root = document.documentElement;
+    const changes = (root.getAttribute('data-theme') === 'light') !== (theme === 'light');
+    if (changes) root.classList.add(SWAP_CLASS);
     if (theme === 'light') root.setAttribute('data-theme', 'light');
     else root.removeAttribute('data-theme');
+    if (changes) {
+      // Reading layout applies the new colors now, while nothing can fade.
+      if (document.body) void root.offsetWidth;
+      root.classList.remove(SWAP_CLASS);
+    }
     const bar = document.querySelector('meta[name="theme-color"]');
     if (bar) bar.setAttribute('content', BAR_COLOR[theme]);
   }
