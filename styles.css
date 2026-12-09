@@ -6429,9 +6429,9 @@ body.signed-in .sidebar-links {
     height: var(--bar-switch-icon-size);
   }
 
-  /* A switch that is on gets the amber rim the app uses for "on" everywhere,
-     and its icon fills in: hollow dots when off, filled when on. Inside the
-     capsule it can't be read as the selected tab. */
+  /* A switch that is on gets a grey chip, like the bar under the lyrics on
+     desktop, and its icon fills in: hollow dots when off, filled when on.
+     Inside the capsule it can't be read as the selected tab. */
   .bottom-nav .toggle-btn.active {
     background: transparent;
     border-color: transparent;
@@ -6440,8 +6440,8 @@ body.signed-in .sidebar-links {
 
   .bar-switches > .toggle-btn.active,
   .rhymes-menu > .toggle-btn.active {
-    background: var(--accent-wash);
-    border-color: var(--accent-border);
+    background: var(--ink-wash-strong);
+    border-color: transparent;
     color: var(--ink);
   }
 
