@@ -4797,6 +4797,16 @@ body.sidebar-open #sidebar-scrim {
     transition: visibility 0s var(--duration-slow);
   }
 
+  /* A quiet first visit (quiet-start.js): only the page and its title until
+     the writer writes. The rail keeps the button that opens the sidebar. */
+  body.quiet-start .rhymes-panel,
+  body.quiet-start .resize-handle,
+  body.quiet-start .rhymes-chip,
+  body.quiet-bar .lyric-bar,
+  body.quiet-rail #sidebar-rail > :not(#rail-open-btn) {
+    display: none;
+  }
+
   /* The rail's logo stands in for the name while the sidebar is folded. */
   body:not(.sidebar-open) header h1 {
     /* Off screen, not gone: it stays the page's heading for screen readers. */
