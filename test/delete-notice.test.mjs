@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import vm from 'node:vm';
+import { motionGlobals } from './support/motion.mjs';
 
 const SCRIPTS = ['dialog.js', 'account-security.js', 'slot-inputs.js', 'extensions.js'];
 const NOTICE = 'Stop the renewal in Settings first, or it keeps going.';
@@ -84,6 +85,7 @@ function loadPage() {
     },
   };
   context.window = context;
+  Object.assign(context, motionGlobals);
   vm.createContext(context);
   for (const script of SCRIPTS) vm.runInContext(readScript(script), context);
   page.hooks = context.siteExtensions;

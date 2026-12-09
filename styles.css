@@ -160,7 +160,7 @@ header h1 {
     left: 100%;
     width: var(--hairline);
     background: var(--rule);
-    transition: background var(--duration-fast);
+    transition: background var(--duration-fast) var(--ease-standard);
   }
 
   /* It lights up with the rest of the line while the handle is held. */
@@ -226,7 +226,7 @@ header h1 a {
   border-radius: var(--radius-pill);
   color: var(--ink);
   cursor: pointer;
-  transition: all var(--duration-fast);
+  transition: all var(--duration-fast) var(--ease-standard);
   white-space: nowrap;
 }
 
@@ -324,7 +324,7 @@ header .nav-icon circle {
 
 .lyrics-panel,
 .rhymes-panel {
-  animation: page-settle var(--duration-base) ease-out;
+  animation: page-settle var(--duration-base) var(--ease-enter);
 }
 
 /* Registered so the open margins' widths can be eased: an unregistered custom
@@ -349,8 +349,8 @@ header .nav-icon circle {
   --sheet-width: calc(var(--sheet-syllables) + var(--sheet-text)
     + var(--editor-pad) * 2 + var(--sheet-scheme));
   transition:
-    --sheet-syllables var(--duration-base) ease-out,
-    --sheet-scheme var(--duration-base) ease-out;
+    --sheet-syllables var(--duration-base) var(--ease-enter),
+    --sheet-scheme var(--duration-base) var(--ease-enter);
   position: relative;
   flex: 1;
   display: flex;
@@ -386,7 +386,7 @@ header .nav-icon circle {
   inset: 0 auto 0 50%;
   width: var(--hairline);
   background: var(--rule);
-  transition: background var(--duration-fast);
+  transition: background var(--duration-fast) var(--ease-standard);
 }
 
 .resize-handle:hover::after,
@@ -434,7 +434,7 @@ header .nav-icon circle {
   color: var(--accent);
   cursor: pointer;
   white-space: nowrap;
-  transition: background var(--duration-fast), border-color var(--duration-fast);
+  transition: background var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard);
 }
 
 .sample-clear:focus-visible {
@@ -729,7 +729,7 @@ header .nav-icon circle {
 }
 
 .coach-tour.is-open {
-  animation: modal-fade-in var(--duration-base) ease-out;
+  animation: modal-fade-in var(--duration-base) var(--ease-enter);
 }
 
 .coach-tour.is-open .coach-card {
@@ -741,7 +741,7 @@ header .nav-icon circle {
 }
 
 .coach-tour.is-closing {
-  animation: coach-fade-out var(--duration-base) ease-in forwards;
+  animation: coach-fade-out var(--duration-base) var(--ease-exit) forwards;
 }
 
 @keyframes coach-words-in {
@@ -851,7 +851,7 @@ header .nav-icon circle {
   height: 2px;
   border-radius: var(--radius-pill);
   background: var(--margin-line);
-  transition: background var(--duration-flash) ease-out;
+  transition: background var(--duration-flash) var(--ease-enter);
 }
 
 .coach-dash.is-done {
@@ -873,7 +873,7 @@ header .nav-icon circle {
   background: none;
   border: none;
   color: var(--ink-faded);
-  transition: color var(--duration-fast);
+  transition: color var(--duration-fast) var(--ease-standard);
 }
 
 .coach-back:hover {
@@ -888,7 +888,7 @@ header .nav-icon circle {
   border: var(--hairline) solid var(--accent-border);
   border-radius: var(--radius-pill);
   color: var(--accent);
-  transition: filter var(--duration-fast);
+  transition: filter var(--duration-fast) var(--ease-standard);
 }
 
 .coach-next:hover {
@@ -948,7 +948,7 @@ header .nav-icon circle {
   white-space: nowrap;
   opacity: 0;
   pointer-events: none;
-  transition: opacity var(--duration-fast);
+  transition: opacity var(--duration-fast) var(--ease-standard);
 }
 
 .tip-btn:focus-visible .tip-btn-label,
@@ -976,8 +976,8 @@ header .nav-icon circle {
   font-weight: var(--weight-regular);
   transform: translate(-50%, var(--space-2));
   transition:
-    opacity var(--duration-slow) ease-out,
-    transform var(--duration-slow) ease-out;
+    opacity var(--duration-slow) var(--ease-enter),
+    transform var(--duration-slow) var(--ease-enter);
 }
 
 .tip-pill:focus-visible .tip-btn-label {
@@ -1024,7 +1024,7 @@ header .nav-icon circle {
   color: var(--ink);
   font-size: var(--text-caption-1);
   transform: translate(-50%, calc(-1 * var(--space-1)));
-  transition: opacity var(--duration-fast), transform var(--duration-fast);
+  transition: opacity var(--duration-fast) var(--ease-standard), transform var(--duration-fast) var(--ease-standard);
 }
 
 /* Switches held in one pill, as in the header: a switch that is on gets a
@@ -1053,7 +1053,7 @@ header .nav-icon circle {
   background: transparent;
   color: var(--ink);
   font-weight: var(--weight-regular);
-  transition: background var(--duration-fast), color var(--duration-fast);
+  transition: background var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard);
 }
 
 .switch-group > .toggle-btn:hover {
@@ -1356,7 +1356,7 @@ header .nav-icon circle {
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
-  transition: transform var(--duration-fast) ease-out;
+  transition: transform var(--duration-fast) var(--ease-enter);
 }
 
 .list-group-toggle[aria-expanded="false"] .list-group-chevron {
@@ -1382,11 +1382,11 @@ header .nav-icon circle {
   max-height: var(--row-height);
   overflow: hidden;
   transition:
-    background var(--duration-fast),
+    background var(--duration-fast) var(--ease-standard),
     max-height var(--fold-duration) var(--fold-ease) var(--fold-delay),
     opacity var(--fold-duration) var(--fold-ease) var(--fold-delay),
     transform var(--fold-duration) var(--fold-ease) var(--fold-delay),
-    visibility var(--fold-duration) linear var(--fold-delay);
+    visibility var(--fold-duration) var(--fold-delay);
 }
 
 /* Folding away is quicker than unrolling, and speeds up as it leaves. */
@@ -1408,7 +1408,7 @@ header .nav-icon circle {
 
 /* It fades in with the sample rather than popping in. */
 .sample-clear:not([hidden]) {
-  animation: sample-clear-arrive var(--duration-slow) ease-out;
+  animation: sample-clear-arrive var(--duration-slow) var(--ease-enter);
 }
 
 .sample-clear[hidden] {
@@ -1429,13 +1429,13 @@ header .nav-icon circle {
   pointer-events: none;
   opacity: 0;
   visibility: hidden;
-  transition: opacity var(--duration-fast), visibility 0s var(--duration-fast);
+  transition: opacity var(--duration-fast) var(--ease-standard), visibility 0s var(--duration-fast);
 }
 
 #sample-pointer.is-shown {
   opacity: 1;
   visibility: visible;
-  transition: opacity var(--duration-flash) ease-out var(--duration-flash), visibility 0s var(--duration-flash);
+  transition: opacity var(--duration-flash) var(--ease-enter) var(--duration-flash), visibility 0s var(--duration-flash);
 }
 
 .sample-pointer-line {
@@ -1548,7 +1548,7 @@ header .nav-icon circle {
 .rhyme-scheme-gutter.visible {
   /* Each letter is pulled left to its own line's end, over the text column. */
   overflow: visible;
-  animation: margin-arrive var(--duration-base) ease-out;
+  animation: margin-arrive var(--duration-base) var(--ease-enter);
 }
 
 /* Opacity only: any movement would take the letters off their lines. */
@@ -1679,7 +1679,7 @@ header .nav-icon circle {
    is, so a word the pointer leaves keeps fading out while the next fades in,
    and a fade that reverses partway never jumps. */
 #lyrics-highlight .lyric-word {
-  transition: color var(--duration-hover) ease-out;
+  transition: color var(--duration-hover) var(--ease-enter);
   /* Vertical padding on an inline box leaves the layout alone but stretches
      what the pointer can hit to the full line pitch. */
   padding-block: calc((var(--line-pitch) - 1em) / 2);
@@ -1698,7 +1698,7 @@ header .nav-icon circle {
   border-radius: var(--radius-sm);
   background: var(--picked-fill);
   opacity: 0;
-  transition: opacity var(--duration-slow) ease-out;
+  transition: opacity var(--duration-slow) var(--ease-enter);
 }
 
 /* Picking lands at once, letters and wash together; only letting go of a
@@ -1759,7 +1759,7 @@ header .nav-icon circle {
   z-index: -1;
   border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--mark) var(--mark-wash), transparent);
-  transition: background-color var(--duration-hover) ease-out;
+  transition: background-color var(--duration-hover) var(--ease-enter);
 }
 
 #lyrics-highlight .rhyme-mark {
@@ -1769,7 +1769,7 @@ header .nav-icon circle {
 /* Turning the marks on, or the dictionary landing while they are on, fades
    the washes in rather than snapping them; app.js drops the class once done. */
 #lyrics-highlight.is-marks-arriving .rhyme-mark::after {
-  animation: mark-arrive var(--duration-hover) ease-out;
+  animation: mark-arrive var(--duration-hover) var(--ease-enter);
 }
 
 @keyframes mark-arrive {
@@ -1870,7 +1870,7 @@ header .nav-icon circle {
   white-space: nowrap;
   opacity: 0;
   transform: translateY(2px);
-  transition: opacity var(--duration-slow) ease-out, transform var(--duration-slow) ease-out;
+  transition: opacity var(--duration-slow) var(--ease-enter), transform var(--duration-slow) var(--ease-enter);
 }
 
 .presence-caret.is-tag-shown .presence-tag {
@@ -1931,8 +1931,8 @@ header .nav-icon circle {
     transparent, #000 var(--editor-fade-top),
     #000 calc(100% - var(--editor-fade)), transparent);
   transition:
-    --editor-fade var(--duration-base),
-    --editor-fade-top var(--duration-base);
+    --editor-fade var(--duration-base) var(--ease-standard),
+    --editor-fade-top var(--duration-base) var(--ease-standard);
 }
 
 .lyrics-area.has-more-below {
@@ -1990,7 +1990,7 @@ header .nav-icon circle {
 .start-example {
   margin-top: var(--space-8);
   pointer-events: auto;
-  transition: opacity var(--duration-base) ease-out, visibility 0s linear var(--duration-base);
+  transition: opacity var(--duration-base) var(--ease-enter), visibility 0s var(--duration-base);
 }
 
 #lyrics:not(:placeholder-shown) + #blank-greeting .start-example {
@@ -2021,7 +2021,7 @@ header .nav-icon circle {
   color: var(--ink-faded);
   text-align: left;
   cursor: pointer;
-  transition: background var(--duration-fast), border-color var(--duration-fast);
+  transition: background var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard);
 }
 
 .start-example-card:hover {
@@ -2139,7 +2139,7 @@ header .nav-icon circle {
     border-radius: var(--radius-pill);
     color: var(--ink-faded);
     cursor: pointer;
-    transition: background var(--duration-fast), color var(--duration-fast);
+    transition: background var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard);
   }
 
   .rhymes-close-btn:hover {
@@ -2225,7 +2225,7 @@ header .nav-icon circle {
     border-radius: 50%;
     background: var(--ink-wash);
     color: var(--ink);
-    transition: background var(--duration-fast);
+    transition: background var(--duration-fast) var(--ease-standard);
   }
 
   .rhymes-chip:hover .rhymes-chip-go {
@@ -2301,7 +2301,7 @@ header .nav-icon circle {
   border-bottom: var(--tab-indicator-width) solid transparent;
   color: var(--ink-faded);
   cursor: pointer;
-  transition: color var(--duration-base), border-color var(--duration-base);
+  transition: color var(--duration-base) var(--ease-standard), border-color var(--duration-base) var(--ease-standard);
   min-height: var(--tap-target);
 }
 
@@ -2364,7 +2364,7 @@ header .nav-icon circle {
   border: none;
   border-radius: var(--radius-sm);
   cursor: pointer;
-  transition: background var(--duration-fast);
+  transition: background var(--duration-fast) var(--ease-standard);
 }
 
 .word-chip:hover {
@@ -2525,7 +2525,7 @@ header .nav-icon circle {
   border-radius: var(--radius-pill);
   color: var(--ink-faded);
   cursor: pointer;
-  transition: color var(--duration-fast), background-color var(--duration-fast);
+  transition: color var(--duration-fast) var(--ease-standard), background-color var(--duration-fast) var(--ease-standard);
 }
 
 .rhyme-sort-btn[aria-expanded="true"] {
@@ -2659,7 +2659,7 @@ header .nav-icon circle {
   justify-content: space-between;
   user-select: none;
   background-color: var(--paper-panel);
-  transition: background var(--duration-fast);
+  transition: background var(--duration-fast) var(--ease-standard);
 }
 
 /* The wash goes on as an image over the solid panel, so a hovered header
@@ -2691,7 +2691,7 @@ header .nav-icon circle {
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
-  transition: transform var(--duration-base);
+  transition: transform var(--duration-base) var(--ease-standard);
 }
 
 .rhyme-group.open .chevron {
@@ -2732,7 +2732,7 @@ header .nav-icon circle {
 }
 
 #rhyme-results.is-resorted .rhyme-group.open .rhyme-group-body {
-  animation: rhyme-resort var(--duration-fast) ease-out;
+  animation: rhyme-resort var(--duration-fast) var(--ease-enter);
 }
 
 .rhyme-word {
@@ -2742,7 +2742,7 @@ header .nav-icon circle {
   background: var(--ink-wash);
   border-radius: var(--radius-sm);
   cursor: pointer;
-  transition: background var(--duration-fast);
+  transition: background var(--duration-fast) var(--ease-standard);
 }
 
 /* A chip swaps itself into the lyric, so it answers the pointer like a button. */
@@ -2865,7 +2865,7 @@ body:has(.coach-tour:not([hidden])) .def-popup {
 @media (max-width: 768px) {
   .def-overlay {
     background: var(--scrim-light);
-    animation: modal-fade-in var(--duration-base) ease-out;
+    animation: modal-fade-in var(--duration-base) var(--ease-enter);
   }
 
   .def-popup {
@@ -2953,7 +2953,7 @@ body:has(.coach-tour:not([hidden])) .def-popup {
   font-family: var(--font-ui);
   font-size: var(--text-caption-1);
   cursor: pointer;
-  transition: background var(--duration-fast);
+  transition: background var(--duration-fast) var(--ease-standard);
 }
 
 .show-more-btn:hover {
@@ -3009,7 +3009,7 @@ body:has(.coach-tour:not([hidden])) .def-popup {
   height: 0.9em;
   border-radius: var(--radius-sm);
   background: var(--ink-wash-strong);
-  animation: skeleton-pulse 1.6s ease-in-out infinite;
+  animation: skeleton-pulse var(--duration-pulse) var(--ease-sway) infinite;
 }
 
 /* A real chip with its letters hidden: its own size, a bar's colour. Inside
@@ -3017,7 +3017,7 @@ body:has(.coach-tour:not([hidden])) .def-popup {
 .skeleton-set .skeleton-chip {
   color: transparent;
   background: var(--ink-wash-strong);
-  animation: skeleton-pulse 1.6s ease-in-out infinite;
+  animation: skeleton-pulse var(--duration-pulse) var(--ease-sway) infinite;
 }
 
 .skeleton-set {
@@ -3217,7 +3217,7 @@ body:not(.signed-in) .header-slot {
   font-family: var(--font-ui);
   font-size: var(--text-subhead);
   cursor: pointer;
-  transition: border-color var(--duration-fast) ease;
+  transition: border-color var(--duration-fast) var(--ease-standard);
 }
 
 /* Drawn at 32px, it still takes a full fingertip. */
@@ -3266,7 +3266,7 @@ body:not(.signed-in) .invite-btn {
    without moving while nobody is near it. */
 .invite-btn:hover .invite-btn-icon,
 .invite-btn:focus-visible .invite-btn-icon {
-  animation: gift-shake 1400ms ease-in-out;
+  animation: gift-shake var(--duration-wobble) var(--ease-sway);
 }
 
 /* Each swing takes 1.3 times as long as the one before, so the swings
@@ -3420,7 +3420,7 @@ body:not(.signed-in) .invite-btn {
      the same start size and curve, quick out, then a long settle. */
   transform-origin: top right;
   transition:
-    opacity var(--duration-base) ease-out,
+    opacity var(--duration-base) var(--ease-enter),
     transform var(--duration-flash) var(--ease-pop),
     visibility 0s;
 }
@@ -3434,9 +3434,9 @@ body:not(.signed-in) .invite-btn {
   visibility: hidden;
   transform: scale(0.88);
   transition:
-    opacity var(--duration-base) ease-in,
-    transform var(--duration-base) ease-in,
-    visibility 0s linear var(--duration-base);
+    opacity var(--duration-base) var(--ease-exit),
+    transform var(--duration-base) var(--ease-exit),
+    visibility 0s var(--duration-base);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -3545,7 +3545,7 @@ body:not(.signed-in) .invite-btn {
   transition:
     transform var(--duration-slow) var(--ease-glide),
     opacity var(--duration-slow) var(--ease-glide),
-    visibility 0s linear var(--duration-slow);
+    visibility 0s var(--duration-slow);
 }
 
 #account-menu-main:not(.is-current) {
@@ -3566,7 +3566,7 @@ body:not(.signed-in) .invite-btn {
 @media (prefers-reduced-motion: reduce) {
   .account-menu-view,
   .account-menu-view:not(.is-current) {
-    transition: opacity var(--duration-base) ease-out, visibility 0s;
+    transition: opacity var(--duration-base) var(--ease-enter), visibility 0s;
   }
 
   #account-menu-main:not(.is-current),
@@ -3737,13 +3737,13 @@ a.account-menu-item {
     var(--overlay-edge-bottom) var(--overlay-edge-left);
   opacity: 0;
   visibility: hidden;
-  transition: opacity var(--duration-base) ease, visibility 0s linear var(--duration-base);
+  transition: opacity var(--duration-base) var(--ease-standard), visibility 0s var(--duration-base);
 }
 
 #password-overlay.open {
   opacity: 1;
   visibility: visible;
-  transition: opacity var(--duration-base) ease, visibility 0s;
+  transition: opacity var(--duration-base) var(--ease-standard), visibility 0s;
 }
 
 #password-panel {
@@ -3790,13 +3790,13 @@ a.account-menu-item {
     var(--overlay-edge-bottom) var(--overlay-edge-left);
   opacity: 0;
   visibility: hidden;
-  transition: opacity var(--duration-base) ease, visibility 0s linear var(--duration-base);
+  transition: opacity var(--duration-base) var(--ease-standard), visibility 0s var(--duration-base);
 }
 
 .modal-overlay.open {
   opacity: 1;
   visibility: visible;
-  transition: opacity var(--duration-base) ease, visibility 0s;
+  transition: opacity var(--duration-base) var(--ease-standard), visibility 0s;
 }
 
 /* The edge is clear so forced colours, which drop the fill and shadow,
@@ -3812,7 +3812,7 @@ a.account-menu-item {
   border-radius: var(--panel-radius);
   box-shadow: var(--panel-shadow);
   transform: scale(0.88);
-  transition: transform var(--duration-flash) ease-out;
+  transition: transform var(--duration-flash) var(--ease-enter);
   display: flex;
   flex-direction: column;
 }
@@ -3834,7 +3834,7 @@ a.account-menu-item {
   border: var(--hairline) solid var(--ink-border);
   border-radius: var(--radius-pill);
   font-size: var(--text-footnote);
-  transition: background var(--duration-fast), color var(--duration-fast);
+  transition: background var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard);
 }
 
 .icon-btn.modal-close:hover {
@@ -3896,7 +3896,7 @@ a.account-menu-item {
 }
 
 .modal-overlay.open {
-  animation: modal-fade-in var(--duration-base) ease-out;
+  animation: modal-fade-in var(--duration-base) var(--ease-enter);
 }
 
 .modal-overlay.open .modal-panel,
@@ -4008,7 +4008,7 @@ a.account-menu-item {
   font-family: var(--font-ui);
   font-size: var(--text-subhead);
   outline: none;
-  transition: background var(--duration-base), box-shadow var(--duration-base);
+  transition: background var(--duration-base) var(--ease-standard), box-shadow var(--duration-base) var(--ease-standard);
 }
 
 /* Callout size on touch screens, because a smaller field makes iOS zoom the
@@ -4056,7 +4056,7 @@ a.account-menu-item {
   background: var(--panel-field);
   border: var(--hairline) solid var(--panel-rim);
   border-radius: var(--field-radius);
-  transition: background var(--duration-base), box-shadow var(--duration-base);
+  transition: background var(--duration-base) var(--ease-standard), box-shadow var(--duration-base) var(--ease-standard);
 }
 
 .field-with-action:hover {
@@ -4092,7 +4092,7 @@ a.account-menu-item {
   font-size: var(--text-subhead);
   font-weight: var(--weight-semibold);
   cursor: pointer;
-  transition: background var(--duration-fast), color var(--duration-fast);
+  transition: background var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard);
 }
 
 .field-action.is-ready {
@@ -4578,15 +4578,15 @@ body.sidebar-open #sidebar {
    duration as the bottom bar, so the two pieces of chrome move like they
    belong to one app. */
 body.sidebar-animate #sidebar {
-  transition: transform var(--duration-slow) ease, visibility 0s linear var(--duration-slow);
+  transition: transform var(--duration-slow) var(--ease-standard), visibility 0s var(--duration-slow);
 }
 
 body.sidebar-animate.sidebar-open #sidebar {
-  transition: transform var(--duration-slow) ease, visibility 0s;
+  transition: transform var(--duration-slow) var(--ease-standard), visibility 0s;
 }
 
 body.sidebar-animate #app-content {
-  transition: margin-left var(--duration-slow) ease;
+  transition: margin-left var(--duration-slow) var(--ease-standard);
 }
 
 /* While a finger drags it (sidebar-swipe.js) the sidebar follows at once;
@@ -4603,13 +4603,13 @@ body.sidebar-dragging #sidebar-scrim {
   z-index: var(--z-overlay);
   opacity: 0;
   visibility: hidden;
-  transition: opacity var(--duration-base) ease, visibility 0s linear var(--duration-slow);
+  transition: opacity var(--duration-base) var(--ease-standard), visibility 0s var(--duration-slow);
 }
 
 body.sidebar-open #sidebar-scrim {
   opacity: 1;
   visibility: visible;
-  transition: opacity var(--duration-base) ease, visibility 0s;
+  transition: opacity var(--duration-base) var(--ease-standard), visibility 0s;
 }
 
 /* Docked: part of the page, so no scrim, and the header's own wordmark and
@@ -4657,15 +4657,15 @@ body.sidebar-open #sidebar-scrim {
   body.sidebar-animate #sidebar {
     transition:
       transform var(--duration-slow) var(--ease-glide),
-      opacity var(--duration-fast) ease-in
+      opacity var(--duration-fast) var(--ease-exit)
         calc(var(--duration-slow) - var(--duration-fast)),
-      visibility 0s linear var(--duration-slow);
+      visibility 0s var(--duration-slow);
   }
 
   body.sidebar-animate.sidebar-open #sidebar {
     transition:
       transform var(--duration-slow) var(--ease-glide),
-      opacity var(--duration-fast) ease-out,
+      opacity var(--duration-fast) var(--ease-enter),
       visibility 0s;
   }
 
@@ -4713,7 +4713,7 @@ body.sidebar-open #sidebar-scrim {
      over the sidebar's own. It goes once the sidebar has slid over it. */
   body.sidebar-open #sidebar-rail {
     visibility: hidden;
-    transition: visibility 0s linear var(--duration-slow);
+    transition: visibility 0s var(--duration-slow);
   }
 
   /* The rail's logo stands in for the name while the sidebar is folded. */
@@ -4759,7 +4759,7 @@ body.sidebar-open #sidebar-scrim {
 
 /* The rail's icons brighten slowly under the pointer, like the lyrics do. */
 #sidebar-rail .icon-btn {
-  transition: color var(--duration-hover) ease-out;
+  transition: color var(--duration-hover) var(--ease-enter);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -4790,8 +4790,8 @@ body.sidebar-open #sidebar-scrim {
     pointer-events: none;
     opacity: 0;
     transition:
-      opacity var(--duration-slow) ease-out,
-      transform var(--duration-slow) ease-out;
+      opacity var(--duration-slow) var(--ease-enter),
+      transform var(--duration-slow) var(--ease-enter);
     z-index: var(--z-overlay);
   }
 
@@ -4848,7 +4848,7 @@ body.sidebar-open #sidebar-scrim {
   text-align: left;
   text-decoration: none;
   cursor: pointer;
-  transition: background var(--duration-fast);
+  transition: background var(--duration-fast) var(--ease-standard);
 }
 
 .sidebar-item:hover {
@@ -4933,7 +4933,7 @@ body.sidebar-open #sidebar-scrim {
   background-clip: padding-box;
   border: var(--scrollbar-inset) solid transparent;
   border-radius: var(--scrollbar-rail-width);
-  transition: background-color calc(var(--duration-glide) * 2) ease-in-out;
+  transition: background-color calc(var(--duration-glide) * 2) var(--ease-sway);
 }
 
 .lyrics-area:hover::-webkit-scrollbar-thumb,
@@ -5007,7 +5007,7 @@ body.sidebar-open #sidebar-scrim {
   border-radius: var(--scrollbar-rail-width);
   background: transparent;
   pointer-events: auto;
-  transition: background-color calc(var(--duration-glide) * 2) ease-in-out;
+  transition: background-color calc(var(--duration-glide) * 2) var(--ease-sway);
 }
 
 .pill-scrollbar-thumb.is-shown {
@@ -5027,7 +5027,7 @@ body.sidebar-open #sidebar-scrim {
   display: flex;
   align-items: center;
   border-radius: var(--radius-md);
-  transition: background var(--duration-fast);
+  transition: background var(--duration-fast) var(--ease-standard);
 }
 
 .lyrics-list-item:hover {
@@ -5065,7 +5065,7 @@ body.sidebar-open #sidebar-scrim {
 /* A page on its way, as when the connection drops: its title fades in and
    out until the page is on screen. */
 .lyrics-list-item.is-loading .lyrics-list-title {
-  animation: title-loading 1.2s ease-in-out infinite;
+  animation: title-loading var(--duration-pulse-quick) var(--ease-sway) infinite;
 }
 
 @keyframes title-loading {
@@ -5075,7 +5075,7 @@ body.sidebar-open #sidebar-scrim {
 /* While the list is on its way, the Notebook heading brightens from grey to
    white and back. It is already grey, so fading it would leave it unreadable. */
 .list-group-toggle.is-loading {
-  animation: heading-loading 1.6s ease-in-out infinite;
+  animation: heading-loading var(--duration-pulse) var(--ease-sway) infinite;
 }
 
 @keyframes heading-loading {
@@ -5100,7 +5100,7 @@ body.sidebar-open #sidebar-scrim {
   display: flex;
   padding-right: var(--space-1);
   opacity: 0;
-  transition: opacity var(--duration-fast);
+  transition: opacity var(--duration-fast) var(--ease-standard);
 }
 
 .lyrics-list-item:hover .lyrics-list-actions,
@@ -5150,7 +5150,7 @@ body.sidebar-open #sidebar-scrim {
   box-shadow: var(--shadow-popup);
   opacity: 0;
   transform: scale(0.92);
-  transition: opacity var(--duration-fast) ease, transform var(--duration-fast) ease;
+  transition: opacity var(--duration-fast) var(--ease-standard), transform var(--duration-fast) var(--ease-standard);
 }
 
 .page-menu-overlay.open .page-menu {
@@ -5210,7 +5210,7 @@ body.sidebar-open #sidebar-scrim {
   border-radius: var(--radius-pill);
   color: var(--ink-faded);
   cursor: pointer;
-  transition: background var(--duration-fast), color var(--duration-fast);
+  transition: background var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard);
 }
 
 .lyrics-action-btn svg {
@@ -5247,7 +5247,7 @@ body.sidebar-open #sidebar-scrim {
   font-size: var(--bar-text);
   font-weight: var(--weight-semibold);
   cursor: pointer;
-  transition: background var(--duration-fast), color var(--duration-fast);
+  transition: background var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard);
 }
 
 .quiet-btn svg {
@@ -5464,7 +5464,7 @@ body.sidebar-open #sidebar-scrim {
   white-space: nowrap;
   opacity: 0;
   transform: translateY(var(--space-1));
-  transition: opacity var(--duration-fast), transform var(--duration-fast);
+  transition: opacity var(--duration-fast) var(--ease-standard), transform var(--duration-fast) var(--ease-standard);
   pointer-events: none;
 }
 
@@ -5489,7 +5489,7 @@ body.sidebar-open #sidebar-scrim {
   color: var(--ink-faded);
   text-decoration: underline;
   text-underline-offset: 2px;
-  transition: color var(--duration-fast);
+  transition: color var(--duration-fast) var(--ease-standard);
 }
 
 /* The dots between them already set the links apart. */
@@ -5572,7 +5572,7 @@ body.sidebar-open #sidebar-scrim {
   border-radius: var(--radius-md);
   background: none;
   text-align: left;
-  transition: background-color var(--duration-fast) ease;
+  transition: background-color var(--duration-fast) var(--ease-standard);
 }
 
 .sidebar-account-slot .account-avatar::after {
@@ -5876,7 +5876,7 @@ body.signed-in .sidebar-links {
     border: none;
     color: var(--ink-faded);
     cursor: pointer;
-    transition: all var(--duration-base);
+    transition: all var(--duration-base) var(--ease-standard);
     border-bottom: var(--tab-indicator-width) solid transparent;
     min-height: var(--tap-target);
   }
@@ -5891,7 +5891,7 @@ body.signed-in .sidebar-links {
   }
 
   .rhymes-panel {
-    transition: opacity var(--duration-fast) ease;
+    transition: opacity var(--duration-fast) var(--ease-standard);
   }
 
   /* Keeps the desk's syllable ease: a bare opacity transition here replaced
@@ -5901,8 +5901,8 @@ body.signed-in .sidebar-links {
     flex: 1;
     min-height: 0;
     transition:
-      opacity var(--duration-fast) ease,
-      --sheet-syllables var(--duration-base) ease-out;
+      opacity var(--duration-fast) var(--ease-standard),
+      --sheet-syllables var(--duration-base) var(--ease-enter);
   }
 
   /* Phones keep only the title here, so a page can be named where it is
@@ -6178,7 +6178,7 @@ body.signed-in .sidebar-links {
     );
     pointer-events: none;
     transform: translateY(0);
-    transition: transform var(--duration-slow) ease, opacity var(--duration-slow) ease;
+    transition: transform var(--duration-slow) var(--ease-standard), opacity var(--duration-slow) var(--ease-standard);
   }
 
   .bottom-nav.ducked,
@@ -6316,7 +6316,7 @@ body.signed-in .sidebar-links {
     /* Grows up out of the Highlights button on the account menu's curve. */
     transform-origin: bottom center;
     transition:
-      opacity var(--duration-base) ease-out,
+      opacity var(--duration-base) var(--ease-enter),
       transform var(--duration-flash) var(--ease-pop),
       visibility 0s;
   }
@@ -6330,9 +6330,9 @@ body.signed-in .sidebar-links {
     visibility: hidden;
     transform: scale(0.88);
     transition:
-      opacity var(--duration-base) ease-in,
-      transform var(--duration-base) ease-in,
-      visibility 0s linear var(--duration-base);
+      opacity var(--duration-base) var(--ease-exit),
+      transform var(--duration-base) var(--ease-exit),
+      visibility 0s var(--duration-base);
   }
 
   .bottom-nav .rhymes-menu-popover .toggle-btn {
@@ -6396,7 +6396,7 @@ body.signed-in .sidebar-links {
 
 @media (prefers-reduced-motion: reduce) and (max-width: 768px) {
   .lyrics-panel {
-    transition: opacity var(--duration-fast) ease;
+    transition: opacity var(--duration-fast) var(--ease-standard);
   }
 }
 
@@ -6434,7 +6434,7 @@ body.signed-in .sidebar-links {
   inset: 0;
   z-index: var(--z-splash);
   background: var(--desk);
-  transition: opacity var(--duration-slow) ease;
+  transition: opacity var(--duration-slow) var(--ease-standard);
 }
 
 .is-splash-fading #splash {
@@ -6496,7 +6496,7 @@ body.signed-in .sidebar-links {
   .is-hub.is-hub-leaving body.signed-in header {
     opacity: 0;
     pointer-events: none;
-    transition: opacity var(--duration-slow) ease;
+    transition: opacity var(--duration-slow) var(--ease-standard);
   }
 
   .is-hub.is-hub-leaving body.signed-in header {

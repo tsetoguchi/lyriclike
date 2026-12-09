@@ -21,7 +21,6 @@ const SAMPLE_TITLE = 'Nobody Home';
 const LINKED_WORD_PARAM = 'rhymes';
 const LINKED_WORD_PATTERN = /^[a-z][a-z']{0,39}$/;
 const FOCUS_DELAY_MS = 50;
-const CLOSE_DELAY_MS = 250;
 const LYRIC_TITLE_LABEL = 'Title';
 const DELETE_LYRIC_HEADING = 'Delete page';
 const LEAVE_LYRIC_HEADING = 'Leave page';
@@ -78,8 +77,6 @@ const SIGN_OUT_WAIT_MS = 8000;
 // A fetch started by pressing a row is only used by a click that follows
 // soon after; older than this, its page may have changed since.
 const PREFETCH_MAX_AGE_MS = 3000;
-// A page that opens quicker than this never shows its row loading.
-const LOADING_SHOW_DELAY_MS = 250;
 // What openLyric answers when the request itself failed.
 const REQUEST_FAILED = 0;
 
@@ -255,7 +252,7 @@ async function handleCreateClick() {
 async function loadLyric(id) {
   NotebookList.mark(id);
   wantedLyricId = id;
-  const loadingTimer = setTimeout(() => NotebookList.markLoading(id), LOADING_SHOW_DELAY_MS);
+  const loadingTimer = setTimeout(() => NotebookList.markLoading(id), readMotionMs('--delay-loading-show'));
   const status = await openLyricWhenOnline(id);
   clearTimeout(loadingTimer);
   if (wantedLyricId === id) {
@@ -1807,8 +1804,7 @@ function retireExample() {
   if (!isExampleOffered) return;
   isExampleOffered = false;
   const exampleEl = document.getElementById('start-example');
-  const fadeMs = parseFloat(getComputedStyle(document.documentElement)
-    .getPropertyValue('--duration-base')) * 1000 || 0;
+  const fadeMs = readMotionMs('--duration-base');
   setTimeout(() => {
     exampleEl.hidden = true;
     document.getElementById('blank-greeting').classList.remove(FIRST_VISIT_CLASS);

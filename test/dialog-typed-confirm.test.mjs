@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import vm from 'node:vm';
+import { motionGlobals } from './support/motion.mjs';
 
 const SOURCE = readFileSync(new URL('../dialog.js', import.meta.url), 'utf8');
 const EMAIL = 'taosetoguchi@gmail.com';
@@ -40,7 +41,7 @@ function loadDialog() {
   };
   const context = { document, setTimeout: () => 0, clearTimeout() {} };
   context.window = context;
-  vm.runInNewContext(SOURCE, context);
+  vm.runInNewContext(SOURCE, Object.assign(context, motionGlobals));
   return { Dialog: context.Dialog, input: elements.get('dialog-input'),
     confirm: elements.get('dialog-confirm') };
 }

@@ -53,7 +53,7 @@
      enough to follow, eased at both ends so it neither leaps nor crawls. */
   --duration-glide: 0.45s;
   /* How long a wait goes before loading bars show, so a quick answer never
-     flashes grey. The same 250ms as LOADING_SHOW_DELAY_MS in the scripts. */
+     flashes grey. Scripts that show loading read it too. */
   --delay-loading-show: 250ms;
   --ease-glide: cubic-bezier(0.4, 0, 0.2, 1);
   /* Races out and then settles, for things that pop open. */
@@ -63,6 +63,22 @@
      Neither has the slow start of ease-in-out, which drags a fold. */
   --ease-enter: cubic-bezier(0, 0, 0.2, 1);
   --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  /* Material's standard curve, for anything that changes in place, like a
+     hover's colour. */
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  /* Even at both ends, for things that swing back and forth. */
+  --ease-sway: cubic-bezier(0.42, 0, 0.58, 1);
+  /* Loops and one-off wobbles keep their own pace: a loading pulse breathes
+     slower than anything a tap sets moving. */
+  --duration-pulse-quick: 1.2s;
+  --duration-pulse: 1.6s;
+  --duration-wobble: 1.4s;
+  /* A list that rolls open starts its rows this far apart, and spreads
+     them over at most the spread, so the roll still ends inside 300ms.
+     Folding away spreads them over half as long. */
+  --stagger-step: 20ms;
+  --stagger-spread: 100ms;
+  --stagger-spread-exit: 50ms;
 
   /* Stacking. Only two things ever lift off the page: the bar above the
      lyrics, and a panel over everything. */

@@ -12,7 +12,8 @@
   const TURNSTILE_SCRIPT_URL = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
   const TURNSTILE_WAIT_MS = 60000;
   const FOCUS_DELAY_MS = 50;
-  const CLOSE_DELAY_MS = 250;
+  // The overlay's fade out in styles.css, waited out before it is hidden.
+  const CLOSE_FADE_TOKEN = '--duration-base';
   const MIN_PASSWORD_LENGTH = 8;
   const MAX_PASSWORD_LENGTH = 256;
   const MAX_EMAIL_LENGTH = 254;
@@ -854,7 +855,7 @@
 
   function closeAuthModal() {
     overlay.classList.remove('open');
-    setTimeout(() => { if (!overlay.classList.contains('open')) overlay.hidden = true; }, CLOSE_DELAY_MS);
+    setTimeout(() => { if (!overlay.classList.contains('open')) overlay.hidden = true; }, readMotionMs(CLOSE_FADE_TOKEN));
     removeTurnstile();
     passwordInput.value = '';
     pendingSignup = null;

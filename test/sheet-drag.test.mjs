@@ -8,11 +8,12 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it, mock } from 'node:test';
 import vm from 'node:vm';
+import { motionGlobals } from './support/motion.mjs';
 
 const SOURCE = readFileSync(new URL('../sheet-drag.js', import.meta.url), 'utf8');
 const SHEET_HEIGHT = 300;
 const SLOW_MS = 1000;
-const SETTLE_MS = 280;
+const SETTLE_MS = motionGlobals.readMotionMs('--duration-slow');
 
 class FakeClassList {
   constructor() {
@@ -67,7 +68,7 @@ function load(options = {}) {
     },
     querySelector: selector => (selector === '.def-overlay' ? scrim : null),
   };
-  vm.runInNewContext(SOURCE, { window, document, setTimeout, String, Math });
+  vm.runInNewContext(SOURCE, { window, document, setTimeout, String, Math, ...motionGlobals });
 
   // A drag from (0, 0) through moves to [dx, dy], let go at timeStamp `ms`.
   function drag(moves, ms = SLOW_MS, target = inside) {

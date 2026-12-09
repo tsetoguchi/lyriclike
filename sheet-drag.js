@@ -18,8 +18,8 @@
   const UP_GIVE = 0.15;
   const DRAGGING_CLASS = 'is-dragging';
   const SETTLING_CLASS = 'is-settling';
-  // Matches the settle in styles.css, --duration-slow in tokens.css.
-  const SETTLE_MS = 280;
+  // The settle's length in styles.css, so the clean-up waits it out.
+  const SETTLE_TOKEN = '--duration-slow';
 
   let drag = null;
 
@@ -125,7 +125,7 @@
         if (sheet.isConnected && typeof window.closeDefinition === 'function') {
           window.closeDefinition();
         }
-      }, SETTLE_MS);
+      }, readMotionMs(SETTLE_TOKEN));
       return;
     }
     sheet.style.removeProperty('transform');
@@ -133,7 +133,7 @@
     setTimeout(() => {
       sheet.classList.remove(SETTLING_CLASS);
       if (scrim) scrim.classList.remove(SETTLING_CLASS);
-    }, SETTLE_MS);
+    }, readMotionMs(SETTLE_TOKEN));
   }
 
   function onTouchEnd(event) {
