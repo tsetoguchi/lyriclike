@@ -16,6 +16,11 @@ const HOUR_MS = 60 * 60 * 1000;
 // account is looked at on one run only.
 const FIRST_SONG_FROM_MS = 48 * HOUR_MS;
 const FIRST_SONG_UNTIL_MS = 72 * HOUR_MS;
+// Accounts made before the first-song email existed (its first run was
+// 2026-12-10 01:00 UTC, which looked at accounts made from 2026-12-07 01:00)
+// had no window, so any of them that fit the rest of the rules get it once
+// too. The reminder pool's daily cap spreads them over a few runs.
+const FIRST_SONG_CATCH_UP_BEFORE = Date.UTC(2026, 11, 8, 1);
 const IDLE_FROM_MS = 72 * HOUR_MS;
 const IDLE_UNTIL_MS = 96 * HOUR_MS;
 const RESEND_GAP_MS = 14 * DAY_MS;
@@ -121,7 +126,8 @@ export async function sendDueReminders(context, now = Date.now()) {
 //
 // Two days after sign-up, an account with no real writing on any page, that
 // hasn't opened the app on any day after the one it signed up on, gets one
-// email, ever. It links to its newest page. An account
+// email, ever. A page saved on a later day counts as coming back too: visits
+// were only logged from 2026-10-30. It links to its newest page. An account
 // with no page yet gets an empty one made for it just before the email goes,
 // so the link has a page to open. The same one in five as above is held back
 // instead (and gets no page).
@@ -131,7 +137,7 @@ const FIRST_SONG_DUE_SQL = `
   LEFT JOIN lyrics l ON l.id = (
     SELECT id FROM lyrics WHERE user_id = u.id ORDER BY updated_at DESC LIMIT 1
   )
-  WHERE u.created_at BETWEEN ? AND ?
+  WHERE (u.created_at BETWEEN ? AND ? OR u.created_at < ?)
     AND NOT EXISTS (SELECT 1 FROM reminder_opt_outs o WHERE o.user_id = u.id)
     AND NOT EXISTS (SELECT 1 FROM first_song_emails f WHERE f.user_id = u.id)
     AND NOT EXISTS (SELECT 1 FROM reminder_emails r WHERE r.user_id = u.id)
@@ -139,6 +145,11 @@ const FIRST_SONG_DUE_SQL = `
       SELECT 1 FROM logs g
       WHERE g.user_id = u.id AND g.event = ?
         AND date(g.created_at / 1000, 'unixepoch') <> date(u.created_at / 1000, 'unixepoch')
+    )
+    AND NOT EXISTS (
+      SELECT 1 FROM lyrics y
+      WHERE y.user_id = u.id
+        AND date(y.updated_at / 1000, 'unixepoch') > date(u.created_at / 1000, 'unixepoch')
     )
 `;
 
@@ -151,7 +162,7 @@ async function hasAnyRealWriting(env, userId) {
 
 export async function findDueFirstSongs(env, now) {
   const { results } = await env.lyricalmiracle_db.prepare(FIRST_SONG_DUE_SQL).bind(
-    now - FIRST_SONG_UNTIL_MS, now - FIRST_SONG_FROM_MS, APP_OPEN,
+    now - FIRST_SONG_UNTIL_MS, now - FIRST_SONG_FROM_MS, FIRST_SONG_CATCH_UP_BEFORE, APP_OPEN,
   ).all();
   const due = [];
   for (const row of results) {
