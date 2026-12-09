@@ -1730,10 +1730,10 @@ function showSample() {
   isSampleShownUnreported = true;
   reportSampleShown();
   showPlaceholderTitle();
-  // The notebook row was drawn as Untitled before the example opened.
-  if (window.currentUser === null) NotebookList.load();
   textarea.value = SAMPLE_VERSE;
   textarea.dispatchEvent(new Event('input'));
+  // The notebook row was drawn as Untitled before the example opened.
+  if (window.currentUser === null) NotebookList.load();
   if (window.showRhymesForWord) {
     const start = SAMPLE_VERSE.indexOf(SAMPLE_PICKED_WORD);
     window.showRhymesForWord(SAMPLE_PICKED_WORD, { start, end: start + SAMPLE_PICKED_WORD.length });
