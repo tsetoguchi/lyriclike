@@ -31,7 +31,6 @@ const SCROLL_THROTTLE_MS = 16;
 const INDEX_SLICE_MS = 8;
 const INDEX_BATCH_WORDS = 250;
 const RHYME_DATA_ERROR_MESSAGE = 'Failed to load dictionary';
-const RHYMES_PENDING_MESSAGE = 'Loading rhymes...';
 const RHYME_SORT_STORAGE_KEY = 'rhymeSort';
 const DEFAULT_RHYME_SORT = 'closest';
 // The margin widths the lyrics sheet eases; see --sheet-syllables in styles.css.
@@ -1037,7 +1036,42 @@ function showPendingRhymes(word) {
   selectedWordEl.textContent = word;
   tabRhymeWordEl.textContent = word;
   announceShownWord(word, 'pending');
-  resultsEl.innerHTML = '<div class="empty-state">' + RHYMES_PENDING_MESSAGE + '</div>';
+  resultsEl.innerHTML = rhymeSkeletonHtml();
+}
+
+// Letters per placeholder chip; the letters are hidden, so only the widths
+// show. Mixed lengths so the chips read as words.
+const SKELETON_CHIP_LETTERS = [4, 6, 5, 7, 4, 8, 5, 6, 3, 7, 5, 6, 4, 7];
+// How wide each folded group's name bar is, after the open one's.
+const SKELETON_FOLDED_NAMES = ['6em', '8em'];
+
+// Grey bars in the shape of the rhymes: one group open with its chips, then
+// two folded, built from the groups' own classes (buildGroupHtml) so the
+// rhymes land in the same places.
+function rhymeSkeletonHtml() {
+  const chips = SKELETON_CHIP_LETTERS
+    .map(letters => '<span class="rhyme-word skeleton-chip">' + 'o'.repeat(letters) + '</span>')
+    .join('');
+  // A button, as the real header is, so it gets the same line height.
+  const header = nameWidth => `<button type="button" class="rhyme-group-header" tabindex="-1">
+      <span class="name skeleton-line"><span class="skeleton-bar" style="width:${nameWidth}"></span></span>
+      <span class="header-right">
+        <span class="count skeleton-chip">00</span>
+        <svg class="chevron" viewBox="0 0 24 24" style="visibility:hidden"><polyline points="9 6 15 12 9 18"/></svg>
+      </span>
+    </button>`;
+  const openGroup = `<div class="rhyme-group open">
+    ${header('7em')}
+    <div class="rhyme-group-fold">
+      <div class="description"><span class="skeleton-line"><span class="skeleton-bar" style="width:55%"></span></span></div>
+      <div class="rhyme-group-body">${chips}</div>
+    </div>
+  </div>`;
+  const folded = SKELETON_FOLDED_NAMES
+    .map(width => `<div class="rhyme-group">${header(width)}</div>`)
+    .join('');
+  return '<div class="skeleton-set skeleton-wait" role="status" aria-label="Loading rhymes">'
+    + '<div aria-hidden="true">' + openGroup + folded + '</div></div>';
 }
 
 // A swipe that scrolls the writing also ends in a touchend on the editor. It
@@ -1786,6 +1820,24 @@ function closeDefinition() {
   if (popup) popup.remove();
 }
 
+// Grey bars in the shape of a meaning (renderDefinition): the word, how it
+// sounds, then two kinds of word with their meanings.
+function definitionSkeletonLine(className, width) {
+  return '<div class="' + className + '"><span class="skeleton-line">'
+    + '<span class="skeleton-bar" style="width:' + width + '"></span></span></div>';
+}
+
+const DEFINITION_SKELETON_HTML = '<div class="skeleton-set skeleton-wait" role="status" aria-label="Loading meaning">'
+  + '<div aria-hidden="true">'
+  + definitionSkeletonLine('def-word', '40%')
+  + definitionSkeletonLine('def-phonetic', '28%')
+  + definitionSkeletonLine('def-pos', '18%')
+  + definitionSkeletonLine('def-meaning', '92%')
+  + definitionSkeletonLine('def-meaning', '74%')
+  + definitionSkeletonLine('def-pos', '14%')
+  + definitionSkeletonLine('def-meaning', '84%')
+  + '</div></div>';
+
 function showDefinition(word, anchorEl) {
   closeDefinition();
 
@@ -1796,7 +1848,7 @@ function showDefinition(word, anchorEl) {
 
   var popup = document.createElement('div');
   popup.className = 'def-popup';
-  popup.innerHTML = '<div class="def-loading">Loading...</div>';
+  popup.innerHTML = DEFINITION_SKELETON_HTML;
   document.body.appendChild(popup);
 
   // Position popup (desktop only, mobile uses bottom sheet via CSS)

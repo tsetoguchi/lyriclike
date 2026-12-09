@@ -411,8 +411,8 @@
 
   function showListSkeleton() {
     if (container.querySelector('.lyrics-list-skeleton')) return;
-    const rows = '<div class="lyrics-list-skeleton-row"><span></span></div>'.repeat(SKELETON_ROWS);
-    container.innerHTML = '<div class="lyrics-list-skeleton" role="status" aria-label="Loading your pages">' + rows + '</div>';
+    const rows = '<div class="lyrics-list-skeleton-row skeleton-line"><span class="skeleton-bar"></span></div>'.repeat(SKELETON_ROWS);
+    container.innerHTML = '<div class="lyrics-list-skeleton skeleton-set skeleton-wait" role="status" aria-label="Loading your pages">' + rows + '</div>';
   }
 
   function open() {
