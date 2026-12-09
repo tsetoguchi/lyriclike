@@ -225,7 +225,7 @@
       </div>
       <div id="page-preview" class="page-preview" hidden></div>
       <div class="lyrics-area">
-        <div class="syllable-gutter" id="syllable-gutter"></div>
+        <div class="syllable-gutter" id="syllable-gutter" aria-hidden="true"></div>
         <script src="syllable-gutter-boot.js"></script>
         <div class="lyrics-wrapper">
           <div id="presence-under" class="presence-layer" aria-hidden="true"></div>
@@ -247,7 +247,8 @@
             </div>
           </div>
         </div>
-        <div class="rhyme-scheme-gutter" id="rhyme-scheme-gutter"></div>
+        <div class="rhyme-scheme-gutter" id="rhyme-scheme-gutter" aria-hidden="true"></div>
+        <p class="visually-hidden" id="line-summary" aria-live="polite"></p>
         <button type="button" class="sample-clear" id="sample-clear" hidden>Start your own</button>
         <button type="button" class="sample-clear" id="save-keep" hidden>Keep this page</button>
         <div id="line-measure"></div>
@@ -536,6 +537,7 @@
   <script src="random-id.js"></script>
   <script src="rhyme-core.js"></script>
   <script src="lyric-marks.js"></script>
+  <script src="line-summary.js"></script>
   <script src="rhyme-lookup-count.js"></script>
   <script src="dialog.js"></script>
   <script src="keyboard-inset.js"></script>

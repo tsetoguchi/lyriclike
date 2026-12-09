@@ -51,11 +51,24 @@
    textarea it is measuring — the syllable and rhyme gutters then drift out of
    step with the lines they annotate. Opt out so both size identically. */
 html {
+  /* The default text size. The type scale (tokens.css) counts from it. */
+  font-size: 17px;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
   /* No double-tap zoom: a quick second tap on a word or button zoomed the
      page. Pinch zoom stays. */
   touch-action: manipulation;
+}
+
+/* On iPhone and iPad the root takes the text size the reader set in
+   Settings, so the whole type scale follows it. Only iOS knows
+   -webkit-touch-callout; a Mac would read a smaller body size here. The
+   shorthand also sets a line height, which nothing should inherit. */
+@supports (-webkit-touch-callout: none) {
+  html {
+    font: -apple-system-body;
+    line-height: normal;
+  }
 }
 
 :focus-visible {
@@ -64,6 +77,9 @@ html {
 }
 
 body {
+  /* Text that sets no size of its own: the browser's 16px default, as it
+     was before the root became 17px, growing with the reader's size. */
+  font-size: calc(16 * var(--type-unit));
   font-family: var(--font-ui);
   background: var(--desk);
   color: var(--ink);
@@ -2560,7 +2576,7 @@ header .nav-icon circle {
   z-index: var(--z-overlay);
   display: flex;
   flex-direction: column;
-  min-width: 10rem;
+  min-width: calc(160 * var(--type-unit));
   padding: var(--space-1) 0;
   background: var(--paper);
   border: var(--hairline) solid var(--margin-line);
@@ -2736,6 +2752,11 @@ header .nav-icon circle {
 }
 
 .rhyme-word {
+  /* A button that looks like the word: no button border, and the colour
+     of its rhyme group (.color-*), not the button's grey. */
+  border: 0;
+  color: inherit;
+  line-height: inherit;
   font-family: var(--font-ui);
   font-size: var(--text-footnote);
   padding: var(--space-1) var(--space-3);
@@ -2751,6 +2772,12 @@ header .nav-icon circle {
 }
 
 /* ── Definition popup (desktop) ── */
+
+/* Focus moves into the popup so a screen reader reads it; the box itself
+   needs no ring. */
+.def-popup:focus-visible {
+  outline: none;
+}
 
 .def-overlay {
   position: fixed;
@@ -3405,7 +3432,7 @@ body:not(.signed-in) .invite-btn {
   z-index: var(--z-overlay);
   display: flex;
   flex-direction: column;
-  width: 16.5rem;
+  width: calc(264 * var(--type-unit));
   max-width: calc(100vw - 2 * var(--space-4));
   padding: var(--space-2) 0;
   background: var(--paper-card);
@@ -6073,8 +6100,8 @@ body.signed-in .sidebar-links {
      nearly two lines of air per line; 26px keeps the page open without the
      lyrics drifting apart. */
   :root {
-    --editor-font-size: var(--text-callout);
-    --line-pitch: 26px;
+    --editor-font-size: calc(16 * var(--reading-unit));
+    --line-pitch: calc(26 * var(--reading-unit));
     --editor-pad: 16px;
   }
 
@@ -6316,7 +6343,7 @@ body.signed-in .sidebar-links {
     translate: -50% 0;
     display: flex;
     flex-direction: column;
-    min-width: 12rem;
+    min-width: calc(192 * var(--type-unit));
     padding: var(--space-1) 0;
     background: var(--paper);
     border: var(--hairline) solid var(--margin-line);

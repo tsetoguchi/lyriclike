@@ -184,16 +184,23 @@
   --check-size: 14px;
   --check-mask: url("assets/check.svg");
 
-  /* Type scale — iOS Dynamic Type at the default size. Every label in the
-     app is one of these; nothing sits between two steps. */
-  --text-caption-2: 11px;
-  --text-caption-1: 12px;
-  --text-footnote: 13px;
-  --text-subhead: 15px;
-  --text-callout: 16px;
-  --text-body: 17px;
-  --text-title-3: 20px;
-  --text-title-2: 22px;
+  /* Type scale — iOS Dynamic Type. Every label in the app is one of these;
+     nothing sits between two steps. Each step is its size at the default
+     text size, counted in seventeenths of the root font: 17px everywhere,
+     and on iPhone and iPad the body size the reader picked in Settings
+     (styles.css, html). So at the default every step is the px it names.
+     Past one and a half times the labels stop growing, so bars, tabs and
+     menus still fit; the lyrics go on to twice (--reading-unit). */
+  --type-unit: min(calc(1rem / 17), 1.5px);
+  --reading-unit: min(calc(1rem / 17), 2px);
+  --text-caption-2: calc(11 * var(--type-unit));
+  --text-caption-1: calc(12 * var(--type-unit));
+  --text-footnote: calc(13 * var(--type-unit));
+  --text-subhead: calc(15 * var(--type-unit));
+  --text-callout: calc(16 * var(--type-unit));
+  --text-body: calc(17 * var(--type-unit));
+  --text-title-3: calc(20 * var(--type-unit));
+  --text-title-2: calc(22 * var(--type-unit));
 
   /* Corner radii: four steps, plus a pill for count badges. */
   --radius-sm: 4px;
@@ -205,8 +212,8 @@
   /* Editor metrics: an integer pitch keeps the gutters' rows whole, since
      each is a multiple of it.
      Everything that renders or measures lyric lines MUST share these. */
-  --editor-font-size: var(--text-body);
-  --line-pitch: 28px;
+  --editor-font-size: calc(17 * var(--reading-unit));
+  --line-pitch: calc(28 * var(--reading-unit));
   --editor-pad: 20px;
   /* How far up from the editor's bottom edge lines fade out when more of the
      page is below. */
@@ -259,7 +266,7 @@
   --bar-ink-off: #7d8899;
   --bar-ink-on: #eef1f6;
   /* A step under --text-subhead: the bar's words sit quieter than the lyrics. */
-  --bar-text: 14px;
+  --bar-text: calc(14 * var(--type-unit));
   --panel-radius: 24px;
   --field-radius: 14px;
   --field-action-radius: 10px;
@@ -268,7 +275,7 @@
   --panel-close-size: 28px;
   /* Between two steps of the scale on purpose: a callout read too small
      over a panel, and a title-3 too loud. */
-  --text-panel-title: 18px;
+  --text-panel-title: calc(18 * var(--type-unit));
 
   /* Rhyme categories: lifted off the dark card, six hues that stay apart
      from each other at the 8px dot the panel draws them as */
