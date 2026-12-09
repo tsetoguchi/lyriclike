@@ -1,5 +1,6 @@
-// The "your song is waiting" email: who is due, what the email says, the
-// daily run in the reminders Worker, and the two ways to turn it off.
+// The "your song is waiting" email and the "write your first line" one: who
+// is due, what the email says, the daily run in the reminders Worker, and the
+// two ways to turn them off.
 //
 //   node --test test/song-reminders.test.mjs
 
@@ -7,7 +8,9 @@ import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, it } from 'node:test';
 
 import { reminderStopToken } from '../functions/_email.js';
-import { findDueReminders, hasRealWriting, isHeldOut } from '../functions/_reminders.js';
+import {
+  findDueFirstSongs, findDueReminders, hasRealWriting, isHeldOut,
+} from '../functions/_reminders.js';
 import * as account from '../functions/api/account.js';
 import * as remindersSetting from '../functions/api/me/reminders.js';
 import * as stop from '../functions/api/reminders/stop.js';
@@ -42,6 +45,11 @@ async function addVisit(userId, at) {
   await env.lyricalmiracle_db.prepare(
     "INSERT INTO logs (id, user_id, event, created_at) VALUES (?, ?, 'app_open', ?)"
   ).bind(`visit-${at}`, userId, at).run();
+}
+
+// The song reminder's counts, without the first-song email's.
+function songCounts({ due, sent, held }) {
+  return { due, sent, held };
 }
 
 async function dueIds() {
@@ -123,7 +131,7 @@ describe('who is due a reminder', () => {
 describe('the daily run', () => {
   it('sends one email with the title and never the words', async () => {
     await addSong(ANN.id);
-    assert.deepEqual(await runReminders(env, NOW), { due: 1, sent: 1, held: 0 });
+    assert.deepEqual(songCounts(await runReminders(env, NOW)), { due: 1, sent: 1, held: 0 });
     const [mail] = services.mail;
     assert.deepEqual(mail.to, [ANN.email]);
     assert.equal(mail.subject, 'Your song "Midnight Drive" is waiting');
@@ -144,7 +152,7 @@ describe('the daily run', () => {
   it('records the send, so a second run the same day sends nothing', async () => {
     await addSong(ANN.id);
     await runReminders(env, NOW);
-    assert.deepEqual(await runReminders(env, NOW + HOUR_MS), { due: 0, sent: 0, held: 0 });
+    assert.deepEqual(songCounts(await runReminders(env, NOW + HOUR_MS)), { due: 0, sent: 0, held: 0 });
     assert.equal(services.mail.length, 1);
     const [row] = await query(env, 'SELECT lyric_id, sent_at FROM reminder_emails');
     assert.deepEqual({ ...row }, { lyric_id: 'song-1', sent_at: NOW });
@@ -153,7 +161,7 @@ describe('the daily run', () => {
   it('a failed send is not recorded, so it can go out another day', async () => {
     await addSong(ANN.id);
     services.mailDown = true;
-    assert.deepEqual(await runReminders(env, NOW), { due: 1, sent: 0, held: 0 });
+    assert.deepEqual(songCounts(await runReminders(env, NOW)), { due: 1, sent: 0, held: 0 });
     assert.deepEqual(await query(env, 'SELECT * FROM reminder_emails'), []);
   });
 
@@ -181,7 +189,7 @@ describe('the holdout', () => {
     await addGoogleUser(env, { id: HAL.id, email: HAL.email });
     await addSong(ANN.id);
     await addSong(HAL.id, { id: 'song-2' });
-    assert.deepEqual(await runReminders(env, NOW), { due: 2, sent: 1, held: 1 });
+    assert.deepEqual(songCounts(await runReminders(env, NOW)), { due: 2, sent: 1, held: 1 });
     assert.deepEqual(services.mail.map(mail => mail.to[0]), [ANN.email]);
     const holds = await query(env, 'SELECT user_id, lyric_id, held_at FROM reminder_holds');
     assert.deepEqual(holds.map(row => ({ ...row })),
@@ -194,7 +202,7 @@ describe('the holdout', () => {
     await addGoogleUser(env, { id: HAL.id, email: HAL.email });
     await addSong(HAL.id, { id: 'song-2' });
     await runReminders(env, NOW);
-    assert.deepEqual(await runReminders(env, NOW + HOUR_MS), { due: 0, sent: 0, held: 0 });
+    assert.deepEqual(songCounts(await runReminders(env, NOW + HOUR_MS)), { due: 0, sent: 0, held: 0 });
   });
 });
 
@@ -265,5 +273,151 @@ describe('deleting the account', () => {
     });
     await account.onRequestDelete({ request, env, waitUntil: () => {} });
     assert.deepEqual(await query(env, 'SELECT * FROM reminder_holds'), []);
+  });
+});
+
+describe('the first-song email', () => {
+  const SIGNED_UP = NOW - 50 * HOUR_MS;
+
+  async function setSignUp(userId, at) {
+    await env.lyricalmiracle_db.prepare('UPDATE users SET created_at = ? WHERE id = ?')
+      .bind(at, userId).run();
+  }
+
+  async function firstSongIds() {
+    return (await findDueFirstSongs(env, NOW)).map(row => row.user_id);
+  }
+
+  beforeEach(() => setSignUp(ANN.id, SIGNED_UP));
+
+  it('an account from 2 days ago with a near-empty page and no visit since', async () => {
+    await addSong(ANN.id, { body: 'just one line', updatedAt: SIGNED_UP + HOUR_MS });
+    assert.deepEqual(await firstSongIds(), [ANN.id]);
+  });
+
+  it('not for an account under 2 days or over 3 days old', async () => {
+    await addSong(ANN.id, { body: '' });
+    await setSignUp(ANN.id, NOW - 40 * HOUR_MS);
+    assert.deepEqual(await firstSongIds(), []);
+    await setSignUp(ANN.id, NOW - 80 * HOUR_MS);
+    assert.deepEqual(await firstSongIds(), []);
+  });
+
+  it('an account with no page gets an empty one, and the email opens it', async () => {
+    assert.deepEqual(await firstSongIds(), [ANN.id]);
+    const result = await runReminders(env, NOW);
+    assert.deepEqual(result.firstSongs, { due: 1, sent: 1, held: 0 });
+    const pages = await query(env, 'SELECT id, title, body, revision FROM lyrics WHERE user_id = ?', ANN.id);
+    assert.equal(pages.length, 1);
+    assert.deepEqual({ title: pages[0].title, body: pages[0].body, revision: pages[0].revision },
+      { title: 'Untitled', body: '', revision: 0 });
+    assert.ok(services.mail[0].text.includes(`/open/${pages[0].id}?from=firstsong`));
+    const [row] = await query(env, 'SELECT lyric_id FROM first_song_emails');
+    assert.equal(row.lyric_id, pages[0].id);
+  });
+
+  it('no page is left behind when the email fails', async () => {
+    services.mailDown = true;
+    const result = await runReminders(env, NOW);
+    assert.deepEqual(result.firstSongs, { due: 1, sent: 0, held: 0 });
+    assert.deepEqual(await query(env, 'SELECT * FROM lyrics'), []);
+    assert.deepEqual(await query(env, 'SELECT * FROM first_song_emails'), []);
+  });
+
+  it('a held-back account with no page gets no page either', async () => {
+    await addGoogleUser(env, { id: HAL.id, email: HAL.email });
+    await setSignUp(HAL.id, SIGNED_UP);
+    await setSignUp(ANN.id, 1);
+    const result = await runReminders(env, NOW);
+    assert.deepEqual(result.firstSongs, { due: 1, sent: 0, held: 1 });
+    assert.deepEqual(await query(env, 'SELECT * FROM lyrics'), []);
+    const [row] = await query(env, 'SELECT lyric_id, held FROM first_song_emails');
+    assert.deepEqual({ ...row }, { lyric_id: '', held: 1 });
+  });
+
+  it('not when any page has real writing on it', async () => {
+    await addSong(ANN.id, { id: 'old', body: SONG, updatedAt: SIGNED_UP + HOUR_MS });
+    await addSong(ANN.id, { id: 'new', body: '', updatedAt: SIGNED_UP + 2 * HOUR_MS });
+    assert.deepEqual(await firstSongIds(), []);
+  });
+
+  it('the sample verse is not real writing', async () => {
+    await addSong(ANN.id, { body: `(This is a sample verse.)\n${SONG}` });
+    assert.deepEqual(await firstSongIds(), [ANN.id]);
+  });
+
+  it('a visit on the sign-up day still counts as not back', async () => {
+    await addSong(ANN.id, { body: '' });
+    await addVisit(ANN.id, SIGNED_UP);
+    assert.deepEqual(await firstSongIds(), [ANN.id]);
+  });
+
+  it('not after a visit on a later day', async () => {
+    await addSong(ANN.id, { body: '' });
+    await addVisit(ANN.id, SIGNED_UP + 30 * HOUR_MS);
+    assert.deepEqual(await firstSongIds(), []);
+  });
+
+  it('not for an account that turned reminders off', async () => {
+    await addSong(ANN.id, { body: '' });
+    await env.lyricalmiracle_db.prepare(
+      'INSERT INTO reminder_opt_outs (user_id, created_at) VALUES (?, ?)'
+    ).bind(ANN.id, 1).run();
+    assert.deepEqual(await firstSongIds(), []);
+  });
+
+  it('sends one email that opens the newest page and names no words', async () => {
+    await addSong(ANN.id, { body: 'my secret first line', updatedAt: SIGNED_UP + HOUR_MS });
+    const result = await runReminders(env, NOW);
+    assert.deepEqual(result.firstSongs, { due: 1, sent: 1, held: 0 });
+    const [mail] = services.mail;
+    assert.deepEqual(mail.to, [ANN.email]);
+    assert.equal(mail.subject, 'Your first song starts with one line');
+    assert.ok(mail.text.includes('https://lyriclike.com/open/song-1?from=firstsong'));
+    assert.match(mail.text, /#reminder_stop=ann-1\./);
+    assert.ok(!mail.text.includes('secret'));
+    assert.ok(!mail.html.includes('secret'));
+    assert.match(mail.headers['List-Unsubscribe'], /\/api\/reminders\/stop\?token=ann-1\./);
+  });
+
+  it('only ever once, even on a later run', async () => {
+    await addSong(ANN.id, { body: '' });
+    await runReminders(env, NOW);
+    const again = await runReminders(env, NOW + HOUR_MS);
+    assert.deepEqual(again.firstSongs, { due: 0, sent: 0, held: 0 });
+    assert.equal(services.mail.length, 1);
+    const [row] = await query(env, 'SELECT lyric_id, sent_at, held FROM first_song_emails');
+    assert.deepEqual({ ...row }, { lyric_id: 'song-1', sent_at: NOW, held: 0 });
+  });
+
+  it('holds back the same one in five as the song reminder', async () => {
+    await addGoogleUser(env, { id: HAL.id, email: HAL.email });
+    await setSignUp(HAL.id, SIGNED_UP);
+    await setSignUp(ANN.id, 1);
+    await addSong(HAL.id, { id: 'song-2', body: '' });
+    const result = await runReminders(env, NOW);
+    assert.deepEqual(result.firstSongs, { due: 1, sent: 0, held: 1 });
+    assert.equal(services.mail.length, 0);
+    const [row] = await query(env, 'SELECT user_id, held FROM first_song_emails');
+    assert.deepEqual({ ...row }, { user_id: HAL.id, held: 1 });
+  });
+
+  it('a song reminder waits 14 days after a first-song email', async () => {
+    await addSong(ANN.id, { body: SONG });
+    await env.lyricalmiracle_db.prepare(
+      'INSERT INTO first_song_emails (user_id, lyric_id, sent_at, held) VALUES (?, ?, ?, 0)'
+    ).bind(ANN.id, 'song-1', NOW - 3 * DAY_MS).run();
+    assert.deepEqual(await dueIds(), []);
+  });
+
+  it('deleting the account takes its row with it', async () => {
+    await env.lyricalmiracle_db.prepare(
+      'INSERT INTO first_song_emails (user_id, lyric_id, sent_at, held) VALUES (?, ?, ?, 0)'
+    ).bind(ANN.id, 'song-1', 1).run();
+    const request = new Request(`${BASE_URL}/api/account`, {
+      method: 'DELETE', headers: { Cookie: `sid=${ANN.token}` },
+    });
+    await account.onRequestDelete({ request, env, waitUntil: () => {} });
+    assert.deepEqual(await query(env, 'SELECT * FROM first_song_emails'), []);
   });
 });

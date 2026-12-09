@@ -350,6 +350,10 @@ const REMINDER_STOP_LABEL = 'Turn off these reminders';
 // signature is for.
 const REMINDER_STOP_PREFIX = 'reminder-stop:';
 const REMINDER_TOKEN_PATTERN = /^([A-Za-z0-9-]{1,64})\.([A-Za-z0-9_-]{43})$/;
+// Tags on the /open/ link, so the site can count which email was opened
+// (sharing.js). Lowercase letters only (functions/open/[id].js).
+const FROM_REMINDER = 'reminder';
+const FROM_FIRST_SONG = 'firstsong';
 
 async function reminderSigningKey(env) {
   if (!env.REMINDER_SIGNING_SECRET) throw new Error('REMINDER_SIGNING_SECRET is not set');
@@ -386,8 +390,8 @@ export async function verifyReminderStopToken(env, token) {
 // /open/ link: on an iPhone with the app it opens the app (Universal Links),
 // and anywhere else functions/open/[id].js sends it on to the website's
 // shared-page link, which also covers a person who is signed out.
-function openPageUrl(env, lyricId) {
-  return `${baseUrl(env)}/open/${encodeURIComponent(lyricId)}?from=reminder`;
+function openPageUrl(env, lyricId, from = FROM_REMINDER) {
+  return `${baseUrl(env)}/open/${encodeURIComponent(lyricId)}?from=${from}`;
 }
 
 function reminderMessage(env, { title, lyricId, stopToken }) {
@@ -407,9 +411,27 @@ function reminderMessage(env, { title, lyricId, stopToken }) {
   };
 }
 
+function firstSongMessage(env, { lyricId, stopToken }) {
+  return {
+    subject: 'Your first song starts with one line',
+    ...renderEmail(env, {
+      heading: 'Write your first line',
+      preheader: 'Pick a word you like and write one line that ends with it.',
+      paragraphs: [
+        'You started a page on LyricLike but haven\u2019t written much on it yet.',
+        'Try this: pick a word you like and write one line that ends with it. ' +
+          'When you start the next line, the rhymes for that word show up.',
+      ],
+      button: { label: 'Write a line', url: openPageUrl(env, lyricId, FROM_FIRST_SONG) },
+      footer: 'You got this because you started a page. We only send it once.',
+      footerLink: { label: REMINDER_STOP_LABEL, url: linkTo(env, 'reminder_stop', stopToken) },
+    }),
+  };
+}
+
 // Counts against the reminder pool and the address like other mail. Returns
 // { sent } so the caller records only mail that went out.
-export async function sendReminderEmail(context, { to, title, lyricId, userId }) {
+async function sendReminderKind(context, { to, userId, buildMessage }) {
   try {
     const { env } = context;
     const { count, skipped } = await claimEmailSlot(env, EMAIL_POOL.REMINDER, to);
@@ -422,9 +444,9 @@ export async function sendReminderEmail(context, { to, title, lyricId, userId })
       'List-Unsubscribe': `<${baseUrl(env)}/api/reminders/stop?token=${stopToken}>`,
       'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
     };
-    const message = reminderMessage(env, { title, lyricId, stopToken });
+    const { event, ...message } = buildMessage(env, stopToken);
     const { ok } = await sendEmail(env, { to, ...message, headers });
-    await logEmailEvent(context, ok ? 'reminder_sent' : 'email_failed');
+    await logEmailEvent(context, ok ? event : 'email_failed');
     await warnIfPoolFilling(context, EMAIL_POOL.REMINDER, count);
     return { sent: ok };
   } catch (err) {
@@ -432,6 +454,25 @@ export async function sendReminderEmail(context, { to, title, lyricId, userId })
     await logEmailEvent(context, 'email_failed');
     return { sent: false };
   }
+}
+
+export function sendReminderEmail(context, { to, title, lyricId, userId }) {
+  return sendReminderKind(context, {
+    to, userId,
+    buildMessage: (env, stopToken) => ({
+      event: 'reminder_sent', ...reminderMessage(env, { title, lyricId, stopToken }),
+    }),
+  });
+}
+
+// The "write your first line" email (functions/_reminders.js picks who).
+export function sendFirstSongEmail(context, { to, lyricId, userId }) {
+  return sendReminderKind(context, {
+    to, userId,
+    buildMessage: (env, stopToken) => ({
+      event: 'first_song_sent', ...firstSongMessage(env, { lyricId, stopToken }),
+    }),
+  });
 }
 
 function quotaWarningMessage(env, pool, count) {

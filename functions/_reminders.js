@@ -6,12 +6,16 @@
 // One in five of the people who are due get no email, so the ones who do can
 // be compared with them. Which ones is fixed by a hash of the account id.
 
-import { sendReminderEmail } from './_email.js';
+import { sendFirstSongEmail, sendReminderEmail } from './_email.js';
 import { DAY_MS } from './_ratelimit.js';
 import { sha256Hex } from './_shared.js';
 
 const HOUR_MS = 60 * 60 * 1000;
 // The job runs once a day, so a 24-hour window catches each page once.
+// The first-song email goes to accounts made 2 to 3 days ago, so each
+// account is looked at on one run only.
+const FIRST_SONG_FROM_MS = 48 * HOUR_MS;
+const FIRST_SONG_UNTIL_MS = 72 * HOUR_MS;
 const IDLE_FROM_MS = 72 * HOUR_MS;
 const IDLE_UNTIL_MS = 96 * HOUR_MS;
 const RESEND_GAP_MS = 14 * DAY_MS;
@@ -46,6 +50,10 @@ const DUE_SQL = `
       SELECT 1 FROM reminder_holds h WHERE h.user_id = u.id AND h.held_at > ?
     )
     AND NOT EXISTS (
+      SELECT 1 FROM first_song_emails f
+      WHERE f.user_id = u.id AND f.held = 0 AND f.sent_at > ?
+    )
+    AND NOT EXISTS (
       SELECT 1 FROM logs g
       WHERE g.user_id = u.id AND g.event = ? AND g.created_at > l.updated_at
     )
@@ -61,7 +69,7 @@ export function hasRealWriting(body) {
 export async function findDueReminders(env, now) {
   const { results } = await env.lyricalmiracle_db.prepare(DUE_SQL).bind(
     now - NEW_ACCOUNT_MS, now - IDLE_UNTIL_MS, now - IDLE_FROM_MS, now - RESEND_GAP_MS,
-    now - RESEND_GAP_MS, APP_OPEN,
+    now - RESEND_GAP_MS, now - RESEND_GAP_MS, APP_OPEN,
   ).all();
   return results.filter(row => hasRealWriting(row.body));
 }
@@ -104,6 +112,100 @@ export async function sendDueReminders(context, now = Date.now()) {
     if (result.isPoolFull) break;
     if (!result.sent) continue;
     await recordReminder(context.env, row, now);
+    sent += 1;
+  }
+  return { due: due.length, sent, held };
+}
+
+// ── The "write your first line" email ──
+//
+// Two days after sign-up, an account with no real writing on any page, that
+// hasn't opened the app on any day after the one it signed up on, gets one
+// email, ever. It links to its newest page. An account
+// with no page yet gets an empty one made for it just before the email goes,
+// so the link has a page to open. The same one in five as above is held back
+// instead (and gets no page).
+const FIRST_SONG_DUE_SQL = `
+  SELECT u.id AS user_id, u.email, l.id AS lyric_id
+  FROM users u
+  LEFT JOIN lyrics l ON l.id = (
+    SELECT id FROM lyrics WHERE user_id = u.id ORDER BY updated_at DESC LIMIT 1
+  )
+  WHERE u.created_at BETWEEN ? AND ?
+    AND NOT EXISTS (SELECT 1 FROM reminder_opt_outs o WHERE o.user_id = u.id)
+    AND NOT EXISTS (SELECT 1 FROM first_song_emails f WHERE f.user_id = u.id)
+    AND NOT EXISTS (SELECT 1 FROM reminder_emails r WHERE r.user_id = u.id)
+    AND NOT EXISTS (
+      SELECT 1 FROM logs g
+      WHERE g.user_id = u.id AND g.event = ?
+        AND date(g.created_at / 1000, 'unixepoch') <> date(u.created_at / 1000, 'unixepoch')
+    )
+`;
+
+async function hasAnyRealWriting(env, userId) {
+  const { results } = await env.lyricalmiracle_db.prepare(
+    'SELECT body FROM lyrics WHERE user_id = ?'
+  ).bind(userId).all();
+  return results.some(row => hasRealWriting(row.body));
+}
+
+export async function findDueFirstSongs(env, now) {
+  const { results } = await env.lyricalmiracle_db.prepare(FIRST_SONG_DUE_SQL).bind(
+    now - FIRST_SONG_UNTIL_MS, now - FIRST_SONG_FROM_MS, APP_OPEN,
+  ).all();
+  const due = [];
+  for (const row of results) {
+    if (!(await hasAnyRealWriting(env, row.user_id))) due.push(row);
+  }
+  return due;
+}
+
+// lyric_id is '' for a held-back account that had no page.
+function recordFirstSong(env, { user_id: userId, lyric_id: lyricId }, now, isHeld) {
+  return env.lyricalmiracle_db.prepare(`
+    INSERT INTO first_song_emails (user_id, lyric_id, sent_at, held) VALUES (?, ?, ?, ?)
+    ON CONFLICT (user_id) DO NOTHING
+  `).bind(userId, lyricId || '', now, isHeld ? 1 : 0).run();
+}
+
+// A plain empty page, the same row the app saves for a new page. It skips
+// what a page made in the app also does (an invite reward, version history):
+// nothing is written on it yet, and the person didn't make it.
+async function makeEmptyPage(env, userId, now) {
+  const id = crypto.randomUUID();
+  await env.lyricalmiracle_db.prepare(`
+    INSERT INTO lyrics (id, user_id, title, body, revision, updated_at, created_at)
+    VALUES (?, ?, 'Untitled', '', 0, ?, ?)
+  `).bind(id, userId, now, now).run();
+  return id;
+}
+
+function removePage(env, id) {
+  return env.lyricalmiracle_db.prepare('DELETE FROM lyrics WHERE id = ?').bind(id).run();
+}
+
+// Like sendDueReminders: one at a time, stopping once the shared reminder
+// pool is full.
+export async function sendDueFirstSongs(context, now = Date.now()) {
+  const due = await findDueFirstSongs(context.env, now);
+  let sent = 0;
+  let held = 0;
+  for (const row of due) {
+    if (await isHeldOut(row.user_id)) {
+      await recordFirstSong(context.env, row, now, true);
+      held += 1;
+      continue;
+    }
+    const madePage = row.lyric_id ? null : await makeEmptyPage(context.env, row.user_id, now);
+    const lyricId = row.lyric_id || madePage;
+    const result = await sendFirstSongEmail(context, {
+      to: row.email, lyricId, userId: row.user_id,
+    });
+    // Mail that didn't go leaves no page behind, so a later run starts clean.
+    if (!result.sent && madePage) await removePage(context.env, madePage);
+    if (result.isPoolFull) break;
+    if (!result.sent) continue;
+    await recordFirstSong(context.env, { ...row, lyric_id: lyricId }, now, false);
     sent += 1;
   }
   return { due: due.length, sent, held };
