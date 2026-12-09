@@ -2690,13 +2690,20 @@ header .nav-icon circle {
   gap: var(--space-2);
 }
 
-.rhyme-group-header .count {
-  font-size: var(--text-caption-1);
-  color: var(--ink-faded);
-  background: var(--ink-wash);
-  padding: var(--space-1) var(--space-2);
-  border-radius: var(--radius-pill);
+/* Five dots, filled for how tight the group's rhymes are: the tightest
+   group first, all five lit. */
+.rhyme-group-header .strength {
+  display: inline-flex;
+  gap: calc(var(--space-1) * 3 / 4);
+  margin-right: var(--space-1);
 }
+
+.rhyme-group-header .strength .dot {
+  width: calc(var(--dot-size) * 3 / 4);
+  height: calc(var(--dot-size) * 3 / 4);
+}
+
+.dot-unfilled { background: var(--rule); }
 
 /* Drawn like the header's .nav-icon: a round-capped stroke in currentColor. */
 .rhyme-group-header .chevron {
@@ -3070,6 +3077,17 @@ body:has(.coach-tour:not([hidden])) .def-popup {
   font-family: var(--font-ui);
   font-size: var(--text-footnote);
   line-height: 1.6;
+}
+
+.empty-state p {
+  margin: 0;
+}
+
+.empty-state .empty-state-title {
+  margin-bottom: var(--space-2);
+  color: var(--ink);
+  font-size: var(--text-subhead);
+  font-weight: var(--weight-bold);
 }
 
 .description {

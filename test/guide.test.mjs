@@ -63,8 +63,8 @@ before(async () => {
 
 describe('the guide names what the app names', () => {
   it('mentions every kind of rhyme', () => {
-    for (const { name } of RHYME_TYPES) {
-      assert.ok(guideText.includes(name), `guide never says ${name}`);
+    for (const { plainName } of RHYME_TYPES) {
+      assert.ok(guideText.includes(plainName), `guide never says ${plainName}`);
     }
   });
 

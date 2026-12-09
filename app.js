@@ -300,21 +300,21 @@ function buildGroupBodyHtml(key, entries) {
   return html;
 }
 
-// A big exact count reads like a database total, not something a writer
-// needs, so past a cap the heading only says there are plenty. The cap sits
-// above the first screenful, so a heading never promises fewer words than
-// "Show all" then lists.
-const GROUP_COUNT_CAP = 50;
+const STRENGTH_DOTS = 5;
 
-function formatGroupCount(total) {
-  return total > GROUP_COUNT_CAP ? GROUP_COUNT_CAP + '+' : String(total);
+// How tight the group's rhymes are, as filled dots out of five. The name
+// says the same to a screen reader, so the dots are hidden from it.
+function strengthDotsHtml(key, filled) {
+  const dots = Array.from({ length: STRENGTH_DOTS },
+    (_, index) => `<span class="dot ${index < filled ? `dot-${key}` : 'dot-unfilled'}"></span>`);
+  return `<span class="strength" aria-hidden="true">${dots.join('')}</span>`;
 }
 
 // Groups render as headers only. Filling every body up front put thousands of
 // chips in the panel — five of the six groups invisible behind a collapsed
 // header — which is what made the panel paint its way down the screen on open.
 // A body is filled the first time its group is opened; see populateGroupBody().
-function buildGroupHtml(key, name, desc, words) {
+function buildGroupHtml(key, name, desc, words, dots) {
   console.assert(typeof key === 'string', 'buildGroupHtml: key must be a string');
   console.assert(typeof name === 'string', 'buildGroupHtml: name must be a string');
   console.assert(Array.isArray(words), 'buildGroupHtml: words must be an array');
@@ -322,11 +322,10 @@ function buildGroupHtml(key, name, desc, words) {
   return `<div class="rhyme-group" data-type="${key}">
     <button type="button" class="rhyme-group-header" aria-expanded="false">
       <span class="name">
-        <span class="dot dot-${key}"></span>
+        ${strengthDotsHtml(key, dots)}
         ${name}
       </span>
       <span class="header-right">
-        <span class="count">${formatGroupCount(words.length)}</span>
         <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 6 15 12 9 18"/></svg>
       </span>
     </button>
@@ -494,7 +493,10 @@ function renderResults(word, results) {
   currentResults = sortRhymeResults(word, results);
 
   if (!results) {
-    resultsEl.innerHTML = '<div class="empty-state">Word not found in dictionary</div>';
+    // A made-up word is fine in a song, so this says what to do, not that
+    // the writer got something wrong.
+    resultsEl.innerHTML = '<div class="empty-state"><p class="empty-state-title">No rhymes for this one yet</p>'
+      + "<p>It's not in our word list. Made-up words are fine in a song. Check the spelling, or pick a real word that sounds close.</p></div>";
     return;
   }
 
@@ -505,7 +507,7 @@ function renderResults(word, results) {
     return;
   }
   resultsEl.innerHTML = shown
-    .map(({ key, name, desc }) => buildGroupHtml(key, name, desc, results[key]))
+    .map(({ key, plainName, plainDesc, dots }) => buildGroupHtml(key, plainName, plainDesc, results[key], dots))
     .join('');
   openGroups(listOpenTypes(shown.map(({ key }) => key), isRedraw));
 }
@@ -1034,7 +1036,6 @@ function rhymeSkeletonHtml() {
   const header = nameWidth => `<button type="button" class="rhyme-group-header" tabindex="-1">
       <span class="name skeleton-line"><span class="skeleton-bar" style="width:${nameWidth}"></span></span>
       <span class="header-right">
-        <span class="count skeleton-chip">00</span>
         <svg class="chevron" viewBox="0 0 24 24" style="visibility:hidden"><polyline points="9 6 15 12 9 18"/></svg>
       </span>
     </button>`;

@@ -37,27 +37,38 @@
   const NO_STRESS_MARK = -1;
   const NOT_FOUND = -1;
 
+  // name and desc are the terms the /rhymes/ pages use, which people search
+  // for. The editor's panel says plainName and plainDesc, in a songwriter's
+  // words, with dots out of 5 for how tight the rhyme is.
   const RHYME_TYPES = [
-    { key: 'perfect', name: 'Perfect', desc: 'Same vowel and ending consonants' },
+    {
+      key: 'perfect', name: 'Perfect', desc: 'Same vowel and ending consonants',
+      plainName: 'Perfect', plainDesc: 'Sounds the same from the vowel on.', dots: 5
+    },
     {
       key: 'family', name: 'Family',
-      desc: 'Same vowel, ending consonants in same phonetic family'
+      desc: 'Same vowel, ending consonants in same phonetic family',
+      plainName: 'Close', plainDesc: 'Same vowel, and an ending that sounds close, like t and d.', dots: 4
     },
     {
       key: 'additive', name: 'Additive',
-      desc: 'Same vowel, candidate adds extra consonants'
+      desc: 'Same vowel, candidate adds extra consonants',
+      plainName: 'Extra sound', plainDesc: 'Same vowel, with extra sounds on the end.', dots: 3
     },
     {
       key: 'subtractive', name: 'Subtractive',
-      desc: 'Same vowel, candidate has fewer consonants'
+      desc: 'Same vowel, candidate has fewer consonants',
+      plainName: 'Dropped sound', plainDesc: 'Same vowel, with fewer sounds on the end.', dots: 2
     },
     {
       key: 'assonance', name: 'Assonance',
-      desc: 'Same vowel, unrelated ending consonants'
+      desc: 'Same vowel, unrelated ending consonants',
+      plainName: 'Same vowel', plainDesc: 'Same vowel, a different ending.', dots: 1
     },
     {
       key: 'consonance', name: 'Consonance',
-      desc: 'Different vowel, same ending consonants'
+      desc: 'Different vowel, same ending consonants',
+      plainName: 'Same ending', plainDesc: 'A different vowel, the same ending.', dots: 1
     }
   ];
   // Strongest first, the order RHYME_TYPES is listed in.
