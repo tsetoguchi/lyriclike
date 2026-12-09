@@ -68,6 +68,12 @@ describe('the guide names what the app names', () => {
     }
   });
 
+  it("describes each kind of rhyme in the panel's own words", () => {
+    for (const { plainName, plainDesc } of RHYME_TYPES) {
+      assert.ok(guideText.includes(plainDesc), `guide describes ${plainName} differently`);
+    }
+  });
+
   it('mentions every sort option', async () => {
     const appHtml = await readRepoFile('index.html');
     const labels = matchAll(SORT_BUTTON, appHtml).map(([, label]) => decodeEntities(label.trim()));
@@ -131,6 +137,24 @@ describe('the sample verse in the guide matches the editor', () => {
       })
     ));
     assert.deepEqual(shown, expected);
+  });
+});
+
+describe('the sample verse draws internal rhymes like the editor', () => {
+  // The editor fills a wash behind each marked word, paler for a near rhyme.
+  // The guide's copy has to use the same two tokens, so a restyle in one
+  // place fails here until the other follows.
+  const WASH_TOKENS = ['--mark-wash-rest', '--mark-wash-slant'];
+
+  it('uses the editor wash tokens', async () => {
+    const [app, guide] = await Promise.all([
+      readRepoFile('styles.css'),
+      readRepoFile('tools/rhymes/page.css')
+    ]);
+    for (const token of WASH_TOKENS) {
+      assert.ok(app.includes(`var(${token})`), `the editor no longer uses ${token}`);
+      assert.ok(guide.includes(`var(${token})`), `the guide's sample verse doesn't use ${token}`);
+    }
   });
 });
 

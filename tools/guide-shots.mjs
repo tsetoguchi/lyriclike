@@ -6,10 +6,14 @@
 //   node tools/guide-shots.mjs [--url https://lyriclike.com] [--check]
 //
 // --check retakes the shots and compares them with the saved ones instead of
-// writing. It prints the share of pixels that differ and exits 1 past 0.5%.
+// writing. It prints the share of pixels that differ and exits 1 past 0.05%.
+// For a changed shot it also saves a diff picture (the saved shot, dimmed,
+// with changed pixels in red) to the system temp folder and prints its path.
 // Needs playwright-core and a Chromium Playwright has installed. Point
 // PLAYWRIGHT_CORE at the package folder if it isn't installed here.
 import { readFile, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { basename, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const SHOTS = [
@@ -19,7 +23,9 @@ const SHOTS = [
 const PICKED_WORD = 'light';
 const SCALE = 2;
 const WEBP_QUALITY = 0.9;
-const MAX_DIFF = 0.005;
+// Two runs on one machine differ by 0.00%. A one-line text change was 0.40%,
+// so the bar sits well under that.
+const MAX_DIFF = 0.0005;
 // A pixel counts as changed when any channel moves more than this, so WebP
 // noise between two encodes of the same picture isn't a change.
 const CHANNEL_TOLERANCE = 24;
@@ -62,6 +68,12 @@ async function takeShot(browser, { width, height }) {
   }, PICKED_WORD);
   await page.waitForFunction((word) => document.getElementById('selected-word').innerText === word,
     PICKED_WORD);
+  // A first visit on a computer starts with the sidebar folded. The desktop
+  // shot shows it open, since the guide points at the Notebook in it.
+  if (await page.isVisible('#rail-open-btn')) {
+    await page.click('#rail-open-btn');
+    await page.waitForFunction(() => document.body.classList.contains('sidebar-open'));
+  }
   // The blinking caret would make two runs differ.
   await page.evaluate(() => document.activeElement?.blur());
   await page.mouse.move(0, height - 1);
@@ -93,7 +105,7 @@ function toWebp(browser, png) {
   }, [png.toString('base64'), WEBP_QUALITY]);
 }
 
-function diffShare(browser, savedWebp, freshWebp) {
+function compare(browser, savedWebp, freshWebp) {
   return withCanvas(browser, async ([a, b, tolerance]) => {
     async function pixels(base64) {
       const img = new Image();
@@ -107,14 +119,26 @@ function diffShare(browser, savedWebp, freshWebp) {
       return ctx.getImageData(0, 0, canvas.width, canvas.height);
     }
     const [one, two] = await Promise.all([pixels(a), pixels(b)]);
-    if (one.width !== two.width || one.height !== two.height) return 1;
+    if (one.width !== two.width || one.height !== two.height) return { share: 1, diff: null };
+    const out = new ImageData(one.width, one.height);
     let changed = 0;
     for (let i = 0; i < one.data.length; i += 4) {
+      let moved = false;
       for (let c = 0; c < 3; c++) {
-        if (Math.abs(one.data[i + c] - two.data[i + c]) > tolerance) { changed++; break; }
+        if (Math.abs(one.data[i + c] - two.data[i + c]) > tolerance) { moved = true; break; }
       }
+      if (moved) changed++;
+      const dim = one.data[i] / 4;
+      out.data.set(moved ? [255, 0, 0, 255] : [dim, dim, dim, 255], i);
     }
-    return changed / (one.width * one.height);
+    const canvas = document.createElement('canvas');
+    canvas.width = one.width;
+    canvas.height = one.height;
+    canvas.getContext('2d').putImageData(out, 0, 0);
+    return {
+      share: changed / (one.width * one.height),
+      diff: changed ? canvas.toDataURL('image/png').split(',')[1] : null
+    };
   }, [savedWebp.toString('base64'), freshWebp.toString('base64'), CHANNEL_TOLERANCE]);
 }
 
@@ -126,10 +150,15 @@ try {
     const webp = Buffer.from(await toWebp(browser, await takeShot(browser, shot)), 'base64');
     const path = fileURLToPath(new URL(shot.file, repoRoot));
     if (checkOnly) {
-      const share = await diffShare(browser, await readFile(path), webp);
+      const { share, diff } = await compare(browser, await readFile(path), webp);
       const ok = share <= MAX_DIFF;
       failed ||= !ok;
       console.log(`${ok ? 'same' : 'CHANGED'}  ${shot.file}  ${(share * 100).toFixed(2)}% of pixels differ`);
+      if (diff) {
+        const diffPath = join(tmpdir(), basename(shot.file, '.webp') + '.diff.png');
+        await writeFile(diffPath, Buffer.from(diff, 'base64'));
+        console.log(`  diff: ${diffPath}`);
+      }
     } else {
       await writeFile(path, webp);
       console.log(`wrote ${shot.file}  ${shot.width * SCALE}x${shot.height * SCALE}  ${Math.round(webp.length / 1024)} KB`);
