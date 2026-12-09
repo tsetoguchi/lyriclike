@@ -25,14 +25,14 @@
 
   // Reports a milestone the first time this device reaches it. The flag is
   // written first, so a storage failure stays quiet instead of repeating it.
-  window.trackEventOnce = function trackEventOnce(storageKey, name) {
+  window.trackEventOnce = function trackEventOnce(storageKey, name, params) {
     try {
       if (localStorage.getItem(storageKey) !== null) return;
       localStorage.setItem(storageKey, '1');
     } catch {
       return;
     }
-    window.trackEvent(name);
+    window.trackEvent(name, params);
   };
 
   // Callers never have to check whether analytics is on.

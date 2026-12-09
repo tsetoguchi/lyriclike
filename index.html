@@ -233,9 +233,18 @@
           <textarea id="lyrics" placeholder="Write your lyrics"
                     autocomplete="off" autocorrect="on" autocapitalize="sentences"
                     spellcheck="false"></textarea>
-          <div id="blank-greeting" aria-hidden="true">
-            <p class="blank-greeting-title">Write your lyrics</p>
-            <p class="blank-greeting-hint" id="blank-greeting-hint">Write a line. Its last word’s rhymes show up when you start the next one.</p>
+          <div id="blank-greeting">
+            <p class="blank-greeting-title" id="blank-greeting-title" aria-hidden="true">Write your lyrics</p>
+            <p class="blank-greeting-hint" id="blank-greeting-hint" aria-hidden="true">Write a line. Its last word’s rhymes show up when you start the next one.</p>
+            <div class="start-example" id="start-example" hidden>
+              <p class="start-example-label" id="start-example-label">Or start from an example</p>
+              <button type="button" class="start-example-card" id="start-example-btn"
+                      aria-describedby="start-example-label"><span class="start-example-text"><span
+                      class="start-example-title">Nobody Home</span><span class="start-example-line"
+                      id="start-example-line-1"></span><span class="start-example-line"
+                      id="start-example-line-2"></span></span><svg class="start-example-go" viewBox="0 0 24 24"
+                      aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+            </div>
           </div>
         </div>
         <div class="rhyme-scheme-gutter" id="rhyme-scheme-gutter"></div>

@@ -1732,7 +1732,6 @@ function showSample() {
   sampleShowing = true;
   isSampleShownUnreported = true;
   reportSampleShown();
-  document.getElementById('sample-clear').hidden = false;
   showPlaceholderTitle();
   textarea.value = SAMPLE_VERSE;
   textarea.dispatchEvent(new Event('input'));
@@ -1741,7 +1740,8 @@ function showSample() {
     window.showRhymesForWord(SAMPLE_PICKED_WORD, { start, end: start + SAMPLE_PICKED_WORD.length });
   }
   // The tour teaches what the pointer would, so the two never show at once.
-  const isTouring = Boolean(window.startCoachTour && window.startCoachTour('sample'));
+  // An open first-visit tour moves on to the sample by itself.
+  const isTouring = Boolean(window.isCoachTourOpen && window.isCoachTourOpen());
   if (!isTouring && !hasSeenSampleHint() && window.showSamplePointer) {
     window.showSamplePointer();
   }
@@ -1768,9 +1768,72 @@ function endSample() {
 
 // The moment a visitor becomes a writer. Loading a page or the sample fires
 // input too, but only a person's typing is trusted, so those never count.
+// A first visit says where it started, so the blank page can be measured
+// against the example.
 function trackFirstWrite() {
-  trackEventOnce(FIRST_WRITE_KEY, 'first_write');
+  trackEventOnce(FIRST_WRITE_KEY, 'first_write', firstVisitStart ? { start: firstVisitStart } : undefined);
 }
+
+// ── First visit: their own page, with the example one tap away ──
+
+const FIRST_LINE_GREETING = 'Write your first line';
+// The verse's first two sung lines, under the letters they rhyme on.
+const EXAMPLE_PREVIEW = [{ line: 1, letter: 'A', ink: 'var(--scheme-0)' },
+  { line: 2, letter: 'B', ink: 'var(--scheme-1)' }];
+// 'blank' while a first visit is on its own page, 'example' once it opened
+// the sample; null for everyone else.
+let firstVisitStart = null;
+let isExampleOffered = false;
+
+function fillExamplePreview() {
+  const lines = SAMPLE_VERSE.split('\n');
+  EXAMPLE_PREVIEW.forEach(({ line, letter, ink }, index) => {
+    const lineEl = document.getElementById('start-example-line-' + (index + 1));
+    // The words may be cut short on a narrow screen; the letter never is.
+    const wordsEl = document.createElement('span');
+    wordsEl.className = 'start-example-words';
+    wordsEl.textContent = lines[line];
+    const letterEl = document.createElement('span');
+    letterEl.className = 'start-example-letter';
+    letterEl.style.color = ink;
+    letterEl.textContent = letter;
+    lineEl.replaceChildren(wordsEl, letterEl);
+  });
+}
+
+function offerExample() {
+  firstVisitStart = 'blank';
+  isExampleOffered = true;
+  fillExamplePreview();
+  document.getElementById('blank-greeting-title').textContent = FIRST_LINE_GREETING;
+  document.getElementById('start-example').hidden = false;
+  // A keyboard can start at once, before the tour is up. On a touch screen
+  // this would raise the keyboard unasked, so the tap on the line does it.
+  if (!window.matchMedia('(hover: none) and (pointer: coarse)').matches) {
+    document.getElementById('lyrics').focus({ preventScroll: true });
+  }
+  if (window.startCoachTour) window.startCoachTour('first');
+}
+
+// The card fades by CSS as the first letter lands; once the fade is done it
+// goes for good, so wiping the page later never brings it back.
+function retireExample() {
+  if (!isExampleOffered) return;
+  isExampleOffered = false;
+  const exampleEl = document.getElementById('start-example');
+  const fadeMs = parseFloat(getComputedStyle(document.documentElement)
+    .getPropertyValue('--duration-base')) * 1000 || 0;
+  setTimeout(() => { exampleEl.hidden = true; }, fadeMs);
+}
+
+function openExample() {
+  firstVisitStart = 'example';
+  retireExample();
+  trackEvent('example_opened');
+  showSample();
+}
+
+document.getElementById('start-example-btn').addEventListener('click', openExample);
 
 function clearSample() {
   trackEvent('sample_cleared', { trigger: 'button' });
@@ -1791,6 +1854,8 @@ function clearSample() {
 document.querySelector('.lyrics-area').addEventListener('input', (event) => {
   if (event.target.id !== 'lyrics') return;
   if (sampleShowing && !isSampleShowing() && !isTourHoldingSample()) endSample();
+  // Their typing, or a page of theirs arriving, ends the offer.
+  if (event.isTrusted || event.target.value !== '') retireExample();
   if (event.isTrusted) trackFirstWrite();
 }, true);
 document.getElementById('sample-clear').addEventListener('click', clearSample);
@@ -1877,7 +1942,7 @@ function openOnLinkedWord(word) {
 function startEditor() {
   const linkedWord = takeLinkedWord();
   const isNewVisitor = isFirstVisit();
-  if (linkedWord === null && isNewVisitor) showSample();
+  if (linkedWord === null && isNewVisitor) offerExample();
   else restoreDraft();
   if (linkedWord === null || !window.showRhymesForWord) return;
   openOnLinkedWord(linkedWord);

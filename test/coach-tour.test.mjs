@@ -76,7 +76,7 @@ class FakeElement {
 // screen. `isRhymesTabOpen` puts a phone on the Rhymes tab.
 function loadTour({ isTouch = false, isPhone = false, isRhymesTabOpen = false } = {}) {
   const els = {};
-  const named = ['coach-tour', 'coach-title', 'coach-text', 'coach-back', 'coach-next', 'coach-skip'];
+  const named = ['coach-tour', 'coach-title', 'coach-text', 'coach-back', 'coach-next', 'coach-skip', 'lyrics'];
   named.forEach((id) => { els[id] = new FakeElement(); });
   els['coach-tour'].hidden = true;
   const parts = {
@@ -331,5 +331,118 @@ describe('leaving the page mid-tour', () => {
     page.els['coach-skip'].fire('click');
     page.sandbox.window.fire('pagehide');
     assert.deepEqual(tourEnds(page).map((each) => each.params.trigger), ['skipped']);
+  });
+});
+
+describe('the first-visit tour on a blank page', () => {
+  async function openFirstTour(page) {
+    page.sandbox.window.startCoachTour('first');
+    await finishLoading(page);
+  }
+
+  // The example, or a signed-in writer's page, filling the pad.
+  function fillPad(page) {
+    page.els.lyrics.value = 'I left the porch light on for you';
+    page.els.lyrics.fire('input', { isTrusted: false });
+  }
+
+  function typeALetter(page) {
+    page.els.lyrics.fire('input', { isTrusted: true });
+  }
+
+  function tourEnds(page) {
+    return page.events.filter((each) => each.name === 'tour_ended');
+  }
+
+  it('opens on the page being theirs', async () => {
+    const page = loadTour({ isTouch: true });
+    await openFirstTour(page);
+    assert.equal(page.els['coach-title'].textContent, 'This page is yours');
+    assert.match(page.els['coach-text'].textContent, /^Tap the line and write/);
+    assert.equal(page.parts['.coach-spot'].classList.contains('is-live'), true);
+  });
+
+  it('gets out of the way once they start writing', async () => {
+    const page = loadTour();
+    await openFirstTour(page);
+    typeALetter(page);
+    assert.deepEqual(tourEnds(page).map((each) => each.params.trigger), ['wrote']);
+  });
+
+  it('steps aside on a touch screen once the line is tapped, before the keyboard covers it', async () => {
+    const page = loadTour({ isTouch: true, isPhone: true });
+    await openFirstTour(page);
+    page.els.lyrics.fire('focus');
+    assert.deepEqual(tourEnds(page).map((each) => each.params.trigger), ['tapped_line']);
+  });
+
+  it('stays up on a desktop when the pad takes focus', async () => {
+    const page = loadTour();
+    await openFirstTour(page);
+    page.els.lyrics.fire('focus');
+    assert.deepEqual(tourEnds(page), []);
+  });
+
+  it('does not count text the app puts on the pad as writing', async () => {
+    const page = loadTour();
+    await openFirstTour(page);
+    fillPad(page);
+    assert.deepEqual(tourEnds(page), []);
+  });
+
+  it('never opens over writing that started first', async () => {
+    const page = loadTour();
+    page.sandbox.window.startCoachTour('first');
+    typeALetter(page);
+    await finishLoading(page);
+    assert.equal(page.els['coach-tour'].hidden, true);
+    assert.equal(page.events.some((each) => each.name === 'tour_started'), false);
+  });
+
+  it('moves on to the syllables when the pad fills by itself', async () => {
+    const page = loadTour();
+    await openFirstTour(page);
+    fillPad(page);
+    assert.equal(page.els['coach-title'].textContent, 'Syllables and rhymes');
+  });
+
+  it('offers no Back once the example has filled the blank page', async () => {
+    const page = loadTour();
+    await openFirstTour(page);
+    const showsBlank = page.document.querySelector;
+    page.document.querySelector = (selector) => (selector === '#lyrics:placeholder-shown'
+      ? null : showsBlank(selector));
+    fillPad(page);
+    assert.equal(page.els['coach-back'].hidden, true);
+  });
+
+  it('keeps going past the first step when they type later', async () => {
+    const page = loadTour();
+    await openFirstTour(page);
+    page.els['coach-next'].fire('click');
+    typeALetter(page);
+    assert.deepEqual(tourEnds(page), []);
+  });
+
+  it('tells a keyboard to just start typing', async () => {
+    const page = loadTour();
+    await openFirstTour(page);
+    assert.match(page.els['coach-text'].textContent, /^Start typing your first line/);
+  });
+
+  it('leaves the caret in the pad on a desktop, so typing just works', async () => {
+    const page = loadTour();
+    let padFocus = 0;
+    page.els.lyrics.focus = () => { padFocus += 1; };
+    await openFirstTour(page);
+    assert.equal(padFocus, 1);
+  });
+
+  it('does not reach for the pad on a touch screen, where it would raise the keyboard', async () => {
+    const page = loadTour({ isTouch: true, isPhone: true });
+    let padFocus = 0;
+    page.els.lyrics.focus = () => { padFocus += 1; };
+    await openFirstTour(page);
+    assert.equal(padFocus, 0);
   });
 });

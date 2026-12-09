@@ -45,15 +45,12 @@ async function pickWord(page, word, eventType = 'mouseup') {
 
 Start signed out with `localStorage` and `sessionStorage` cleared.
 
-1. **Sample verse.** First load shows the sample: "(This is a sample
-   verse.)" as the first line, no count beside it, "Nobody Home" as the
-   title placeholder, and rhymes for "you" already showing. The welcome
-   tour opens over it. Press `Escape` to end the tour.
-   `features/sample-verse.md` has the pointer hint, which only shows
-   once the tour has been seen.
-2. **Blank the page.** Click `#lyrics`, press `Control+A`, then `Delete`.
-   Don't use "Create page" while signed out: it opens the sign-up box
-   (`#auth-overlay`).
+1. **First visit.** First load shows a blank page: "Write your first
+   line" and the "Nobody Home" example card under it. The welcome tour
+   opens on "This page is yours". Press `Escape` to end the tour.
+   `features/sample-verse.md` has the example card and the sample it opens.
+2. **Start on the blank page.** Click `#lyrics`. Don't use "Create page"
+   while signed out: it opens the sign-up box (`#auth-overlay`).
 3. **Type** with `page.keyboard.type`:
    ```
    I walk alone into the night
