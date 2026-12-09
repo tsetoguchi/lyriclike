@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs';
 
 const INDEX_HTML = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
-const SCRIPT_TAG = /<script(?: type="(module)")? src="([^"]+\.js)"><\/script>/g;
+const SCRIPT_TAG = /<script(?: type="(module)")? src="([^"]+\.js)"(?: fetchpriority="low")?><\/script>/g;
 
 const TAGS = [...INDEX_HTML.matchAll(SCRIPT_TAG)]
   .map(([, type, src]) => ({ src, isModule: type === 'module' }));
