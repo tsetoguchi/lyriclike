@@ -64,8 +64,10 @@
     if (!isDocked()) setSidebarOpen(false);
   }
 
+  // A quiet first visit keeps it folded until the writer opens it.
   function placeForViewport() {
-    setSidebarOpen(isDocked() && readSidebarPreference());
+    const isQuiet = document.body.classList.contains('quiet-rail');
+    setSidebarOpen(isDocked() && readSidebarPreference() && !isQuiet);
   }
 
   document.getElementById('sidebar-close-btn').addEventListener('click', hide);

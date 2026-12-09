@@ -187,6 +187,9 @@
 /sample-verse.js
   Cache-Control: no-cache
 
+/quiet-start.js
+  Cache-Control: no-cache
+
 /line-summary.js
   Cache-Control: no-cache
 
