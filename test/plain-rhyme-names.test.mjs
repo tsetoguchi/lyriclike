@@ -15,7 +15,7 @@ const APP = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
 describe('plain rhyme names', () => {
   it('names every group plainly, tightest first', () => {
     assert.deepEqual(RHYME_TYPES.map(type => type.plainName),
-      ['Perfect', 'Close', 'Extra sound', 'Dropped sound', 'Same vowel', 'Same ending']);
+      ['Perfect', 'Almost perfect', 'Extra sound', 'Dropped sound', 'Same vowel', 'Ending only']);
     assert.deepEqual(RHYME_TYPES.map(type => type.dots), [5, 4, 3, 2, 1, 1]);
     for (const type of RHYME_TYPES) assert.ok(type.plainDesc.endsWith('.'), type.key);
   });

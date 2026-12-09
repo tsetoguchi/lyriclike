@@ -48,7 +48,7 @@
     {
       key: 'family', name: 'Family',
       desc: 'Same vowel, ending consonants in same phonetic family',
-      plainName: 'Close', plainDesc: 'Same vowel, and an ending that sounds close, like t and d.', dots: 4
+      plainName: 'Almost perfect', plainDesc: 'Same vowel, and an ending that sounds close, like t and d.', dots: 4
     },
     {
       key: 'additive', name: 'Additive',
@@ -68,7 +68,7 @@
     {
       key: 'consonance', name: 'Consonance',
       desc: 'Different vowel, same ending consonants',
-      plainName: 'Same ending', plainDesc: 'A different vowel, the same ending.', dots: 1
+      plainName: 'Ending only', plainDesc: 'A different vowel, the same ending.', dots: 1
     }
   ];
   // Strongest first, the order RHYME_TYPES is listed in.
