@@ -1,7 +1,7 @@
 // A first-visit tour: the page dims, one part at a time is lit, and a card
 // beside it says what that part does. storage.js starts the sample tour when
-// the sample verse shows, or the word tour for someone arriving from a rhyme
-// page with one word's rhymes open. Once either is finished or skipped,
+// a first-time visitor opens the example song, or the word tour for someone
+// arriving from a rhyme page with one word's rhymes open. Once either is finished or skipped,
 // neither comes back in this browser.
 (function defineCoachTour() {
   'use strict';

@@ -696,15 +696,13 @@ header .nav-icon circle {
 }
 
 /* A clear box whose huge shadow is the dark, so the light and the dark always
-   line up. The inset shadow feathers the edge the way lamplight falls off,
-   and a faint amber pool warms the middle. */
+   line up. Flat, with a clean edge: no glow and no fade. */
 .coach-spot {
   position: fixed;
   left: 0;
   top: 0;
   border-radius: var(--radius-lg);
-  background: radial-gradient(ellipse at 50% 45%, var(--lamp-glow), transparent 70%);
-  box-shadow: 0 0 0 9999px var(--desk-dim), inset 0 0 14px 2px var(--desk-dim);
+  box-shadow: 0 0 0 9999px var(--desk-dim);
   pointer-events: auto;
 }
 
@@ -1947,9 +1945,10 @@ header .nav-icon circle {
 /* A blank page greets the writer, the way a new chat does in Gemini or
    ChatGPT: a line where the lyrics will start and how to find rhymes under
    it. It sits over the textarea without taking clicks, and goes the moment
-   there is a letter on the page. */
+   there is a letter on the page. It stays laid out while hidden, so the
+   first visit's example card under it can fade rather than blink out. */
 #blank-greeting {
-  display: none;
+  visibility: hidden;
   position: absolute;
   top: 0;
   left: 0;
@@ -1961,7 +1960,7 @@ header .nav-icon circle {
 }
 
 #lyrics:placeholder-shown + #blank-greeting {
-  display: block;
+  visibility: visible;
 }
 
 .blank-greeting-title {
@@ -1974,6 +1973,92 @@ header .nav-icon circle {
   font-size: var(--text-subhead);
   line-height: var(--line-pitch);
   opacity: 0.8;
+}
+
+/* A first visit's way into the sample, under the greeting, kept quiet. It is the one
+   part of the greeting that takes taps. On the first letter it fades with
+   the visibility change held back until the fade is done; storage.js then
+   takes it away for good. */
+.start-example {
+  margin-top: var(--space-8);
+  pointer-events: auto;
+  transition: opacity var(--duration-base) ease-out, visibility 0s linear var(--duration-base);
+}
+
+#lyrics:not(:placeholder-shown) + #blank-greeting .start-example {
+  opacity: 0;
+}
+
+.is-first-visit .blank-greeting-hint {
+  display: none;
+}
+
+.start-example-label {
+  font-size: var(--text-footnote);
+}
+
+.start-example-card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  max-width: 420px;
+  margin-top: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background: transparent;
+  border: var(--hairline) solid var(--ink-border);
+  border-radius: var(--radius-lg);
+  font-family: var(--font-ui);
+  font-size: var(--text-subhead);
+  color: var(--ink-faded);
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--duration-fast), border-color var(--duration-fast);
+}
+
+.start-example-card:hover {
+  background: var(--ink-wash);
+}
+
+.start-example-card:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.start-example-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+/* Quieter than the empty line above it: typing is the main way in. */
+.start-example-title {
+  font-size: inherit;
+}
+
+/* Wraps rather than cutting off: the line ends on its rhyme word. */
+.start-example-line {
+  font-size: var(--text-footnote);
+  text-wrap: balance;
+}
+
+.start-example-go {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .start-example {
+    transition: none;
+  }
 }
 
 #lyrics::selection {
