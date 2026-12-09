@@ -5264,7 +5264,8 @@ body.sidebar-open #sidebar-scrim {
 }
 
 .page-menu-item:active,
-.page-menu-item:focus-visible {
+.page-menu-item:focus-visible,
+.page-menu-item.is-picking {
   background: var(--ink-wash);
 }
 
