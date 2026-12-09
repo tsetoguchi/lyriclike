@@ -696,15 +696,13 @@ header .nav-icon circle {
 }
 
 /* A clear box whose huge shadow is the dark, so the light and the dark always
-   line up. The inset shadow feathers the edge the way lamplight falls off,
-   and a faint amber pool warms the middle. */
+   line up. Flat, with a clean edge: no glow and no fade. */
 .coach-spot {
   position: fixed;
   left: 0;
   top: 0;
   border-radius: var(--radius-lg);
-  background: radial-gradient(ellipse at 50% 45%, var(--lamp-glow), transparent 70%);
-  box-shadow: 0 0 0 9999px var(--desk-dim), inset 0 0 14px 2px var(--desk-dim);
+  box-shadow: 0 0 0 9999px var(--desk-dim);
   pointer-events: auto;
 }
 

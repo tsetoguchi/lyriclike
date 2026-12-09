@@ -177,7 +177,9 @@
   // arriving) it moves on to what is now there.
   const FIRST_STEPS = [
     {
-      target: '#blank-greeting',
+      // The page's title is lit with its first line: the light's edge would
+      // otherwise cut across it.
+      target: '#lyrics-panel-title, #blank-greeting',
       // The greeting keeps its size when hidden, so the blank pad is asked
       // for: a pad filled before the tour starts skips this card.
       shownWhen: '#lyrics:placeholder-shown',
