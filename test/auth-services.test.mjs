@@ -94,7 +94,7 @@ describe('/api/me', () => {
     const body = await (await getMe('tok')).json();
 
     assert.deepEqual(body, {
-      id: 'google-1', email: 'ann@example.com', name: 'Ann', has_password: false, providers: ['google'],
+      id: 'google-1', email: 'ann@example.com', name: 'Ann', avatar_url: null, has_password: false, providers: ['google'],
       can_share: false, page_count: 0, page_limit: null, people_limit: null,
       limits_enforced: false, invite_pages_per_friend: 2, extension_script_url: null, reminders_on: true,
     });
@@ -198,7 +198,7 @@ describe('migration 0005', () => {
     const before = await Promise.all(['users', 'identities', 'lyrics', 'sessions'].map(async table =>
       (await db.prepare(`SELECT * FROM ${table}`).all()).results));
 
-    db.migrateTo();
+    db.migrateTo('0005');
 
     const after = await Promise.all(['users', 'identities', 'lyrics', 'sessions'].map(async table =>
       (await db.prepare(`SELECT * FROM ${table}`).all()).results));

@@ -48,7 +48,7 @@ describe('login', () => {
 
     assert.equal(response.status, 200);
     assert.deepEqual(body.user, {
-      id, email: 'ann@example.com', name: 'Ann', has_password: true, providers: [], can_share: false,
+      id, email: 'ann@example.com', name: 'Ann', avatar_url: null, has_password: true, providers: [], can_share: false,
       page_count: 0, page_limit: null, people_limit: null, limits_enforced: false,
       invite_pages_per_friend: 2, extension_script_url: null, reminders_on: true,
     });

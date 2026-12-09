@@ -1,4 +1,5 @@
 import { SIGNIN_TICKET, issueAppTicket } from '../../../_app-tickets.js';
+import { googlePhotoUrl, saveAvatar } from '../../../_avatar.js';
 import { resolveOauthUser } from '../../../_oauth-accounts.js';
 import {
   SESSION_COOKIE_MAX_AGE, cookieHeader, createSession, normalizeEmail, parseCookies, sessionCookie,
@@ -75,7 +76,9 @@ export async function onRequestGet(context) {
   });
 
   if (!userRes.ok) return new Response('Failed to fetch user info', { status: 500 });
-  const { sub, email, email_verified: emailVerified, name } = await userRes.json();
+  const {
+    sub, email, email_verified: emailVerified, name, picture,
+  } = await userRes.json();
 
   // Matching an account by address is only safe when Google vouches for it.
   const profile = {
@@ -83,6 +86,7 @@ export async function onRequestGet(context) {
   };
   const userId = await resolveOauthUser(context, PROVIDER, profile, sub);
   if (!userId) return unverifiedEmailPage(url);
+  await saveAvatar(env, userId, googlePhotoUrl(picture));
 
   if (cookies.oauth_app_challenge) {
     return appReturnPage(env, url, userId, cookies.oauth_app_challenge);

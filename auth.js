@@ -137,11 +137,31 @@ function accountName(user) {
   return name || ACCOUNT_NAME_FALLBACK;
 }
 
+// The Google photo, when the account has one, covers the letter. If it fails
+// to load, it goes and the letter shows again. No referrer goes with it:
+// Google's photo host turns some requests away when one does.
+function drawAccountPhoto(slot, url) {
+  slot.classList.remove('has-photo');
+  if (!url) return;
+  const photo = document.createElement('img');
+  photo.className = 'account-photo';
+  photo.alt = '';
+  photo.referrerPolicy = 'no-referrer';
+  photo.addEventListener('error', () => {
+    photo.remove();
+    slot.classList.remove('has-photo');
+  });
+  photo.src = url;
+  slot.appendChild(photo);
+  slot.classList.add('has-photo');
+}
+
 // With no letter to show, the Apple logo from the sign-in button stands in.
 function drawAccountInitial(user) {
   document.getElementById('account-name').textContent = accountName(user);
   const slot = document.getElementById('account-initial');
   slot.textContent = accountInitial(user);
+  drawAccountPhoto(slot, user && user.avatar_url);
   if (slot.textContent || !hasHiddenAppleEmail(user)) return;
   const logo = document.querySelector('#auth-apple svg');
   if (logo) slot.appendChild(logo.cloneNode(true));
