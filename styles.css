@@ -5479,6 +5479,27 @@ body.sidebar-open #sidebar-scrim {
   height: 16px;
 }
 
+/* The fine print's smaller type leaves these rows, and Show all under the
+   rhymes, a few pixels short of a fingertip. An unseen strip makes up the
+   height without moving anything, as the Notebook fold's does. */
+@media (max-width: 768px), (hover: none) and (pointer: coarse) {
+  .sidebar-slot .sidebar-item,
+  .show-more-btn {
+    position: relative;
+  }
+
+  .sidebar-slot .sidebar-item::after,
+  .show-more-btn::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: var(--tap-target);
+    transform: translateY(-50%);
+  }
+}
+
 /* The folded sidebar's twin of the slot above: icon buttons pinned to its
    foot, drawn like the rail's own. Empty, it takes no room. */
 .rail-slot {
