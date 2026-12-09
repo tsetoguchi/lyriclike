@@ -4562,7 +4562,17 @@ body.sidebar-open #sidebar-scrim {
   }
 
   body.sidebar-open header h1 {
-    display: none;
+    /* Off screen, not gone: it stays the page's heading for screen readers. */
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  body.sidebar-open header h1 a {
+    visibility: hidden;
   }
 
   /* Folded, it waits behind the rail rather than off screen, so its edge
@@ -4642,7 +4652,17 @@ body.sidebar-open #sidebar-scrim {
 
   /* The rail's logo stands in for the name while the sidebar is folded. */
   body:not(.sidebar-open) header h1 {
-    display: none;
+    /* Off screen, not gone: it stays the page's heading for screen readers. */
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  body:not(.sidebar-open) header h1 a {
+    visibility: hidden;
   }
 }
 
