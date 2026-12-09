@@ -120,7 +120,7 @@ describe('the sample verse in the guide matches the editor', () => {
     });
   });
 
-  it('underlines the same words in the same colour and style', () => {
+  it('colours the same words in the same family and strength', () => {
     const { marks } = groupRhymeMarks(index, lines);
     const expected = marks.map((lineMarks, lineNumber) => lineMarks
       .map(({ start, end, family, isSlant }) => ({
