@@ -46,14 +46,20 @@
   --duration-base: 0.2s;
   --duration-slow: 0.28s;
   --duration-flash: 0.4s;
-  /* A word under the pointer warms to amber and cools back at one pace. */
-  --duration-hover: 0.4s;
+  /* A word under the pointer warms to amber and cools back at one pace,
+     inside the 100-200ms that apps give a hover. */
+  --duration-hover: 0.2s;
   /* Something travelling across the page, like the tour's light: long
      enough to follow, eased at both ends so it neither leaps nor crawls. */
   --duration-glide: 0.45s;
   --ease-glide: cubic-bezier(0.4, 0, 0.2, 1);
   /* Races out and then settles, for things that pop open. */
   --ease-pop: cubic-bezier(0.16, 1, 0.3, 1);
+  /* Material's decelerate and accelerate curves: what arrives starts at
+     full speed and slows into place, what leaves speeds up on its way out.
+     Neither has the slow start of ease-in-out, which drags a fold. */
+  --ease-enter: cubic-bezier(0, 0, 0.2, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
 
   /* Stacking. Only two things ever lift off the page: the bar above the
      lyrics, and a panel over everything. */

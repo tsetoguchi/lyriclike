@@ -18,8 +18,8 @@
   const UP_GIVE = 0.15;
   const DRAGGING_CLASS = 'is-dragging';
   const SETTLING_CLASS = 'is-settling';
-  // Matches the sheet's own slide in styles.css.
-  const SETTLE_MS = 250;
+  // Matches the settle in styles.css, --duration-slow in tokens.css.
+  const SETTLE_MS = 280;
 
   let drag = null;
 

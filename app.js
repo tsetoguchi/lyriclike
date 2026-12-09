@@ -384,8 +384,11 @@ function rememberOpenGroups() {
 // names differ from storage.js's, which shares this global scope.
 // The roll's timings come from tokens.css, so they keep pace with the rest
 // of the site. The step has no token; none is that short.
+// The lines start at most GROUP_ROLL_SPREAD_MS apart, so an unroll ends
+// inside the 200-300ms apps give an expand; folding is quicker still.
 const GROUP_ROLL_TOKEN = '--duration-fast';
-const GROUP_ROLL_SPREAD_TOKEN = '--duration-fast';
+const GROUP_ROLL_SPREAD_MS = 100;
+const GROUP_FOLD_SPREAD_MS = 50;
 const GROUP_ROLL_STEP_MS = 18;
 const MS_PER_SECOND = 1000;
 const GROUP_ROLL_SLIDE = 'translateY(-8px)';
@@ -397,6 +400,11 @@ function readDurationMs(token) {
   const value = rootStyle.getPropertyValue(token).trim();
   const amount = parseFloat(value) || 0;
   return value.endsWith('ms') ? amount : amount * MS_PER_SECOND;
+}
+
+function readEasing(token) {
+  const value = getComputedStyle(document.documentElement).getPropertyValue(token).trim();
+  return value || 'ease-out';
 }
 
 function isMotionReduced() {
@@ -428,7 +436,7 @@ function planGroupRoll(fold, isOpening) {
   const lines = measureFoldLines(fold);
   if (!isOpening) lines.reverse();
   const lineMs = readDurationMs(GROUP_ROLL_TOKEN);
-  const spreadMs = readDurationMs(GROUP_ROLL_SPREAD_TOKEN);
+  const spreadMs = isOpening ? GROUP_ROLL_SPREAD_MS : GROUP_FOLD_SPREAD_MS;
   const spreadStep = spreadMs / Math.max(lines.length, 1);
   const step = Math.min(GROUP_ROLL_STEP_MS, spreadStep);
   const total = lineMs + step * Math.max(lines.length - 1, 0);
@@ -449,7 +457,8 @@ function rollLine(item, isOpening, delay, duration) {
   ];
   if (!isOpening) frames.reverse();
   const fill = isOpening ? 'backwards' : 'forwards';
-  item.animate(frames, { duration, delay, easing: 'ease-out', fill });
+  const easing = readEasing(isOpening ? '--ease-enter' : '--ease-exit');
+  item.animate(frames, { duration, delay, easing, fill });
 }
 
 function playGroupRoll(group, fold, plan, isOpening) {
@@ -459,7 +468,7 @@ function playGroupRoll(group, fold, plan, isOpening) {
   const fill = isOpening ? 'none' : 'forwards';
   const unroll = fold.animate(
     { height: heights },
-    { duration: plan.total, easing: 'ease-in-out', fill },
+    { duration: plan.total, easing: readEasing(isOpening ? '--ease-enter' : '--ease-exit'), fill },
   );
   plan.lines.forEach((line, order) => {
     for (const item of line) rollLine(item, isOpening, order * plan.step, plan.lineMs);

@@ -25,10 +25,13 @@
   // A click rolls the rows one after another: folding takes the bottom one
   // first, unfolding brings the top one down first. Loads and refreshes do
   // not roll, since only the click asked for it.
-  const ROLL_STEP_MS = 30;
-  const ROLL_SPREAD_MS = 240;
+  // The whole roll stays inside the 200-300ms apps give an expand: each row
+  // takes --duration-base (--duration-fast when folding, since leaving is
+  // quicker than arriving) and the rows start at most ROLL_SPREAD_MS apart.
+  const ROLL_STEP_MS = 20;
+  const ROLL_SPREAD_MS = 100;
   // Longer than the last row's delay plus its own roll (--duration-base).
-  const ROLL_DONE_MS = 600;
+  const ROLL_DONE_MS = 400;
 
   const container = document.getElementById('lyrics-list-items');
 
@@ -239,13 +242,14 @@
     });
     const step = Math.min(ROLL_STEP_MS, ROLL_SPREAD_MS / Math.max(rows.length, 1));
     container.style.setProperty('--fold-step', `${step}ms`);
+    container.classList.toggle('is-folding', isFolding);
     container.classList.add('is-rolling');
     // The rows take their measured height before the fold changes, so the
     // roll starts from it rather than jumping.
     void container.offsetHeight;
     applyListFolds();
     clearTimeout(rollTimer);
-    rollTimer = setTimeout(() => container.classList.remove('is-rolling'), ROLL_DONE_MS);
+    rollTimer = setTimeout(() => container.classList.remove('is-rolling', 'is-folding'), ROLL_DONE_MS);
   }
 
   // The buttons an extension added to every row, in the order they were added.

@@ -12,7 +12,7 @@ import vm from 'node:vm';
 const SOURCE = readFileSync(new URL('../sheet-drag.js', import.meta.url), 'utf8');
 const SHEET_HEIGHT = 300;
 const SLOW_MS = 1000;
-const SETTLE_MS = 250;
+const SETTLE_MS = 280;
 
 class FakeClassList {
   constructor() {

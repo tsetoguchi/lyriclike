@@ -1377,14 +1377,22 @@ header .nav-icon circle {
    (--fold-order times --fold-step), so the list unrolls like paper. */
 #lyrics-list-items.is-rolling .lyrics-list-item {
   --fold-delay: calc(var(--fold-order, 0) * var(--fold-step, 0ms));
+  --fold-duration: var(--duration-base);
+  --fold-ease: var(--ease-enter);
   max-height: var(--row-height);
   overflow: hidden;
   transition:
     background var(--duration-fast),
-    max-height var(--duration-base) ease-in-out var(--fold-delay),
-    opacity var(--duration-base) ease-out var(--fold-delay),
-    transform var(--duration-base) ease-out var(--fold-delay),
-    visibility var(--duration-base) linear var(--fold-delay);
+    max-height var(--fold-duration) var(--fold-ease) var(--fold-delay),
+    opacity var(--fold-duration) var(--fold-ease) var(--fold-delay),
+    transform var(--fold-duration) var(--fold-ease) var(--fold-delay),
+    visibility var(--fold-duration) linear var(--fold-delay);
+}
+
+/* Folding away is quicker than unrolling, and speeds up as it leaves. */
+#lyrics-list-items.is-rolling.is-folding .lyrics-list-item {
+  --fold-duration: var(--duration-fast);
+  --fold-ease: var(--ease-exit);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1427,7 +1435,7 @@ header .nav-icon circle {
 #sample-pointer.is-shown {
   opacity: 1;
   visibility: visible;
-  transition: opacity var(--duration-flash) ease-out 0.4s, visibility 0s 0.4s;
+  transition: opacity var(--duration-flash) ease-out var(--duration-flash), visibility 0s var(--duration-flash);
 }
 
 .sample-pointer-line {
@@ -2903,11 +2911,11 @@ body:has(.coach-tour:not([hidden])) .def-popup {
   }
 
   .def-popup.is-settling {
-    transition: transform 0.25s var(--ease-pop);
+    transition: transform var(--duration-slow) var(--ease-pop);
   }
 
   .def-overlay.is-settling {
-    transition: opacity 0.25s var(--ease-pop);
+    transition: opacity var(--duration-slow) var(--ease-pop);
   }
 }
 
