@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import vm from 'node:vm';
 
-const read = name => readFileSync(new URL(`../${name}`, import.meta.url), 'utf8');
+const read = name => readFileSync(new URL(`../${name}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 
 function fakeBody(classes = []) {
   const set = new Set(classes);
