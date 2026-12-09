@@ -5189,15 +5189,21 @@ body.sidebar-open #sidebar-scrim {
   display: flex;
   align-items: center;
   padding: var(--space-2) var(--space-3);
+  font-family: var(--font-ui);
   font-size: var(--text-subhead);
   line-height: normal;
+}
+
+/* An empty line of text in the title's own font, so the row is exactly as
+   tall as a title row. */
+.lyrics-list-skeleton-row::before {
+  content: '\200b';
 }
 
 .lyrics-list-skeleton-row span {
   display: block;
   width: 70%;
   height: 0.9em;
-  margin: 0.15em 0;
   border-radius: var(--radius-sm);
   background: var(--ink-wash-strong);
   animation: skeleton-pulse 1.6s ease-in-out infinite;
