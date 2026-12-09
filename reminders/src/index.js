@@ -1,7 +1,7 @@
 // The reminders Worker: a daily cron that sends the "your song is waiting"
-// emails. The work is the site's own code (functions/_reminders.js), bundled
+// emails, then the "write your first line" ones. The work is the site's own code (functions/_reminders.js), bundled
 // in by wrangler, so the rules live in one place.
-import { sendDueReminders } from '../../functions/_reminders.js';
+import { sendDueFirstSongs, sendDueReminders } from '../../functions/_reminders.js';
 
 const HTTP_NOT_FOUND = 404;
 
@@ -20,7 +20,10 @@ export async function runReminders(env, now = Date.now()) {
     console.log('song reminders skipped, missing', missing.join(', '));
     return { skipped: missing };
   }
-  const result = await sendDueReminders(cronContext(env), now);
+  const context = cronContext(env);
+  const songs = await sendDueReminders(context, now);
+  const firstSongs = await sendDueFirstSongs(context, now);
+  const result = { ...songs, firstSongs };
   console.log('song reminders', JSON.stringify(result));
   return result;
 }

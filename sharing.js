@@ -19,6 +19,7 @@
   const STOP_TOKEN_PATTERN = /^[0-9a-f]{64}\.[A-Za-z0-9_-]{43}$/;
   const REMINDER_TOKEN_PATTERN = /^[A-Za-z0-9-]{1,64}\.[A-Za-z0-9_-]{43}$/;
   const FROM_REMINDER = 'reminder';
+  const FROM_FIRST_SONG = 'firstsong';
 
   // The poll. The free plan allows 100,000 function calls a day for the whole
   // site, and one tab polling every 10 s all day is 8,640, so it slows down
@@ -591,9 +592,11 @@
       return;
     }
     if (link.kind !== 'shared' || !PAGE_ID_PATTERN.test(link.token)) return;
-    // A song reminder opens the writer's own page through this same link.
-    if (link.from === FROM_REMINDER && typeof window.trackEvent === 'function') {
-      window.trackEvent('reminder_opened');
+    // A song reminder or the first-song email opens the writer's own page
+    // through this same link.
+    if (typeof window.trackEvent === 'function') {
+      if (link.from === FROM_REMINDER) window.trackEvent('reminder_opened');
+      if (link.from === FROM_FIRST_SONG) window.trackEvent('first_song_opened');
     }
     if (window.currentUser) {
       openSharedPage(link.token, link.to);
