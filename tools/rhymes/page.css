@@ -38,6 +38,13 @@
   --gutter: var(--space-4);
   --pledge-gutter: 40px;
   --icon-size: 20px;
+  /* The guide's type scale, set as a reference manual sets it: each size a
+     fixed multiple of the 17px body (title 2.75x, section 1.75x, lede 1.5x,
+     card 1.3x), so the steps stay apart at every reader text size. */
+  --text-guide-title: calc(46 * var(--type-unit));
+  --text-guide-section: calc(30 * var(--type-unit));
+  --text-guide-lede: calc(26 * var(--type-unit));
+  --text-guide-card: calc(22 * var(--type-unit));
 }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -747,6 +754,213 @@ a.rhyme-word:focus-visible {
 .guide .control .guide-icon {
   margin-top: 3px;
   color: var(--ink-faded);
+}
+
+/* ── /guide/ as a reference manual ──
+   The guide alone (the comparison pages share .guide) is laid out like a
+   design reference: a large title and lede, then topics that each open with a
+   large heading and run as guidelines, every paragraph led by its rule in
+   bold. Space parts the topics, not rules. Facts that come in rows are
+   tables; asides are notes. Measured from the reference's printed pages:
+   body leading 1.5, half a line between paragraphs, about 4.5 lines above a
+   topic, and the text runs the full column. */
+
+.manual h1 {
+  font-size: var(--text-guide-title);
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  margin-bottom: var(--space-4);
+}
+
+.manual .lede {
+  max-width: none;
+  margin-bottom: var(--space-10);
+  font-size: var(--text-guide-lede);
+  line-height: 1.3;
+}
+
+.manual p,
+.manual li,
+.manual td {
+  line-height: 1.5;
+}
+
+.manual section {
+  border-top: none;
+  padding-block: var(--space-16) 0;
+}
+
+.manual h2 {
+  font-size: var(--text-guide-section);
+  line-height: 1.2;
+  letter-spacing: -0.005em;
+  margin-bottom: var(--space-4);
+}
+
+.manual h3 {
+  font-size: var(--text-title-3);
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--ink);
+  margin: 0;
+}
+
+.manual section p,
+.manual section ul {
+  max-width: none;
+}
+
+.manual section > * + * {
+  margin-top: var(--space-3);
+}
+
+.manual section > figure,
+.manual section > table,
+.manual section > .cards,
+.manual section > .note,
+.manual section > * + h3 {
+  margin-top: var(--space-6);
+}
+
+/* The rule a paragraph teaches, set in bold as its first sentence. */
+.manual .rule {
+  font-weight: 700;
+}
+
+/* Rows of facts: a bold header over a strong line, hairlines between rows,
+   the cells a step smaller and quieter than the body. */
+.manual table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-subhead);
+}
+
+.manual thead th {
+  text-align: left;
+  font-size: var(--text-footnote);
+  font-weight: 700;
+  padding: 0 var(--space-3) var(--space-2) 0;
+  border-bottom: 2px solid var(--ink-faded);
+}
+
+.manual tbody th,
+.manual tbody td {
+  text-align: left;
+  vertical-align: baseline;
+  padding: var(--space-3) var(--space-3) var(--space-3) 0;
+  border-bottom: var(--hairline) solid var(--rule);
+}
+
+.manual tbody th {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.manual tbody td {
+  color: var(--ink-faded);
+}
+
+.manual tr > :last-child {
+  padding-right: 0;
+}
+
+.manual .kind-name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* A note: a quiet card with a small grey label, for what sits beside the
+   rule rather than in it. */
+.note {
+  background: var(--paper-card);
+  border: var(--hairline) solid var(--margin-line);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4) var(--space-4);
+}
+
+.note-label {
+  display: block;
+  margin-bottom: var(--space-1);
+  color: var(--ink-faded);
+  font-size: var(--text-footnote);
+  font-weight: 700;
+}
+
+/* The three highlights as a row of cards: icon, name, a one-line tagline in
+   bold, then what it does. One column on a phone. */
+.manual .cards {
+  list-style: none;
+  padding-left: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-8) var(--space-6);
+}
+
+.manual .cards li + li {
+  margin-top: 0;
+}
+
+.cards .guide-icon {
+  width: 28px;
+  height: 28px;
+  color: var(--accent);
+  margin-bottom: var(--space-3);
+}
+
+.manual .cards h3 {
+  font-size: var(--text-guide-card);
+  line-height: 1.2;
+  margin-bottom: var(--space-1);
+}
+
+.cards .guide-icon {
+  display: block;
+}
+
+.cards .tagline {
+  font-size: var(--text-subhead);
+  font-weight: 700;
+  margin-bottom: var(--space-2);
+}
+
+.cards p:not(.tagline) {
+  font-size: var(--text-subhead);
+}
+
+/* The end matter: related links, then the dated list of changes. */
+.manual .resource-links {
+  list-style: none;
+  padding-left: 0;
+}
+
+.manual .resource-links li + li {
+  margin-top: var(--space-2);
+}
+
+.manual .changes td:first-child {
+  white-space: nowrap;
+}
+
+.manual .cta {
+  margin-top: var(--space-16);
+}
+
+@media (max-width: 640px) {
+  .manual .cards {
+    grid-template-columns: 1fr;
+    gap: var(--space-6);
+  }
+}
+
+@media (max-width: 480px) {
+  .manual table {
+    font-size: var(--text-footnote);
+  }
+
+  .manual tbody th {
+    white-space: normal;
+  }
 }
 
 /* A phone's 358px card cannot fit a verse line at the pledge size. */
