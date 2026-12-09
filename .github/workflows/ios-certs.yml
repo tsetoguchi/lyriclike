@@ -1,0 +1,37 @@
+name: Clear old iOS signing certificates
+
+# Each iOS upload build leaves a "Created via API" development certificate
+# behind, and Apple refuses new ones at about 10. Build the iOS app runs this
+# first, so they never pile up. It runs on a cheap Linux runner, and can also
+# be run by hand; tick "dry run" to only list what it would revoke.
+
+on:
+  workflow_call:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Only list the certificates, revoke nothing
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  clear:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Revoke the certificates earlier builds made
+        run: node .github/scripts/revoke-api-certs.mjs
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          DRY_RUN: ${{ inputs.dry_run && '1' || '' }}
