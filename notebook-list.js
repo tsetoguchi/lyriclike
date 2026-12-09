@@ -6,8 +6,6 @@
 
   const HTTP_UNAUTHORIZED = 401;
   const LOADING_CLASS = 'is-loading';
-  // A list that comes quicker than this never shows its heading loading.
-  const LOADING_SHOW_DELAY_MS = 250;
   // Grey bars stand in for the titles while the list is on its way, as in
   // Muse. styles.css gives each its own width.
   const SKELETON_ROWS = 5;
@@ -27,13 +25,10 @@
   // A click rolls the rows one after another: folding takes the bottom one
   // first, unfolding brings the top one down first. Loads and refreshes do
   // not roll, since only the click asked for it.
-  // The whole roll stays inside the 200-300ms apps give an expand: each row
+  // The roll's timings come from tokens.css (read by motion.js), so the
+  // whole roll stays inside the 200-300ms apps give an expand: each row
   // takes --duration-base (--duration-fast when folding, since leaving is
-  // quicker than arriving) and the rows start at most ROLL_SPREAD_MS apart.
-  const ROLL_STEP_MS = 20;
-  const ROLL_SPREAD_MS = 100;
-  // Longer than the last row's delay plus its own roll (--duration-base).
-  const ROLL_DONE_MS = 400;
+  // quicker than arriving) and the rows start within --stagger-spread.
 
   const container = document.getElementById('lyrics-list-items');
 
@@ -100,7 +95,7 @@
     }
 
     if (!container.querySelector('.lyrics-list-item')) showListSkeleton();
-    const loadingTimer = setTimeout(() => markListLoading(true), LOADING_SHOW_DELAY_MS);
+    const loadingTimer = setTimeout(() => markListLoading(true), readMotionMs('--delay-loading-show'));
     const lyrics = await fetchList();
     clearTimeout(loadingTimer);
     if (!isWaitingForOnline) markListLoading(false);
@@ -242,7 +237,10 @@
       row.style.setProperty('--row-height', `${heights[order]}px`);
       row.style.setProperty('--fold-order', String(order));
     });
-    const step = Math.min(ROLL_STEP_MS, ROLL_SPREAD_MS / Math.max(rows.length, 1));
+    const spread = readMotionMs('--stagger-spread');
+    const step = Math.min(readMotionMs('--stagger-step'), spread / Math.max(rows.length, 1));
+    // The clean-up waits out the last row's roll, plus a beat to be sure.
+    const doneMs = readMotionMs('--duration-base') + spread + readMotionMs('--duration-fast');
     container.style.setProperty('--fold-step', `${step}ms`);
     container.classList.toggle('is-folding', isFolding);
     container.classList.add('is-rolling');
@@ -251,7 +249,7 @@
     void container.offsetHeight;
     applyListFolds();
     clearTimeout(rollTimer);
-    rollTimer = setTimeout(() => container.classList.remove('is-rolling', 'is-folding'), ROLL_DONE_MS);
+    rollTimer = setTimeout(() => container.classList.remove('is-rolling', 'is-folding'), doneMs);
   }
 
   // The buttons an extension added to every row, in the order they were added.

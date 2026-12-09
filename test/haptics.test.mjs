@@ -9,6 +9,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { describe, it, mock } from 'node:test';
 import vm from 'node:vm';
+import { motionGlobals } from './support/motion.mjs';
 
 const require = createRequire(import.meta.url);
 const { createHaptics } = require('../haptics.js');
@@ -280,7 +281,7 @@ function loadSheet() {
     addEventListener: (type, handler) => { handlers[type] = handler; },
     querySelector: () => null,
   };
-  vm.runInNewContext(SHEET_SOURCE, { window, document, setTimeout, String, Math });
+  vm.runInNewContext(SHEET_SOURCE, { window, document, setTimeout, String, Math, ...motionGlobals });
 
   function drag(ys, ms = SLOW_MS) {
     handlers.touchstart({ touches: [{ clientX: 0, clientY: 0 }], target: inside, timeStamp: 0 });

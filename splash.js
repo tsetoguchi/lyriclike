@@ -19,8 +19,8 @@
   // Counted from when the page was requested.
   const MIN_SHOW_MS = 600;
   const MAX_SHOW_MS = 3000;
-  // Matches --duration-slow, the fade in styles.css.
-  const FADE_MS = 280;
+  // The fade's length in styles.css.
+  const FADE_TOKEN = '--duration-slow';
 
   // auth.js calls this with every sign-in answer.
   function rememberSignedIn(isSignedIn) {
@@ -87,7 +87,7 @@
     if (!html.classList.contains(SPLASH_CLASS) || html.classList.contains(FADING_CLASS)) return;
     html.classList.add(FADING_CLASS);
     document.dispatchEvent(new Event(LIFTED_EVENT));
-    setTimeout(() => html.classList.remove(SPLASH_CLASS, FADING_CLASS), FADE_MS);
+    setTimeout(() => html.classList.remove(SPLASH_CLASS, FADING_CLASS), readMotionMs(FADE_TOKEN));
   }
 
   function startSplash(expectsAccount) {

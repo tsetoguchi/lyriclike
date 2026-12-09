@@ -249,7 +249,7 @@
 
   function closeShareDialog() {
     overlay.classList.remove('open');
-    setTimeout(() => { if (!overlay.classList.contains('open')) overlay.hidden = true; }, CLOSE_DELAY_MS);
+    setTimeout(() => { if (!overlay.classList.contains('open')) overlay.hidden = true; }, readMotionMs('--duration-base'));
     dialogPage = null;
     if (returnFocusTo && returnFocusTo.offsetParent !== null) returnFocusTo.focus();
     returnFocusTo = null;

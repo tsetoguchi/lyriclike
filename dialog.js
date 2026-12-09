@@ -11,7 +11,8 @@
   'use strict';
 
   const FOCUS_DELAY_MS = 50;
-  const CLOSE_DELAY_MS = 250;
+  // The overlay's fade out in styles.css, waited out before it is hidden.
+  const CLOSE_FADE_TOKEN = '--duration-base';
   const OPEN_CLASS = 'open';
 
   const overlay = document.getElementById('dialog-overlay');
@@ -96,7 +97,7 @@
     // Wait out the fade before taking it out of the page entirely.
     setTimeout(() => {
       if (!overlay.classList.contains(OPEN_CLASS)) overlay.hidden = true;
-    }, CLOSE_DELAY_MS);
+    }, readMotionMs(CLOSE_FADE_TOKEN));
     const resolve = resolveDialog;
     resolveDialog = null;
     requiredAnswer = null;

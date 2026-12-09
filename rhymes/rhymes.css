@@ -217,7 +217,7 @@ h1 {
   font-weight: 700;
   text-decoration: none;
   white-space: nowrap;
-  transition: filter var(--duration-fast);
+  transition: filter var(--duration-fast) var(--ease-standard);
 }
 
 .cta-button:hover { filter: var(--hover-dim); }

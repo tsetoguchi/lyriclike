@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import vm from 'node:vm';
+import { motionGlobals } from './support/motion.mjs';
 
 const HUB_SOURCE = readFileSync(new URL('../hub.js', import.meta.url), 'utf8');
 const SPLASH_SOURCE = readFileSync(new URL('../splash.js', import.meta.url), 'utf8');
@@ -171,7 +172,7 @@ function runSplash({ signedInHint, isNative }) {
     performance: { now: () => 0 },
     NativeShell: { isNative },
   };
-  vm.runInNewContext(SPLASH_SOURCE, window);
+  vm.runInNewContext(SPLASH_SOURCE, Object.assign(window, motionGlobals));
   return classList;
 }
 
@@ -211,7 +212,7 @@ describe('splash.js', () => {
       localStorage: { getItem: () => '1' },
       performance: { now: () => 10_000 },
     };
-    vm.runInNewContext(SPLASH_SOURCE, window);
+    vm.runInNewContext(SPLASH_SOURCE, Object.assign(window, motionGlobals));
     await new Promise(done => setTimeout(done, 20));
     assert.equal(liftedCount, 1);
   });

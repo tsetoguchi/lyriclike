@@ -267,7 +267,7 @@
     overlay.classList.remove('open');
     setTimeout(() => {
       if (!overlay.classList.contains('open')) overlay.hidden = true;
-    }, CLOSE_DELAY_MS);
+    }, readMotionMs('--duration-base'));
     if (returnFocusTo && returnFocusTo.offsetParent !== null) returnFocusTo.focus();
     returnFocusTo = null;
   }

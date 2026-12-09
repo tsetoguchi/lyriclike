@@ -8,7 +8,8 @@
   // A finger drifting further than this is scrolling the list, not holding.
   const MOVE_TOLERANCE_PX = 10;
   const TOUCH = 'touch';
-  const CLOSE_DELAY_MS = 200;
+  // The overlay's fade out in styles.css, waited out before it is hidden.
+  const CLOSE_FADE_TOKEN = '--duration-base';
   const ROW_GAP_PX = 4;
   const ROW_INSET_PX = 12;
   const EDGE_GAP_PX = 16;
@@ -77,7 +78,7 @@
 
   function closePageMenu() {
     overlay.classList.remove('open');
-    setTimeout(() => { if (!overlay.classList.contains('open')) overlay.hidden = true; }, CLOSE_DELAY_MS);
+    setTimeout(() => { if (!overlay.classList.contains('open')) overlay.hidden = true; }, readMotionMs(CLOSE_FADE_TOKEN));
     if (heldRow) heldRow.classList.remove('is-held');
     heldRow = null;
     menuActions = null;

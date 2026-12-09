@@ -381,34 +381,11 @@ function rememberOpenGroups() {
 // height while its lines arrive top first, and folds away bottom first.
 // Opening a word does not roll, since only the click asked for it. The
 // names differ from storage.js's, which shares this global scope.
-// The roll's timings come from tokens.css, so they keep pace with the rest
-// of the site. The step has no token; none is that short.
-// The lines start at most GROUP_ROLL_SPREAD_MS apart, so an unroll ends
-// inside the 200-300ms apps give an expand; folding is quicker still.
-const GROUP_ROLL_TOKEN = '--duration-fast';
-const GROUP_ROLL_SPREAD_MS = 100;
-const GROUP_FOLD_SPREAD_MS = 50;
-const GROUP_ROLL_STEP_MS = 18;
-const MS_PER_SECOND = 1000;
+// The roll's timings come from tokens.css (read by motion.js), so they keep
+// pace with the rest of the site: an unroll ends inside the 200-300ms apps
+// give an expand, and folding is quicker still.
 const GROUP_ROLL_SLIDE = 'translateY(-8px)';
 const GROUP_FOLDING_CLASS = 'is-folding';
-
-// Reads a tokens.css duration such as "0.15s" or "150ms" as milliseconds.
-function readDurationMs(token) {
-  const rootStyle = getComputedStyle(document.documentElement);
-  const value = rootStyle.getPropertyValue(token).trim();
-  const amount = parseFloat(value) || 0;
-  return value.endsWith('ms') ? amount : amount * MS_PER_SECOND;
-}
-
-function readEasing(token) {
-  const value = getComputedStyle(document.documentElement).getPropertyValue(token).trim();
-  return value || 'ease-out';
-}
-
-function isMotionReduced() {
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-}
 
 function listFoldItems(fold) {
   const body = fold.querySelector('.rhyme-group-body');
@@ -434,10 +411,10 @@ function measureFoldLines(fold) {
 function planGroupRoll(fold, isOpening) {
   const lines = measureFoldLines(fold);
   if (!isOpening) lines.reverse();
-  const lineMs = readDurationMs(GROUP_ROLL_TOKEN);
-  const spreadMs = isOpening ? GROUP_ROLL_SPREAD_MS : GROUP_FOLD_SPREAD_MS;
+  const lineMs = readMotionMs('--duration-fast');
+  const spreadMs = readMotionMs(isOpening ? '--stagger-spread' : '--stagger-spread-exit');
   const spreadStep = spreadMs / Math.max(lines.length, 1);
-  const step = Math.min(GROUP_ROLL_STEP_MS, spreadStep);
+  const step = Math.min(readMotionMs('--stagger-step'), spreadStep);
   const total = lineMs + step * Math.max(lines.length - 1, 0);
   return { height: fold.offsetHeight, lines, lineMs, step, total };
 }
@@ -456,7 +433,7 @@ function rollLine(item, isOpening, delay, duration) {
   ];
   if (!isOpening) frames.reverse();
   const fill = isOpening ? 'backwards' : 'forwards';
-  const easing = readEasing(isOpening ? '--ease-enter' : '--ease-exit');
+  const easing = readMotionEase(isOpening ? '--ease-enter' : '--ease-exit');
   item.animate(frames, { duration, delay, easing, fill });
 }
 
@@ -467,7 +444,7 @@ function playGroupRoll(group, fold, plan, isOpening) {
   const fill = isOpening ? 'none' : 'forwards';
   const unroll = fold.animate(
     { height: heights },
-    { duration: plan.total, easing: readEasing(isOpening ? '--ease-enter' : '--ease-exit'), fill },
+    { duration: plan.total, easing: readMotionEase(isOpening ? '--ease-enter' : '--ease-exit'), fill },
   );
   plan.lines.forEach((line, order) => {
     for (const item of line) rollLine(item, isOpening, order * plan.step, plan.lineMs);

@@ -3,7 +3,8 @@
 // once it has gone.
 const FEEDBACK_URL = '/api/feedback';
 const FOCUS_DELAY_MS = 50;
-const CLOSE_DELAY_MS = 250;
+// The overlay's fade out in styles.css, waited out before it is hidden.
+const CLOSE_FADE_TOKEN = '--duration-base';
 const HTTP_TOO_MANY_REQUESTS = 429;
 const SEND_LABEL = 'Send';
 const SENDING_LABEL = 'Sending…';
@@ -48,7 +49,7 @@ function openFeedbackBox() {
 
 export function closeFeedbackBox() {
   overlay.classList.remove('open');
-  setTimeout(() => { if (!isFeedbackOpen()) overlay.hidden = true; }, CLOSE_DELAY_MS);
+  setTimeout(() => { if (!isFeedbackOpen()) overlay.hidden = true; }, readMotionMs(CLOSE_FADE_TOKEN));
 }
 
 async function errorMessageFor(response) {
