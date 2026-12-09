@@ -2935,12 +2935,12 @@ body:has(.coach-tour:not([hidden])) .def-popup {
   display: inline-block;
 }
 
-.dot-perfect { background: var(--rhyme-perfect); }
-.dot-family { background: var(--rhyme-family); }
-.dot-additive { background: var(--rhyme-additive); }
-.dot-subtractive { background: var(--rhyme-subtractive); }
-.dot-assonance { background: var(--rhyme-assonance); }
-.dot-consonance { background: var(--rhyme-consonance); }
+.dot-perfect { background: var(--rhyme-dot-perfect); }
+.dot-family { background: var(--rhyme-dot-family); }
+.dot-additive { background: var(--rhyme-dot-additive); }
+.dot-subtractive { background: var(--rhyme-dot-subtractive); }
+.dot-assonance { background: var(--rhyme-dot-assonance); }
+.dot-consonance { background: var(--rhyme-dot-consonance); }
 
 .show-more-btn {
   width: 100%;

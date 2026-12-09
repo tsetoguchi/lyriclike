@@ -272,12 +272,20 @@
 
   /* Rhyme categories: lifted off the dark card, six hues that stay apart
      from each other at the 8px dot the panel draws them as */
-  --rhyme-perfect: #5ad19a;
-  --rhyme-family: #7cb8ff;
-  --rhyme-additive: #cfc06b;
-  --rhyme-subtractive: #ff9a6b;
-  --rhyme-assonance: #f58fc0;
-  --rhyme-consonance: #a99bf7;
+  --rhyme-perfect: var(--rhyme-dot-perfect);
+  --rhyme-family: var(--rhyme-dot-family);
+  --rhyme-additive: var(--rhyme-dot-additive);
+  --rhyme-subtractive: var(--rhyme-dot-subtractive);
+  --rhyme-assonance: var(--rhyme-dot-assonance);
+  --rhyme-consonance: var(--rhyme-dot-consonance);
+  /* The category dots keep these hues in both themes, so a category looks
+     the same in light and dark. Light mode only deepens the words. */
+  --rhyme-dot-perfect: #5ad19a;
+  --rhyme-dot-family: #7cb8ff;
+  --rhyme-dot-additive: #cfc06b;
+  --rhyme-dot-subtractive: #ff9a6b;
+  --rhyme-dot-assonance: #f58fc0;
+  --rhyme-dot-consonance: #a99bf7;
 
   /* Rhyme-scheme letter cycle (consumed by SCHEME_COLORS in app.js).
      Re-inked for the dark margin: the six category hues first, so a
@@ -419,14 +427,14 @@
   --bar-ink-off: oklch(50% 0.02 255);
   --bar-ink-on: var(--ink);
 
-  /* Rhyme categories: the same six colors as dark mode, so a category
-     looks the same in both themes. Scheme letters follow them. */
-  --rhyme-perfect: #5ad19a;
-  --rhyme-family: #7cb8ff;
-  --rhyme-additive: #cfc06b;
-  --rhyme-subtractive: #ff9a6b;
-  --rhyme-assonance: #f58fc0;
-  --rhyme-consonance: #a99bf7;
+  /* Rhyme words and scheme letters: the same hues, deepened until each
+     reads as a letter on the paper. The dots keep the dark hues. */
+  --rhyme-perfect: oklch(52% 0.13 158);
+  --rhyme-family: oklch(52% 0.15 255);
+  --rhyme-additive: oklch(51% 0.1 100);
+  --rhyme-subtractive: oklch(54% 0.16 45);
+  --rhyme-assonance: oklch(53% 0.18 355);
+  --rhyme-consonance: oklch(52% 0.16 292);
   --scheme-0: var(--rhyme-perfect);
   --scheme-1: var(--rhyme-family);
   --scheme-2: var(--rhyme-additive);
