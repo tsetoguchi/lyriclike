@@ -27,9 +27,10 @@ const RESEND_GAP_MS = 14 * DAY_MS;
 // No reminder in an account's first day.
 const NEW_ACCOUNT_MS = DAY_MS;
 const MIN_WRITTEN_LINES = 4;
-// The first line of the sample verse (sample-verse.js). A page that still
-// holds it is the sample, not the person's own song.
-const SAMPLE_FIRST_LINE = '(This is a sample verse.)';
+// The first line of the sample verse (sample-verse.js), now and before it
+// was reworded. A page that still holds one is the sample, not the
+// person's own song.
+const SAMPLE_FIRST_LINES = ["(Words in brackets don't count.)", '(This is a sample verse.)'];
 const APP_OPEN = 'app_open';
 // The holdout: accounts whose hash lands in the first 20 of 100 buckets.
 const HOLDOUT_PERCENT = 20;
@@ -66,7 +67,7 @@ const DUE_SQL = `
 
 export function hasRealWriting(body) {
   const text = String(body || '');
-  if (text.includes(SAMPLE_FIRST_LINE)) return false;
+  if (SAMPLE_FIRST_LINES.some(line => text.includes(line))) return false;
   const lines = text.split('\n').filter(line => line.trim() !== '');
   return lines.length >= MIN_WRITTEN_LINES;
 }

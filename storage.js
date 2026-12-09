@@ -1629,6 +1629,7 @@ window.OpenPage = {
   nameFor: titleForName,
   // What the editor shows as the title, placeholder included.
   get shownTitle() { return titleForDisplay(currentTitle) || placeholderTitle(); },
+  get isSampleShowing() { return sampleShowing; },
   openById: openPageById,
   replaceWhole: replaceWholePage,
   saveDraft,
@@ -1730,6 +1731,8 @@ function showSample() {
   isSampleShownUnreported = true;
   reportSampleShown();
   showPlaceholderTitle();
+  // The notebook row was drawn as Untitled before the example opened.
+  if (window.currentUser === null) NotebookList.load();
   textarea.value = SAMPLE_VERSE;
   textarea.dispatchEvent(new Event('input'));
   if (window.showRhymesForWord) {

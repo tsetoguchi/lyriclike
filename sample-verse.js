@@ -6,7 +6,7 @@
   // ABAB, so the letters show the pattern. The first line is in brackets,
   // which shows the visitor that bracketed words get no count or letter.
   const SAMPLE_VERSE = [
-    '(This is a sample verse.)',
+    "(Words in brackets don't count.)",
     'I left the porch light on for you',
     'The way I did the year before',
     'The tea is cold, the sky is blue',

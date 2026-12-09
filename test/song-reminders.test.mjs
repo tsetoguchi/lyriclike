@@ -124,6 +124,7 @@ describe('who is due a reminder', () => {
     assert.equal(hasRealWriting(SONG), true);
     assert.equal(hasRealWriting('one\n\ntwo\n  \nthree'), false);
     assert.equal(hasRealWriting(`(This is a sample verse.)\n${SONG}`), false);
+    assert.equal(hasRealWriting(`(Words in brackets don't count.)\n${SONG}`), false);
     assert.equal(hasRealWriting(''), false);
   });
 });
