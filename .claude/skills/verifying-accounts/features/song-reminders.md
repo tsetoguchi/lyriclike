@@ -1,7 +1,9 @@
 # Song reminders
 
 A signed-in person turns the "your song is waiting" email off or on from
-the account menu. The choice is saved to the account.
+the account menu. The same switch also covers the one "Your first song
+starts with one line" email a new account gets if it hasn't written. The
+choice is saved to the account.
 
 ## Sub-features
 
@@ -13,7 +15,7 @@ the account menu. The choice is saved to the account.
 
 - The account row at the sidebar's foot (or the bottom of the rail when
   the sidebar is folded), then Notifications, then "Song reminders".
-- The email's own turn-off link also turns it off. That needs a real
+- The turn-off link in either email also turns it off. That needs a real
   email, so it isn't driven here.
 
 ## Driving it with Playwright MCP

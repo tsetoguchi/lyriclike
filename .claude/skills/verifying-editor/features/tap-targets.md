@@ -15,6 +15,10 @@ On a wider desktop window with a mouse the sidebar strips are off; the
   side, short of the dot between two links.
 - `close-marks` the small ✕ on the welcome tour card and on panels such
   as Log in already had this (`::after` on `.modal-close`).
+- `slot-rows` rows an extension adds to the sidebar (`#sidebar-slot
+  .sidebar-item`) get a full-width 44px strip.
+- `show-all` "Show all N" under a rhyme group (`.show-more-btn`, 42px
+  tall, in the rhymes panel) gets a 44px strip.
 - `neighbours` every other control in the sidebar still takes a tap at
   its own middle.
 
@@ -53,6 +57,13 @@ const tapZone = sel => page.evaluate(sel => [...document.querySelectorAll(sel)]
   empty.
 - **Foot links.** `tapZone('#sidebar-foot-slot a')`: every `misses` is
   empty.
+- **Slot rows.** Stand one in: set `#sidebar-slot`'s HTML to
+  `<button class="sidebar-item">Test item</button>`. Its `::after` height
+  is `44px` and `tapZone('#sidebar-slot .sidebar-item')` misses nothing.
+  Empty the slot after.
+- **Show all.** Pick a word, open the Rhymes tab. `.show-more-btn`'s
+  `::after` height is `44px` and `tapZone('.show-more-btn')` misses
+  nothing.
 - **Neighbours.** Every other `button` and `a[href]` in the sidebar with a
   box, outside `.account-menu-popover`, still gets its own middle back
   from `elementFromPoint`.
@@ -72,3 +83,5 @@ const tapZone = sel => page.evaluate(sel => [...document.querySelectorAll(sel)]
   too.
 - The Notebook strip reaches 4px into the first page row below it. That
   row is 46px tall, so its middle is still clear.
+- The top rows (Create page, Rhyming dictionary, Guide, Take the tour)
+  are full-size already and get no strip (`::after` content `none`).

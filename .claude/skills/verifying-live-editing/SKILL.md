@@ -47,9 +47,10 @@ app.
    Its startup table must show `env.PAGE_ROOM ... [connected]`. If it says
    `[not connected]`, the room isn't running.
 5. Open a second window for Bo. Set the first-visit keys in both before
-   the first load: on a fresh browser the tour ("Syllables and rhymes")
-   covers the page and swallows clicks. `theme = 'dark'` keeps both
-   windows dark (see `running-lyriclike-locally`).
+   the first load. `sample_seen` is the one that matters: without it a
+   fresh browser counts as a first visit and starts quiet, with the
+   sidebar folded and the page list out of reach. `theme = 'dark'` keeps
+   both windows dark (see `running-lyriclike-locally`).
    Each `browser_run_code_unsafe` call starts fresh, so find Bo's page
    through the browser every time:
    ```js
@@ -123,7 +124,7 @@ talks to the site on 8788, so it only works when your site has that port.
 | Old text after a reset | The room kept its copy, Ann's IndexedDB kept one, or an open tab pushed it back. Follow "Reset between runs" |
 | Console shows `WebSocket ... failed` up to about a dozen times, then works | Cold room start, up to a minute. Normal locally. The site log shows `500 ... Network connection lost`, then `101` and the room log shows `join` |
 | "Offline, changes will sync" stays up while typing still reaches the other window | After a cold start the notice stays until that person types. Trust the room's `join` lines and the typing, not the notice |
-| Clicks time out on a fresh browser | The tour is open. Set the first-visit keys (Set up, step 5) |
+| Clicks on the page list time out on a fresh browser | First visit: the sidebar starts folded. Set the first-visit keys (Set up, step 5) |
 | Paused notice never shows | `.dev.vars` turned live editing back on. Restart with `--binding LIVE_EDITING=off` |
 | `bo` is undefined | Variables don't survive between run-code calls. Look it up again |
 | Close codes (4001, 4004...) never arrive locally | Known: the local two-process proxy drops them. Check on the preview site |

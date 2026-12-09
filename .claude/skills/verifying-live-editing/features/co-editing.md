@@ -26,7 +26,8 @@ Preconditions:
 - Fresh reset (see `../SKILL.md`): both editors start at `hello`.
 
 - **Open.** Both go to `/`. Ann's list shows Smoke and Solo; Bo's shows
-  "Shared with me", Smoke, Ann. Both click Smoke in `#lyrics-list-items`.
+  "You have no pages", then "Shared with me", Smoke, Ann. Both click
+  Smoke in `#lyrics-list-items`.
   Both editors read `hello`.
 - **Wait for the room.** Before anyone types, poll until both windows'
   `#presence-header` has a chip. On a cold room this takes up to a

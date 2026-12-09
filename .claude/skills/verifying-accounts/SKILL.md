@@ -52,8 +52,9 @@ app.
 ## Run through
 
 Start with cookies and `localStorage` cleared, then set
-`localStorage.tour_seen = '1'` and reload. Without it the first-visit tour
-covers the page and every click times out.
+`localStorage.tour_seen = '1'` and `localStorage.sidebar_open = '1'` and
+reload. Without `sidebar_open` a first visit on a wide screen keeps the
+sidebar folded, and clicks on "Create page" time out.
 
 1. **Log in.** `#sign-in-btn` opens "Log in or sign up". Fill `#auth-email`
    with `pat@local.test`, click `#auth-submit`. Title becomes "Enter your
@@ -95,7 +96,7 @@ Screenshot each new screen into `.playwright-mcp/`.
 |---|---|
 | Every password is wrong | Server pepper doesn't match `LOCAL_PEPPER` |
 | Sign-up form says the security check failed | Expected locally. Use the seeded pending sign-up |
-| Click hangs for 30s, "coach-tour ... intercepts pointer events" | The first-visit tour is open. Set `localStorage.tour_seen = '1'` and reload |
+| Click on `#new-lyric-btn` times out, "element is not visible" | First visit on a wide screen: the sidebar stays folded. Set `localStorage.sidebar_open = '1'` and reload |
 | 429 answers | Rate limits. Rerun the seed |
 | Click on Sign out, Change password or Delete account times out | They are in the menu's Account view. Click `#account-page-btn` first; the menu opens on its main view every time |
 | Only Google shows | `PASSWORD_AUTH_ENABLED` binding missing |

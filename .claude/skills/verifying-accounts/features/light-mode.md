@@ -45,8 +45,9 @@ const look = () => page.evaluate(() => ({
   "light"`.
 - **Kept.** Load `/` again: still light. With `saved: "light"`,
   `emulateMedia({ colorScheme: 'dark' })` leaves it light.
-- **Signed out.** Sign out (Account view, `#settings-sign-out-btn`) and
-  load `/`: `theme` is `dark` while `saved` is still `"light"`.
+- **Signed out.** Sign out (Account view, `#settings-sign-out-btn`): the
+  page turns dark at once, no reload. Load `/`: `theme` is still `dark`
+  while `saved` is still `"light"`.
 - **Proof.** Screenshots of the open menu in both themes to
   `.playwright-mcp/light-mode/`.
 

@@ -9,8 +9,11 @@ common mistakes live in `../SKILL.md`.
 - Site running on port 8788 with the password bindings from `../SKILL.md`.
 - `seed-accounts.mjs` output loaded: `pat@local.test` (confirmed) and
   `sam@local.test` (pending). Password `lyric-test-pass-42`.
-- Cookies and `localStorage` cleared, then `localStorage.tour_seen` set to
-  `'1'`. Without it the first-visit tour covers the page and blocks clicks.
+- Cookies and `localStorage` cleared, then `localStorage.tour_seen` and
+  `localStorage.sidebar_open` set to `'1'`. Without `sidebar_open` a
+  wide screen starts quiet with the sidebar folded, even after signing
+  in, so "Create page" (`#new-lyric-btn`) sits off-screen and clicks
+  time out. `tour_seen` lets a phone show the signed-in start screen.
 
 ## The account menu
 

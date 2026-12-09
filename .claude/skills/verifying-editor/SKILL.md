@@ -69,7 +69,8 @@ Start signed out with `localStorage` and `sessionStorage` cleared.
    `localStorage.rhymeSort`, so set it back to Closest afterwards.
 6. **Rhyme meaning.** Click a chip. A `.def-popup` opens with the word's
    meaning, and the lyric does not change. Close it by clicking outside it
-   (`.def-overlay`). `Escape` does not close it.
+   (`.def-overlay`). Don't press `Escape`: it leaves the meaning open and
+   closes the rhymes panel behind it (a known bug).
 7. **Toggles.** `#syllable-toggle`, `#rhyme-scheme-toggle` and
    `#internal-rhyme-toggle` flip `aria-pressed`. Syllables and Rhyme Scheme
    start on, Internal Rhymes starts off. With internal rhymes on,
@@ -111,6 +112,8 @@ reporting. Put the ones that show the change in the PR.
 | Pick does nothing | Event fired before focus, or the word is under 2 letters |
 | Hover tint never shows | The test browser has no hover. Not a bug by itself |
 | Click hangs for 30s | A dialog (`.modal-overlay.open`) or a rhyme's meaning (`.def-overlay`) is covering the editor. `Escape` doesn't close the meaning; click outside it |
+| `#rhymes-close-btn` click times out after a meaning was open | `Escape` with a mouse-opened meaning closed the rhymes panel behind it. Click `#rhymes-chip` to reopen |
+| No bar under the lyrics, no rhymes panel, sidebar folded on desktop | A first visit starts quiet until two lines are typed. Set `localStorage.sample_seen = '1'` to skip it |
 | Toggles start in the wrong state | An earlier run left them in `sessionStorage`. Clear it too |
 | Chips in an odd order | An earlier run left `rhymeSort` set |
 | No rhymes panel on desktop, a word chip over the lyrics instead | An earlier run closed it: `localStorage.rhymes_panel_open` is `'0'`. Click `#rhymes-chip` or clear `localStorage` |

@@ -3,7 +3,9 @@
 A first-time visitor lands on their own blank page, not the sample. It
 says "Write your first line", and under it "Or try an example" with a
 quiet "Nobody Home" card. Nothing else talks: no tour, no rhymes tip.
-The tour opens only when the example is opened.
+The tour opens only when the example is opened. On a desktop the visit
+also starts quiet: no rhymes panel, no bar under the lyrics and the
+sidebar folded, until there are words for them.
 
 ## Sub-features
 
@@ -18,7 +20,15 @@ The tour opens only when the example is opened.
 - `sample-tour` opens over the example on a first open: 3 steps
   (syllables, try a rhyme, rhymes).
 - `sample-pointer` shows the "Click a word to explore rhymes" hint instead
-  when the tour has been seen.
+  when the tour has been seen and no word has been picked in the sample
+  yet (`sample_hint_seen` unset).
+- `sample-tag` signed out, the notebook lists the open example as
+  "Nobody Home" with an "Example" tag.
+- `quiet-start` (769px and up) `body` has `quiet-start quiet-bar
+  quiet-rail`. The first line brings the rhymes panel back
+  (`quiet-start` goes), the second line brings the bar under the lyrics
+  (`quiet-bar` goes). `quiet-rail` goes when the sidebar opens or on
+  sign-in. Opening the example lifts the first two at once.
 
 ## How to get to it (user POV)
 
@@ -36,20 +46,27 @@ Preconditions:
   first line", `#start-example` is not hidden, `#blank-greeting-hint` is
   not shown, and `window.isCoachTourOpen()` is `false`. On a desktop
   `document.activeElement.id === 'lyrics'`, so typing needs no click.
+  `#rhymes-panel` and `#lyric-bar` are not shown (quiet start).
 - **Write.** Type one letter. `#start-example` is hidden about 200ms
-  later, and stays hidden if the page is wiped.
+  later, and stays hidden if the page is wiped. `body` keeps `quiet-bar`
+  until a second line, then only `quiet-rail` is left.
 - **Example.** Fresh again, click `#start-example-btn`. `#lyrics` holds 5
   lines starting "(Words in brackets don't count.)", the tour opens on
   "Syllables and rhymes" with 3 steps, and `#sample-clear` stays hidden.
-  `localStorage.swag_draft` is still null until an edit.
+  `localStorage.swag_draft` is still null until an edit. The notebook row
+  reads "Nobody Home" with `.lyrics-list-owner` "Example".
 - **Pointer.** Fresh again, set `localStorage.tour_seen = '1'`, reload,
-  click `#start-example-btn`. `#sample-pointer` has `.is-shown`.
+  click `#start-example-btn`. `#sample-pointer` has `.is-shown` and
+  reads "Click a word to explore rhymes".
 - **Proof.** Screenshot to `.playwright-mcp/sample-verse/first-visit.png`.
 
 ## Gotchas
 
 - Any saved `swag_draft`, or `sample_seen`, stops the first-visit page.
-  Clear all of `localStorage` first, not just the draft.
+  Clear all of `localStorage` first, not just the draft. The quiet start
+  also needs `first_write_tracked` and `sidebar_open` unset.
+- The tour has a 4th step, "Your turn", aimed at `#sample-clear`. That
+  button is still in the page but never shown, so the step is skipped.
 - Arriving with `?rhymes=<word>` gets the word tour and no example card.
 - Coming back without having written shows the card again.
 - "Create page" while signed out opens the sign-up box, not a blank page.

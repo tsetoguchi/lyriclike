@@ -19,7 +19,8 @@ scrolled down, and goes sharp again back at the top.
 
 Preconditions:
 
-- Desktop or phone width. Welcome tour closed on phone.
+- Desktop or phone width. A first visit is a blank page, so fill it with
+  the snippet below; there is no tour to close.
 
 Fill the page and read the edges:
 

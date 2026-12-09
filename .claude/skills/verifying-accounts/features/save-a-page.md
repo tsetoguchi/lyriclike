@@ -14,8 +14,8 @@ again after signing out and back in.
 
 - Signed in, click "Create page" in the sidebar. With the sidebar folded
   on a wide screen, the rail's pencil (`#rail-new-btn`) does the same. At
-  phone width the sidebar is a drawer, and the start screen has its own
-  "Create".
+  phone width the sidebar is a drawer, the bottom bar has a Create icon
+  (`#create-btn`), and the start screen has its own "Create".
 
 ## Driving it with Playwright MCP
 
@@ -26,8 +26,11 @@ Preconditions:
 
 - **Create.** Click `#new-lyric-btn`. No dialog opens (`#dialog-overlay`
   stays hidden). The title `#lyrics-panel-title` is blank and focused.
-  The page is saved at once, empty: within a second or two `/api/lyrics`
-  lists it as "Untitled" with `is_empty: 1`.
+  Pat has no pages, so the blank page already open is reused and nothing
+  is saved yet: `/api/lyrics` stays `[]` until the first words.
+- **Create again.** Once a page with words is open, "Create page" saves
+  a new empty page at once: within half a second `/api/lyrics` lists it
+  as "Untitled" with `is_empty: 1`.
 - **Title.** Type a title and press Enter. Focus moves to the words.
 - **Write.** Type a line. It saves about 1 second later; wait 2-3 seconds.
 - **Saved.** `GET /api/lyrics` lists the page with its title and
@@ -42,4 +45,5 @@ Preconditions:
 
 - Signed out, "Create page" opens the sign-up box instead.
 - If an empty "Untitled" page already exists, "Create page" reopens it
-  instead of making another.
+  instead of making another. The blank page a signed-in person with no
+  pages lands on counts as one.
