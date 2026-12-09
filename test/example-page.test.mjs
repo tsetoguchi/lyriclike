@@ -19,8 +19,9 @@ describe('example page in the notebook', () => {
   });
 
   it('tags the row as the example', () => {
-    assert.match(storage, /get isSampleShowing\(\) \{ return sampleShowing; \}/);
-    assert.match(list, /OpenPage\.isSampleShowing \? `<span class="lyrics-list-owner">\$\{EXAMPLE_TAG\}<\/span>`/);
+    assert.match(storage, /^  isSampleShowing,$/m);
+    assert.doesNotMatch(storage, /get isSampleShowing/);
+    assert.match(list, /OpenPage\.isSampleShowing\(\) \? `<span class="lyrics-list-owner">\$\{EXAMPLE_TAG\}<\/span>`/);
     assert.match(list, /const EXAMPLE_TAG = 'Example';/);
   });
 

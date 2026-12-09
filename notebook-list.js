@@ -360,7 +360,7 @@
     const title = escapeHtml(OpenPage.shownTitle);
     // The example is named for what it is, so it is not taken for the
     // visitor's own page.
-    const tag = OpenPage.isSampleShowing ? `<span class="lyrics-list-owner">${EXAMPLE_TAG}</span>` : '';
+    const tag = OpenPage.isSampleShowing() ? `<span class="lyrics-list-owner">${EXAMPLE_TAG}</span>` : '';
     container.innerHTML = `
       <div class="lyrics-list-item active">
         <button class="lyrics-list-open" title="Saved in this browser"><span class="lyrics-list-title">${title}</span>${tag}</button>

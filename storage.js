@@ -1629,7 +1629,6 @@ window.OpenPage = {
   nameFor: titleForName,
   // What the editor shows as the title, placeholder included.
   get shownTitle() { return titleForDisplay(currentTitle) || placeholderTitle(); },
-  get isSampleShowing() { return sampleShowing; },
   openById: openPageById,
   replaceWhole: replaceWholePage,
   saveDraft,
