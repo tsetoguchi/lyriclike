@@ -5753,7 +5753,11 @@ body.signed-in .sidebar-foot [data-feedback-open] .hover-tip {
 
 /* Folded, the rail keeps the account at its foot, under the envelope, with
    the script's button above it. The menu opens out to the right of the
-   rail, its bottom level with the account. */
+   rail, its bottom level with the account.
+   The envelope's drawing sits in a 44px box, so about 19px of air already
+   shows under it (box, rail gap, the glyph's own margin). The button and
+   the avatar get the same 20px between them, so the three read as evenly
+   spaced. */
 .rail-account-slot {
   display: none;
 }
@@ -5762,12 +5766,12 @@ body.signed-in .rail-account-slot {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-5);
   margin-bottom: var(--space-3);
 }
 
 body.signed-in .rail-feedback-btn {
-  margin-bottom: var(--space-1);
+  margin-bottom: 0;
 }
 
 .rail-account-action-slot {
