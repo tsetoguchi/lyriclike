@@ -46,8 +46,7 @@ async function pickWord(page, word, eventType = 'mouseup') {
 Start signed out with `localStorage` and `sessionStorage` cleared.
 
 1. **First visit.** First load shows a blank page: "Write your first
-   line" and the "Nobody Home" example card under it. The welcome tour
-   opens on "This page is yours". Press `Escape` to end the tour.
+   line" and the "Nobody Home" example card under it, with no tour.
    `features/sample-verse.md` has the example card and the sample it opens.
 2. **Start on the blank page.** Click `#lyrics`. Don't use "Create page"
    while signed out: it opens the sign-up box (`#auth-overlay`).

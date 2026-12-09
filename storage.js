@@ -1740,8 +1740,7 @@ function showSample() {
     window.showRhymesForWord(SAMPLE_PICKED_WORD, { start, end: start + SAMPLE_PICKED_WORD.length });
   }
   // The tour teaches what the pointer would, so the two never show at once.
-  // An open first-visit tour moves on to the sample by itself.
-  const isTouring = Boolean(window.isCoachTourOpen && window.isCoachTourOpen());
+  const isTouring = Boolean(window.startCoachTour && window.startCoachTour('sample'));
   if (!isTouring && !hasSeenSampleHint() && window.showSamplePointer) {
     window.showSamplePointer();
   }
@@ -1777,42 +1776,29 @@ function trackFirstWrite() {
 // ── First visit: their own page, with the example one tap away ──
 
 const FIRST_LINE_GREETING = 'Write your first line';
-// The verse's first two sung lines, under the letters they rhyme on.
-const EXAMPLE_PREVIEW = [{ line: 1, letter: 'A', ink: 'var(--scheme-0)' },
-  { line: 2, letter: 'B', ink: 'var(--scheme-1)' }];
+// The greeting's rhymes tip is about a next line that isn't there yet, so a
+// first visit holds it back; the Rhymes panel or tab shows them by itself.
+const FIRST_VISIT_CLASS = 'is-first-visit';
 // 'blank' while a first visit is on its own page, 'example' once it opened
 // the sample; null for everyone else.
 let firstVisitStart = null;
 let isExampleOffered = false;
 
-function fillExamplePreview() {
-  const lines = SAMPLE_VERSE.split('\n');
-  EXAMPLE_PREVIEW.forEach(({ line, letter, ink }, index) => {
-    const lineEl = document.getElementById('start-example-line-' + (index + 1));
-    // The words may be cut short on a narrow screen; the letter never is.
-    const wordsEl = document.createElement('span');
-    wordsEl.className = 'start-example-words';
-    wordsEl.textContent = lines[line];
-    const letterEl = document.createElement('span');
-    letterEl.className = 'start-example-letter';
-    letterEl.style.color = ink;
-    letterEl.textContent = letter;
-    lineEl.replaceChildren(wordsEl, letterEl);
-  });
-}
-
+// The page says what to do, so nothing else talks over it: no tour here.
+// The tour waits for the example, where its cards have something to show.
 function offerExample() {
   firstVisitStart = 'blank';
   isExampleOffered = true;
-  fillExamplePreview();
+  // The verse's first sung line, as a taste of the song.
+  document.getElementById('start-example-line').textContent = SAMPLE_VERSE.split('\n')[1];
   document.getElementById('blank-greeting-title').textContent = FIRST_LINE_GREETING;
+  document.getElementById('blank-greeting').classList.add(FIRST_VISIT_CLASS);
   document.getElementById('start-example').hidden = false;
-  // A keyboard can start at once, before the tour is up. On a touch screen
-  // this would raise the keyboard unasked, so the tap on the line does it.
+  // A keyboard can start at once. On a touch screen this would raise the
+  // keyboard unasked, so the tap on the line does it.
   if (!window.matchMedia('(hover: none) and (pointer: coarse)').matches) {
     document.getElementById('lyrics').focus({ preventScroll: true });
   }
-  if (window.startCoachTour) window.startCoachTour('first');
 }
 
 // The card fades by CSS as the first letter lands; once the fade is done it
@@ -1823,7 +1809,10 @@ function retireExample() {
   const exampleEl = document.getElementById('start-example');
   const fadeMs = parseFloat(getComputedStyle(document.documentElement)
     .getPropertyValue('--duration-base')) * 1000 || 0;
-  setTimeout(() => { exampleEl.hidden = true; }, fadeMs);
+  setTimeout(() => {
+    exampleEl.hidden = true;
+    document.getElementById('blank-greeting').classList.remove(FIRST_VISIT_CLASS);
+  }, fadeMs);
 }
 
 function openExample() {

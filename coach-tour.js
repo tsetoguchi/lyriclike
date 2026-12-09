@@ -1,8 +1,8 @@
 // A first-visit tour: the page dims, one part at a time is lit, and a card
-// beside it says what that part does. storage.js starts the first-visit tour
-// over a new visitor's blank page, or the word tour for someone arriving from
-// a rhyme page with one word's rhymes open. Once either is finished or
-// skipped, neither comes back in this browser.
+// beside it says what that part does. storage.js starts the sample tour when
+// a first-time visitor opens the example song, or the word tour for someone
+// arriving from a rhyme page with one word's rhymes open. Once either is finished or skipped,
+// neither comes back in this browser.
 (function defineCoachTour() {
   'use strict';
 
@@ -28,11 +28,6 @@
   // Sent by the editor when a word is picked by hand; a step that asks for
   // that click moves on when it hears this.
   const RHYMES_PICKED_EVENT = 'rhymes-picked';
-  // tour_ended's triggers when the first-visit tour steps aside for writing:
-  // a letter typed, or on a touch screen the tap on the line, since the
-  // keyboard it raises leaves no room for the card.
-  const WROTE_TRIGGER = 'wrote';
-  const TAPPED_LINE_TRIGGER = 'tapped_line';
   // The phone layout shows the rhymes on their own tab. Once that tab is
   // tapped, the rhymes it opened are lit along with it.
   const RHYMES_TAB = '.mobile-tab[data-tab="rhymes"]';
@@ -170,34 +165,7 @@
     NEXT_LINE_STEP,
   ];
 
-  // A first visit opens on the visitor's own blank page. The first card
-  // lights the empty line and the example under it, and both take taps. It
-  // steps aside the moment they type, since that is all it asks. When the
-  // pad fills by itself (the example opened, or a signed-in writer's page
-  // arriving) it moves on to what is now there.
-  const FIRST_STEPS = [
-    {
-      // The page's title is lit with its first line: the light's edge would
-      // otherwise cut across it.
-      target: '#lyrics-panel-title, #blank-greeting',
-      // The greeting keeps its size when hidden, so the blank pad is asked
-      // for: a pad filled before the tour starts skips this card.
-      shownWhen: '#lyrics:placeholder-shown',
-      live: true,
-      caretInPad: true,
-      title: 'This page is yours',
-      text: '{Click} the line and write. Each line gets its syllable count as ' +
-        'you go.',
-      // With a keyboard the caret is already in the line.
-      keyboardText: 'Start typing your first line. Each line gets its ' +
-        'syllable count as you go.',
-    },
-    NUMBERS_STEP,
-    RHYMES_STEP,
-    NEXT_LINE_STEP,
-  ];
-
-  const TOURS = { sample: SAMPLE_STEPS, word: WORD_STEPS, page: PAGE_STEPS, first: FIRST_STEPS };
+  const TOURS = { sample: SAMPLE_STEPS, word: WORD_STEPS, page: PAGE_STEPS };
 
   const tourEl = document.getElementById('coach-tour');
   if (!tourEl) return;
@@ -211,7 +179,6 @@
   const backBtn = document.getElementById('coach-back');
   const nextBtn = document.getElementById('coach-next');
   const skipBtn = document.getElementById('coach-skip');
-  const lyricsEl = document.getElementById('lyrics');
   let tourName = '';
   let tourWord = '';
   let steps = [];
@@ -219,8 +186,6 @@
   let placeFrame = null;
   // What had focus when the tour opened, handed back when it ends.
   let focusBeforeTour = null;
-  // Set by the visitor's own typing, which the first-visit tour never covers.
-  let hasWritten = false;
 
   // Storage that throws can't remember the tour, and one that comes back on
   // every visit is worse than none, so it counts as seen.
@@ -278,7 +243,6 @@
   }
 
   function textFor(step) {
-    if (step.keyboardText && !isTouchPrimary()) return step.keyboardText;
     return step.phoneText && phoneRectOf(step) !== null ? step.phoneText : step.text;
   }
 
@@ -398,20 +362,14 @@
     const isLast = index === steps.length - 1;
     titleEl.textContent = fillWords(steps[index].title);
     countEl.textContent = 'Step ' + (index + 1) + ' of ' + steps.length;
-    // A step before this one may have gone, like the blank page's once the
-    // example fills it, and Back would then do nothing.
-    backBtn.hidden = !steps.slice(0, index).some(hasVisibleTarget);
+    backBtn.hidden = index === 0;
     nextBtn.textContent = isLast ? LAST_LABEL : NEXT_LABEL;
     fitStepToLayout();
     markDashes(index);
     replayWordsIn();
     followTarget();
     // The card, not Next, so no focus ring lands on a button nobody tabbed to.
-    // A step that asks for typing leaves the caret in the pad instead, where
-    // a keyboard can use it at once. On a touch screen that would raise the
-    // keyboard over the card, so there the tap on the line does it.
-    if (steps[index].caretInPad && !isTouchPrimary()) lyricsEl.focus({ preventScroll: true });
-    else cardEl.focus();
+    cardEl.focus();
   }
 
   // The wording and what can be clicked depend on the layout, so they are
@@ -600,7 +558,6 @@
   // waits for a later visit rather than cover it.
   function openTourUnlessHeld() {
     if (window.isTourHeld === true || document.querySelector('.modal-overlay.open')) return;
-    if (tourName === 'first' && hasWritten) return;
     openTour();
   }
 
@@ -625,21 +582,6 @@
   document.addEventListener(RHYMES_PICKED_EVENT, () => {
     if (tourEl.hidden || steps[stepIndex].advanceOn !== RHYMES_PICKED_EVENT) return;
     goNext();
-  });
-  // Only a person's typing counts: loading a page fires input too.
-  function isOnFirstLine() {
-    return !tourEl.hidden && tourName === 'first' && stepIndex === 0;
-  }
-
-  // A person's typing is trusted; loading a page fires input too, untrusted.
-  lyricsEl.addEventListener('input', (event) => {
-    if (event.isTrusted) hasWritten = true;
-    if (!isOnFirstLine()) return;
-    if (event.isTrusted) endTour(WROTE_TRIGGER);
-    else if (lyricsEl.value !== '') goNext();
-  });
-  lyricsEl.addEventListener('focus', () => {
-    if (isTouchPrimary() && isOnFirstLine()) endTour(TAPPED_LINE_TRIGGER);
   });
   // Pressing the lit "Start your own" does what the last card asks.
   document.addEventListener('click', (event) => {

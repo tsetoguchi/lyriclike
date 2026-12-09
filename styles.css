@@ -1975,7 +1975,7 @@ header .nav-icon circle {
   opacity: 0.8;
 }
 
-/* A first visit's way into the sample, under the greeting. It is the one
+/* A first visit's way into the sample, under the greeting, kept quiet. It is the one
    part of the greeting that takes taps. On the first letter it fades with
    the visibility change held back until the fade is done; storage.js then
    takes it away for good. */
@@ -1989,11 +1989,12 @@ header .nav-icon circle {
   opacity: 0;
 }
 
+.is-first-visit .blank-greeting-hint {
+  display: none;
+}
+
 .start-example-label {
-  font-size: var(--text-caption-1);
-  font-weight: var(--weight-bold);
-  letter-spacing: var(--tracking-wide);
-  text-transform: uppercase;
+  font-size: var(--text-footnote);
 }
 
 .start-example-card {
@@ -2004,7 +2005,7 @@ header .nav-icon circle {
   max-width: 420px;
   margin-top: var(--space-3);
   padding: var(--space-3) var(--space-4);
-  background: var(--ink-wash);
+  background: transparent;
   border: var(--hairline) solid var(--ink-wash-strong);
   border-radius: var(--radius-lg);
   font-family: var(--font-ui);
@@ -2015,7 +2016,7 @@ header .nav-icon circle {
 }
 
 .start-example-card:hover {
-  background: var(--ink-wash-strong);
+  background: var(--ink-wash);
   border-color: var(--ink-border);
 }
 
@@ -2032,28 +2033,16 @@ header .nav-icon circle {
   min-width: 0;
 }
 
+/* Quieter than the empty line above it: typing is the main way in. */
 .start-example-title {
   font-size: var(--text-subhead);
-  font-weight: var(--weight-bold);
-  color: var(--ink);
 }
 
 .start-example-line {
-  display: flex;
-  min-width: 0;
-  font-size: var(--text-footnote);
-}
-
-.start-example-words {
   overflow: hidden;
+  font-size: var(--text-footnote);
   white-space: nowrap;
   text-overflow: ellipsis;
-}
-
-.start-example-letter {
-  flex: none;
-  margin-left: var(--space-2);
-  font-weight: var(--weight-bold);
 }
 
 .start-example-go {

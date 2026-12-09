@@ -1,25 +1,24 @@
 # Sample verse
 
-A first-time visitor lands on their own blank page, not the sample. Under
-the empty first line sits "Or start from an example" and a "Nobody Home"
-card. The first-visit tour opens over the page; the page and the card
-still take taps while it is open.
+A first-time visitor lands on their own blank page, not the sample. It
+says "Write your first line", and under it "Or try an example" with a
+quiet "Nobody Home" card. Nothing else talks: no tour, no rhymes tip.
+The tour opens only when the example is opened.
 
 ## Sub-features
 
 - `first-blank` shows "Write your first line" over the empty pad, and the
-  example card (`#start-example`) with the verse's first two sung lines and
-  their letters `A` and `B`.
-- `first-tour` opens the tour on "This page is yours". It ends itself on
-  the first typed letter (trigger `wrote`), or on a touch screen when the
-  line is tapped (trigger `tapped_line`).
+  example card (`#start-example`) with the verse's first sung line. The
+  greeting's rhymes tip (`#blank-greeting-hint`) is hidden on this visit.
 - `first-write` fades the card on the first letter and takes it away for
   good; `first_write` is sent with `start: 'blank'`.
 - `sample-show` (via the card) loads the verse, with "Nobody Home" as the
   title placeholder and rhymes for "you". There is no "Start your own"
   button; the first edit makes the page theirs.
-- `sample-pointer` shows the "Click a word to explore rhymes" hint after
-  the card is opened with the tour already gone.
+- `sample-tour` opens over the example on a first open: 3 steps
+  (syllables, try a rhyme, rhymes).
+- `sample-pointer` shows the "Click a word to explore rhymes" hint instead
+  when the tour has been seen.
 
 ## How to get to it (user POV)
 
@@ -31,20 +30,20 @@ Preconditions:
 
 - Fresh first visit: `page.evaluate(() => localStorage.clear())`, then
   `page.goto('http://localhost:8788/')`. Wait about 2.5s for the
-  dictionary and the tour.
+  dictionary.
 
 - **Load.** `#lyrics` is empty. `#blank-greeting-title` reads "Write your
-  first line" and `#start-example` is not hidden. On a desktop
+  first line", `#start-example` is not hidden, `#blank-greeting-hint` is
+  not shown, and `window.isCoachTourOpen()` is `false`. On a desktop
   `document.activeElement.id === 'lyrics'`, so typing needs no click.
-- **Tour.** `window.isCoachTourOpen()` is `true` and `#coach-title` reads
-  "This page is yours". Typing one letter closes it; `#start-example`
-  is hidden about 200ms later, and stays hidden if the page is wiped.
+- **Write.** Type one letter. `#start-example` is hidden about 200ms
+  later, and stays hidden if the page is wiped.
 - **Example.** Fresh again, click `#start-example-btn`. `#lyrics` holds 5
-  lines starting "(This is a sample verse.)", the tour moves to
-  "Syllables and rhymes" with no Back button, and `#sample-clear` stays
-  hidden. `localStorage.swag_draft` is still null until an edit.
-- **Pointer.** Fresh again, press `Escape`, then click
-  `#start-example-btn`. `#sample-pointer` has `.is-shown`.
+  lines starting "(This is a sample verse.)", the tour opens on
+  "Syllables and rhymes" with 3 steps, and `#sample-clear` stays hidden.
+  `localStorage.swag_draft` is still null until an edit.
+- **Pointer.** Fresh again, set `localStorage.tour_seen = '1'`, reload,
+  click `#start-example-btn`. `#sample-pointer` has `.is-shown`.
 - **Proof.** Screenshot to `.playwright-mcp/sample-verse/first-visit.png`.
 
 ## Gotchas
@@ -52,6 +51,5 @@ Preconditions:
 - Any saved `swag_draft`, or `sample_seen`, stops the first-visit page.
   Clear all of `localStorage` first, not just the draft.
 - Arriving with `?rhymes=<word>` gets the word tour and no example card.
-- Coming back without having written shows the card again, without the
-  tour.
+- Coming back without having written shows the card again.
 - "Create page" while signed out opens the sign-up box, not a blank page.
