@@ -9,6 +9,11 @@ mistakes live in `../SKILL.md`.
 - Site running on `http://localhost:8788` per `running-lyriclike-locally`.
 - Signed out, `localStorage` and `sessionStorage` cleared, so `rhymeSort`
   and `rhymes_panel_open` are unset. The toggles live in `sessionStorage`.
+- On a desktop that cleared state is a first visit, which starts quiet:
+  no rhymes panel, no bar under the lyrics, sidebar folded, until the
+  first and second lines are typed (`sample-verse.md`). Set
+  `localStorage.sample_seen = '1'` to skip it when a recipe needs the
+  bar at once.
 - Desktop 1440×900 unless the file says phone.
 - Signed in, the test browser comes up in light mode. Every colour in
   these files is the dark theme, so set `localStorage.theme = 'dark'`
@@ -32,7 +37,8 @@ mistakes live in `../SKILL.md`.
 - [Phone page head](./phone-page-head.md): title and buttons scroll away,
   one Invite stays in the corner.
 - [Phone gestures](./phone-gestures.md): swipes to the sidebar and between
-  tabs, hold Highlights to pick an overlay.
+  tabs, hold Highlights to pick an overlay, hold a sidebar page to pick
+  from its menu.
 - [Bar switches](./bar-switches.md): hollow and filled icons for off and
   on in the phone's bottom bar; word switches with a chip behind the on
   ones in the desktop bar under the lyrics.
@@ -40,3 +46,5 @@ mistakes live in `../SKILL.md`.
   there is more past them.
 - [Tap targets](./tap-targets.md): unseen 44px strips on small sidebar
   controls under a fingertip.
+- [Reopen spot](./reopen-spot.md): a saved page reopens at the same
+  scroll, word and phone tab.

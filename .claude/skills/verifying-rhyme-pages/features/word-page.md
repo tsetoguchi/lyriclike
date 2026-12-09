@@ -54,6 +54,10 @@ Preconditions:
   keyboard pops up. That is on purpose (`openOnLinkedWord` in
   `storage.js`). The rhymes sit behind the Rhymes tab. Check selection at
   1440 only.
+- The page and the editor name the groups differently. The page keeps
+  Perfect, Family, Additive, Subtractive, Assonance and Consonance; the
+  editor's panel says Perfect, Almost perfect, Extra sound, Dropped
+  sound, Same vowel and Ending only. Check each side by its own names.
 - The page has more editor links: "See them all in the editor" under each
   group. Match the exact text "Write with these rhymes".
 - Counts change when the dictionary or generator changes. Update the

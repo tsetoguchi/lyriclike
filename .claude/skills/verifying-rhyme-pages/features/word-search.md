@@ -24,7 +24,9 @@ Preconditions:
 - **Open.** On `/rhymes/night/` at 1440, fill
   `form.word-search input[name=rhymes]` with " Ocean " and click the "Find
   rhymes" button. The editor opens at `/` with "ocean" on the page (trimmed,
-  lower case), selected 0 to 5, and ocean's rhymes in the panel.
+  lower case), selected 0 to 5, and ocean's rhymes in the panel. On a
+  first visit a `Rhymes for "ocean"` tour card opens too; `Escape`
+  closes it. The example card stays hidden.
 - **Check.** Fill "two words" and submit. The browser blocks it and the
   address stays on the word page.
 - **From the 404.** On `/rhymes/zzqqx/`, search "river". The editor opens

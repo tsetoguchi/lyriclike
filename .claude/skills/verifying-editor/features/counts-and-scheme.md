@@ -15,14 +15,16 @@ letter, and internal rhymes can be marked inside lines.
 - Type lyrics in the editor.
 - Use the three switches in the bar under the lyrics (`#lyric-bar`):
   Syllables, Rhyme Scheme, Internal Rhymes. On a phone, Syllables is in
-  the bottom bar and the other two are in its Highlights menu.
+  the bottom bar and the other two are in its Highlights menu
+  (`#rhymes-menu-btn` opens `#rhymes-menu-popover`; its switches can't be
+  clicked until it is open).
 
 ## Driving it with Playwright MCP
 
 Preconditions:
 
-- Baseline from the README. Blank the page: click `#lyrics`,
-  `Control+A`, `Delete`.
+- Baseline from the README. A first visit is already a blank page:
+  click `#lyrics`. Anywhere else, blank it first: `Control+A`, `Delete`.
 
 - **Type.** `page.keyboard.type` the three lines from `../SKILL.md`
   ("I walk alone into the night" ...).

@@ -6,7 +6,11 @@ it, which they can sort and click to see what each one means.
 ## Sub-features
 
 - `pick-select` picks the word under the caret and highlights it.
-- `pick-rhymes` shows grouped rhyme chips (Perfect first).
+- `pick-rhymes` shows grouped rhyme chips. The groups, in order:
+  Perfect, Almost perfect, Extra sound, Dropped sound, Same vowel, Ending
+  only (`.rhyme-group-header .name`). Each chip is a
+  `button.rhyme-word`. A group shows 30, then "Show all N"
+  (`.show-more-btn`).
 - `pick-sort` reorders chips: Closest, Popular, A–Z, Random.
 - `pick-meaning` opens a chip's meaning; the lyrics do not change.
 - `pick-close` (desktop) the ✕ on the rhymes panel closes it. A chip at
@@ -32,9 +36,9 @@ Preconditions:
 
 - **Pick.** `pickWord(page, 'night')` (helper in `../SKILL.md`).
   `#selected-word` = `night`, `#selected-context` = the whole line.
-- **Chips.** Perfect group open with 30 chips starting
-  `right, might, quite, fight, light`. "night" is amber
-  (`#lyrics-highlight .highlight-word`).
+- **Chips.** Six groups, Perfect to Ending only. Perfect is open with 30
+  chips starting `right, might, quite, fight, light`, then "Show all 72".
+  "night" is amber (`#lyrics-highlight .highlight-word`).
 - **Sort.** Click `#rhyme-sort-btn`, then
   `#rhyme-sort-menu [data-order="alphabetical"]`. Chips start
   `alight, alright, bite`, and the menu closes.
@@ -55,9 +59,10 @@ Preconditions:
   `#selected-word` is `light`.
 - **Escape.** With focus on the ✕, `Escape` closes the panel again.
   Click the chip to reopen.
-- **Reload.** Closed stays closed after `page.goto`. The chip then reads
-  "Rhymes" with class `is-empty`, since the pick isn't kept. Click it:
-  the panel shows the empty hint until a word is picked.
+- **Reload.** Closed stays closed after `page.goto`. Signed out, the chip
+  then reads "Rhymes" with class `is-empty`, since the pick isn't kept.
+  Click it: the panel shows the empty hint until a word is picked. A
+  saved page signed in brings its word back instead (`reopen-spot.md`).
 - **Proof.** Screenshot the closed panel with the chip to
   `.playwright-mcp/pick-a-word/`.
 - **Reset.** Pick `[data-order="closest"]` to set the sort back, and make
@@ -71,5 +76,8 @@ Preconditions:
   next run. So does a closed panel (`localStorage.rhymes_panel_open`).
 - The ✕ and the chip exist only above 768px. On a phone they are
   `display: none` and the tabs do the job.
-- `Escape` doesn't close a meaning. Its `.def-overlay` then blocks every
-  later click. Click outside the sheet (or the overlay) to close it.
+- `Escape` doesn't close a meaning opened by a mouse click: focus stays on
+  the chip, inside the rhymes panel, so `Escape` closes the panel behind
+  the meaning instead (a known bug, reported). The `.def-overlay` then
+  still blocks every later click. Click outside the sheet to close it,
+  and never press `Escape` with a meaning open.

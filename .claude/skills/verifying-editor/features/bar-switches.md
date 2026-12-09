@@ -1,8 +1,10 @@
 # Bar switches
 
-On a phone, Syllables and Highlights in the bottom bar are switches. Their
-icon dots show the state: hollow grey when off, filled white when on. The
-labels stay grey, so a switch never looks like the selected tab.
+On a phone the bottom bar has two groups: a capsule of switches
+(`#bar-switches`: Syllables and Highlights) and two place icons
+(`#bar-places`: Notebook and Create, names for screen readers only). A
+switch's dots show its state: hollow grey with grey text when off;
+filled white with white text and an amber chip behind it when on.
 
 On a desktop (above 768px), the same switches (Syllables, Rhyme Scheme,
 Internal Rhymes) sit in the bar under the lyrics (`#lyric-bar`), a rounded
@@ -16,12 +18,14 @@ Log in and Sign up.
 
 ## Sub-features
 
-- `switch-off` an off switch has hollow dots in the label's grey.
-- `switch-on` an on switch has filled dots in white, label still grey.
+- `switch-off` an off switch has hollow dots in the label's grey, and no
+  chip.
+- `switch-on` an on switch has filled white dots, a white label and an
+  amber chip (`--accent-wash` fill, `--accent-border` edge).
 - `switch-no-dot` nothing is drawn under the label.
 - `highlights-on` Highlights counts as on while either overlay is on.
-- `places-plain` Create never changes look. Notebook's icon turns
-  white while the sidebar is open; its label stays grey.
+- `places-plain` Create's icon is always white. Notebook's icon is white,
+  and grey while the sidebar is open.
 - `desktop-chips` in the bar an on switch has the chip fill
   (`--bar-chip`, `rgb(44, 52, 65)`) and an off one none.
 - `desktop-bar` the bar sits under the scrolling words, never over them,
@@ -63,17 +67,18 @@ White ink is `rgb(226, 231, 239)`, grey is `rgb(139, 150, 166)`.
 
 - **On.** With `sessionStorage` cleared, Syllables is on.
   `look('syllable-toggle')` has
-  `fill` white, `stroke` `none`, `icon` white, `label` grey, `under`
-  `none`.
+  `fill` white, `stroke` `none`, `icon` white, `label` white, `under`
+  `none`. Its `backgroundColor` is `rgba(233, 180, 95, 0.1)` and
+  `borderColor` `rgba(233, 180, 95, 0.45)`.
 - **Off.** `page.click('#syllable-toggle')`. Now `fill` is `none`,
-  `stroke` grey, `icon` grey.
+  `stroke` grey, `icon` grey, `label` grey, background transparent.
 - **Highlights.** Click `#rhymes-menu-btn` to open its menu. It holds
   `#rhyme-scheme-toggle` and `#internal-rhyme-toggle` (moved there from
   the desktop bar). Turn both off: `#rhymes-menu-btn` reads off. Turn one on:
   it reads on.
-- **Places.** `#create-btn` keeps the grey icon. Click `#notebook-btn`:
-  the sidebar opens and its `icon` is white. `window.Sidebar.hide()`: grey
-  again.
+- **Places.** `#create-btn`'s `icon` is white. `#notebook-btn`'s is
+  white too; click it: the sidebar opens and its `icon` turns grey.
+  `window.Sidebar.hide()`: white again.
 - **Proof.** A screenshot of the bar (`clip` the bottom 92px) with one
   switch on and one off, to `.playwright-mcp/bar-switches/`.
 
@@ -81,8 +86,11 @@ White ink is `rgb(226, 231, 239)`, grey is `rgb(139, 150, 166)`.
 
 Preconditions:
 
-- 1440×900, `localStorage.tour_seen = '1'`, `sessionStorage` cleared, then
-  reload. Syllables and Rhyme Scheme start on, Internal Rhymes off.
+- 1440×900, `localStorage.tour_seen = '1'` and
+  `localStorage.sample_seen = '1'`, `sessionStorage` cleared, then reload.
+  Without `sample_seen` (or two typed lines) a first visit starts quiet
+  and the bar is `display: none` (`sample-verse.md`). Syllables and Rhyme
+  Scheme start on, Internal Rhymes off.
 
 Read the bar with:
 

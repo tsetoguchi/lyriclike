@@ -1,7 +1,8 @@
 # Phone gestures
 
-On a phone, swipes move between the sidebar, Lyrics and Rhymes, and holding
-Highlights opens its menu under the finger so one slide picks an overlay.
+On a phone, swipes move between the sidebar, Lyrics and Rhymes. Holding
+Highlights opens its menu under the finger so one slide picks an overlay,
+and holding a page in the sidebar does the same for that page's menu.
 
 ## Sub-features
 
@@ -16,6 +17,11 @@ Highlights opens its menu under the finger so one slide picks an overlay.
   the menu.
 - `hold-miss` letting go off the overlays leaves the menu open.
 - `tap-menu` a quick tap on Highlights still opens and shuts the menu.
+- `page-hold` holding a page row in the sidebar for 500ms opens its menu
+  (`#page-menu`: Share, Rename, Delete, or Leave on a shared page).
+- `page-slide` the same finger slides onto an item (`.is-picking`) and
+  lets go to run it. Letting go off the items leaves the menu open; a
+  move over 10px before 500ms cancels the hold.
 - `sheet-drag` a drag down on a word's meaning sheet (Rhymes, tap a chip)
   follows the finger; past a third of its height, or a flick, it closes,
   otherwise it springs back (sheet-drag.js).
@@ -23,7 +29,10 @@ Highlights opens its menu under the finger so one slide picks an overlay.
 ## How to get to it (user POV)
 
 - Open the site on a phone. Swipe across the lyrics.
-- Press and hold Highlights in the bottom bar, slide up, let go.
+- Press and hold Highlights in the bottom bar's switch capsule, slide up,
+  let go.
+- Signed in, open the sidebar, press and hold a page, slide onto Rename,
+  let go.
 
 ## Driving it with Playwright MCP
 
@@ -106,9 +115,33 @@ const dragSheet = (dy, ms) => page.evaluate(async ([dy, ms]) => {
   fire('touchend', y0 + dy, false);
 }, [dy, ms]);
 ```
+- **Page hold.** Signed in as Ann (see `running-lyriclike-locally`),
+  `localStorage.tour_seen`, `sample_seen` and `theme = 'dark'` set. Open
+  the sidebar with `page.click('#notebook-btn')`. Send touch pointer
+  events to the row itself, `#lyrics-list-items .lyrics-list-item` whose
+  text has "Solo", even when the finger is over the menu (a touch stays
+  with the element it began on):
+  ```js
+  const fire = (type, x, y) => page.evaluate(([type, x, y]) => {
+    const row = [...document.querySelectorAll('#lyrics-list-items .lyrics-list-item')]
+      .find(r => r.textContent.includes('Solo'));
+    row.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerType: 'touch',
+      clientX: x, clientY: y, pointerId: 9, isPrimary: true }));
+  }, [type, x, y]);
+  ```
+  `pointerdown` at the row's centre, wait 650ms: `#page-menu-overlay` has
+  `open` and shows Share, Rename, Delete. `pointermove` to the centre of
+  `#page-menu [data-action=rename]`: it gains `.is-picking`; move to
+  Delete and the class moves with it. Back to Rename and `pointerup`
+  there: the menu closes and the "Rename page" box opens. Press
+  `Escape`.
+- **Page hold miss.** Hold again, `pointerup` 300px below the row: the
+  menu stays open. `Escape` shuts it.
+- **Page hold cancel.** `pointerdown`, then after 100ms a `pointermove`
+  30px sideways, wait 650ms: no menu.
 - **Proof.** Screenshots to `.playwright-mcp/phone-gestures/`: one with the
   sidebar open after the mid-screen swipe, one with the menu open during
-  the hold.
+  the hold, one with the page menu open.
 
 ## Gotchas
 
