@@ -3472,6 +3472,22 @@ body:not(.signed-in) .invite-btn {
   fill: currentColor;
 }
 
+/* The Google photo fills the circle inside its ring. In the header the circle
+   is the button; in the sidebar it is the slot, which holds it in place. The
+   letter stays underneath, hidden, so the button keeps its size. */
+.account-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.account-initial.has-photo {
+  color: transparent;
+}
+
 .account-menu-group {
   display: flex;
   flex-direction: column;
@@ -5569,6 +5585,7 @@ body.sidebar-open #sidebar-scrim {
 }
 
 .sidebar-account-slot .account-initial {
+  position: relative;
   display: flex;
   flex-shrink: 0;
   align-items: center;

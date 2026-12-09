@@ -1,6 +1,7 @@
 // Account lookups and the session hand-off shared by the password routes, the
 // Google callback and /api/me.
 
+import { findAvatar } from './_avatar.js';
 import { bonusPagesPerFriend } from './_friend-invites.js';
 import { findLimits, isLimitsEnforced } from './_limits.js';
 import { isLiveFor } from './_live.js';
@@ -53,6 +54,8 @@ export async function describeAccount(env, userId) {
     id: row.id,
     email: row.email,
     name: row.name,
+    // The Google photo for the account button, or null for the letter.
+    avatar_url: await findAvatar(env, row.id),
     has_password: Boolean(row.has_password),
     providers: row.providers ? row.providers.split(',').sort() : [],
     // The Share button follows live editing's switch (spec §8).
