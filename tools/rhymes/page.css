@@ -593,19 +593,28 @@ a.rhyme-word:focus-visible {
 .specimen-letter.letter-a { color: var(--scheme-0); }
 .specimen-letter.letter-b { color: var(--scheme-1); }
 
+/* Internal rhymes as the editor draws them: a soft wash of the family's
+   colour behind the word, paler for a near rhyme. Same tokens as the app. */
 .mark {
   --mark: var(--scheme-0);
-  text-decoration: underline solid;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 4px;
-  text-decoration-color: color-mix(in srgb, var(--mark) 70%, transparent);
+  --mark-wash: var(--mark-wash-rest);
+  background: color-mix(in srgb, var(--mark) var(--mark-wash), transparent);
+  border-radius: var(--radius-sm);
+  padding-inline: 2px;
 }
 
 .mark-0 { --mark: var(--scheme-0); }
 .mark-1 { --mark: var(--scheme-1); }
 .mark-2 { --mark: var(--scheme-2); }
 
-.mark.is-slant { text-decoration-style: dashed; }
+.mark.is-slant { --mark-wash: var(--mark-wash-slant); }
+
+/* Forced colours drop backgrounds, so the marks go back to an underline,
+   as they do in the editor. */
+@media (forced-colors: active) {
+  .mark { text-decoration: underline 2px; text-underline-offset: 3px; }
+  .mark.is-slant { text-decoration-style: dashed; }
+}
 
 .mark.is-picked {
   color: var(--accent);
