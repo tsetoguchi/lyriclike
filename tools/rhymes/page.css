@@ -32,7 +32,7 @@
 
 /* These pages' own sizes. Every other value comes from /tokens.css. */
 :root {
-  --text-title-1: 28px;
+  --text-title-1: calc(28 * var(--type-unit));
   --text-pledge: clamp(18px, 3.4vw, 26px);
   --page-width: 760px;
   --gutter: var(--space-4);
@@ -43,8 +43,19 @@
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
 html {
+  /* The default text size. The type scale (/tokens.css) counts from it. */
+  font-size: 17px;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+}
+
+/* On iPhone and iPad the root takes the reader's text size from Settings,
+   as the app's does (styles.css). The shorthand's line height stays out. */
+@supports (-webkit-touch-callout: none) {
+  html {
+    font: -apple-system-body;
+    line-height: normal;
+  }
 }
 
 /* The rhymes panel's surface, so a page reads as the panel laid flat. */

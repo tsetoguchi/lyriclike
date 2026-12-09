@@ -263,9 +263,10 @@ function findRhymes(targetWord) {
 // ── Results rendering ──
 
 // Every chip looks the same, so no word is pushed as the one to reach for.
+// A real button, so Tab and screen readers reach it like any other.
 function buildChipsHtml(key, entries, extraClass = '') {
   return entries.map(function toChip(entry) {
-    return `<span class="rhyme-word color-${key}${extraClass}">${entry.word}</span>`;
+    return `<button type="button" class="rhyme-word color-${key}${extraClass}">${entry.word}</button>`;
   }).join('');
 }
 
@@ -1593,6 +1594,63 @@ function updateGutters() {
   updateRhymeSchemeGutter(allLines, lineCount, heights, textWidth);
 }
 
+// ── Spoken line marks ──
+// The margins are drawn for the eye and hidden from screen readers, which
+// would read their numbers and letters loose, apart from the lines. Here
+// the same marks are said as a sentence: after Enter, for the line just
+// finished; after any other move to a new line, for the line arrived at.
+const lineSummaryEl = document.getElementById('line-summary');
+// Long enough that holding an arrow key past lines says only the last one.
+const LINE_SUMMARY_DELAY_MS = 400;
+let caretLineIndex = null;
+let lastEditorKey = '';
+let lineSummaryTimer = null;
+
+function caretLineNumber() {
+  return textareaEl.value.slice(0, textareaEl.selectionStart).split('\n').length - 1;
+}
+
+function lineSummaryFor(index) {
+  const allLines = textareaEl.value.split('\n');
+  const trimmed = (allLines[index] || '').trim();
+  const lettersShown = rhymeSchemeVisible && rhymeIndex !== null;
+  const lineCount = Math.min(allLines.length, MAX_GUTTER_LINES);
+  const letter = lettersShown && trimmed && index < lineCount
+    ? schemeLabelsFor(allLines, lineCount).labels[index] || ''
+    : '';
+  return LineSummary.describeLine({
+    lineNumber: index + 1,
+    syllables: trimmed ? RhymeCore.countSyllablesForLine(rhymeIndex, trimmed) : 0,
+    letter,
+    blank: trimmed === '',
+    syllablesShown: syllablesVisible,
+    lettersShown,
+  });
+}
+
+function noteCaretLine() {
+  const index = caretLineNumber();
+  if (index === caretLineIndex) return;
+  const left = caretLineIndex;
+  caretLineIndex = index;
+  if (left === null) return;
+  const spoken = lastEditorKey === 'Enter' && left < index ? left : index;
+  clearTimeout(lineSummaryTimer);
+  lineSummaryTimer = setTimeout(function sayLine() {
+    lineSummaryEl.textContent = lineSummaryFor(spoken);
+  }, LINE_SUMMARY_DELAY_MS);
+}
+
+// Arriving in the editor says nothing: the reader announces the box itself.
+textareaEl.addEventListener('focus', function startFromCaretLine() {
+  setTimeout(function readCaretLine() { caretLineIndex = caretLineNumber(); });
+});
+textareaEl.addEventListener('blur', function forgetCaretLine() { caretLineIndex = null; });
+textareaEl.addEventListener('keydown', function noteKey(event) { lastEditorKey = event.key; });
+textareaEl.addEventListener('pointerdown', function forgetKey() { lastEditorKey = ''; });
+textareaEl.addEventListener('keyup', noteCaretLine);
+textareaEl.addEventListener('pointerup', noteCaretLine);
+
 // Reading the content height means collapsing the editor, which lays the
 // page out twice. The lines only add up to a new height when the content
 // height has changed too, so most keystrokes can skip it. The floor is in
@@ -1681,7 +1739,10 @@ resultsEl.addEventListener('click', function handleResultsClick(event) {
   // writer: a rhyme answers a line, so the writer types it where it goes.
   const wordEl = clicked.closest('.rhyme-word');
   if (!wordEl) return;
-  showDefinition(wordEl.textContent.trim(), wordEl);
+  // A mouse leaves focus be; a key, a tap or a screen reader moves it into
+  // the meaning, so it is read out and Escape can close it.
+  const opener = event.pointerType === 'mouse' ? null : wordEl;
+  showDefinition(wordEl.textContent.trim(), wordEl, opener);
   trackEvent('definition_opened', { trigger: 'tap' });
 });
 
@@ -1790,11 +1851,18 @@ const HTTP_NOT_FOUND = 404;
 // from the chip's side.
 const DEFINITION_ABOVE_CLASS = 'is-above';
 
+// The chip a meaning was opened from without a mouse. Focus goes back to it
+// when the meaning closes, so a keyboard or screen reader keeps its place.
+let definitionOpener = null;
+
 function closeDefinition() {
   var overlay = document.querySelector('.def-overlay');
   var popup = document.querySelector('.def-popup');
+  var hadFocus = popup && popup.contains(document.activeElement);
   if (overlay) overlay.remove();
   if (popup) popup.remove();
+  if (hadFocus && definitionOpener && definitionOpener.isConnected) definitionOpener.focus();
+  definitionOpener = null;
 }
 
 // Grey bars in the shape of a meaning (renderDefinition): the word, how it
@@ -1815,7 +1883,9 @@ const DEFINITION_SKELETON_HTML = '<div class="skeleton-set skeleton-wait" role="
   + definitionSkeletonLine('def-meaning', '84%')
   + '</div></div>';
 
-function showDefinition(word, anchorEl) {
+// opener is the chip to return focus to; null when a mouse opened it, so
+// focus is left where the pointer put it.
+function showDefinition(word, anchorEl, opener = null) {
   closeDefinition();
 
   var overlay = document.createElement('div');
@@ -1825,8 +1895,20 @@ function showDefinition(word, anchorEl) {
 
   var popup = document.createElement('div');
   popup.className = 'def-popup';
+  popup.setAttribute('role', 'dialog');
+  popup.setAttribute('aria-label', 'Meaning of ' + word);
+  popup.tabIndex = -1;
   popup.innerHTML = DEFINITION_SKELETON_HTML;
+  popup.addEventListener('keydown', function closeOnEscape(event) {
+    if (event.key !== 'Escape') return;
+    event.stopPropagation();
+    closeDefinition();
+  });
   document.body.appendChild(popup);
+  if (opener) {
+    definitionOpener = opener;
+    popup.focus();
+  }
 
   // Position popup (desktop only, mobile uses bottom sheet via CSS)
   if (!isMobileView() && anchorEl) {
