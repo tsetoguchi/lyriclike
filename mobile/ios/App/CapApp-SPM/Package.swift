@@ -17,8 +17,9 @@ let package = Package(
         .package(name: "CapacitorBrowser", path: "../../../node_modules/@capacitor/browser"),
         .package(name: "CapacitorHaptics", path: "../../../node_modules/@capacitor/haptics"),
         .package(name: "CapacitorPreferences", path: "../../../node_modules/@capacitor/preferences"),
-        .package(name: "LyriclikeAppleSignIn", path: "../../../plugins/apple-sign-in"),
-        .package(name: "LyriclikeAppStore", path: "../../../plugins/app-store")
+        .package(name: "CapacitorStatusBar", path: "../../../node_modules/@capacitor/status-bar"),
+        .package(name: "LyriclikeAppStore", path: "../../../plugins/app-store"),
+        .package(name: "LyriclikeAppleSignIn", path: "../../../plugins/apple-sign-in")
     ],
     targets: [
         .target(
@@ -31,8 +32,9 @@ let package = Package(
                 .product(name: "CapacitorBrowser", package: "CapacitorBrowser"),
                 .product(name: "CapacitorHaptics", package: "CapacitorHaptics"),
                 .product(name: "CapacitorPreferences", package: "CapacitorPreferences"),
-                .product(name: "LyriclikeAppleSignIn", package: "LyriclikeAppleSignIn"),
-                .product(name: "LyriclikeAppStore", package: "LyriclikeAppStore")
+                .product(name: "CapacitorStatusBar", package: "CapacitorStatusBar"),
+                .product(name: "LyriclikeAppStore", package: "LyriclikeAppStore"),
+                .product(name: "LyriclikeAppleSignIn", package: "LyriclikeAppleSignIn")
             ]
         )
     ]
