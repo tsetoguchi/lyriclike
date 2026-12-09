@@ -46,9 +46,9 @@
   --duration-base: 0.2s;
   --duration-slow: 0.28s;
   --duration-flash: 0.4s;
-  /* A word under the pointer warms to amber and cools back at one pace,
-     inside the 100-200ms that apps give a hover. */
-  --duration-hover: 0.2s;
+  /* A word under the pointer warms to amber and cools back at one pace:
+     the base step, inside the 100-200ms that apps give a hover. */
+  --duration-hover: var(--duration-base);
   /* Something travelling across the page, like the tour's light: long
      enough to follow, eased at both ends so it neither leaps nor crawls. */
   --duration-glide: 0.45s;

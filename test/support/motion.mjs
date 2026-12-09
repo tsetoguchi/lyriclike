@@ -8,7 +8,10 @@ const TOKENS = readFileSync(new URL('../../tokens.css', import.meta.url), 'utf8'
 function readMotionToken(token) {
   const match = TOKENS.match(new RegExp(`${token}:\\s*([^;]+);`));
   if (!match) throw new Error(`${token} is missing from tokens.css`);
-  return match[1].trim();
+  // A token may name another, as the page's own styles resolve it.
+  const value = match[1].trim();
+  const alias = value.match(/^var\((--[\w-]+)\)$/);
+  return alias ? readMotionToken(alias[1]) : value;
 }
 
 export function readMotionMs(token) {
