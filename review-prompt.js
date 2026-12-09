@@ -1,11 +1,12 @@
 // Asks iPhone writers for an App Store review. Apple's own sheet is used,
 // since its rules ban a home-made one, and Apple shows it at most three times
-// a year, so each ask has to count: a week after first launch, on a third day
-// of use, once per app version, and only after a page with a real verse in it
-// has saved. It waits until the writer stops typing, so it never cuts in.
+// a year, so each ask has to count: three days after first launch, on a
+// third day of use, once per app version, and only after a page with a real
+// verse in it has saved. It waits until the writer stops typing, so it never
+// cuts in.
 (() => {
   const STATE_KEY = 'review_prompt';
-  const MIN_DAYS_INSTALLED = 7;
+  const MIN_DAYS_INSTALLED = 3;
   const MIN_DAYS_USED = 3;
   // About a verse: enough words to have got something out of the app.
   const MIN_WRITTEN_LINES = 8;

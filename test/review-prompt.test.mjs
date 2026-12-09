@@ -84,9 +84,14 @@ describe('isReviewDue', () => {
     assert.equal(ReviewPrompt.isReviewDue(threeDays, WEEK_LATER, VERSION), true);
   });
 
-  it('waits a full week from the first day', () => {
-    const early = usedOn([FIRST_DAY, '2026-11-02', '2026-11-07']);
-    assert.equal(ReviewPrompt.isReviewDue(early, '2026-11-07', VERSION), false);
+  it('waits three days from the first day', () => {
+    const early = usedOn([FIRST_DAY, '2026-11-02', '2026-11-03']);
+    assert.equal(ReviewPrompt.isReviewDue(early, '2026-11-03', VERSION), false);
+  });
+
+  it('is due three days in, on a third day of use', () => {
+    const soon = usedOn([FIRST_DAY, '2026-11-02', '2026-11-04']);
+    assert.equal(ReviewPrompt.isReviewDue(soon, '2026-11-04', VERSION), true);
   });
 
   it('waits for a third day of use', () => {
