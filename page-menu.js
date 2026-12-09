@@ -1,6 +1,9 @@
 // The menu a long press on a sidebar page opens on touch screens, where the
 // row's own buttons are hidden: Share, Rename and Delete (or Leave) in one
 // place. Loads before storage.js, which hands each row to watchForHold.
+// The finger that opened it can slide on to an item and let go there to pick
+// it, as on Highlights (highlights-hold.js); let go anywhere else and the
+// menu stays open for a tap.
 (function initPageMenu() {
   'use strict';
 
@@ -8,6 +11,7 @@
   // A finger drifting further than this is scrolling the list, not holding.
   const MOVE_TOLERANCE_PX = 10;
   const TOUCH = 'touch';
+  const PICKING_CLASS = 'is-picking';
   // The overlay's fade out in styles.css, waited out before it is hidden.
   const CLOSE_FADE_TOKEN = '--duration-base';
   const ROW_GAP_PX = 4;
@@ -19,37 +23,88 @@
 
   const byId = id => document.getElementById(id);
 
+  // haptics.js may be missing (an older bundle); then nothing plays.
+  function feel(moment) {
+    if (window.AppHaptics) window.AppHaptics[moment]();
+  }
+
   function hasMovedTooFar(start, event) {
     return Math.hypot(event.clientX - start.x, event.clientY - start.y) > MOVE_TOLERANCE_PX;
   }
 
   // iOS never sends contextmenu for a long press, so a timer finds the hold;
-  // Android may send it first, and then it opens the menu instead.
+  // Android may send it first, and then it opens the menu instead. A touch
+  // stays with the element it began on, so the row keeps hearing the finger
+  // as it slides over the menu.
   function watchForHold(row, onHold) {
     let timer = null;
     let start = null;
     let isTouch = false;
     let isHeld = false;
+    // True from the hold until the finger lifts: it is picking an item.
+    let isSliding = false;
+    let picking = null;
     const cancel = () => { clearTimeout(timer); timer = null; };
+
+    function markPicking(item) {
+      if (picking === item) return;
+      if (picking) picking.classList.remove(PICKING_CLASS);
+      if (item) item.classList.add(PICKING_CLASS);
+      // A tick each time the finger slides onto another item.
+      if (item) feel('tick');
+      picking = item;
+    }
+
+    function endSlide() {
+      const picked = picking;
+      markPicking(null);
+      isSliding = false;
+      feel('endTicks');
+      return picked;
+    }
+
     const hold = () => {
       cancel();
       if (isHeld) return;
       isHeld = true;
+      isSliding = true;
       swallowLiftClick();
+      // The snap lands with the menu, as the press gives way to it.
+      feel('snap');
       onHold();
     };
 
     row.addEventListener('pointerdown', event => {
       isTouch = event.pointerType === TOUCH;
       isHeld = false;
+      isSliding = false;
       if (!isTouch) return;
       start = { x: event.clientX, y: event.clientY };
+      // Readies the ticks now, so the first slide onto an item plays at once.
+      feel('startTicks');
       timer = setTimeout(hold, HOLD_MS);
     });
     row.addEventListener('pointermove', event => {
-      if (timer && hasMovedTooFar(start, event)) cancel();
+      if (isSliding) markPicking(itemAt(event.clientX, event.clientY));
+      else if (timer && hasMovedTooFar(start, event)) cancel();
     });
-    for (const type of ['pointerup', 'pointercancel']) row.addEventListener(type, cancel);
+    row.addEventListener('pointerup', () => {
+      cancel();
+      if (!isTouch) return;
+      const picked = isSliding ? endSlide() : null;
+      if (!isHeld) feel('endTicks');
+      if (picked) pickItem(picked);
+    });
+    row.addEventListener('pointercancel', () => {
+      cancel();
+      if (isSliding) endSlide();
+      else if (isTouch) feel('endTicks');
+    });
+    // While sliding, the finger is choosing, so the list under it must not
+    // scroll away. Not passive, or it couldn't stop the scroll.
+    row.addEventListener('touchmove', event => {
+      if (isSliding && event.cancelable) event.preventDefault();
+    }, { passive: false });
     row.addEventListener('contextmenu', event => {
       if (!isTouch) return;
       event.preventDefault();
@@ -75,6 +130,21 @@
   const overlay = byId('page-menu-overlay');
   let menuActions = null;
   let heldRow = null;
+
+  // The open menu's item under a point, or null.
+  function itemAt(x, y) {
+    if (!overlay.classList.contains('open')) return null;
+    const el = document.elementFromPoint(x, y);
+    const item = el && el.closest('.page-menu-item');
+    return item && overlay.contains(item) && !item.hidden ? item : null;
+  }
+
+  // Runs the item's action straight away: a click sent to it would be eaten
+  // by the trap set for the lifting finger's own click.
+  function pickItem(item) {
+    if (item.dataset.action) runMenuAction(item.dataset.action);
+    else if (item.dataset.extra !== undefined) runExtraAction(Number(item.dataset.extra));
+  }
 
   function closePageMenu() {
     overlay.classList.remove('open');
