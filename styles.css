@@ -3186,10 +3186,6 @@ body:has(.coach-tour:not([hidden])) .def-popup {
   border-color: transparent;
 }
 
-.sign-in-icon {
-  display: none;
-}
-
 /* A narrow desktop window has no room for Sign up beside the five tools; it
    runs off the edge below about 900px. Log in's modal links to sign up, so
    Log in takes Sign up's amber tint there. Phones fall under this too. */
@@ -3198,29 +3194,16 @@ body:has(.coach-tour:not([hidden])) .def-popup {
     display: none;
   }
 
-  /* As tall as the start screen's pills, with the same icon. */
+  /* As tall as the start screen's pills. */
   #sign-in-btn {
     position: relative;
     display: inline-flex;
     align-items: center;
-    gap: var(--space-2);
     height: var(--hub-pill-height);
     padding: 0 var(--space-4);
     background: var(--accent-wash);
     border-color: var(--accent-border);
     color: var(--accent);
-  }
-
-  .sign-in-icon {
-    display: block;
-    width: var(--hub-icon-size);
-    height: var(--hub-icon-size);
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 2;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    flex-shrink: 0;
   }
 
   /* Drawn at 40px, it gets a full tap target without growing the header. */
