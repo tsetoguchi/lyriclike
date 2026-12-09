@@ -303,8 +303,36 @@ describe('the first-song email', () => {
     assert.deepEqual(await firstSongIds(), []);
   });
 
-  it('not for an account with no page', async () => {
-    assert.deepEqual(await firstSongIds(), []);
+  it('an account with no page gets an empty one, and the email opens it', async () => {
+    assert.deepEqual(await firstSongIds(), [ANN.id]);
+    const result = await runReminders(env, NOW);
+    assert.deepEqual(result.firstSongs, { due: 1, sent: 1, held: 0 });
+    const pages = await query(env, 'SELECT id, title, body, revision FROM lyrics WHERE user_id = ?', ANN.id);
+    assert.equal(pages.length, 1);
+    assert.deepEqual({ title: pages[0].title, body: pages[0].body, revision: pages[0].revision },
+      { title: 'Untitled', body: '', revision: 0 });
+    assert.ok(services.mail[0].text.includes(`/open/${pages[0].id}?from=firstsong`));
+    const [row] = await query(env, 'SELECT lyric_id FROM first_song_emails');
+    assert.equal(row.lyric_id, pages[0].id);
+  });
+
+  it('no page is left behind when the email fails', async () => {
+    services.mailDown = true;
+    const result = await runReminders(env, NOW);
+    assert.deepEqual(result.firstSongs, { due: 1, sent: 0, held: 0 });
+    assert.deepEqual(await query(env, 'SELECT * FROM lyrics'), []);
+    assert.deepEqual(await query(env, 'SELECT * FROM first_song_emails'), []);
+  });
+
+  it('a held-back account with no page gets no page either', async () => {
+    await addGoogleUser(env, { id: HAL.id, email: HAL.email });
+    await setSignUp(HAL.id, SIGNED_UP);
+    await setSignUp(ANN.id, 1);
+    const result = await runReminders(env, NOW);
+    assert.deepEqual(result.firstSongs, { due: 1, sent: 0, held: 1 });
+    assert.deepEqual(await query(env, 'SELECT * FROM lyrics'), []);
+    const [row] = await query(env, 'SELECT lyric_id, held FROM first_song_emails');
+    assert.deepEqual({ ...row }, { lyric_id: '', held: 1 });
   });
 
   it('not when any page has real writing on it', async () => {
@@ -365,6 +393,7 @@ describe('the first-song email', () => {
   it('holds back the same one in five as the song reminder', async () => {
     await addGoogleUser(env, { id: HAL.id, email: HAL.email });
     await setSignUp(HAL.id, SIGNED_UP);
+    await setSignUp(ANN.id, 1);
     await addSong(HAL.id, { id: 'song-2', body: '' });
     const result = await runReminders(env, NOW);
     assert.deepEqual(result.firstSongs, { due: 1, sent: 0, held: 1 });
