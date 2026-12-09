@@ -419,14 +419,14 @@
   --bar-ink-off: oklch(50% 0.02 255);
   --bar-ink-on: var(--ink);
 
-  /* Rhyme categories and scheme letters: the same hues, deepened until each
-     reads as a letter on the paper. */
-  --rhyme-perfect: oklch(52% 0.13 158);
-  --rhyme-family: oklch(52% 0.15 255);
-  --rhyme-additive: oklch(51% 0.1 100);
-  --rhyme-subtractive: oklch(54% 0.16 45);
-  --rhyme-assonance: oklch(53% 0.18 355);
-  --rhyme-consonance: oklch(52% 0.16 292);
+  /* Rhyme categories: the same six colors as dark mode, so a category
+     looks the same in both themes. Scheme letters follow them. */
+  --rhyme-perfect: #5ad19a;
+  --rhyme-family: #7cb8ff;
+  --rhyme-additive: #cfc06b;
+  --rhyme-subtractive: #ff9a6b;
+  --rhyme-assonance: #f58fc0;
+  --rhyme-consonance: #a99bf7;
   --scheme-0: var(--rhyme-perfect);
   --scheme-1: var(--rhyme-family);
   --scheme-2: var(--rhyme-additive);
