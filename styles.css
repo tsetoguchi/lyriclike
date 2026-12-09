@@ -2006,9 +2006,10 @@ header .nav-icon circle {
   margin-top: var(--space-3);
   padding: var(--space-3) var(--space-4);
   background: transparent;
-  border: var(--hairline) solid var(--ink-wash-strong);
+  border: var(--hairline) solid var(--ink-border);
   border-radius: var(--radius-lg);
   font-family: var(--font-ui);
+  font-size: var(--text-subhead);
   color: var(--ink-faded);
   text-align: left;
   cursor: pointer;
@@ -2017,7 +2018,6 @@ header .nav-icon circle {
 
 .start-example-card:hover {
   background: var(--ink-wash);
-  border-color: var(--ink-border);
 }
 
 .start-example-card:focus-visible {
@@ -2035,14 +2035,13 @@ header .nav-icon circle {
 
 /* Quieter than the empty line above it: typing is the main way in. */
 .start-example-title {
-  font-size: var(--text-subhead);
+  font-size: inherit;
 }
 
+/* Wraps rather than cutting off: the line ends on its rhyme word. */
 .start-example-line {
-  overflow: hidden;
   font-size: var(--text-footnote);
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  text-wrap: balance;
 }
 
 .start-example-go {
