@@ -3624,6 +3624,15 @@ body:not(.signed-in) .invite-btn {
   transform: translateX(16px);
 }
 
+/* theme-boot.js sets this for the one style pass that flips the colors, so
+   a hover fade can't make an element trail the page. The switch that was
+   tapped keeps its slide. */
+:root.is-theme-swapping *:not(.account-menu-switch),
+:root.is-theme-swapping *:not(.account-menu-switch)::before,
+:root.is-theme-swapping *:not(.account-menu-switch)::after {
+  transition: none !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .account-menu-switch,
   .account-menu-switch::after {

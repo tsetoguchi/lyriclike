@@ -1,0 +1,111 @@
+// theme-boot.js: a theme change lands on every element in the same frame.
+// Hover fades on background and color would otherwise play on a theme change
+// too, so the rhyme group headers and chips trailed the rest of the page.
+//
+//   node --test test/theme-boot.test.mjs
+
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { describe, it } from 'node:test';
+import vm from 'node:vm';
+
+const SOURCE = readFileSync(new URL('../theme-boot.js', import.meta.url), 'utf8');
+const SWAP_CLASS = 'is-theme-swapping';
+
+// A root element that logs, in order, each class change, theme change and
+// layout read, so a test can see what was on while the colors flipped.
+function fakeRoot(log) {
+  const classes = new Set();
+  const attributes = new Map();
+  return {
+    classList: {
+      add: name => { classes.add(name); log.push(`add ${name}`); },
+      remove: name => { classes.delete(name); log.push(`remove ${name}`); },
+      contains: name => classes.has(name),
+    },
+    getAttribute: name => (attributes.has(name) ? attributes.get(name) : null),
+    setAttribute: (name, value) => {
+      attributes.set(name, value);
+      log.push(`theme ${value} (swapping: ${classes.has(SWAP_CLASS)})`);
+    },
+    removeAttribute: name => {
+      attributes.delete(name);
+      log.push(`theme dark (swapping: ${classes.has(SWAP_CLASS)})`);
+    },
+    get offsetWidth() {
+      log.push('layout');
+      return 0;
+    },
+  };
+}
+
+function loadThemeBoot({ signedIn = true, saved = 'dark' } = {}) {
+  const log = [];
+  const root = fakeRoot(log);
+  const store = new Map([['signed_in_hint', signedIn ? '1' : null], ['theme', saved]]);
+  const window = {
+    matchMedia: () => ({ matches: false, addEventListener() {} }),
+  };
+  const context = {
+    window,
+    localStorage: {
+      getItem: key => store.get(key) ?? null,
+      setItem: (key, value) => store.set(key, value),
+    },
+    document: {
+      documentElement: root,
+      body: {},
+      querySelector: () => null,
+      addEventListener() {},
+    },
+  };
+  context.window.document = context.document;
+  vm.runInNewContext(SOURCE, context);
+  log.length = 0;
+  return { AppTheme: window.AppTheme, log, root };
+}
+
+describe('theme-boot', () => {
+  it('flips the colors with the fades off, then applies them before turning fades back on', () => {
+    const { AppTheme, log, root } = loadThemeBoot({ saved: 'dark' });
+    AppTheme.set('light');
+    assert.deepEqual(log, [
+      `add ${SWAP_CLASS}`,
+      'theme light (swapping: true)',
+      'layout',
+      `remove ${SWAP_CLASS}`,
+    ]);
+    assert.equal(root.classList.contains(SWAP_CLASS), false);
+  });
+
+  it('does the same going back to dark', () => {
+    const { AppTheme, log } = loadThemeBoot({ saved: 'light' });
+    AppTheme.set('dark');
+    assert.deepEqual(log, [
+      `add ${SWAP_CLASS}`,
+      'theme dark (swapping: true)',
+      'layout',
+      `remove ${SWAP_CLASS}`,
+    ]);
+  });
+
+  it('leaves the page alone when the theme does not change', () => {
+    const { AppTheme, log } = loadThemeBoot({ saved: 'light' });
+    AppTheme.set('light');
+    assert.equal(log.some(entry => entry === 'layout' || entry.startsWith('add')), false);
+  });
+});
+
+describe('theme swap stylesheet', () => {
+  const css = readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
+
+  it('turns transitions off while the theme swaps', () => {
+    assert.match(css, /:root\.is-theme-swapping \*[^{]*\{\s*transition: none !important;\s*\}/);
+  });
+
+  it('keeps the light mode switch sliding while the theme swaps', () => {
+    const rule = css.match(/([^{}]*)\{\s*transition: none !important;\s*\}/g)
+      .find(block => block.includes('is-theme-swapping'));
+    assert.ok(rule.includes(':not(.account-menu-switch)'), rule);
+  });
+});
