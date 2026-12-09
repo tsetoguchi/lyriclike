@@ -620,6 +620,31 @@ a.rhyme-word:focus-visible {
   font-size: var(--text-footnote);
 }
 
+/* Screenshots of the editor, taken by tools/guide-shots.mjs. A hairline edge
+   keeps the dark app apart from the dark page. The phone shot shows at about
+   a phone's own size, not stretched to the column. */
+.shot {
+  margin-top: var(--space-4);
+}
+
+.shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: var(--hairline) solid var(--margin-line);
+  border-radius: var(--radius-md);
+}
+
+.shot.is-phone img {
+  max-width: 260px;
+}
+
+.shot figcaption {
+  margin-top: var(--space-2);
+  color: var(--ink-faded);
+  font-size: var(--text-footnote);
+}
+
 .guide section {
   border-top: var(--hairline) solid var(--rule);
   padding-block: var(--space-6);

@@ -150,3 +150,42 @@ describe('the shared stylesheet', () => {
     assert.equal(published, source);
   });
 });
+
+describe('the buttons the guide names', () => {
+  // Each name the guide sends a writer to find, and the app markup that has it.
+  const NAMED_CONTROLS = [
+    'Syllables', 'Rhyme Scheme', 'Internal Rhymes', 'Highlights',
+    'Notebook', 'Create', 'Light mode', 'Share', 'Rhymes'
+  ];
+
+  it('are all in the app under the same names', async () => {
+    const appText = stripTags(await readRepoFile('index.html'));
+    for (const name of NAMED_CONTROLS) {
+      assert.ok(guideText.includes(name), `guide never says ${name}`);
+      assert.ok(appText.includes(name), `the app has no ${name}`);
+    }
+  });
+});
+
+describe('the guide screenshots', () => {
+  const SHOT = /<img src="\/(guide\/[\w-]+\.webp)" width="(\d+)" height="(\d+)"[^>]*alt="([^"]+)"/g;
+  // tools/guide-shots.mjs saves each shot at twice its CSS size.
+  const SHOT_SCALE = 2;
+
+  // Chrome writes an extended WebP (a VP8X chunk first, for its colour
+  // profile), which keeps the size minus one in 24 bits a side.
+  function webpSize(bytes) {
+    assert.equal(bytes.toString('ascii', 8, 16), 'WEBPVP8X', 'an extended WebP');
+    return { width: bytes.readUIntLE(24, 3) + 1, height: bytes.readUIntLE(27, 3) + 1 };
+  }
+
+  it('point at files the size the page says, with alt text', async () => {
+    const shots = matchAll(SHOT, guideHtml);
+    assert.ok(shots.length >= 2, 'found the screenshots');
+    for (const [, path, width, height, alt] of shots) {
+      const size = webpSize(await readFile(new URL(path, REPO_ROOT)));
+      assert.deepEqual(size, { width: width * SHOT_SCALE, height: height * SHOT_SCALE }, path);
+      assert.ok(alt.split(' ').length >= 12, `${path} needs alt text that says what it shows`);
+    }
+  });
+});
