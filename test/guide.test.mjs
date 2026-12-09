@@ -68,6 +68,12 @@ describe('the guide names what the app names', () => {
     }
   });
 
+  it("describes each kind of rhyme in the panel's own words", () => {
+    for (const { plainName, plainDesc } of RHYME_TYPES) {
+      assert.ok(guideText.includes(plainDesc), `guide describes ${plainName} differently`);
+    }
+  });
+
   it('mentions every sort option', async () => {
     const appHtml = await readRepoFile('index.html');
     const labels = matchAll(SORT_BUTTON, appHtml).map(([, label]) => decodeEntities(label.trim()));
