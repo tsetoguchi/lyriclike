@@ -129,6 +129,7 @@
   --resize-handle-width: 10px;
   --nav-icon-size: 24px;
   --bar-icon-size: 26px;
+  --bar-switch-icon-size: 20px;  /* inside the bottom bar's capsule, beside a label */
   --header-icon-size: 20px;
   --quiet-icon-size: 16px;
   /* A button in the bar under the lyrics, and any button sized like it. */

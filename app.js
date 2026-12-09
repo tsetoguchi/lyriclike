@@ -112,6 +112,11 @@ const bottomNavEl = document.getElementById('bottom-nav');
 const notebookBtn = document.getElementById('notebook-btn');
 const createBtn = document.getElementById('create-btn');
 const rhymesMenuEl = document.getElementById('rhymes-menu');
+// On a phone the bar holds two kinds of thing: switches for what the page
+// shows (Syllables, Highlights), together in one capsule, and places to go
+// (Notebook, Create), as plain icons beside it.
+const barSwitchesEl = document.getElementById('bar-switches');
+const barPlacesEl = document.getElementById('bar-places');
 const rhymesMenuBtn = document.getElementById('rhymes-menu-btn');
 const rhymesMenuPopoverEl = document.getElementById('rhymes-menu-popover');
 const headerEl = document.querySelector('header');
@@ -2066,9 +2071,10 @@ function placeControlsForViewport() {
   if (wantsBottomNav === controlsAreInBottomNav) return;
 
   if (wantsBottomNav) {
-    // The two rhyme overlays share one slot so the bar holds four columns.
+    // The two rhyme overlays share one slot, Highlights, under one switch.
     rhymesMenuPopoverEl.append(rhymeSchemeToggleEl, internalRhymeToggleEl);
-    bottomNavEl.append(toggleBtn, rhymesMenuEl, notebookBtn, createBtn);
+    barSwitchesEl.append(toggleBtn, rhymesMenuEl);
+    barPlacesEl.append(notebookBtn, createBtn);
     headerEl.insertBefore(userAreaEl, headerEl.firstElementChild);
     const [shareBtn, pageActionsEl] = barActionEls;
     panelHeaderEl.insertBefore(shareBtn, presenceHeaderEl);

@@ -6257,7 +6257,11 @@ body.signed-in .sidebar-links {
     bottom: 0;
     z-index: var(--z-bar);
     display: flex;
-    align-items: stretch;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding-left: var(--space-4);
+    padding-right: var(--space-4);
     /* No line or shadow on top: the page fades out under the bar instead,
        through the tall top padding. Taps in that fade go through to the
        lyric; only the buttons catch them. */
@@ -6303,10 +6307,20 @@ body.signed-in .sidebar-links {
     min-width: 0;
   }
 
-  .bottom-nav > .toggle-btn,
-  .rhymes-menu {
-    flex: 1 1 0;
-    min-width: 0;
+  /* Apple's bars keep switches and places apart: a tab bar only takes you
+     somewhere. So the two switches for what the page shows sit together in
+     one capsule, and the two places sit beside it as plain icons. */
+  .bar-switches {
+    display: flex;
+    gap: var(--space-1);
+    padding: var(--space-1);
+    border: var(--hairline) solid var(--rule);
+    border-radius: var(--radius-pill);
+  }
+
+  .bar-places {
+    display: flex;
+    gap: var(--space-2);
   }
 
   .rhymes-menu {
@@ -6314,32 +6328,70 @@ body.signed-in .sidebar-links {
     display: flex;
   }
 
-  /* Bar items read as icon-and-label targets rather than buttons: no box, no
-     fill, just the mark and its name. Separation comes from the icons and the
-     even columns, which run edge to edge. Labels drop the printed caps of the
-     desktop tools for plain body text, which reads smaller and quieter. */
+  /* No printed caps from the desktop tools: plain body text, quieter. */
   .bottom-nav .toggle-btn {
-    width: 100%;
     display: flex;
-    flex-direction: column;
     align-items: center;
-    justify-content: flex-start;
-    gap: var(--space-1);
-    padding: var(--space-1) 0 0;
+    justify-content: center;
+    gap: var(--space-2);
+    min-height: var(--tap-target);
+    padding: 0 var(--space-3);
     background: transparent;
-    border: none;
-    border-radius: 0;
+    border: var(--hairline) solid transparent;
+    border-radius: var(--radius-pill);
     color: var(--ink-faded);
     font-family: var(--font-ui);
-    font-size: var(--text-caption-2);
+    font-size: var(--text-footnote);
     font-weight: var(--weight-regular);
     letter-spacing: normal;
     text-transform: none;
     line-height: 1.2;
-    /* Labels are one short word each and stay on one line, so the row
-       never goes uneven. */
+    /* Labels are one short word each and stay on one line. */
     white-space: nowrap;
-    text-align: center;
+  }
+
+  /* The places are icons alone; their names stay for screen readers. */
+  .bar-places > .toggle-btn {
+    width: var(--tap-target);
+    padding: 0;
+    color: var(--ink);
+  }
+
+  .bar-places .nav-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* Under 360 wide the switches' names don't fit beside the places, so the
+     switches go to icons too, their names kept for screen readers. */
+  @media (max-width: 359px) {
+    .bar-switches > .toggle-btn,
+    .rhymes-menu > .toggle-btn {
+      width: var(--tap-target);
+      padding: 0;
+    }
+
+    .bar-switches > .toggle-btn .nav-label,
+    .rhymes-menu > .toggle-btn .nav-label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    /* Centred on the narrow Highlights icon, the menu would run off the
+       left edge, so it starts at the icon's edge instead. */
+    .bar-switches .rhymes-menu-popover {
+      left: 0;
+      translate: none;
+      transform-origin: bottom left;
+    }
   }
 
   .bottom-nav .nav-icon {
@@ -6360,29 +6412,35 @@ body.signed-in .sidebar-links {
     stroke: none;
   }
 
-  /* The bar mixes switches (Syllables, Highlights) with places to go
-     (Notebook, Create). A brighter label for "on" made the switches read as
-     the selected tab, so every label keeps one ink. The switches' own icons
-     carry it: hollow dots when off, filled and white when on. */
+  .bar-switches .nav-icon {
+    width: var(--bar-switch-icon-size);
+    height: var(--bar-switch-icon-size);
+  }
+
+  /* A switch that is on gets the amber rim the app uses for "on" everywhere,
+     and its icon fills in: hollow dots when off, filled when on. Inside the
+     capsule it can't be read as the selected tab. */
   .bottom-nav .toggle-btn.active {
     background: transparent;
-    border: none;
+    border-color: transparent;
     color: var(--ink-faded);
   }
 
-  .bottom-nav > .toggle-btn .nav-icon circle,
+  .bar-switches > .toggle-btn.active,
+  .rhymes-menu > .toggle-btn.active {
+    background: var(--accent-wash);
+    border-color: var(--accent-border);
+    color: var(--ink);
+  }
+
+  .bar-switches > .toggle-btn .nav-icon circle,
   .rhymes-menu > .toggle-btn .nav-icon circle {
     fill: none;
     stroke: currentColor;
     stroke-width: 1.5;
   }
 
-  .bottom-nav > .toggle-btn.active .nav-icon,
-  .rhymes-menu > .toggle-btn.active .nav-icon {
-    color: var(--ink);
-  }
-
-  .bottom-nav > .toggle-btn.active .nav-icon circle,
+  .bar-switches > .toggle-btn.active .nav-icon circle,
   .rhymes-menu > .toggle-btn.active .nav-icon circle {
     fill: currentColor;
     stroke: none;
