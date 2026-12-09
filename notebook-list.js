@@ -8,7 +8,9 @@
   const LOADING_CLASS = 'is-loading';
   // A list that comes quicker than this never shows its heading loading.
   const LOADING_SHOW_DELAY_MS = 250;
-  const LOADING_MESSAGE = 'Loading...';
+  // Grey bars stand in for the titles while the list is on its way, as in
+  // Muse. styles.css gives each its own width.
+  const SKELETON_ROWS = 5;
   const EMPTY_NOTEBOOK_MESSAGE = 'You have no pages';
   const SIGNED_OUT_MESSAGE = 'Log in to see your notebook';
   const LOAD_FAILED_MESSAGE = 'Could not open your notebook';
@@ -93,11 +95,11 @@
       return;
     }
     if (window.currentUser === undefined) {
-      showListMessage(LOADING_MESSAGE);
+      showListSkeleton();
       return;
     }
 
-    if (!container.querySelector('.lyrics-list-item')) showListMessage(LOADING_MESSAGE);
+    if (!container.querySelector('.lyrics-list-item')) showListSkeleton();
     const loadingTimer = setTimeout(() => markListLoading(true), LOADING_SHOW_DELAY_MS);
     const lyrics = await fetchList();
     clearTimeout(loadingTimer);
@@ -405,6 +407,12 @@
 
   function showListMessage(message) {
     container.innerHTML = '<div class="lyrics-list-empty">' + escapeHtml(message) + '</div>';
+  }
+
+  function showListSkeleton() {
+    if (container.querySelector('.lyrics-list-skeleton')) return;
+    const rows = '<div class="lyrics-list-skeleton-row"><span></span></div>'.repeat(SKELETON_ROWS);
+    container.innerHTML = '<div class="lyrics-list-skeleton" role="status" aria-label="Loading your pages">' + rows + '</div>';
   }
 
   function open() {
