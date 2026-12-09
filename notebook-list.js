@@ -35,6 +35,7 @@
   // What the list last showed for each page, so a save can tell whether the
   // sidebar has fallen behind the title on screen.
   let listedTitles = new Map();
+  const EXAMPLE_TAG = 'Example';
   let lastListedLyrics = null;
   // How many pages of their own the list last showed, for the limit check at
   // New page. Null until the list loads; /api/me's count stands in until then.
@@ -357,9 +358,12 @@
   function showLocalPage() {
     // The page on screen, so it reads as the editor's placeholder does.
     const title = escapeHtml(OpenPage.shownTitle);
+    // The example is named for what it is, so it is not taken for the
+    // visitor's own page.
+    const tag = OpenPage.isSampleShowing() ? `<span class="lyrics-list-owner">${EXAMPLE_TAG}</span>` : '';
     container.innerHTML = `
       <div class="lyrics-list-item active">
-        <button class="lyrics-list-open" title="Saved in this browser">${title}</button>
+        <button class="lyrics-list-open" title="Saved in this browser"><span class="lyrics-list-title">${title}</span>${tag}</button>
       </div>
     `;
     container.querySelector('.lyrics-list-open').addEventListener('click', () => {

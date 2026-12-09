@@ -49,7 +49,7 @@ function loadNotebookList({ readyState }) {
 
 function finishParsing(page) {
   page.document.readyState = 'interactive';
-  page.window.OpenPage = { shownTitle: LOCAL_TITLE };
+  page.window.OpenPage = { shownTitle: LOCAL_TITLE, isSampleShowing: () => false };
   for (const listener of page.document.listeners.DOMContentLoaded || []) listener();
 }
 
@@ -65,7 +65,7 @@ describe('NotebookList.load before storage.js has run', () => {
 
   it('shows the local page at once when OpenPage is already there', async () => {
     const page = loadNotebookList({ readyState: 'interactive' });
-    page.window.OpenPage = { shownTitle: LOCAL_TITLE };
+    page.window.OpenPage = { shownTitle: LOCAL_TITLE, isSampleShowing: () => false };
     await page.window.NotebookList.load();
     assert.match(page.els['lyrics-list-items'].innerHTML, new RegExp(LOCAL_TITLE));
   });

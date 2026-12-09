@@ -39,7 +39,7 @@ Preconditions:
 - **Write.** Type one letter. `#start-example` is hidden about 200ms
   later, and stays hidden if the page is wiped.
 - **Example.** Fresh again, click `#start-example-btn`. `#lyrics` holds 5
-  lines starting "(This is a sample verse.)", the tour opens on
+  lines starting "(Words in brackets don't count.)", the tour opens on
   "Syllables and rhymes" with 3 steps, and `#sample-clear` stays hidden.
   `localStorage.swag_draft` is still null until an edit.
 - **Pointer.** Fresh again, set `localStorage.tour_seen = '1'`, reload,
