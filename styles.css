@@ -2847,13 +2847,6 @@ body:has(.coach-tour:not([hidden])) .def-popup {
   margin-bottom: var(--space-2);
 }
 
-.def-loading {
-  font-size: var(--text-footnote);
-  color: var(--ink-faded);
-  text-align: center;
-  padding: var(--space-5) 0;
-}
-
 .def-error {
   font-size: var(--text-footnote);
   color: var(--ink-faded);
@@ -2984,6 +2977,63 @@ body:has(.coach-tour:not([hidden])) .def-popup {
   padding: var(--space-2) 0;
   color: var(--ink-faded);
   font-size: var(--text-footnote);
+}
+
+/* ── Loading bars ──
+   Flat grey bars where words are on their way, as in Muse. Each set is
+   built from the real classes of what replaces it, so it takes the same
+   room and nothing jumps when the words land. */
+
+/* A wait shorter than this never shows them: the set stays hidden, still
+   holding its room, for the first 250ms. */
+.skeleton-wait {
+  animation: skeleton-wait var(--delay-loading-show);
+}
+
+@keyframes skeleton-wait {
+  from, to { visibility: hidden; }
+}
+
+/* One line of text in the surrounding font, empty, with a bar across it. */
+.skeleton-line {
+  display: flex;
+  align-items: center;
+}
+
+.skeleton-line::before {
+  content: '\200b';
+}
+
+.skeleton-bar {
+  display: block;
+  height: 0.9em;
+  border-radius: var(--radius-sm);
+  background: var(--ink-wash-strong);
+  animation: skeleton-pulse 1.6s ease-in-out infinite;
+}
+
+/* A real chip with its letters hidden: its own size, a bar's colour. Inside
+   the set, so it wins over the chip's own colours. */
+.skeleton-set .skeleton-chip {
+  color: transparent;
+  background: var(--ink-wash-strong);
+  animation: skeleton-pulse 1.6s ease-in-out infinite;
+}
+
+.skeleton-set {
+  pointer-events: none;
+  user-select: none;
+}
+
+@keyframes skeleton-pulse {
+  50% { opacity: 0.5; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-bar,
+  .skeleton-set .skeleton-chip {
+    animation: none;
+  }
 }
 
 .empty-state {
@@ -5212,45 +5262,19 @@ body.sidebar-open #sidebar-scrim {
 
 /* While the list is on its way: flat grey bars where the titles will be,
    each row as tall as a real one so nothing jumps when they land. Widths
-   vary so they read as titles. */
+   vary so they read as titles. The bars themselves are in "Loading bars". */
 .lyrics-list-skeleton-row {
-  display: flex;
-  align-items: center;
   padding: var(--space-2) var(--space-3);
   font-family: var(--font-ui);
   font-size: var(--text-subhead);
   line-height: normal;
 }
 
-/* An empty line of text in the title's own font, so the row is exactly as
-   tall as a title row. */
-.lyrics-list-skeleton-row::before {
-  content: '\200b';
-}
-
-.lyrics-list-skeleton-row span {
-  display: block;
-  width: 70%;
-  height: 0.9em;
-  border-radius: var(--radius-sm);
-  background: var(--ink-wash-strong);
-  animation: skeleton-pulse 1.6s ease-in-out infinite;
-}
-
-.lyrics-list-skeleton-row:nth-child(2) span { width: 56%; }
-.lyrics-list-skeleton-row:nth-child(3) span { width: 78%; }
-.lyrics-list-skeleton-row:nth-child(4) span { width: 48%; }
-.lyrics-list-skeleton-row:nth-child(5) span { width: 64%; }
-
-@keyframes skeleton-pulse {
-  50% { opacity: 0.5; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .lyrics-list-skeleton-row span {
-    animation: none;
-  }
-}
+.lyrics-list-skeleton-row .skeleton-bar { width: 70%; }
+.lyrics-list-skeleton-row:nth-child(2) .skeleton-bar { width: 56%; }
+.lyrics-list-skeleton-row:nth-child(3) .skeleton-bar { width: 78%; }
+.lyrics-list-skeleton-row:nth-child(4) .skeleton-bar { width: 48%; }
+.lyrics-list-skeleton-row:nth-child(5) .skeleton-bar { width: 64%; }
 
 .lyrics-list-empty {
   padding: var(--space-4) var(--space-3);
