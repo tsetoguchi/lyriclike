@@ -17,6 +17,11 @@ name: Build the iOS app
 #   APPLE_TEAM_ID   the 10-character Team ID
 # The key needs the App Manager role, and the app's bundle ID must exist in
 # the developer account with the Sign in with Apple capability.
+#
+# Every upload makes a new development certificate, since the Mac is fresh
+# each time, and Apple refuses more at about 10. So an upload first runs Clear
+# old iOS signing certificates (ios-certs.yml), which revokes the ones earlier
+# builds made.
 
 on:
   workflow_dispatch:
@@ -38,7 +43,17 @@ permissions:
   contents: read
 
 jobs:
+  certs:
+    if: ${{ inputs.upload && github.ref == 'refs/heads/main' }}
+    uses: ./.github/workflows/ios-certs.yml
+    secrets: inherit
+
   ios:
+    needs: certs
+    # Runs after the certificates are cleared, or when that was skipped (no
+    # upload). If clearing fails, the build still tries; it fails only if
+    # Apple's limit is reached.
+    if: ${{ !cancelled() }}
     # Xcode 27.1 builds with the iOS 27.1 SDK, which lets the app fill the
     # iPhone Duo's displays and earns its App Store badge.
     runs-on: xcode-27
