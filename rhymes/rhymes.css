@@ -38,6 +38,20 @@
   --gutter: var(--space-4);
   --pledge-gutter: 40px;
   --icon-size: 20px;
+  /* The guide's type scale, measured from Apple's design guidelines PDF and
+     kept as the same multiples of the 17px body (body 9.65pt there): title
+     27.26pt = 2.82x, section 18.17pt = 1.88x, lede and card name 15.9pt =
+     1.65x, sub-heading 13.63pt = 1.41x, table 7.95pt = 0.82x. Gaps likewise:
+     half a line plus a little between paragraphs (0.77x), cells 0.6x. */
+  --text-guide-title: calc(48 * var(--type-unit));
+  --text-guide-section: calc(32 * var(--type-unit));
+  --text-guide-lede: calc(28 * var(--type-unit));
+  --text-guide-card: calc(28 * var(--type-unit));
+  --text-guide-sub: calc(24 * var(--type-unit));
+  --text-guide-table: calc(14 * var(--type-unit));
+  --guide-para-gap: calc(13 * var(--type-unit));
+  --guide-cell-pad: calc(10 * var(--type-unit));
+  --guide-card-icon: 44px;
 }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -682,43 +696,6 @@ a.rhyme-word:focus-visible {
   margin-top: var(--space-2);
 }
 
-/* One row per kind: the name as the panel's group header sets it, one plain
-   sentence, then an example chip. The dot is the marker, so no bullets. */
-.guide .kinds {
-  list-style: none;
-  padding-left: 0;
-}
-
-.guide .kinds li {
-  display: grid;
-  grid-template-columns: 9.5em 1fr auto;
-  align-items: baseline;
-  gap: var(--space-1) var(--space-3);
-}
-
-.guide .kinds li + li {
-  margin-top: var(--space-3);
-}
-
-.kind-name {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-weight: 700;
-}
-
-.guide .kinds .rhyme-word {
-  justify-self: start;
-}
-
-/* A phone has no room for three columns: name, sentence, then the chip. */
-@media (max-width: 560px) {
-  .guide .kinds li {
-    grid-template-columns: 1fr;
-    justify-items: start;
-  }
-}
-
 /* The app's own icons, drawn the way its buttons draw them, so a visitor
    knows the control when they meet it. */
 .guide-icon {
@@ -731,22 +708,221 @@ a.rhyme-word:focus-visible {
   stroke-linecap: round;
 }
 
-.guide .controls {
-  list-style: none;
-  padding-left: 0;
-}
-
-.guide .controls li,
 .guide .control {
   display: grid;
   grid-template-columns: var(--icon-size) 1fr;
   column-gap: var(--space-3);
 }
 
-.guide .controls .guide-icon,
 .guide .control .guide-icon {
   margin-top: 3px;
   color: var(--ink-faded);
+}
+
+/* ── /guide/ as a reference manual ──
+   The guide alone (the comparison pages share .guide) is laid out like
+   Apple's design guidelines: a large title and lede, then topics that each
+   open with a large heading and run as guidelines, every paragraph led by its
+   rule in bold. Space parts the topics, not rules. Facts that come in rows are
+   tables; asides are notes. Every size and gap below was measured from the
+   reference's own PDF (font sizes and positions in points, body 9.65pt) and
+   kept within 10% as a multiple of body text. */
+
+.manual h1 {
+  font-size: var(--text-guide-title);
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  margin-bottom: var(--space-6);
+}
+
+.manual .lede {
+  max-width: none;
+  margin-bottom: var(--space-8);
+  font-size: var(--text-guide-lede);
+  line-height: 1.3;
+}
+
+.manual p,
+.manual li,
+.manual td {
+  line-height: 1.5;
+}
+
+.manual section {
+  border-top: none;
+  padding-block: var(--space-16) 0;
+}
+
+.manual h2 {
+  font-size: var(--text-guide-section);
+  line-height: 1.2;
+  letter-spacing: -0.005em;
+  margin-bottom: var(--space-2);
+}
+
+.manual h3 {
+  font-size: var(--text-guide-sub);
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--ink);
+  margin: 0;
+}
+
+.manual section p,
+.manual section ul {
+  max-width: none;
+}
+
+.manual section > * + *,
+.manual section p + p,
+.manual section p + ul,
+.manual section ul + p {
+  margin-top: var(--guide-para-gap);
+}
+
+.manual section > figure,
+.manual section > table,
+.manual section > .cards,
+.manual section > .note,
+.manual section > * + h3 {
+  margin-top: var(--space-6);
+}
+
+/* Body text straight under a topic heading sits closer than body under
+   body, as in the reference (heading top to text top, 2.96x body). */
+.manual section > h2 + p {
+  margin-top: var(--space-2);
+}
+
+/* A sub-heading straight under its topic heading takes the heading's own
+   gap, not the gap after body text. */
+.manual h2 + h3 {
+  margin-top: 0;
+}
+
+/* The rule a paragraph teaches, set in semibold as its first sentence. The
+   reference sets titles bold and everything under them semibold. */
+.manual .rule {
+  font-weight: 600;
+}
+
+/* Rows of facts: a bold header over a thin dark line, hairlines between
+   rows, every cell a step smaller than the body, regular and quiet. */
+.manual table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: var(--text-guide-table);
+}
+
+.manual thead th {
+  text-align: left;
+  font-weight: 600;
+  padding: 0 var(--guide-cell-pad) var(--guide-cell-pad);
+  border-bottom: var(--hairline) solid var(--ink);
+}
+
+/* Columns share the width evenly and each row's cells sit centred, so a
+   short cell lines up with the middle of a long one. */
+.manual tbody th,
+.manual tbody td {
+  text-align: left;
+  vertical-align: middle;
+  font-weight: 400;
+  color: var(--ink-faded);
+  padding: var(--guide-cell-pad);
+  border-bottom: var(--hairline) solid var(--rule);
+}
+
+.manual .kind-name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* A note: a quiet card with a grey label at body size, for what sits beside
+   the rule rather than in it. */
+.note {
+  background: var(--paper-card);
+  border: var(--hairline) solid var(--ink-faded);
+  border-radius: var(--radius-lg);
+  padding: var(--space-3) var(--space-4) var(--space-4);
+}
+
+.note-label {
+  display: block;
+  margin-bottom: var(--space-1);
+  color: var(--ink-faded);
+  font-weight: 600;
+}
+
+/* The three highlights as cards two to a row, as the reference sets its
+   principles: icon, name, a bold tagline, then what it does, all at body
+   size under a large name. One column on a phone. */
+.manual .cards {
+  list-style: none;
+  padding-left: 0;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-10) var(--space-8);
+}
+
+.manual .cards li + li {
+  margin-top: 0;
+}
+
+.cards .guide-icon {
+  display: block;
+  width: var(--guide-card-icon);
+  height: var(--guide-card-icon);
+  stroke-width: 1.5;
+  color: var(--accent);
+  margin-bottom: var(--space-8);
+}
+
+.manual .cards h3 {
+  font-size: var(--text-guide-card);
+  font-weight: 600;
+  line-height: 1.2;
+  margin-bottom: var(--space-3);
+}
+
+.cards .tagline {
+  font-weight: 600;
+  margin-bottom: var(--guide-para-gap);
+}
+
+/* The end matter: related links, then the dated list of changes. */
+.manual .resource-links {
+  list-style: none;
+  padding-left: 0;
+}
+
+.manual .resource-links li + li {
+  margin-top: var(--space-2);
+}
+
+.manual .changes td:first-child {
+  white-space: nowrap;
+}
+
+.manual .cta {
+  margin-top: var(--space-16);
+}
+
+@media (max-width: 640px) {
+  .manual .cards {
+    grid-template-columns: 1fr;
+    gap: var(--space-8);
+  }
+}
+
+/* A phone can't split three columns evenly: the example column only needs
+   its chip. */
+@media (max-width: 480px) {
+  .manual table {
+    table-layout: auto;
+  }
 }
 
 /* A phone's 358px card cannot fit a verse line at the pledge size. */
