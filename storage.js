@@ -22,7 +22,6 @@ const LINKED_WORD_PARAM = 'rhymes';
 const LINKED_WORD_PATTERN = /^[a-z][a-z']{0,39}$/;
 const FOCUS_DELAY_MS = 50;
 const LYRIC_TITLE_LABEL = 'Title';
-const DELETE_LYRIC_HEADING = 'Delete page';
 const LEAVE_LYRIC_HEADING = 'Leave page';
 const RENAME_HEADING = 'Rename page';
 const PLACEHOLDER_TITLE = 'Untitled';
@@ -501,7 +500,8 @@ async function findEmptyUntitledPageId() {
   const lyrics = await NotebookList.load();
   if (!lyrics) return null;
   const page = lyrics.find(
-    lyric => lyric.id !== currentLyricId && isEmptyUntitledPage(lyric));
+    lyric => lyric.id !== currentLyricId && !pendingDelete.isWaiting(lyric.id)
+      && isEmptyUntitledPage(lyric));
   return page ? page.id : null;
 }
 
@@ -543,21 +543,17 @@ async function ensurePageOnServer() {
 
 // The server treats both the same way: the owner's call deletes the page,
 // an editor's only takes them off it. Only the words differ.
+// Leaving a shared page asks first. Deleting your own page doesn't: it goes
+// at once, and the notice under the title offers Undo while the delete waits.
 async function deleteLyric({ id, title, shared, owner_name: ownerName }) {
   if (isOffline()) return tellOffline();
-  const confirmed = await Dialog.open(shared
-    ? {
-      heading: LEAVE_LYRIC_HEADING,
-      message: `You'll lose access to “${titleForName(title)}”. ${ownerName || 'Its owner'} keeps it.`,
-      confirmLabel: 'Leave',
-      danger: true,
-    }
-    : {
-      heading: DELETE_LYRIC_HEADING,
-      message: `“${titleForName(title)}” will be deleted, along with everything written in it. This cannot be undone.`,
-      confirmLabel: 'Delete',
-      danger: true,
-    });
+  if (!shared) return holdDelete(id, title);
+  const confirmed = await Dialog.open({
+    heading: LEAVE_LYRIC_HEADING,
+    message: `You'll lose access to “${titleForName(title)}”. ${ownerName || 'Its owner'} keeps it.`,
+    confirmLabel: 'Leave',
+    danger: true,
+  });
   if (!confirmed) return;
 
   if (id === currentLyricId) {
@@ -568,19 +564,58 @@ async function deleteLyric({ id, title, shared, owner_name: ownerName }) {
   if (!res) return tellOffline();
 
   if (id === currentLyricId) startBlankPage(DEFAULT_TITLE);
-  else if (res.ok && !shared && isPageBlocked()) saveBlockedPage();
 
   NotebookList.load();
 }
 
-// The server's answer, or null when the request itself failed.
+const pendingDelete = PendingDelete.create({ send: sendHeldDelete, restore: undoDelete });
+
+function deletedNotice(title) {
+  return `“${titleForName(title)}” deleted.`;
+}
+
+async function holdDelete(id, title) {
+  const wasOpen = id === currentLyricId;
+  if (wasOpen) {
+    clearTimeout(saveTimer);
+    await waitForSaves();
+  }
+  pendingDelete.hold({ id, title, wasOpen });
+  NotebookList.hide(id);
+  if (wasOpen) startBlankPage(DEFAULT_TITLE);
+  PageNotice.show(deletedNotice(title), [{ label: 'Undo', onClick: () => pendingDelete.undo() }]);
+}
+
+function undoDelete({ id, title, wasOpen }) {
+  if (PageNotice.isShowing(deletedNotice(title))) PageNotice.hide();
+  NotebookList.unhide(id);
+  if (wasOpen) openLyric(id);
+}
+
+// The Undo has run out. A delete that didn't reach the server leaves the
+// page where it was, back in the list.
+async function sendHeldDelete({ id, title }) {
+  if (PageNotice.isShowing(deletedNotice(title))) PageNotice.hide();
+  const res = await sendDelete(id);
+  const isGone = Boolean(res) && (res.ok || res.status === HTTP_NOT_FOUND);
+  if (isGone && isPageBlocked()) saveBlockedPage();
+  await NotebookList.load();
+  NotebookList.unhide(id);
+  if (!isGone) PageNotice.show(`“${titleForName(title)}” wasn't deleted. It's back in your notebook.`);
+}
+
+// The server's answer, or null when the request itself failed. keepalive
+// lets a delete sent as the tab closes still arrive.
 async function sendDelete(id) {
   try {
-    return await fetch(`/api/lyrics/${id}`, { method: 'DELETE' });
+    return await fetch(`/api/lyrics/${id}`, { method: 'DELETE', keepalive: true });
   } catch {
     return null;
   }
 }
+
+// Closing the tab ends the Undo, so the delete goes now.
+window.addEventListener('pagehide', () => pendingDelete.sendNow());
 
 // Nothing was changed, so the page and the notebook stay as they are.
 async function tellOffline() {
@@ -795,6 +830,7 @@ async function flushLivePage() {
 // get a few seconds to reach the room; if they cannot (offline), the
 // writer decides whether to lose them.
 async function confirmSignOut() {
+  await pendingDelete.sendNow();
   // Words behind the conflict bar would go with the draft at sign-out, so
   // they are kept as a page of their own first.
   if (pendingConflict && !await keepMineAsCopy()) return askToLogOutAnyway();

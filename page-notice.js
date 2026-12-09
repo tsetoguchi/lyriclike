@@ -44,5 +44,11 @@
     notice.hidden = true;
   }
 
-  window.PageNotice = { show, hide };
+  // Whether the notice up now is this one, so a notice that has run its
+  // course can go without hiding a newer one.
+  function isShowing(text) {
+    return !notice.hidden && textEl.textContent === text;
+  }
+
+  window.PageNotice = { show, hide, isShowing };
 })();

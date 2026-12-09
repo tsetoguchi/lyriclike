@@ -153,7 +153,8 @@
 
   // Draws the rows from a list already fetched, so a change to the row
   // buttons needs no request.
-  function renderLyricsList(lyrics) {
+  function renderLyricsList(allLyrics) {
+    const lyrics = allLyrics.filter(lyric => !hiddenIds.has(lyric.id));
     listedTitles = new Map(lyrics.map(lyric => [lyric.id, lyric.title]));
     const own = lyrics.filter(lyric => !lyric.shared);
     const shared = lyrics.filter(lyric => lyric.shared);
@@ -423,6 +424,16 @@
     else open();
   }
 
+  // A deleted page leaves the list at once, while its delete waits out the
+  // Undo; a list fetched meanwhile still has it, so it stays left out.
+  const hiddenIds = new Set();
+
+  function setHidden(id, isHidden) {
+    if (isHidden) hiddenIds.add(id);
+    else hiddenIds.delete(id);
+    if (window.currentUser && lastListedLyrics) renderLyricsList(lastListedLyrics);
+  }
+
   // Signing out must not leave the last account's pages in the sidebar.
   function clear() {
     Sidebar.close();
@@ -457,5 +468,7 @@
     ownPageCount: currentOwnPageCount,
     refreshPageCount: () => showPageCount(currentOwnPageCount()),
     clear,
+    hide: id => setHidden(id, true),
+    unhide: id => setHidden(id, false),
   };
 })();
