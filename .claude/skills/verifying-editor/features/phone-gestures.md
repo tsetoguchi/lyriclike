@@ -1,8 +1,8 @@
 # Phone gestures
 
 On a phone, swipes move between the sidebar, Lyrics and Rhymes. Holding
-Highlights opens its menu under the finger so one slide picks an overlay,
-and holding a page in the sidebar does the same for that page's menu.
+a switch in the bottom bar shows its name, and holding a page in the
+sidebar opens that page's menu under the finger so one slide picks.
 
 ## Sub-features
 
@@ -12,11 +12,9 @@ and holding a page in the sidebar does the same for that page's menu.
 - `swipe-rhymes` a swipe left on Lyrics opens Rhymes, sidebar stays shut.
 - `swipe-back` a swipe right on Rhymes goes back to Lyrics, sidebar stays
   shut.
-- `hold-open` holding Highlights for 350ms opens its menu.
-- `hold-pick` sliding onto an overlay and letting go switches it and shuts
-  the menu.
-- `hold-miss` letting go off the overlays leaves the menu open.
-- `tap-menu` a quick tap on Highlights still opens and shuts the menu.
+- `hold-name` holding a bar switch for 350ms shows its name above it.
+- `hold-keep` letting go hides the name and leaves the switch as it was.
+- `tap-switch` a quick tap still flips the switch.
 - `page-hold` holding a page row in the sidebar for 500ms opens its menu
   (`#page-menu`: Share, Rename, Delete, or Leave on a shared page).
 - `page-slide` the same finger slides onto an item (`.is-picking`) and
@@ -29,8 +27,7 @@ and holding a page in the sidebar does the same for that page's menu.
 ## How to get to it (user POV)
 
 - Open the site on a phone. Swipe across the lyrics.
-- Press and hold Highlights in the bottom bar's switch capsule, slide up,
-  let go.
+- Press and hold an icon in the bottom bar's switch capsule, let go.
 - Signed in, open the sidebar, press and hold a page, slide onto Rename,
   let go.
 
@@ -56,9 +53,9 @@ const swipe = (fromX, toX, y = 400) => page.evaluate(([fromX, toX, y]) => {
   fire('touchend', toX, false);
 }, [fromX, toX, y]);
 
-// One touch pointer event on the Highlights button.
+// One touch pointer event on the Rhyme Scheme switch.
 const press = (type, x, y) => page.evaluate(([type, x, y]) => {
-  document.getElementById('rhymes-menu-btn').dispatchEvent(new PointerEvent(type, {
+  document.getElementById('rhyme-scheme-toggle').dispatchEvent(new PointerEvent(type, {
     bubbles: true, pointerType: 'touch', clientX: x, clientY: y, pointerId: 7, isPrimary: true }));
 }, [type, x, y]);
 ```
@@ -74,19 +71,16 @@ sidebar with `window.Sidebar.isOpen()`. Wait 600ms after each swipe.
   sidebar is shut.
 - **Swipe back.** On Rhymes, `swipe(150, 330)`. The tab is Lyrics and the
   sidebar is shut.
-- **Hold open.** Note `aria-pressed` on `#rhyme-scheme-toggle` and
-  `#internal-rhyme-toggle`. `press('pointerdown', cx, cy)` at the centre of
-  `#rhymes-menu-btn`, wait 450ms. `#rhymes-menu-popover` is not `hidden`.
-- **Hold pick.** Wait 300ms more for the menu to finish growing, then
-  `press('pointermove', ...)` at the centre of `#internal-rhyme-toggle`. It
-  gains `.is-picking`. `press('pointerup', ...)` there, then
-  `document.getElementById('rhymes-menu-btn').click()` to stand in for the
-  click the phone sends after a hold. Internal rhymes' `aria-pressed` has
-  flipped, Rhyme Scheme's hasn't, and the popover is `hidden`.
-- **Hold miss.** Hold again, then `pointerup` on the button itself and the
-  stand-in click. The popover stays open.
-- **Tap menu.** Hold miss left the popover open. Wait 600ms,
-  `page.click('#rhymes-menu-btn')`: it shuts. Click again: it opens.
+- **Hold name.** Note `aria-pressed` on `#rhyme-scheme-toggle`.
+  `press('pointerdown', cx, cy)` at its centre, wait 450ms. `#switch-name`
+  is not `hidden`, reads "Rhyme Scheme", and its centre is over the
+  switch's centre.
+- **Hold keep.** `press('pointerup', cx, cy)`, then
+  `document.getElementById('rhyme-scheme-toggle').click()` to stand in for
+  the click the phone sends after a hold. `#switch-name` is `hidden` and
+  `aria-pressed` hasn't changed.
+- **Tap switch.** Wait 600ms, `page.click('#rhyme-scheme-toggle')`:
+  `aria-pressed` flips.
 - **Sheet drag.** On Rhymes, click a `#rhyme-results .rhyme-word`, wait
   700ms. Drag `.def-popup` itself straight down from 10px under its top
   with `dragSheet` below. The sheet's height follows its meaning (258 to
@@ -140,8 +134,8 @@ const dragSheet = (dy, ms) => page.evaluate(async ([dy, ms]) => {
 - **Page hold cancel.** `pointerdown`, then after 100ms a `pointermove`
   30px sideways, wait 650ms: no menu.
 - **Proof.** Screenshots to `.playwright-mcp/phone-gestures/`: one with the
-  sidebar open after the mid-screen swipe, one with the menu open during
-  the hold, one with the page menu open.
+  sidebar open after the mid-screen swipe, one with a switch's name
+  showing during the hold, one with the page menu open.
 
 ## Gotchas
 
@@ -150,9 +144,9 @@ const dragSheet = (dy, ms) => page.evaluate(async ([dy, ms]) => {
   selected.
 - The hold helper skips the browser's own click. Without the stand-in
   `click()` you never test that the click after a hold is swallowed, and a
-  bug there shuts the menu the hold just opened.
+  bug there flips the switch the hold only named.
 - A click within 500ms of a hold ends is eaten on purpose. Wait before the
-  tap-menu step.
+  tap-switch step.
 - Mouse presses never start a hold. A `pointerType` other than `touch`
   proves nothing.
 - Space the sheet's moves with `setTimeout`. Paced by

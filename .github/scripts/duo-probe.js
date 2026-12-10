@@ -210,7 +210,7 @@
     failures += await phoneTabScenes();
     failures += await tryScene('notebook',
       ['#notebook-btn', '#rail-open-btn'], ['#sidebar-close-btn', '#sidebar-scrim']);
-    failures += await tryScene('highlights', ['#rhymes-menu-btn'], ['#rhymes-menu-btn']);
+    failures += await tryScene('rhyme-scheme', ['#rhyme-scheme-toggle'], ['#rhyme-scheme-toggle']);
     // Log in puts the cursor in the email field, so the keyboard may open.
     failures += await tryScene('log-in', ['#sign-in-btn'], ['#auth-close'], true);
     failures += await keyboardScene();

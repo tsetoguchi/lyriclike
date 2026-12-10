@@ -1,10 +1,13 @@
 # Bar switches
 
-On a phone the bottom bar has two groups: a capsule of switches
-(`#bar-switches`: Syllables and Highlights) and two place icons
-(`#bar-places`: Notebook and Create, names for screen readers only). A
-switch's dots show its state: hollow grey with grey text when off;
-filled white with white text and an amber chip behind it when on.
+On a phone the bottom bar has two groups: a capsule of three switches
+(`#bar-switches`: Syllables, Rhyme Scheme, Internal Rhymes, as icons
+alone) and two place icons (`#bar-places`: Notebook and Create). Every
+name is for screen readers only; holding a switch shows its name above
+it (`switch-name-hold.js`, see `phone-gestures.md`). A switch shows its
+state twice: off is a grey icon with hollow dots and no chip; on is a
+solid chip behind the icon (amber with dark ink in dark mode, slate with
+paper ink in light mode) and filled dots.
 
 On a desktop (above 768px), the same switches (Syllables, Rhyme Scheme,
 Internal Rhymes) sit in the bar under the lyrics (`#lyric-bar`), a rounded
@@ -18,12 +21,11 @@ Log in and Sign up.
 
 ## Sub-features
 
-- `switch-off` an off switch has hollow dots in the label's grey, and no
-  chip.
-- `switch-on` an on switch has filled white dots, a white label and an
-  amber chip (`--accent-wash` fill, `--accent-border` edge).
-- `switch-no-dot` nothing is drawn under the label.
-- `highlights-on` Highlights counts as on while either overlay is on.
+- `switch-off` an off switch has hollow grey dots and no chip.
+- `switch-on` an on switch has filled dots in `--bar-switch-on-ink` on a
+  `--bar-switch-on-fill` chip.
+- `switch-icons` the three switches are 52×44, icons only; their
+  `.nav-label`s are 1×1px.
 - `places-plain` Create's icon is always white. Notebook's icon is white,
   and grey while the sidebar is open.
 - `desktop-chips` in the bar an on switch has the chip fill
@@ -35,8 +37,8 @@ Log in and Sign up.
 
 ## How to get to it (user POV)
 
-- Open the site on a phone. Tap Syllables. Open Highlights and switch the
-  overlays.
+- Open the site on a phone. Tap each of the three switch icons. Hold one
+  to see its name.
 - Open the site on a desktop. Click the three switches in the bar under
   the lyrics. Make the window phone-narrow and wide again.
 
@@ -58,24 +60,23 @@ const look = id => page.evaluate(id => {
   const circle = icon.querySelector('circle');
   const dot = circle ? getComputedStyle(circle) : {};
   return { on: b.classList.contains('active'), fill: dot.fill, stroke: dot.stroke,
-    icon: getComputedStyle(icon).color, label: getComputedStyle(b.querySelector('.nav-label')).color,
-    under: getComputedStyle(b, '::after').content };
+    icon: getComputedStyle(icon).color, bg: getComputedStyle(b).backgroundColor,
+    width: b.getBoundingClientRect().width };
 }, id);
 ```
 
-White ink is `rgb(226, 231, 239)`, grey is `rgb(139, 150, 166)`.
+Dark ink on amber is `rgb(20, 25, 34)` on `rgb(233, 180, 95)`; grey is
+`rgb(139, 150, 166)`.
 
-- **On.** With `sessionStorage` cleared, Syllables is on.
-  `look('syllable-toggle')` has
-  `fill` white, `stroke` `none`, `icon` white, `label` white, `under`
-  `none`. Its `backgroundColor` is `rgba(233, 180, 95, 0.1)` and
-  `borderColor` `rgba(233, 180, 95, 0.45)`.
-- **Off.** `page.click('#syllable-toggle')`. Now `fill` is `none`,
-  `stroke` grey, `icon` grey, `label` grey, background transparent.
-- **Highlights.** Click `#rhymes-menu-btn` to open its menu. It holds
-  `#rhyme-scheme-toggle` and `#internal-rhyme-toggle` (moved there from
-  the desktop bar). Turn both off: `#rhymes-menu-btn` reads off. Turn one on:
-  it reads on.
+- **On.** With `sessionStorage` cleared, Syllables and Rhyme Scheme are
+  on. `look('syllable-toggle')` has `fill` dark ink, `stroke` `none`,
+  `icon` dark ink, `bg` amber, `width` 52.
+- **Off.** `look('internal-rhyme-toggle')` has `fill` `none`, `stroke`
+  grey, `icon` grey, `bg` `rgba(0, 0, 0, 0)`.
+- **Flip.** `page.click('#internal-rhyme-toggle')`: it reads on, and the
+  word boxes appear on the lyrics.
+- **Light.** Signed in with `localStorage.theme = 'light'`: an on switch's
+  `bg` is `oklch(0.27 0.02 255)`.
 - **Places.** `#create-btn`'s `icon` is white. `#notebook-btn`'s is
   white too; click it: the sidebar opens and its `icon` turns grey.
   `window.Sidebar.hide()`: white again.
@@ -122,7 +123,7 @@ const bar = () => page.evaluate(() => {
   is in the lyrics' top-right corner. Signed out, `header` is `flex` and
   holds Log in and Sign up.
 - **Phone and back.** Resize to 393: `#lyric-bar` is `display: none`, the
-  switches are in `#bottom-nav` / `#rhymes-menu-popover`, `#share-btn` is
+  switches are in `#bar-switches`, `#share-btn` is
   back in `.panel-header`. Resize to 1440: all back in the bar.
 - **Proof.** Screenshots of the bar (`clip` the bottom 90px) signed in and
   out at 1440 and 1000, to `.playwright-mcp/bar-switches/`.
@@ -135,5 +136,5 @@ const bar = () => page.evaluate(() => {
 - A switch you just clicked is still under the pointer. Under the pointer
   an off switch is white, not grey, so move the pointer away before you
   read it.
-- Forced-colours mode paints everything one colour. Hollow against filled
-  still shows the state there, colour doesn't.
+- Forced-colours mode drops the chip's fill, so on switches get
+  `Highlight` instead. Hollow against filled dots shows the state too.
