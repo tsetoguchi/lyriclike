@@ -4,8 +4,8 @@
 (function defineSamplePointer() {
   'use strict';
 
-  const TIP_POINTER = 'Click a word to explore rhymes';
-  const TIP_TOUCH = 'Tap a word to explore rhymes';
+  const TIP_POINTER = 'Click a word to see its rhymes';
+  const TIP_TOUCH = 'Tap a word to see its rhymes';
   // Space left between the arrow's ends and what they point from and to.
   const END_GAP_PX = 8;
   // Shorter than this the arrow reads as a smudge, not a pointer.
