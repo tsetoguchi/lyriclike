@@ -18,7 +18,7 @@
   const TOUR_SEEN_KEY = 'tour_seen';
   const PENDING_SHARE_KEY = 'pending_shared';
   const PENDING_INVITE_KEY = 'pending_invite';
-  const LINK_QUERY_PARAMS = Object.freeze(['word', 'invite']);
+  const LINK_QUERY_PARAMS = Object.freeze(['rhymes', 'invite']);
   const LINK_HASH_PARAMS = Object.freeze(['shared', 'signup_token', 'reset_token']);
 
   function hasLinkDestination(href, storedKeys) {

@@ -1932,6 +1932,8 @@ function startEditor() {
   if (linkedWord === null && isNewVisitor) offerExample();
   else restoreDraft();
   if (linkedWord === null || !window.showRhymesForWord) return;
+  // reopen-spot.js reads this, so the old spot's word doesn't replace it.
+  window.cameForLinkedWord = true;
   openOnLinkedWord(linkedWord);
   trackEvent('linked_word_opened', { word: linkedWord });
   // The sample's tour never runs for them, so they get one of their own.
