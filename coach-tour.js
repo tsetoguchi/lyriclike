@@ -57,16 +57,17 @@
   // when the page reports that event. Next stays, so the ask is never the
   // only way on.
   const SWITCHES_STEP = {
-    // On a phone the switches live in the bottom bar: Syllables, and the
-    // rhyme letters inside Highlights.
+    // On a phone the switches live in the bottom bar as icons, side by
+    // side, so all three light up as one.
     target: '#syllable-toggle, #rhyme-scheme-toggle',
-    phoneTarget: '#bottom-nav #syllable-toggle, #bottom-nav #rhymes-menu-btn',
+    phoneTarget: '#bottom-nav #syllable-toggle, #bottom-nav #rhyme-scheme-toggle, ' +
+      '#bottom-nav #internal-rhyme-toggle',
     live: true,
     title: 'Show or hide them',
     text: '{Click} these to turn the syllable counts and the rhyme letters ' +
       'on and off.',
-    phoneText: 'Tap Syllables to turn the counts on and off. The rhyme ' +
-      'letters are under Highlights.',
+    phoneText: 'Tap these to turn the syllable counts and the rhyme letters ' +
+      'on and off. Hold one to see its name.',
   };
 
   // The numbers and the letters share one card, and the switches that turn
@@ -77,8 +78,7 @@
     text: 'The numbers are syllables, and the letters show which lines rhyme. ' +
       'Turn either off here.',
     phoneText: 'The numbers are syllables, and the letters show which lines ' +
-      'rhyme. Tap Syllables to turn the counts off; the letters are under ' +
-      'Highlights.',
+      'rhyme. Tap these to turn either off; hold one to see its name.',
   };
 
   // Another line's last word than the one already picked, so the rhymes that

@@ -88,7 +88,7 @@ Start signed out with `localStorage` and `sessionStorage` cleared.
    changes to that word, but the view stays on Lyrics. That is on purpose.
 4. Click `#tab-rhyme-word`. The rhymes panel shows the first group open
    with 30 chips.
-5. Swipes, the Highlights hold, the bar switches and the edge fades each
+5. Swipes, the switch-name hold, the bar switches and the edge fades each
    have a recipe in `features/`. The test browser has no touch screen;
    `features/phone-gestures.md` has the helpers that fake one.
 

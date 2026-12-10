@@ -1,11 +1,12 @@
 // The small taps the phone plays in the iOS and Android apps. They mark a
 // physical moment only: a drag crossing the line where letting go would
-// commit, a held press opening its menu, a switch flipping, a share landing
-// or failing. Everything else stays silent, so these keep their meaning.
+// commit, a held press opening a menu or a name, a switch flipping, a bar
+// button pressed, a share landing or failing. Everything else stays silent,
+// so these keep their meaning.
 //
 // The moments map to the system's own feedback (@capacitor/haptics):
-//   tap      light impact            a switch flipping
-//   snap     medium impact           a held press opening its menu
+//   tap      light impact            a switch flipping, Notebook or Create pressed
+//   snap     medium impact           a held press opening a menu or showing a name
 //   tick     selection changed       crossing a drag's line, sliding onto an item
 //   success  notification success    a share that landed
 //   error    notification error      a share or remove that failed

@@ -2594,8 +2594,7 @@ header .nav-icon circle {
   stroke-linecap: round;
 }
 
-/* The same short list as the Highlights menu: name, and a tick for the
-   chosen order. */
+/* A short list: name, and a tick for the chosen order. */
 .rhyme-sort-menu {
   position: absolute;
   top: calc(100% + var(--space-2));
@@ -2638,8 +2637,7 @@ header .nav-icon circle {
   }
 }
 
-/* Amber like the Highlights menu's chosen overlay: in a popup, away from the
-   picked word, it marks what is on. */
+/* Amber: in a popup, away from the picked word, it marks what is on. */
 .rhyme-sort-option[aria-checked="true"] {
   color: var(--accent);
 }
@@ -6320,9 +6318,10 @@ body.signed-in .sidebar-links {
   }
 
   /* Apple's bars keep switches and places apart: a tab bar only takes you
-     somewhere. So the two switches for what the page shows sit together in
+     somewhere. So the three switches for what the page shows sit together in
      one capsule, and the two places sit beside it as plain icons. */
   .bar-switches {
+    position: relative;
     display: flex;
     gap: var(--space-1);
     padding: var(--space-1);
@@ -6333,11 +6332,6 @@ body.signed-in .sidebar-links {
   .bar-places {
     display: flex;
     gap: var(--space-2);
-  }
-
-  .rhymes-menu {
-    position: relative;
-    display: flex;
   }
 
   /* No printed caps from the desktop tools: plain body text, quieter. */
@@ -6378,34 +6372,6 @@ body.signed-in .sidebar-links {
     white-space: nowrap;
   }
 
-  /* Under 360 wide the switches' names don't fit beside the places, so the
-     switches go to icons too, their names kept for screen readers. */
-  @media (max-width: 359px) {
-    .bar-switches > .toggle-btn,
-    .rhymes-menu > .toggle-btn {
-      width: var(--tap-target);
-      padding: 0;
-    }
-
-    .bar-switches > .toggle-btn .nav-label,
-    .rhymes-menu > .toggle-btn .nav-label {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
-    }
-
-    /* Centred on the narrow Highlights icon, the menu would run off the
-       left edge, so it starts at the icon's edge instead. */
-    .bar-switches .rhymes-menu-popover {
-      left: 0;
-      translate: none;
-      transform-origin: bottom left;
-    }
-  }
-
   .bottom-nav .nav-icon {
     display: block;
     width: var(--bar-icon-size);
@@ -6429,121 +6395,87 @@ body.signed-in .sidebar-links {
     height: var(--bar-switch-icon-size);
   }
 
-  /* A switch that is on gets a grey chip, like the bar under the lyrics on
-     desktop, and its icon fills in: hollow dots when off, filled when on.
-     Inside the capsule it can't be read as the selected tab. */
+  /* The switches are icons alone, like Apple's toggle buttons outside a
+     list; their names stay for screen readers, and holding one shows its
+     name (switch-name-hold.js). */
+  .bar-switches > .toggle-btn {
+    width: var(--bar-switch-width);
+    padding: 0;
+    /* A held press shows the name, so the page mustn't scroll or show the
+       system's long-press callout under it. */
+    touch-action: none;
+    -webkit-touch-callout: none;
+    user-select: none;
+  }
+
+  .bar-switches > .toggle-btn .nav-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* On is a filled chip behind the icon: a shape that appears, not only a
+     color, and 3:1 or more against the bar in both themes. */
   .bottom-nav .toggle-btn.active {
     background: transparent;
     border-color: transparent;
     color: var(--ink-faded);
   }
 
-  .bar-switches > .toggle-btn.active,
-  .rhymes-menu > .toggle-btn.active {
-    background: var(--ink-wash-strong);
-    border-color: transparent;
-    color: var(--ink);
+  .bar-switches > .toggle-btn.active {
+    background: var(--bar-switch-on-fill);
+    color: var(--bar-switch-on-ink);
   }
 
-  .bar-switches > .toggle-btn .nav-icon circle,
-  .rhymes-menu > .toggle-btn .nav-icon circle {
+  /* A second sign that needs no color: the dots are hollow while off and
+     fill in when on, so the state still shows where the chip can't, as in
+     forced-colors mode. */
+  .bar-switches > .toggle-btn .nav-icon circle {
     fill: none;
     stroke: currentColor;
     stroke-width: 1.5;
   }
 
-  .bar-switches > .toggle-btn.active .nav-icon circle,
-  .rhymes-menu > .toggle-btn.active .nav-icon circle {
+  .bar-switches > .toggle-btn.active .nav-icon circle {
     fill: currentColor;
     stroke: none;
   }
 
-  .bottom-nav .toggle-btn:hover {
-    background: transparent;
-  }
-
-  /* The two rhyme overlays open upward from their shared slot as a short
-     list: icon, name, and a tick for whichever is on. */
-  .rhymes-menu-popover {
+  /* The name a held switch shows, above it. */
+  .switch-name {
     position: absolute;
     bottom: calc(100% + var(--space-3));
-    left: 50%;
-    /* translate centres it, so transform is free to scale it. */
     translate: -50% 0;
-    display: flex;
-    flex-direction: column;
-    min-width: calc(192 * var(--type-unit));
-    padding: var(--space-1) 0;
+    padding: var(--space-2) var(--space-3);
     background: var(--paper);
     border: var(--hairline) solid var(--margin-line);
     border-radius: var(--radius-md);
     box-shadow: var(--shadow-popup);
-    /* Grows up out of the Highlights button on the account menu's curve. */
-    transform-origin: bottom center;
-    transition:
-      opacity var(--duration-base) var(--ease-enter),
-      transform var(--duration-flash) var(--ease-pop),
-      visibility 0s;
-  }
-
-  /* Stays laid out while hidden so it can shrink away instead of vanishing.
-     Visibility waits for the fade, so taps and screen readers skip it only
-     once it's out of sight. */
-  .rhymes-menu-popover[hidden] {
-    display: flex;
-    opacity: 0;
-    visibility: hidden;
-    transform: scale(0.88);
-    transition:
-      opacity var(--duration-base) var(--ease-exit),
-      transform var(--duration-base) var(--ease-exit),
-      visibility 0s var(--duration-base);
-  }
-
-  .bottom-nav .rhymes-menu-popover .toggle-btn {
-    flex-direction: row;
-    align-items: center;
-    gap: var(--space-3);
-    padding: var(--space-3) var(--space-4);
+    color: var(--ink);
     font-size: var(--text-footnote);
-    color: var(--ink);
     white-space: nowrap;
-    text-align: left;
+    pointer-events: none;
   }
 
-  .bottom-nav .rhymes-menu-popover .toggle-btn.active {
-    color: var(--ink);
+  .switch-name[hidden] {
+    display: none;
   }
 
-  /* Under the finger while Highlights is held (highlights-hold.js). */
-  .bottom-nav .rhymes-menu-popover .toggle-btn.is-picking {
-    background: var(--switch-fill-hover);
-  }
-
-  /* A held press opens the menu, so the page mustn't scroll or show the
-     system's long-press callout under it. */
-  #rhymes-menu-btn {
-    touch-action: none;
-    -webkit-touch-callout: none;
-    user-select: none;
-  }
-
-  /* Drawn, not typed: iA Writer Quattro's ✓ reads as a square-root sign. */
-  .rhymes-menu-popover .toggle-btn.active::after {
-    content: "";
-    width: var(--check-size);
-    height: var(--check-size);
-    margin-left: auto;
-    background: currentColor;
-    -webkit-mask: var(--check-mask) center / contain no-repeat;
-    mask: var(--check-mask) center / contain no-repeat;
+  .bottom-nav .toggle-btn:not(.active):hover {
+    background: transparent;
   }
 }
 
-@media (max-width: 768px) and (prefers-reduced-motion: reduce) {
-  .rhymes-menu-popover,
-  .rhymes-menu-popover[hidden] {
-    transform: none;
+/* Forced colors drop the chip's fill, so an on switch gets the system's
+   own highlight instead. */
+@media (max-width: 768px) and (forced-colors: active) {
+  .bar-switches > .toggle-btn.active {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
   }
 }
 

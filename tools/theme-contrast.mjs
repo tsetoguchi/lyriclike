@@ -163,6 +163,9 @@ add('focus ring (amber) on page', ['--accent'], ['--desk'], UI);
 add('focus ring (amber) on panel', ['--accent'], ['--panel-card'], UI);
 add('focused field edge', ['--border-focus'], ['--panel-field'], UI);
 add('switch-on rim', ['--desk', '--accent-border'], ['--desk'], UI);
+add('phone bar switch, on chip vs page', ['--bar-switch-on-fill'], ['--desk'], UI);
+add('phone bar switch, icon on its chip', ['--bar-switch-on-ink'], ['--bar-switch-on-fill'], UI);
+add('phone bar switch, icon when off', ['--ink-faded'], ['--desk'], UI);
 add('scrollbar thumb', ['--desk', '--scrollbar-thumb'], ['--desk'], UI);
 
 function run(name, tokens) {

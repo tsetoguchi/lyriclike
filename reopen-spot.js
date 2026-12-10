@@ -18,12 +18,13 @@
   const MAX_WORD_LENGTH = 64;
 
   // Pure: what to put back, or null for nothing. Only the page it was kept
-  // for, and only if it is recent.
-  function spotToRestore(saved, { pageId, nowMs }) {
+  // for, and only if it is recent. A word they came in on a link for beats
+  // the old one: only the scroll comes back then.
+  function spotToRestore(saved, { pageId, nowMs, cameForWord = false }) {
     if (!saved || typeof saved !== 'object' || saved.pageId !== pageId) return null;
     if (!Number.isFinite(saved.at) || nowMs - saved.at >= MAX_AGE_MS || nowMs < saved.at) return null;
     const scrollTop = Number.isFinite(saved.scrollTop) && saved.scrollTop > 0 ? saved.scrollTop : 0;
-    const word = typeof saved.word === 'string' && saved.word.length <= MAX_WORD_LENGTH ? saved.word : '';
+    const word = !cameForWord && typeof saved.word === 'string' && saved.word.length <= MAX_WORD_LENGTH ? saved.word : '';
     // The Rhymes tab only comes back with a word to show on it.
     const tab = saved.tab === RHYMES_TAB && word ? RHYMES_TAB : LYRICS_TAB;
     return { scrollTop, tab, word };
@@ -80,7 +81,11 @@
 
   function putBackSpot() {
     if (typeof currentLyricId !== 'string') return;
-    const spot = spotToRestore(readSpot(), { pageId: currentLyricId, nowMs: Date.now() });
+    const spot = spotToRestore(readSpot(), {
+      pageId: currentLyricId,
+      nowMs: Date.now(),
+      cameForWord: window.cameForLinkedWord === true,
+    });
     if (!spot) return;
     if (spot.word && window.showRhymesForWord) window.showRhymesForWord(spot.word, null);
     // Before the tab switch: a hidden box can't be scrolled, but it keeps

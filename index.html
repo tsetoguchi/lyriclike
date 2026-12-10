@@ -311,11 +311,8 @@
     <span class="sample-pointer-tip"></span>
   </div>
   <nav class="bottom-nav" id="bottom-nav" aria-label="Page tools">
-    <div class="bar-switches" id="bar-switches">
-      <div class="rhymes-menu" id="rhymes-menu">
-        <div class="rhymes-menu-popover" id="rhymes-menu-popover" hidden></div>
-        <button id="rhymes-menu-btn" class="toggle-btn" aria-expanded="false" aria-controls="rhymes-menu-popover"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="4" y1="8" x2="15" y2="8"/><circle cx="19" cy="8" r="2"/><line x1="4" y1="16" x2="15" y2="16"/><circle cx="19" cy="16" r="2"/></svg><span class="nav-label">Highlights</span></button>
-      </div>
+    <div class="bar-switches" id="bar-switches" role="group" aria-label="Show on your lyrics">
+      <span class="switch-name" id="switch-name" aria-hidden="true" hidden></span>
     </div>
     <div class="bar-places" id="bar-places"></div>
   </nav>
@@ -546,7 +543,7 @@
   <script src="keyboard-inset.js"></script>
   <script src="page-notice.js"></script>
   <script src="app.js"></script>
-  <script src="highlights-hold.js"></script>
+  <script src="switch-name-hold.js"></script>
   <script src="side-panel.js"></script>
   <script src="rhymes-close.js"></script>
   <script src="bottom-bar.js"></script>

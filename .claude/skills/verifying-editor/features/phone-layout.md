@@ -8,9 +8,9 @@ Rhymes tab label but keeps the writer on their lyrics.
 - `phone-tabs` shows Lyrics and Rhymes tabs; rhymes hidden at first.
 - `phone-pick` puts the picked word on the Rhymes tab label.
 - `phone-rhymes` opens the rhymes view from the tab.
-- `phone-nav` shows the bottom bar on Lyrics: a capsule with Syllables
-  and Highlights, and Notebook and Create as icons. Rhyme Scheme and
-  Internal Rhymes sit in the Highlights menu.
+- `phone-nav` shows the bottom bar on Lyrics: a capsule with the
+  Syllables, Rhyme Scheme and Internal Rhymes icons, and Notebook and
+  Create as icons.
 
 ## How to get to it (user POV)
 
@@ -27,10 +27,10 @@ Preconditions:
   `show-lyrics` and `#rhymes-panel` is `display: none`.
 - **Nav.** Before leaving Lyrics: `#bottom-nav` has opacity 1 and no
   `ducked` or `off-screen` class. Its children are `#bar-switches`
-  (holding `#syllable-toggle` and `#rhymes-menu`) and `#bar-places`
-  (holding `#notebook-btn` and `#create-btn`). "Syllables" and
-  "Highlights" show as words; the Notebook and Create `.nav-label`s are
-  1×1px, for screen readers.
+  (holding `#switch-name`, `#syllable-toggle`, `#rhyme-scheme-toggle` and
+  `#internal-rhyme-toggle`) and `#bar-places` (holding `#notebook-btn` and
+  `#create-btn`). Every `.nav-label` in the bar is 1×1px, for screen
+  readers.
 - **Pick.** `pickWord(page, 'night', 'touchend')`. `#tab-rhyme-word` reads
   `night`. The view stays on Lyrics, on purpose.
 - **Open rhymes.** Click `#tab-rhyme-word`. `.main` has `show-rhymes` and
