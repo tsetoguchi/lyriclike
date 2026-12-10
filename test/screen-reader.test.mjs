@@ -35,9 +35,15 @@ describe('the meaning popup', () => {
     assert.match(APP, /popup\.setAttribute\('aria-label', 'Meaning of ' \+ word\)/);
   });
 
-  it('closes on Escape', () => {
-    const show = APP.slice(APP.indexOf('function showDefinition'));
-    assert.match(show.slice(0, 3000), /'Escape'/);
+  // Wherever focus is: a mouse leaves it on the chip, in the rhymes panel.
+  it('closes on Escape before anything else hears it', () => {
+    const start = APP.indexOf('function closeDefinitionOnEscape');
+    assert.ok(start > 0, 'no closeDefinitionOnEscape');
+    const listener = APP.slice(start, start + 400);
+    assert.match(listener, /'Escape'/);
+    assert.match(listener, /stopPropagation\(\)/);
+    assert.match(listener, /closeDefinition\(\)/);
+    assert.match(listener, /\}, true\);/);
   });
 });
 

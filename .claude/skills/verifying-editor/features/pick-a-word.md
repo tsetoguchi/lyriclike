@@ -44,6 +44,10 @@ Preconditions:
   `alight, alright, bite`, and the menu closes.
 - **Meaning.** Click a chip. `.def-popup` opens with a meaning, and the
   line still says "night". Close it by clicking outside it.
+- **Escape over a meaning.** Open a meaning with a mouse click and press
+  `Escape`: `.def-popup` is gone and `RhymesPanel.isOpen()` is still
+  `true`. Open one from the keyboard (focus a chip, `Enter`): focus is
+  in `.def-popup`, and `Escape` sends it back to the chip.
 - **Proof.** Screenshot the open meaning to
   `.playwright-mcp/pick-a-word/`.
 - **Close.** Click `#rhymes-close-btn`. `.main` gains `rhymes-closed`,
@@ -76,8 +80,7 @@ Preconditions:
   next run. So does a closed panel (`localStorage.rhymes_panel_open`).
 - The ✕ and the chip exist only above 768px. On a phone they are
   `display: none` and the tabs do the job.
-- `Escape` doesn't close a meaning opened by a mouse click: focus stays on
-  the chip, inside the rhymes panel, so `Escape` closes the panel behind
-  the meaning instead (a known bug, reported). The `.def-overlay` then
-  still blocks every later click. Click outside the sheet to close it,
-  and never press `Escape` with a meaning open.
+- An open meaning's `.def-overlay` blocks every later click. Close it
+  first, by clicking outside the sheet or with `Escape`. `Escape` takes
+  only the meaning, even when a mouse click left focus on the chip; a
+  second `Escape` then closes the panel.
