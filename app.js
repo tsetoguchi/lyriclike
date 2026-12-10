@@ -1871,6 +1871,16 @@ function closeDefinition() {
   definitionOpener = null;
 }
 
+// Escape closes an open meaning wherever focus is. A mouse leaves focus on
+// the chip, inside the rhymes panel, and the panel would close behind the
+// meaning instead. Caught first, so nothing else hears this Escape.
+document.addEventListener('keydown', function closeDefinitionOnEscape(event) {
+  if (event.key !== 'Escape' || !document.querySelector('.def-popup')) return;
+  event.preventDefault();
+  event.stopPropagation();
+  closeDefinition();
+}, true);
+
 // Grey bars in the shape of a meaning (renderDefinition): the word, how it
 // sounds, then two kinds of word with their meanings.
 function definitionSkeletonLine(className, width) {
@@ -1905,11 +1915,6 @@ function showDefinition(word, anchorEl, opener = null) {
   popup.setAttribute('aria-label', 'Meaning of ' + word);
   popup.tabIndex = -1;
   popup.innerHTML = DEFINITION_SKELETON_HTML;
-  popup.addEventListener('keydown', function closeOnEscape(event) {
-    if (event.key !== 'Escape') return;
-    event.stopPropagation();
-    closeDefinition();
-  });
   document.body.appendChild(popup);
   if (opener) {
     definitionOpener = opener;
