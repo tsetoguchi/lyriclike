@@ -32,6 +32,11 @@ describe('spotToRestore', () => {
     assert.equal(spotToRestore({ ...saved, at: undefined }, { pageId: 'a', nowMs: NOW }), null);
   });
 
+  it('keeps only the scroll when they came in on a word link', () => {
+    assert.deepEqual(spotToRestore(saved, { pageId: 'a', nowMs: NOW, cameForWord: true }),
+      { scrollTop: 640, tab: 'lyrics', word: '' });
+  });
+
   it('stays on Lyrics when there is no word for the Rhymes tab', () => {
     assert.equal(spotToRestore({ ...saved, word: '' }, { pageId: 'a', nowMs: NOW }).tab, 'lyrics');
   });
