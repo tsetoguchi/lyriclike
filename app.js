@@ -142,6 +142,12 @@ function tapSwitch() {
   if (window.AppHaptics) window.AppHaptics.tap();
 }
 
+// The bar's two places, the sidebar and a new page, tap the same way, so
+// every button in the bar answers the finger alike.
+for (const placeBtn of [notebookBtn, createBtn]) {
+  placeBtn.addEventListener('click', tapSwitch);
+}
+
 // aria-pressed is what tells a screen reader the switch is on; the class is
 // only how it looks.
 function setToggleState(button, isOn) {
