@@ -2199,9 +2199,9 @@ if (window.visualViewport) {
 // A blank page has no word to click yet, so the hint points at the rhymes
 // that come by themselves once a line is done.
 const RHYME_HINT_TOUCH =
-  'Write a line. Its last word’s rhymes show under Rhymes when you start the next one.';
+  'Write a line. Its last word\'s rhymes show under Rhymes when you start the next one.';
 const RHYME_HINT_POINTER =
-  'Write a line. Its last word’s rhymes show up when you start the next one.';
+  'Write a line. Its last word\'s rhymes show up when you start the next one.';
 const EMPTY_RESULTS_TOUCH = 'Tap a word in your lyrics<br>and its rhymes appear here';
 const EMPTY_RESULTS_POINTER = 'Click a word in your lyrics<br>to see what rhymes with it';
 

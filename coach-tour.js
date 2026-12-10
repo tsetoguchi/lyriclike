@@ -109,7 +109,7 @@
     phoneTarget: RHYMES_TAB,
     title: 'The next line',
     text: 'When you start a new line, the rhymes switch to the last word of ' +
-      'the line above, ready for the word that answers it.',
+      'the line above, so you can rhyme with it.',
   };
 
   // Four steps, not six: the sample already says it is one, and the
