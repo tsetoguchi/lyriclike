@@ -2,8 +2,7 @@
 // row's own buttons are hidden: Share, Rename and Delete (or Leave) in one
 // place. Loads before storage.js, which hands each row to watchForHold.
 // The finger that opened it can slide on to an item and let go there to pick
-// it, as on Highlights (highlights-hold.js); let go anywhere else and the
-// menu stays open for a tap.
+// it; let go anywhere else and the menu stays open for a tap.
 (function initPageMenu() {
   'use strict';
 

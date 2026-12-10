@@ -17,11 +17,9 @@ const { createHaptics } = require('../haptics.js');
 const HAPTICS_SOURCE = readFileSync(new URL('../haptics.js', import.meta.url), 'utf8');
 const SIDEBAR_SOURCE = readFileSync(new URL('../sidebar-swipe.js', import.meta.url), 'utf8');
 const SHEET_SOURCE = readFileSync(new URL('../sheet-drag.js', import.meta.url), 'utf8');
-const HOLD_SOURCE = readFileSync(new URL('../highlights-hold.js', import.meta.url), 'utf8');
 
 const SIDEBAR_WIDTH = 300;
 const SHEET_HEIGHT = 300;
-const HOLD_MS = 350;
 const SLOW_MS = 1000;
 
 // Stands in for @capacitor/haptics and records each call by name.
@@ -314,105 +312,6 @@ describe('meaning sheet haptics', () => {
     sheet.drag([20, 60, 90]);
     assert.equal(sheet.count('tick'), 0);
     assert.deepEqual(sheet.moments, ['startTicks', 'endTicks']);
-    mock.timers.reset();
-  });
-});
-
-function makeHoldElement() {
-  const handlers = {};
-  const names = new Set();
-  return {
-    handlers,
-    clicks: 0,
-    classList: { add: n => names.add(n), remove: n => names.delete(n), contains: n => names.has(n) },
-    addEventListener: (type, handler) => { handlers[type] = handler; },
-  };
-}
-
-// The Highlights button with two overlays in its menu, haptics counted.
-function loadHold() {
-  // A test that failed may have left the fake clock on.
-  mock.timers.reset();
-  mock.timers.enable({ apis: ['setTimeout'] });
-  const buttonEl = makeHoldElement();
-  const popoverEl = makeHoldElement();
-  const items = [makeHoldElement(), makeHoldElement()];
-  for (const item of items) {
-    item.closest = () => item;
-    item.click = () => { item.clicks += 1; };
-  }
-  popoverEl.contains = node => items.includes(node);
-  const state = { isOpen: false, pointAt: null };
-  const counter = countingHaptics();
-  const window = {
-    isRhymesMenuOpen: () => state.isOpen,
-    setRhymesMenuOpen: isOpen => {
-      // The snap must already have played when the menu shows.
-      if (isOpen) state.snapsBeforeOpen = counter.count('snap');
-      state.isOpen = isOpen;
-    },
-    AppHaptics: counter.haptics,
-  };
-  const document = {
-    getElementById: id => ({ 'rhymes-menu-btn': buttonEl, 'rhymes-menu-popover': popoverEl })[id],
-    elementFromPoint: () => state.pointAt,
-  };
-  vm.runInNewContext(HOLD_SOURCE, { window, document, setTimeout, clearTimeout, Math });
-  const pointer = (x, y, timeStamp = 0) => ({
-    clientX: x, clientY: y, timeStamp, pointerType: 'touch', stopImmediatePropagation: () => {},
-  });
-  return { ...counter, buttonEl, items, state, pointer };
-}
-
-describe('Highlights hold haptics', () => {
-  it('snaps once, in the same turn the menu opens', () => {
-    const hold = loadHold();
-    hold.buttonEl.handlers.pointerdown(hold.pointer(100, 600));
-    mock.timers.tick(HOLD_MS - 1);
-    assert.equal(hold.count('snap'), 0);
-    mock.timers.tick(1);
-    assert.equal(hold.count('snap'), 1);
-    assert.equal(hold.state.snapsBeforeOpen, 1);
-    mock.timers.reset();
-  });
-
-  it('ticks each time the finger slides onto another overlay, not on every move', () => {
-    const hold = loadHold();
-    const { handlers } = hold.buttonEl;
-    handlers.pointerdown(hold.pointer(100, 600));
-    mock.timers.tick(HOLD_MS);
-    hold.state.pointAt = hold.items[0];
-    handlers.pointermove(hold.pointer(100, 500));
-    handlers.pointermove(hold.pointer(101, 499));
-    handlers.pointermove(hold.pointer(102, 498));
-    hold.state.pointAt = null;
-    handlers.pointermove(hold.pointer(100, 470));
-    hold.state.pointAt = hold.items[1];
-    handlers.pointermove(hold.pointer(100, 450));
-    hold.state.pointAt = hold.items[0];
-    handlers.pointermove(hold.pointer(100, 500));
-    assert.equal(hold.count('tick'), 3);
-    handlers.pointerup(hold.pointer(100, 500, 1000));
-    assert.equal(hold.items[0].clicks, 1);
-    assert.equal(hold.count('endTicks'), 1);
-    mock.timers.reset();
-  });
-
-  it('plays only the readying for a quick tap', () => {
-    const hold = loadHold();
-    hold.buttonEl.handlers.pointerdown(hold.pointer(100, 600));
-    mock.timers.tick(100);
-    hold.buttonEl.handlers.pointerup(hold.pointer(100, 600, 100));
-    assert.deepEqual(hold.moments, ['startTicks', 'endTicks']);
-    mock.timers.reset();
-  });
-
-  it('plays nothing more once the finger wanders off before the hold', () => {
-    const hold = loadHold();
-    hold.buttonEl.handlers.pointerdown(hold.pointer(100, 600));
-    hold.buttonEl.handlers.pointermove(hold.pointer(100, 640));
-    mock.timers.tick(HOLD_MS);
-    assert.deepEqual(hold.moments, ['startTicks', 'endTicks']);
     mock.timers.reset();
   });
 });

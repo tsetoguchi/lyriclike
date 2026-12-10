@@ -22,6 +22,10 @@
   --accent-wash: rgba(233, 180, 95, 0.10);  /* active-page tint */
   --accent-wash-strong: rgba(233, 180, 95, 0.16);  /* behind the picked word */
   --accent-border: rgba(233, 180, 95, 0.45);  /* the rim of a switch that is on */
+  /* A phone bar switch that is on: a solid amber chip (10.3:1 on the desk)
+     with dark ink on it (9.4:1). */
+  --bar-switch-on-fill: var(--accent);
+  --bar-switch-on-ink: var(--on-accent);
   --hover-dim: brightness(0.85); /* an amber button under the pointer */
   --on-accent: #141922;         /* text on solid amber (9.6:1) */
   --picked-fill: var(--accent-wash-strong);  /* the box behind the picked word */
@@ -129,7 +133,8 @@
   --resize-handle-width: 10px;
   --nav-icon-size: 24px;
   --bar-icon-size: 26px;
-  --bar-switch-icon-size: 20px;  /* inside the bottom bar's capsule, beside a label */
+  --bar-switch-icon-size: 22px;  /* inside the bottom bar's capsule, alone */
+  --bar-switch-width: 52px;      /* each switch in that capsule: a tap target and a bit */
   --header-icon-size: 20px;
   --quiet-icon-size: 16px;
   /* A button in the bar under the lyrics, and any button sized like it. */
@@ -181,7 +186,7 @@
   /* The smallest a control should be under a fingertip. */
   --tap-target: 44px;
 
-  /* The tick beside a switched-on item in the phone's Highlights menu. */
+  /* The tick beside the chosen item in a short menu. */
   --check-size: 14px;
   --check-mask: url("assets/check.svg");
 
@@ -395,6 +400,10 @@
   --picked-fill: var(--accent);
   --picked-ink: var(--on-accent);
   --accent-border: rgba(233, 180, 95, 0.9);
+  /* Solid amber is only 1.8:1 on the light page, too faint to read as on,
+     so a bar switch that is on is a slate chip by day (12:1), paper icon. */
+  --bar-switch-on-fill: var(--ink);
+  --bar-switch-on-ink: var(--desk);
   --hover-dim: brightness(0.92);
   --on-accent: #141922;
 

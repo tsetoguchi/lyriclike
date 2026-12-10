@@ -14,10 +14,8 @@ letter, and internal rhymes can be marked inside lines.
 
 - Type lyrics in the editor.
 - Use the three switches in the bar under the lyrics (`#lyric-bar`):
-  Syllables, Rhyme Scheme, Internal Rhymes. On a phone, Syllables is in
-  the bottom bar and the other two are in its Highlights menu
-  (`#rhymes-menu-btn` opens `#rhymes-menu-popover`; its switches can't be
-  clicked until it is open).
+  Syllables, Rhyme Scheme, Internal Rhymes. On a phone the same three
+  are icons in the bottom bar (`#bar-switches`).
 
 ## Driving it with Playwright MCP
 

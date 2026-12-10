@@ -22,7 +22,6 @@ const LAYERS = [
   { isOpen: () => isOverlayOpen(feedbackOverlay), close: closeFeedbackBox },
   { isOpen: () => !accountMenu.hidden, close: () => window.closeAccountMenu() },
   { isOpen: isDefinitionOpen, close: closeDefinition },
-  { isOpen: isRhymesMenuOpen, close: () => setRhymesMenuOpen(false) },
   { isOpen: () => Sidebar.isOpen() && !Sidebar.isDocked(), close: () => Sidebar.hide() },
   { isOpen: isPreviewOnPhone, close: () => window.PagePreview.close() },
   { isOpen: isSidePanelOnPhone, close: () => window.SidePanel.close() },
@@ -97,7 +96,6 @@ function watchLayers() {
   observer.observe(feedbackOverlay, watchClass);
   observer.observe(accountMenu, { attributes: true, attributeFilter: ['hidden'] });
   observer.observe(mainEl, watchClass);
-  observer.observe(rhymesMenuPopoverEl, { attributes: true, attributeFilter: ['hidden'] });
 }
 
 window.addEventListener('popstate', handlePopState);

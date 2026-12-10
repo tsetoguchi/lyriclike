@@ -178,7 +178,7 @@ describe('the shared stylesheet', () => {
 describe('the buttons the guide names', () => {
   // Each name the guide sends a writer to find, and the app markup that has it.
   const NAMED_CONTROLS = [
-    'Syllables', 'Rhyme Scheme', 'Internal Rhymes', 'Highlights',
+    'Syllables', 'Rhyme Scheme', 'Internal Rhymes',
     'Notebook', 'Create', 'Light mode', 'Share', 'Rhymes'
   ];
 
