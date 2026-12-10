@@ -1,6 +1,6 @@
-// The quiet button: a grey icon and word that sits beside content
-// without a fill or border of its own. These check styles.css keeps it to
-// the colors the rest of the page already uses.
+// The quiet button: an icon and word with no border, drawn like the
+// buttons in the bar under the lyrics so a row of them reads as that bar's
+// kind. These check styles.css keeps it to the bar's own colors and shape.
 //
 //   node --test test/quiet-btn.test.mjs
 
@@ -32,13 +32,13 @@ function tokenValue(name) {
 }
 
 describe('.quiet-btn', () => {
-  it('is grey and borderless at rest', () => {
+  it("is the bar's off grey, borderless and round at rest", () => {
     const base = ruleFor('.quiet-btn');
     assert.ok(base, 'no .quiet-btn rule');
-    assert.match(base.body, /color:\s*var\(--ink-faded\)/);
+    assert.match(base.body, /color:\s*var\(--bar-ink-off\)/);
     assert.match(base.body, /border:\s*(0|none)/);
     assert.match(base.body, /background:\s*(transparent|none)/);
-    assert.match(base.body, /border-radius:\s*var\(--radius-sm\)/);
+    assert.match(base.body, /border-radius:\s*var\(--radius-pill\)/);
   });
 
   // The same size as the buttons in the bar under the lyrics.
@@ -50,19 +50,20 @@ describe('.quiet-btn', () => {
     assert.match(base.body, /font-weight:\s*var\(--weight-semibold\)/);
   });
 
-  it('turns white with a wash on hover', () => {
+  it("takes the bar's hover chip", () => {
     const hover = ruleFor('.quiet-btn:hover');
     assert.ok(hover, 'no hover rule');
     assert.match(hover.body, /color:\s*var\(--ink\)/);
-    assert.match(hover.body, /background:\s*var\(--ink-wash\)/);
+    assert.match(hover.body, /background:\s*var\(--bar-chip-hover\)/);
   });
 
-  it('shows on with the stronger wash', () => {
+  // An on quiet button looks like an on switch in the bar.
+  it("shows on with the bar's chip", () => {
     const on = ruleFor('.quiet-btn.active');
     assert.ok(on, 'no .active rule');
     assert.ok(on.selector.includes('.quiet-btn[aria-pressed="true"]'), 'aria-pressed not in the same rule');
-    assert.match(on.body, /color:\s*var\(--ink\)/);
-    assert.match(on.body, /background:\s*var\(--ink-wash-strong\)/);
+    assert.match(on.body, /color:\s*var\(--bar-ink-on\)/);
+    assert.match(on.body, /background:\s*var\(--bar-chip\)/);
   });
 
   it('sizes its icon at 16px', () => {
@@ -82,9 +83,10 @@ describe('.quiet-btn', () => {
     }
   });
 
-  it('uses none of the slate fills', () => {
+  // The removed desktop header's slate is not the bar's.
+  it('uses none of the old header slate', () => {
     for (const rule of quietRules()) {
-      assert.doesNotMatch(rule.body, /--switch-fill|--bar-chip/, rule.selector);
+      assert.doesNotMatch(rule.body, /--switch-fill/, rule.selector);
     }
   });
 });
