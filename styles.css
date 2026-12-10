@@ -5301,11 +5301,11 @@ body.sidebar-open #sidebar-scrim {
   color: var(--ink);
 }
 
-/* A button that names itself and stays quiet beside content, the size of
-   the bar buttons under the lyrics: grey at rest, white under the pointer,
-   and the stronger wash while it is on. No fill or border of its own, so a
-   row of them reads as plain words. The page-wide :focus-visible ring still
-   shows on it. */
+/* A button that names itself and stays quiet beside content, drawn like
+   the buttons in the bar under the lyrics: the bar's grey at rest, its
+   lighter chip under the pointer, and its on chip while it is on. Round like
+   them, so a row of these in a bar of the same fill reads as that bar. No
+   border of its own. The page-wide :focus-visible ring still shows on it. */
 .quiet-btn {
   display: inline-flex;
   align-items: center;
@@ -5314,8 +5314,8 @@ body.sidebar-open #sidebar-scrim {
   padding: 0 var(--space-3);
   background: transparent;
   border: 0;
-  border-radius: var(--radius-sm);
-  color: var(--ink-faded);
+  border-radius: var(--radius-pill);
+  color: var(--bar-ink-off);
   font-family: var(--font-ui);
   font-size: var(--bar-text);
   font-weight: var(--weight-semibold);
@@ -5336,13 +5336,13 @@ body.sidebar-open #sidebar-scrim {
 
 .quiet-btn:hover {
   color: var(--ink);
-  background: var(--ink-wash);
+  background: var(--bar-chip-hover);
 }
 
 .quiet-btn.active,
 .quiet-btn[aria-pressed="true"] {
-  color: var(--ink);
-  background: var(--ink-wash-strong);
+  color: var(--bar-ink-on);
+  background: var(--bar-chip);
 }
 
 .lyrics-delete-btn:hover {
