@@ -5957,6 +5957,13 @@ body.signed-in .sidebar-links {
     flex-shrink: 0;
   }
 
+  /* A quiet first visit (quiet-start.js): the tabs come back with the first
+     line, the bottom bar with the second. */
+  body.quiet-start .mobile-tabs,
+  body.quiet-bar .bottom-nav {
+    display: none;
+  }
+
   .mobile-tab {
     flex: 1;
     min-width: 0;

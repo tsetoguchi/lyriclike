@@ -1,5 +1,6 @@
-// A first visit on a wide screen starts quiet: the sidebar, the rhymes and
-// the bar under the lyrics come back as the writer writes.
+// A first visit starts quiet: the sidebar, the rhymes and the bar under the
+// lyrics (on a phone, the tabs and the bottom bar) come back as the writer
+// writes.
 //
 //   node --test "test/*.test.mjs"
 
@@ -59,8 +60,8 @@ describe('quiet first visit: boot', () => {
     assert.deepEqual([...runBoot()].sort(), ['quiet-bar', 'quiet-rail', 'quiet-start']);
   });
 
-  it('not on a phone', () => {
-    assert.equal(runBoot({ wide: false }).size, 0);
+  it('on a phone too', () => {
+    assert.deepEqual([...runBoot({ wide: false })].sort(), ['quiet-bar', 'quiet-rail', 'quiet-start']);
   });
 
   for (const key of ['swag_draft', 'sample_seen', 'first_write_tracked', 'sidebar_open']) {
@@ -106,6 +107,10 @@ describe('quiet first visit: page', () => {
   it('hides the rhymes, the bar and the rail shortcuts', () => {
     const css = read('styles.css');
     assert.match(css, /body\.quiet-start \.rhymes-panel,\n  body\.quiet-start \.resize-handle,\n  body\.quiet-start \.rhymes-chip,\n  body\.quiet-bar \.lyric-bar,\n  body\.quiet-rail #sidebar-rail > :not\(#rail-open-btn\) \{\n    display: none;/);
+  });
+
+  it('hides the phone tabs and the bottom bar', () => {
+    assert.match(read('styles.css'), /body\.quiet-start \.mobile-tabs,\n  body\.quiet-bar \.bottom-nav \{\n    display: none;/);
   });
 
   it('keeps the sidebar folded while quiet', () => {

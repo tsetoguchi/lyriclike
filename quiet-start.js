@@ -1,7 +1,7 @@
-// A first visit on a wide screen starts quiet (sidebar-boot.js sets the
-// classes before the first paint). Each part comes back once it has
-// something to do: the rhymes with the first line, the bar under the lyrics
-// with the second, and the rail's shortcuts when the sidebar is opened. A
+// A first visit starts quiet (sidebar-boot.js sets the classes before the
+// first paint). Each part comes back once it has something to do: the rhymes
+// (on a phone, the Lyrics / Rhymes tabs) with the first line, the bar under
+// the lyrics (on a phone, the bottom bar) with the second, and the rail's shortcuts when the sidebar is opened. A
 // signed-in writer, or one who opens the example, gets everything at once.
 (function startQuiet() {
   'use strict';

@@ -16,11 +16,11 @@
     }
   }
 
-  // A first visit on a wide screen starts quiet: the page and its title,
-  // with the sidebar, the rhymes and the bar under the lyrics put away until
-  // there are words for them (quiet-start.js). "First" means this device has
+  // A first visit starts quiet: the page and its title, with the sidebar,
+  // the rhymes and the bar under the lyrics put away until there are words
+  // for them (quiet-start.js). On a phone that is the Lyrics / Rhymes tabs
+  // and the bottom bar. "First" means this device has
   // no draft, no example seen, no word written and no sidebar choice made.
-  const QUIET_QUERY = '(min-width: 769px)';
   const FIRST_VISIT_UNSET_KEYS = ['swag_draft', 'sample_seen', 'first_write_tracked', SIDEBAR_STORAGE_KEY];
   const QUIET_CLASSES = ['quiet-start', 'quiet-bar', 'quiet-rail'];
 
@@ -32,7 +32,7 @@
     }
   }
 
-  if (window.matchMedia(QUIET_QUERY).matches && isFirstVisit()) {
+  if (isFirstVisit()) {
     document.body.classList.add(...QUIET_CLASSES);
     return;
   }
