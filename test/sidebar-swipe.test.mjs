@@ -1,6 +1,6 @@
 // sidebar-swipe.js: a drag right from the left edge, or from anywhere on the
-// phone's Lyrics tab, pulls the sliding sidebar out, and a drag left on it
-// pushes it back, settling by distance or a flick.
+// phone's lyrics with the rhymes sheet down, pulls the sliding sidebar out,
+// and a drag left on it pushes it back, settling by distance or a flick.
 //
 //   node --test "test/*.test.mjs"
 
@@ -200,6 +200,13 @@ describe('swiping the sidebar', () => {
   it('leaves a drag left on Lyrics to the tabs', () => {
     const swipe = startSwipe({ tab: 'lyrics' });
     const moves = drag(swipe, { fromX: 300, path: [280, 200, 100], target: swipe.pageEl });
+    assert.equal(moves.some(move => move.isPrevented), false);
+    assert.deepEqual(swipe.calls, []);
+  });
+
+  it('waits while the rhymes sheet is up, even at the left edge, which lowers the sheet', () => {
+    const swipe = startSwipe({ tab: 'rhymes' });
+    const moves = drag(swipe, { fromX: 5, path: [30, 100, 200], target: swipe.pageEl });
     assert.equal(moves.some(move => move.isPrevented), false);
     assert.deepEqual(swipe.calls, []);
   });

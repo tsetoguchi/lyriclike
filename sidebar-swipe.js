@@ -60,6 +60,8 @@
     if (window.isHubShowing && window.isHubShowing()) return false;
     // A preview's swipe right goes back to the side panel (preview-swipe.js).
     if (window.PreviewSwipe && window.PreviewSwipe.isActive()) return false;
+    // While the rhymes sheet is up, a swipe right lowers it (tab-swipe.js).
+    if (!sidebar.isOpen() && isRhymesSheetUp()) return false;
     return !(window.isCoachTourOpen && window.isCoachTourOpen());
   }
 
@@ -68,6 +70,11 @@
       return sidebarEl.contains(target) || target === scrimEl;
     }
     return touch.clientX <= EDGE_PX || isOnLyrics(target);
+  }
+
+  function isRhymesSheetUp() {
+    const tabs = window.TabSwipe;
+    return Boolean(tabs) && tabs.currentTab() !== LYRICS_TAB;
   }
 
   // tab-swipe.js knows the phone's tabs and which spots keep their own drags.

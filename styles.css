@@ -2149,8 +2149,8 @@ header .nav-icon circle {
    panel, and the lyrics take the room. A chip centred over the lyrics then
    names the word the panel holds and its perfect rhymes, like Muse's chip
    at the top of its page, and brings the panel back. rhymes-close.js sets
-   the class and keeps it per device. Phones have their own Lyrics and
-   Rhymes tabs, so none of this shows there. */
+   the class and keeps it per device. Phones raise the rhymes as a sheet
+   instead (Phone: a quiet page, below), with their own chip and X. */
 .rhymes-close-btn {
   display: none;
 }
@@ -6754,6 +6754,253 @@ body.signed-in .sidebar-links {
 
   .is-hub header .account-avatar {
     font-size: var(--text-title-3);
+  }
+}
+
+/* ── Phone: a quiet page, rhymes as a sheet ──
+   The page holds only its title and the words. The Lyrics / Rhymes tabs are
+   gone: a chip above the bottom bar names the picked word, and the rhymes
+   rise from it as a sheet over the lower half, so the line being rhymed
+   stays in sight. A drag up takes the sheet to full height (rhymes-sheet.js).
+   Signed out, Log in sits on the page's top row and at the foot of the
+   Notebook menu instead of in a header of its own. */
+
+.sign-in-btn-phone,
+.sidebar-sign-in,
+.rhymes-grabber {
+  display: none;
+}
+
+@keyframes rhymes-sheet-rise {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
+@media (max-width: 768px) {
+  /* Off the start screen nothing is left for a header: signed in it was
+     already gone, and signed out its Log in moved down to the page. */
+  :root:not(.is-hub) header,
+  .mobile-tabs {
+    display: none;
+  }
+
+  :root:not(.is-hub) #app-content {
+    box-sizing: border-box;
+    padding-top: env(safe-area-inset-top);
+  }
+
+  .page-meta .sign-in-btn-phone:not([hidden]) {
+    display: inline-flex;
+    margin-left: auto;
+    padding: 0 var(--space-3);
+    background: transparent;
+    border: 0;
+    color: var(--ink);
+    font-size: var(--text-subhead);
+    font-weight: var(--weight-bold);
+  }
+
+  .sidebar-foot:has(> .sidebar-sign-in:not([hidden])) {
+    flex-wrap: wrap;
+    padding-top: var(--space-3);
+  }
+
+  .sidebar-sign-in:not([hidden]) {
+    display: flex;
+    flex-basis: 100%;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--tap-target);
+    background: transparent;
+    border: var(--hairline) solid var(--accent-border);
+    border-radius: var(--radius-pill);
+    color: var(--accent);
+    font-size: var(--text-callout);
+    font-weight: var(--weight-bold);
+  }
+
+  /* Keep this page asks quietly, as a line under the verse. */
+  #save-keep {
+    right: auto;
+    padding: var(--space-2);
+    background: transparent;
+    border: 0;
+    color: var(--ink-faded);
+    font-size: var(--text-subhead);
+    font-weight: var(--weight-regular);
+  }
+
+  #save-keep::after {
+    content: " \203A";
+    color: var(--accent);
+  }
+
+  .main {
+    position: relative;
+  }
+
+  /* The chip waits for a picked word, and for the writer to stop typing on
+     a quiet first visit, like the bar under it. */
+  body:not(.quiet-start) .main.show-lyrics:not(.has-side-panel):not(.is-previewing) .rhymes-chip {
+    position: absolute;
+    left: 50%;
+    bottom: calc(var(--bottom-nav-height, 0px) + var(--space-3));
+    translate: -50% 0;
+    z-index: var(--z-bar);
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    max-width: calc(100% - var(--space-8));
+    min-height: var(--tap-target);
+    box-sizing: border-box;
+    padding: 0 var(--space-3) 0 var(--space-5);
+    background: var(--paper-card);
+    border: var(--hairline) solid var(--rule);
+    border-radius: var(--radius-pill);
+    font-family: var(--font-ui);
+    font-size: var(--text-subhead);
+    color: var(--ink-faded);
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .rhymes-chip-text {
+    display: flex;
+    gap: 0.3em;
+    min-width: 0;
+  }
+
+  .rhymes-chip-text::before {
+    content: "Rhymes for";
+  }
+
+  .rhymes-chip-word {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--accent);
+    font-weight: var(--weight-semibold);
+  }
+
+  .rhymes-chip-note {
+    display: none;
+  }
+
+  /* With no word picked yet, the chip says how to get one. */
+  .rhymes-chip.is-empty .rhymes-chip-text::before,
+  .rhymes-chip.is-empty .rhymes-chip-word {
+    display: none;
+  }
+
+  .rhymes-chip.is-empty .rhymes-chip-note {
+    display: inline;
+  }
+
+  .rhymes-chip-go svg {
+    display: block;
+    width: var(--space-5);
+    height: var(--space-5);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  /* With the sheet up the lyrics stay where they were, under it. */
+  .main.show-rhymes .lyrics-panel {
+    display: flex;
+    flex: 1;
+  }
+
+  .main.show-rhymes .rhymes-panel {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: var(--z-bar);
+    flex: none;
+    height: 55%;
+    box-sizing: border-box;
+    padding-bottom: env(safe-area-inset-bottom);
+    /* The panel's own colour, so its sticky group rows match it; the rim
+       and the rounded top set it apart from the page under it. */
+    background: var(--paper-panel);
+    border-top: var(--hairline) solid var(--margin-line);
+    border-radius: var(--panel-radius) var(--panel-radius) 0 0;
+    box-shadow: var(--panel-shadow);
+    animation: rhymes-sheet-rise var(--duration-base) var(--ease-enter);
+    transition:
+      height var(--duration-base) var(--ease-standard),
+      opacity var(--duration-fast) var(--ease-standard);
+  }
+
+  .main.show-rhymes.rhymes-full .rhymes-panel {
+    height: calc(100% - var(--space-2));
+  }
+
+  /* The grip: a short bar, with a full tap target around it. */
+  .main.show-rhymes .rhymes-grabber {
+    position: relative;
+    display: block;
+    flex-shrink: 0;
+    width: 100%;
+    height: var(--space-5);
+    padding: 0;
+    background: transparent;
+    border: 0;
+    cursor: grab;
+  }
+
+  .rhymes-grabber::before {
+    content: "";
+    position: absolute;
+    top: var(--space-2);
+    left: 50%;
+    translate: -50% 0;
+    width: var(--space-10);
+    height: 5px;
+    border-radius: var(--radius-pill);
+    background: var(--margin-line);
+  }
+
+  /* The grip's tap target reaches a full 44px over the row under it. */
+  .rhymes-grabber::after {
+    content: "";
+    position: absolute;
+    left: 25%;
+    right: 25%;
+    top: 0;
+    height: var(--tap-target);
+  }
+
+  /* iOS puts a sheet's Close on its leading edge. */
+  .main.show-rhymes .rhymes-close-btn {
+    position: absolute;
+    top: var(--space-5);
+    left: var(--space-2);
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--tap-target);
+    height: var(--tap-target);
+    padding: 0;
+    background: transparent;
+    border: 0;
+    color: var(--ink-faded);
+  }
+
+  .main.show-rhymes .rhymes-close-btn svg {
+    width: var(--space-5);
+    height: var(--space-5);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+
+  .main.show-rhymes .selected-word-bar {
+    padding-left: calc(var(--tap-target) + var(--space-3));
   }
 }
 

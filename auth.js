@@ -82,6 +82,20 @@ async function refreshCurrentUser() {
   }
 }
 
+// The phone's extra Log in buttons wait, hidden, until the sign-in check
+// answers, so a signed-in writer never sees them flash.
+const EXTRA_SIGN_IN_IDS = ['sign-in-btn-phone', 'sidebar-sign-in'];
+
+function extraSignInButtons() {
+  return EXTRA_SIGN_IN_IDS.map((id) => document.getElementById(id)).filter(Boolean);
+}
+
+function showSignInButtons(show) {
+  extraSignInButtons().forEach((button) => {
+    button.hidden = !show;
+  });
+}
+
 function showUser(user) {
   window.currentUser = user;
   if (window.rememberSignedIn) window.rememberSignedIn(true);
@@ -89,6 +103,7 @@ function showUser(user) {
   trackEventOnce(FIRST_SIGN_IN_KEY, 'first_sign_in');
   document.dispatchEvent(new Event('auth-checked'));
   document.body.classList.add('signed-in');
+  showSignInButtons(false);
   document.getElementById('signed-out-actions').style.display = 'none';
   document.getElementById('user-info').style.display = '';
   drawAccountInitial(user);
@@ -104,6 +119,7 @@ function showSignIn(signedOut = null) {
   window.setSignedInProperty(false);
   document.dispatchEvent(new Event('auth-checked'));
   document.body.classList.remove('signed-in');
+  showSignInButtons(true);
   document.getElementById('signed-out-actions').style.display = '';
   document.getElementById('user-info').style.display = 'none';
   if (window.NotebookList) window.NotebookList.load();
@@ -249,6 +265,11 @@ function openSignIn(entry) {
 
 document.getElementById('sign-in-btn').addEventListener('click', () => openSignIn('log_in'));
 document.getElementById('sign-up-btn').addEventListener('click', () => openSignIn('sign_up'));
+// The phone's other ways in: Log in on the page's top row and at the foot
+// of the Notebook menu. Each names its spot, so the count tells them apart.
+extraSignInButtons().forEach((button) => {
+  button.addEventListener('click', () => openSignIn(button.dataset.signIn));
+});
 
 // An explicit sign-out or a deleted account leaves nothing of the account on
 // screen. An expired session does not come through here, so writing that

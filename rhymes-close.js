@@ -4,7 +4,8 @@
 // chip brings the panel back. Clicking a word in the lyrics only updates the
 // chip, so the panel never pops back while the writer is working. Kept per
 // device, like the sidebar. styles.css only acts on the closed state at
-// desktop widths, so phones keep their two tabs.
+// desktop widths. On a phone the same chip and X raise and lower the rhymes
+// sheet (app.js's switchMobileTab), and the desktop choice is left alone.
 (function exposeRhymesPanel(root) {
   'use strict';
 
@@ -23,10 +24,16 @@
 
   const EMPTY_TITLE = 'Rhymes';
   const EMPTY_NOTE = 'Click a word in your lyrics';
+  // On a phone the empty chip is the one line it shows.
+  const EMPTY_NOTE_PHONE = 'Tap a word for rhymes';
   const PENDING_NOTE = 'Finding rhymes…';
   const MISSING_NOTE = 'Not in the dictionary';
   const NONE_NOTE = 'No perfect rhymes';
   const OPEN_LABEL = 'Open rhymes';
+  // Matches styles.css's phone breakpoint.
+  const PHONE_QUERY = '(max-width: 768px)';
+  const LYRICS_TAB = 'lyrics';
+  const RHYMES_TAB = 'rhymes';
 
   const main = document.querySelector('.main');
   const panel = document.getElementById('rhymes-panel');
@@ -69,8 +76,17 @@
     remember(open);
   }
 
+  function isPhone() {
+    if (typeof root.matchMedia !== 'function' || typeof root.switchMobileTab !== 'function') return false;
+    return root.matchMedia(PHONE_QUERY).matches;
+  }
+
   // The X disappears once pressed, so focus goes back to the words.
   function closeFromPanel(via) {
+    if (isPhone()) {
+      root.switchMobileTab(LYRICS_TAB, via);
+      return;
+    }
     setOpen(false);
     track(CLOSE_EVENT, via);
     const lyrics = document.getElementById('lyrics');
@@ -79,6 +95,11 @@
 
   // The chip disappears as the panel comes back, so focus lands on its X.
   function openFromChip() {
+    if (isPhone()) {
+      root.switchMobileTab(RHYMES_TAB, 'chip');
+      closeBtn.focus();
+      return;
+    }
     main.classList.add(OPENING_CLASS);
     setOpen(true);
     track(OPEN_EVENT, 'chip');
@@ -95,7 +116,9 @@
   function showInChip(detail) {
     const word = detail && detail.word;
     chipWord.textContent = word || EMPTY_TITLE;
-    chipNote.textContent = word ? noteFor(detail) : EMPTY_NOTE;
+    const isPhoneWide = typeof root.matchMedia === 'function' && root.matchMedia(PHONE_QUERY).matches;
+    const emptyNote = isPhoneWide ? EMPTY_NOTE_PHONE : EMPTY_NOTE;
+    chipNote.textContent = word ? noteFor(detail) : emptyNote;
     chip.setAttribute('aria-label', word ? `${OPEN_LABEL} for ${word}` : OPEN_LABEL);
     chip.classList.toggle(EMPTY_CLASS, !word);
   }
@@ -103,7 +126,7 @@
   // Esc only counts inside the panel: pressed while writing, it would make
   // the rhymes vanish mid-line. The sort menu handles its own Esc.
   function handleKey(event) {
-    if (event.key !== 'Escape' || !isOpen()) return;
+    if (event.key !== 'Escape' || (!isPhone() && !isOpen())) return;
     if (!panel.contains(event.target)) return;
     if (sortEl && sortEl.contains(event.target)) return;
     closeFromPanel('esc');
