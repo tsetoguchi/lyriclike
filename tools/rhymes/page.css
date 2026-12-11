@@ -892,7 +892,7 @@ a.rhyme-word:focus-visible {
   margin-bottom: var(--guide-para-gap);
 }
 
-/* The end matter: related links, then the dated list of changes. */
+/* The end matter: related links. */
 .manual .resource-links {
   list-style: none;
   padding-left: 0;
@@ -900,10 +900,6 @@ a.rhyme-word:focus-visible {
 
 .manual .resource-links li + li {
   margin-top: var(--space-2);
-}
-
-.manual .changes td:first-child {
-  white-space: nowrap;
 }
 
 .manual .cta {
