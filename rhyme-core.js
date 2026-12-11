@@ -715,8 +715,55 @@
       const trimmed = word.slice(0, -1);
       if (hasPronunciation(index, trimmed)) return index.dictionary[trimmed];
     }
-    if (!word.startsWith("'")) return null;
+    if (!word.startsWith("'")) return guessJoinedPronunciations(index, word);
     return lookupPronunciations(index, word.replace(/^'+/, ''));
+  }
+
+  // A word the dictionary lacks may be two it has, run together: "firelight",
+  // "restingplace", "unreturning". At the end of a line it is heard on its
+  // last part, so the first part's beat is made the weaker one. The last part
+  // must be 4+ letters and the first 3+ or a common prefix: shorter pieces
+  // are mostly dictionary scraps ("fur" + "led" is not "furled"). The most
+  // even split wins: "fore" + "land", not "for" + "eland".
+  const JOIN_PREFIXES = new Set(['a', 'un', 're', 'mis', 'dis', 'en', 'up']);
+  const MIN_JOIN_LAST = 4;
+  const MIN_JOIN_FIRST = 3;
+  // Unstressed suffixes are not words of their own here: "comradeless" is not
+  // "comrade" + a stressed "less".
+  const WEAK_SUFFIXES = new Set(['less', 'ness', 'fully']);
+  const DROPPED_G = /in$/;
+
+  function isJoinablePiece(index, piece, isFirst) {
+    if (!hasPronunciation(index, piece)) return false;
+    if (!isFirst) return piece.length >= MIN_JOIN_LAST && !WEAK_SUFFIXES.has(piece);
+    return piece.length >= MIN_JOIN_FIRST || JOIN_PREFIXES.has(piece);
+  }
+
+  function findJoinSplit(index, word) {
+    let best = null;
+    for (let i = 1; i <= word.length - MIN_JOIN_LAST; i++) {
+      const first = word.slice(0, i);
+      const last = word.slice(i);
+      if (!isJoinablePiece(index, first, true) || !isJoinablePiece(index, last, false)) continue;
+      const evenness = Math.min(first.length, last.length);
+      if (!best || evenness > best.evenness) best = { first, last, evenness };
+    }
+    return best;
+  }
+
+  function toWeakerBeat(phoneme) {
+    return phoneme.endsWith('1') ? phoneme.slice(0, -1) + SECONDARY_MARK : phoneme;
+  }
+
+  function guessJoinedPronunciations(index, word) {
+    // "mornin" with no apostrophe is still "morning".
+    if (DROPPED_G.test(word) && hasPronunciation(index, word + 'g')) {
+      return index.dictionary[word + 'g'];
+    }
+    const split = findJoinSplit(index, word);
+    if (!split) return null;
+    const first = getPronunciation(index, split.first).map(toWeakerBeat);
+    return index.dictionary[split.last].map((last) => first.concat(last));
   }
 
   // ── Syllable counting ──
