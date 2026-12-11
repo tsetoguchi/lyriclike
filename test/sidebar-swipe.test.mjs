@@ -44,12 +44,12 @@ function makeElement(width = 0) {
   return element;
 }
 
-// options: { isOpen, isDocked, isTourOpen, isHubShowing, tab, canSwipeFrom }. With no tab,
+// options: { isOpen, isDocked, isTourOpen, isHubShowing, tab, canSwipeFrom, isPreviewSwiping }. With no tab,
 // tab-swipe.js isn't loaded.
 function startSwipe(options = {}) {
   const {
     isOpen = false, isDocked = false, isTourOpen = false, isHubShowing = false, tab = null,
-    canSwipeFrom = true,
+    canSwipeFrom = true, isPreviewSwiping = false,
   } = options;
   const sidebarEl = makeElement(SIDEBAR_WIDTH);
   const rowEl = makeElement();
@@ -68,6 +68,7 @@ function startSwipe(options = {}) {
     },
     isCoachTourOpen: () => isTourOpen,
     isHubShowing: () => isHubShowing,
+    PreviewSwipe: { isActive: () => isPreviewSwiping },
   };
   if (tab) window.TabSwipe = { currentTab: () => tab, canSwipeFrom: () => canSwipeFrom };
   const document = {
@@ -179,8 +180,10 @@ describe('swiping the sidebar', () => {
     assert.deepEqual(swipe.calls, ['show']);
   });
 
-  it('takes no swipes while docked, during the tour, or on the start screen', () => {
-    for (const options of [{ isDocked: true }, { isTourOpen: true }, { isHubShowing: true }]) {
+  it('takes no swipes while docked, during the tour, on the start screen, or over a preview', () => {
+    const cases = [{ isDocked: true }, { isTourOpen: true }, { isHubShowing: true },
+      { isPreviewSwiping: true, tab: 'lyrics' }];
+    for (const options of cases) {
       const swipe = startSwipe(options);
       drag(swipe, { fromX: 5, path: [100, 200], target: swipe.pageEl });
       assert.deepEqual(swipe.calls, []);
