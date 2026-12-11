@@ -1,6 +1,6 @@
 // A first visit starts quiet: the sidebar, the rhymes and the bar under the
-// lyrics (on a phone, the tabs and the bottom bar) come back as the writer
-// writes.
+// lyrics (on a phone, the tabs and the bottom bar) come back once the writer
+// stops typing.
 //
 //   node --test "test/*.test.mjs"
 
@@ -43,8 +43,14 @@ function runQuiet({ text = '', currentUser } = {}) {
   };
   const docListeners = {};
   const window = { currentUser };
+  // A hand-wound clock: only `wait` moves time on.
+  let timer = null;
+  const setTimeout = (fn, ms) => { timer = { fn, ms }; return timer; };
+  const clearTimeout = handle => { if (handle === timer) timer = null; };
   vm.runInNewContext(read('quiet-start.js'), {
     window,
+    setTimeout,
+    clearTimeout,
     document: {
       body,
       getElementById: () => lyrics,
@@ -52,7 +58,11 @@ function runQuiet({ text = '', currentUser } = {}) {
     },
   });
   const type = value => { lyrics.value = value; if (listeners.input) listeners.input(); };
-  return { classes: body.set, type, body, docListeners, window };
+  const wait = ms => {
+    if (timer && timer.ms <= ms) { const { fn } = timer; timer = null; fn(); }
+  };
+  const leave = () => { if (listeners.blur) listeners.blur(); };
+  return { classes: body.set, type, wait, leave, body, docListeners, window };
 }
 
 describe('quiet first visit: boot', () => {
@@ -73,14 +83,35 @@ describe('quiet first visit: boot', () => {
 });
 
 describe('quiet first visit: coming back', () => {
-  it('rhymes at the first line, the bar at the second', () => {
+  it('nothing comes back while the words are coming', () => {
     const quiet = runQuiet();
-    quiet.type('I left the porch light on for you');
-    assert.deepEqual([...quiet.classes].sort(), ['quiet-bar', 'quiet-rail']);
-    quiet.type('I left the porch light on for you\n\n');
-    assert.ok(quiet.classes.has('quiet-bar'));
-    quiet.type('I left the porch light on for you\nThe way');
+    quiet.type('I');
+    quiet.wait(1000);
+    quiet.type('I left the porch light on');
+    quiet.type('I left the porch light on\nThe way');
+    assert.deepEqual([...quiet.classes].sort(), ['quiet-bar', 'quiet-rail', 'quiet-start']);
+  });
+
+  it('the rhymes and the bar come back together at a pause', () => {
+    const quiet = runQuiet();
+    quiet.type('I left the porch light on');
+    quiet.wait(1500);
     assert.deepEqual([...quiet.classes], ['quiet-rail']);
+  });
+
+  it('or when the writer leaves the page', () => {
+    const quiet = runQuiet();
+    quiet.type('I left the porch light on');
+    quiet.leave();
+    assert.deepEqual([...quiet.classes], ['quiet-rail']);
+  });
+
+  it('a pause or leaving with no words keeps it quiet', () => {
+    const quiet = runQuiet();
+    quiet.type('  \n');
+    quiet.wait(1500);
+    quiet.leave();
+    assert.deepEqual([...quiet.classes].sort(), ['quiet-bar', 'quiet-rail', 'quiet-start']);
   });
 
   it('the rail comes back when the sidebar opens', () => {
@@ -111,6 +142,10 @@ describe('quiet first visit: page', () => {
 
   it('hides the phone tabs and the bottom bar', () => {
     assert.match(read('styles.css'), /body\.quiet-start \.mobile-tabs,\n  body\.quiet-bar \.bottom-nav \{\n    display: none;/);
+  });
+
+  it('tucks the phone bar away only when it would cover words', () => {
+    assert.match(read('app.js'), /setBottomNavDucked\(scrollTop > 0 && writingReachesBar\)/);
   });
 
   it('keeps the sidebar folded while quiet', () => {
