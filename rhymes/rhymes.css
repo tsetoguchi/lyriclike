@@ -892,6 +892,32 @@ a.rhyme-word:focus-visible {
   margin-bottom: var(--guide-para-gap);
 }
 
+/* On this page: a short list of the topics under the lede, each a link down
+   to its heading. Quiet label, plain links, no box. */
+.manual .toc {
+  margin-bottom: var(--space-10);
+}
+
+.manual .toc h2 {
+  font-size: inherit;
+  font-weight: 600;
+  color: var(--ink-faded);
+  margin-bottom: var(--space-2);
+}
+
+.manual .toc ul {
+  list-style: none;
+  padding-left: 0;
+}
+
+.manual .toc li + li {
+  margin-top: var(--space-1);
+}
+
+.manual section[id] {
+  scroll-margin-top: var(--space-4);
+}
+
 /* The end matter: related links. */
 .manual .resource-links {
   list-style: none;
