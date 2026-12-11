@@ -89,9 +89,16 @@ describe('shipped dictionary', () => {
   });
 
   it('keeps an exact vowel match ahead of a merged one', () => {
-    // "sort" is a perfect rhyme for "heart" only through the AA/AO merger.
-    const perfect = findRhymes(index, 'heart', filters).perfect;
-    assert.ok(perfect.indexOf('start') < perfect.indexOf('sort'), 'exact vowel first');
+    // "thought" is a perfect rhyme for "not" only through the AA/AO merger.
+    const perfect = findRhymes(index, 'not', filters).perfect;
+    assert.ok(perfect.includes('thought'), 'merged vowel still listed');
+    assert.ok(perfect.indexOf('got') < perfect.indexOf('thought'), 'exact vowel first');
+  });
+
+  it('keeps AA and AO apart before an R', () => {
+    // "card" is not "cord": star/door is a near rhyme, not a perfect one.
+    assert.equal(findRhymes(index, 'star', filters).perfect.includes('door'), false);
+    assert.equal(findRhymes(index, 'heart', filters).perfect.includes('sort'), false);
   });
 
   it('ranks by frequency only when the word list has loaded', () => {

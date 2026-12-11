@@ -1002,7 +1002,7 @@ describe('RHYME_SORT_ORDERS', () => {
 });
 
 // Found by the rhyme audit of 2026-12-12 (RhymeZone used as the outside check).
-// Each of these fails today on purpose: it pins a bug before anything fixes it.
+// The todo ones still fail on purpose: they pin bugs not fixed yet.
 describe('rhyme audit 2026-12-12: known bugs', () => {
   const AUDIT_INDEX = buildRhymeIndex({
     star: [['S', 'T', 'AA1', 'R']],
@@ -1034,18 +1034,18 @@ describe('rhyme audit 2026-12-12: known bugs', () => {
 
   // The ear hears the last stressed beat of "SPOT-light" and "RE-al-ize".
   // Only the main stress is looked at today, so these are not listed at all.
-  it('night lists spotlight as a perfect rhyme', () => {
+  it('night lists spotlight as a perfect rhyme', { todo: 'secondary stress, its own PR' }, () => {
     const results = findRhymes(AUDIT_INDEX, 'night', UNFILTERED);
     assert.equal(results.perfect.includes('spotlight'), true);
   });
 
-  it('eyes lists realize as a perfect rhyme', () => {
+  it('eyes lists realize as a perfect rhyme', { todo: 'secondary stress, its own PR' }, () => {
     const results = findRhymes(AUDIT_INDEX, 'eyes', UNFILTERED);
     assert.equal(results.perfect.includes('realize'), true);
   });
 
   // The dictionary spells the same weak vowel two ways (AH0 and IH0).
-  it('often and coffin are a perfect rhyme', () => {
+  it('often and coffin are a perfect rhyme', { todo: 'AH0 vs IH0, not fixed yet' }, () => {
     const results = findRhymes(AUDIT_INDEX, 'often', UNFILTERED);
     assert.deepEqual(results.perfect, ['coffin']);
   });

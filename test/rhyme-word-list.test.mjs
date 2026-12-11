@@ -8,16 +8,15 @@ import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 
 const words = JSON.parse(readFileSync(new URL('../english-words.json', import.meta.url), 'utf8'));
-const COMMON_RANK_LIMIT = 5000;
-const common = new Set(words.slice(0, COMMON_RANK_LIMIT));
+const listed = new Set(words);
 
 // Sounds and stray syllables, not words a lyric would rhyme on.
 const NOT_WORDS = ['da', 'ba', 'de', 're', 'se', 'les', 'ne', 'di', 'tae', 'yi', 'te', 'hon', 'un', 'jun', 'chun'];
 
-describe('english-words.json common tier (audit 2026-12-12)', () => {
+describe('english-words.json holds no stray syllables (audit 2026-12-12)', () => {
   for (const word of NOT_WORDS) {
-    it(`"${word}" is not in the top ${COMMON_RANK_LIMIT}`, () => {
-      assert.equal(common.has(word), false);
+    it(`"${word}" is not listed`, () => {
+      assert.equal(listed.has(word), false);
     });
   }
 });
