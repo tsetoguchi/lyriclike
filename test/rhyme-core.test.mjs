@@ -1015,7 +1015,15 @@ describe('rhyme audit 2026-12-12: known bugs', () => {
     eyes: [['AY1', 'Z']],
     realize: [['R', 'IY1', 'L', 'AY2', 'Z']],
     often: [['AO1', 'F', 'AH0', 'N']],
-    coffin: [['K', 'AO1', 'F', 'IH0', 'N']]
+    coffin: [['K', 'AO1', 'F', 'IH0', 'N']],
+    free: [['F', 'R', 'IY1']],
+    kenny: [['K', 'EH1', 'N', 'IY2']],
+    carefree: [['K', 'EH1', 'R', 'F', 'R', 'IY2']],
+    fire: [['F', 'AY1', 'ER0']],
+    bonfire: [['B', 'AA1', 'N', 'F', 'AY2', 'ER0']],
+    away: [['AH0', 'W', 'EY1']],
+    today: [['T', 'AH0', 'D', 'EY1']],
+    sunday: [['S', 'AH1', 'N', 'D', 'EY2']]
   });
   const UNFILTERED = { englishWords: null, blocklist: new Set() };
 
@@ -1032,16 +1040,44 @@ describe('rhyme audit 2026-12-12: known bugs', () => {
     assert.equal(results.perfect.includes('sort'), false);
   });
 
-  // The ear hears the last stressed beat of "SPOT-light" and "RE-al-ize".
-  // Only the main stress is looked at today, so these are not listed at all.
-  it('night lists spotlight as a perfect rhyme', { todo: 'secondary stress, its own PR' }, () => {
+  // The ear hears the last stressed beat of "SPOT-light" and "RE-al-ize",
+  // even though the main stress is up front.
+  it('night lists spotlight as a perfect rhyme', () => {
     const results = findRhymes(AUDIT_INDEX, 'night', UNFILTERED);
     assert.equal(results.perfect.includes('spotlight'), true);
   });
 
-  it('eyes lists realize as a perfect rhyme', { todo: 'secondary stress, its own PR' }, () => {
+  it('eyes lists realize as a perfect rhyme', () => {
     const results = findRhymes(AUDIT_INDEX, 'eyes', UNFILTERED);
     assert.equal(results.perfect.includes('realize'), true);
+  });
+
+  it('spotlight still rhymes on its main stress too', () => {
+    const results = findRhymes(AUDIT_INDEX, 'spotlight', UNFILTERED);
+    assert.equal(results.perfect.includes('night'), true);
+    assert.equal(results.consonance.includes('night'), false);
+  });
+
+  it('a final -y marked stressed adds no second part', () => {
+    const perfect = findRhymes(AUDIT_INDEX, 'free', UNFILTERED).perfect;
+    assert.equal(perfect.includes('kenny'), false);
+    assert.equal(perfect.includes('carefree'), true);
+  });
+
+  // "SUN-day" only rhymes on its weaker beat, so "today" comes first.
+  it('ranks a main-stress match ahead of a weaker-beat one', () => {
+    const wordRanks = new Map([['sunday', 0], ['today', 1]]);
+    const results = findRhymes(AUDIT_INDEX, 'away', { ...UNFILTERED, wordRanks });
+    assert.deepEqual(results.perfect, ['today', 'sunday']);
+  });
+
+  it('a weak syllable after the secondary stress still counts', () => {
+    assert.equal(findRhymes(AUDIT_INDEX, 'fire', UNFILTERED).perfect.includes('bonfire'), true);
+  });
+
+  it('a stressless last syllable adds no second part', () => {
+    assert.equal(findRhymes(AUDIT_INDEX, 'often', UNFILTERED).perfect.includes('night'), false);
+    assert.equal(findRhymes(AUDIT_INDEX, 'night', UNFILTERED).perfect.includes('often'), false);
   });
 
   // The dictionary spells the same weak vowel two ways (AH0 and IH0).

@@ -24,6 +24,9 @@
   // classifyRhyme() does not merge them there: "star/door" is not perfect.
   const MERGED_VOWELS = new Map([['AA', 'AO'], ['AO', 'AA']]);
   const PRIMARY_STRESS = 1;
+  const SECONDARY_MARK = '2';
+  const WEAK_Y_VOWEL = 'IY';
+  const WEAK_Y_SPELLING = /(y|ie|ey)$/;
   // The vowel a rhyme part is split at, which no phoneme list of its own holds.
   const STRESSED_VOWEL_COUNT = 1;
   // Where a word with no frequency rank sorts: behind every word that has one.
@@ -234,19 +237,49 @@
     return [part.onset.join(' '), part.vowel, part.coda.join(' ')].join('|');
   }
 
+  // A word whose last beat carries only secondary stress ("SPOT-light",
+  // "RE-al-ize", "EV-ery-one") is heard to rhyme on that beat too, so it gets
+  // a second part there: "spotlight" rhymes with "night" as well as "got".
+  // A "-y" ending is left out: the dictionary marks it stressed in "kenny"
+  // and "company" but not in "happy" or "city", and none of them rhyme with
+  // "free". The spelling tells it apart from "carefree" and "oversee".
+  function isWeakYEnding(word, phonemes, idx) {
+    return idx === phonemes.length - 1 && stripStress(phonemes[idx]) === WEAK_Y_VOWEL
+      && WEAK_Y_SPELLING.test(word);
+  }
+
+  // The last secondary stress after the main one: "BON-fire" rhymes on "fire"
+  // and "SOME-bod-y" on "body".
+  function findTrailingSecondaryIndex(word, phonemes, stressedIdx) {
+    for (let i = phonemes.length - 1; i > stressedIdx; i--) {
+      // Only vowels carry a stress digit, so the digit alone finds them.
+      if (!phonemes[i].endsWith(SECONDARY_MARK)) continue;
+      return isWeakYEnding(word, phonemes, i) ? NOT_FOUND : i;
+    }
+    return NOT_FOUND;
+  }
+
+  function extractRhymeParts(word, phonemes) {
+    if (!Array.isArray(phonemes) || phonemes.length === 0) return [];
+    const stressedIdx = findStressedVowelIndex(phonemes);
+    if (stressedIdx === NOT_FOUND) return [];
+    const part = splitAtVowel(phonemes, stressedIdx);
+    const secondaryIdx = findTrailingSecondaryIndex(word, phonemes, stressedIdx);
+    if (secondaryIdx === NOT_FOUND) return [part];
+    return [part, { ...splitAtVowel(phonemes, secondaryIdx), weakerBeat: true }];
+  }
+
   // One part per way of saying the word: "read" is both "red" and "reed".
   // Readings that give the same rhyme part are kept once.
-  function listDistinctRhymeParts(pronunciations) {
+  function listDistinctRhymeParts(word, pronunciations) {
     // Most words have one reading; skipping the dedupe for them keeps the
     // index build, which the writer waits on, as fast as it was.
-    if (pronunciations.length === 1) {
-      const part = extractRhymePart(pronunciations[0]);
-      return part ? [part] : [];
-    }
+    if (pronunciations.length === 1) return extractRhymeParts(word, pronunciations[0]);
     const parts = new Map();
     for (const phonemes of pronunciationsWorthRhyming(pronunciations)) {
-      const part = extractRhymePart(phonemes);
-      if (part && !parts.has(rhymePartKey(part))) parts.set(rhymePartKey(part), part);
+      for (const part of extractRhymeParts(word, phonemes)) {
+        if (!parts.has(rhymePartKey(part))) parts.set(rhymePartKey(part), part);
+      }
     }
     return [...parts.values()];
   }
@@ -269,7 +302,7 @@
   }
 
   function indexWord(index, word) {
-    const rhymeParts = listDistinctRhymeParts(index.dictionary[word]);
+    const rhymeParts = listDistinctRhymeParts(word, index.dictionary[word]);
     if (rhymeParts.length === 0) return;
     index.rhymeParts[word] = rhymeParts;
     for (const rhymePart of rhymeParts) indexRhymePart(index, word, rhymePart);
@@ -441,6 +474,7 @@
   // keeps "not" and "got" ahead of it without dropping it.
   function compareCloseness(entry1, entry2) {
     if (entry1.vowelMiss !== entry2.vowelMiss) return entry1.vowelMiss - entry2.vowelMiss;
+    if (entry1.weakerBeat !== entry2.weakerBeat) return entry1.weakerBeat - entry2.weakerBeat;
     if (entry1.sharedCoda !== entry2.sharedCoda) return entry2.sharedCoda - entry1.sharedCoda;
     if (entry1.syllableGap !== entry2.syllableGap) return entry1.syllableGap - entry2.syllableGap;
     if (entry1.rank !== entry2.rank) return entry1.rank < entry2.rank ? -1 : 1;
@@ -455,6 +489,9 @@
       word,
       rank,
       vowelMiss: part.vowel === target.part.vowel ? 0 : 1,
+      // A match on a weaker beat ("SUN-day" for "away") sorts behind one on
+      // the main stress.
+      weakerBeat: part.weakerBeat || target.part.weakerBeat ? 1 : 0,
       sharedCoda: countSharedCoda(target.part.coda, part.coda),
       syllableGap: Math.abs(target.syllables - countPartSyllables(part))
     };
