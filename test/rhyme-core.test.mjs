@@ -489,7 +489,13 @@ describe('computeRhymeScheme', () => {
       hand: [['HH', 'AE1', 'N', 'D']],
       comrade: [['K', 'AA1', 'M', 'R', 'AE2', 'D']],
       less: [['L', 'EH1', 'S']],
-      guess: [['G', 'EH1', 'S']]
+      guess: [['G', 'EH1', 'S']],
+      river: [['R', 'IH1', 'V', 'ER0']],
+      hut: [['HH', 'AH1', 'T']],
+      but: [['B', 'AH1', 'T']],
+      fur: [['F', 'ER1']],
+      led: [['L', 'EH1', 'D']],
+      bed: [['B', 'EH1', 'D']]
     });
 
     it('hears a joined word on its last part: firelight / night', () => {
@@ -510,6 +516,14 @@ describe('computeRhymeScheme', () => {
 
     it('picks the even split, fore + land, over for + eland', () => {
       assert.deepEqual(computeRhymeScheme(JOINED_INDEX, ['foreland', 'hand']), ['A', 'A']);
+    });
+
+    it('takes a short last part after a long first one: riverhut / but', () => {
+      assert.deepEqual(computeRhymeScheme(JOINED_INDEX, ['riverhut', 'but']), ['A', 'A']);
+    });
+
+    it('does not read furled as fur + led', () => {
+      assert.deepEqual(computeRhymeScheme(JOINED_INDEX, ['furled', 'bed']), ['A', 'B']);
     });
 
     it('does not split off a weak suffix like -less', () => {

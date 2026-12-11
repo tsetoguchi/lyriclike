@@ -721,30 +721,38 @@
 
   // A word the dictionary lacks may be two it has, run together: "firelight",
   // "restingplace", "unreturning". At the end of a line it is heard on its
-  // last part, so the first part's beat is made the weaker one. The last part
-  // must be 4+ letters and the first 3+ or a common prefix: shorter pieces
-  // are mostly dictionary scraps ("fur" + "led" is not "furled"). The most
-  // even split wins: "fore" + "land", not "for" + "eland".
+  // last part, so the first part's beat is made the weaker one. The first
+  // part must be 3+ letters or a common prefix, and the last 4+, or 3 after a
+  // first part of 4+ ("riverhut"): shorter pieces are mostly dictionary
+  // scraps ("fur" + "led" is not "furled"). The most even split wins: "fore"
+  // + "land", not "for" + "eland".
   const JOIN_PREFIXES = new Set(['a', 'un', 're', 'mis', 'dis', 'en', 'up']);
   const MIN_JOIN_LAST = 4;
   const MIN_JOIN_FIRST = 3;
+  const MIN_SHORT_JOIN_LAST = 3;
+  const MIN_FIRST_BEFORE_SHORT_LAST = 4;
   // Unstressed suffixes are not words of their own here: "comradeless" is not
   // "comrade" + a stressed "less".
   const WEAK_SUFFIXES = new Set(['less', 'ness', 'fully']);
   const DROPPED_G = /in$/;
 
-  function isJoinablePiece(index, piece, isFirst) {
-    if (!hasPronunciation(index, piece)) return false;
-    if (!isFirst) return piece.length >= MIN_JOIN_LAST && !WEAK_SUFFIXES.has(piece);
-    return piece.length >= MIN_JOIN_FIRST || JOIN_PREFIXES.has(piece);
+  function isJoinableFirst(index, first) {
+    return (first.length >= MIN_JOIN_FIRST || JOIN_PREFIXES.has(first))
+      && hasPronunciation(index, first);
+  }
+
+  function isJoinableLast(index, last, first) {
+    const minLength = first.length >= MIN_FIRST_BEFORE_SHORT_LAST
+      ? MIN_SHORT_JOIN_LAST : MIN_JOIN_LAST;
+    return last.length >= minLength && !WEAK_SUFFIXES.has(last) && hasPronunciation(index, last);
   }
 
   function findJoinSplit(index, word) {
     let best = null;
-    for (let i = 1; i <= word.length - MIN_JOIN_LAST; i++) {
+    for (let i = 1; i <= word.length - MIN_SHORT_JOIN_LAST; i++) {
       const first = word.slice(0, i);
       const last = word.slice(i);
-      if (!isJoinablePiece(index, first, true) || !isJoinablePiece(index, last, false)) continue;
+      if (!isJoinableFirst(index, first) || !isJoinableLast(index, last, first)) continue;
       const evenness = Math.min(first.length, last.length);
       if (!best || evenness > best.evenness) best = { first, last, evenness };
     }
