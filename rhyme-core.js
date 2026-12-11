@@ -19,7 +19,9 @@
   const NEAR_SOURCE_VOWELS = new Set(['IH', 'IY']);
   const NEAR_VOWEL = 'IR';
   const R_CONSONANT = 'R';
-  // Cot-caught merger: AA (got/hot) ≈ AO (lost/caught)
+  // Cot-caught merger: AA (got/hot) ≈ AO (lost/caught). Before an R the two
+  // stay apart for nearly every American ("card" is not "cord"), so
+  // classifyRhyme() does not merge them there: "star/door" is not perfect.
   const MERGED_VOWELS = new Map([['AA', 'AO'], ['AO', 'AA']]);
   const PRIMARY_STRESS = 1;
   // The vowel a rhyme part is split at, which no phoneme list of its own holds.
@@ -203,7 +205,9 @@
   function classifyRhyme(target, candidate) {
     if (!target || !candidate) return null;
     const exactVowelMatch = target.vowel === candidate.vowel;
-    const sameVowel = exactVowelMatch || vowelsMatch(target.vowel, candidate.vowel);
+    const sameVowel = exactVowelMatch
+      || (vowelsMatch(target.vowel, candidate.vowel)
+        && target.coda[0] !== R_CONSONANT && candidate.coda[0] !== R_CONSONANT);
     const sameCoda = target.coda.join(' ') === candidate.coda.join(' ');
     const sameOnset = target.onset.join(' ') === candidate.onset.join(' ');
 
@@ -432,9 +436,9 @@
     return Math.max(countSharedCodaStart(coda1, coda2), countSharedCodaEnd(coda1, coda2));
   }
 
-  // The categories treat AA and AO as one vowel, which is what lets "heart"
-  // list "sort" as a perfect rhyme. Putting exact matches first keeps "start"
-  // and "part" ahead of it without dropping it.
+  // The categories treat AA and AO as one vowel away from an R, which is what
+  // lets "hot" list "caught" as a perfect rhyme. Putting exact matches first
+  // keeps "not" and "got" ahead of it without dropping it.
   function compareCloseness(entry1, entry2) {
     if (entry1.vowelMiss !== entry2.vowelMiss) return entry1.vowelMiss - entry2.vowelMiss;
     if (entry1.sharedCoda !== entry2.sharedCoda) return entry2.sharedCoda - entry1.sharedCoda;

@@ -46,7 +46,7 @@ const SORT_MENU_MOVE_KEYS = new Set(['ArrowDown', 'ArrowUp', 'Home', 'End']);
 // reaches a returning visitor under a new URL. Bump its version on every edit.
 const DATA_URLS = {
   dictionary: 'cmudict.json?v=1',
-  englishWords: 'english-words.json?v=2',
+  englishWords: 'english-words.json?v=3',
   nameWords: 'name-words.json?v=1',
   crudeWords: 'crude-words.json?v=1',
   blocklist: 'blocklist.json?v=1'

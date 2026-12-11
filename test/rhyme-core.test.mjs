@@ -1000,3 +1000,53 @@ describe('RHYME_SORT_ORDERS', () => {
     assert.deepEqual(RHYME_SORT_ORDERS, ['closest', 'popular', 'alphabetical', 'random']);
   });
 });
+
+// Found by the rhyme audit of 2026-12-12 (RhymeZone used as the outside check).
+// The todo ones still fail on purpose: they pin bugs not fixed yet.
+describe('rhyme audit 2026-12-12: known bugs', () => {
+  const AUDIT_INDEX = buildRhymeIndex({
+    star: [['S', 'T', 'AA1', 'R']],
+    car: [['K', 'AA1', 'R']],
+    door: [['D', 'AO1', 'R']],
+    heart: [['HH', 'AA1', 'R', 'T']],
+    sort: [['S', 'AO1', 'R', 'T']],
+    night: [['N', 'AY1', 'T']],
+    spotlight: [['S', 'P', 'AA1', 'T', 'L', 'AY2', 'T']],
+    eyes: [['AY1', 'Z']],
+    realize: [['R', 'IY1', 'L', 'AY2', 'Z']],
+    often: [['AO1', 'F', 'AH0', 'N']],
+    coffin: [['K', 'AO1', 'F', 'IH0', 'N']]
+  });
+  const UNFILTERED = { englishWords: null, blocklist: new Set() };
+
+  // "Cot" and "caught" merge for many Americans, but "card" and "cord" do
+  // not: before R the two vowels stay apart. RhymeZone lists door/star as
+  // near rhymes only.
+  it('star does not list door as a perfect rhyme', () => {
+    const results = findRhymes(AUDIT_INDEX, 'star', UNFILTERED);
+    assert.deepEqual(results.perfect, ['car']);
+  });
+
+  it('heart does not list sort as a perfect rhyme', () => {
+    const results = findRhymes(AUDIT_INDEX, 'heart', UNFILTERED);
+    assert.equal(results.perfect.includes('sort'), false);
+  });
+
+  // The ear hears the last stressed beat of "SPOT-light" and "RE-al-ize".
+  // Only the main stress is looked at today, so these are not listed at all.
+  it('night lists spotlight as a perfect rhyme', { todo: 'secondary stress, its own PR' }, () => {
+    const results = findRhymes(AUDIT_INDEX, 'night', UNFILTERED);
+    assert.equal(results.perfect.includes('spotlight'), true);
+  });
+
+  it('eyes lists realize as a perfect rhyme', { todo: 'secondary stress, its own PR' }, () => {
+    const results = findRhymes(AUDIT_INDEX, 'eyes', UNFILTERED);
+    assert.equal(results.perfect.includes('realize'), true);
+  });
+
+  // The dictionary spells the same weak vowel two ways (AH0 and IH0).
+  it('often and coffin are a perfect rhyme', { todo: 'AH0 vs IH0, not fixed yet' }, () => {
+    const results = findRhymes(AUDIT_INDEX, 'often', UNFILTERED);
+    assert.deepEqual(results.perfect, ['coffin']);
+  });
+});
