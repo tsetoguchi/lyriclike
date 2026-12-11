@@ -6180,6 +6180,31 @@ body.signed-in .sidebar-links {
     transition: transform var(--duration-slow) var(--ease-standard);
   }
 
+  /* As in iOS Notes, the buttons hold still while the page slides under
+     them: the preview's bar is moved back as far as the page goes, and
+     drops its fill so the side panel's own bar shows through. Its Back
+     stays, standing where the side panel's Back is; its other buttons and
+     the bottom bar's fade as the side panel's take their place. */
+  .main.is-previewing.has-side-panel.is-preview-swiping .page-preview > :not(.preview-sheet) {
+    background: none;
+    transition: none;
+  }
+
+  .main.is-previewing.has-side-panel.is-preview-swiping .page-preview > :not(.preview-sheet) > :not(:first-child),
+  .main.is-previewing.has-side-panel.is-preview-swiping ~ .bottom-nav .bottom-bar-slot {
+    opacity: var(--preview-swipe-fade, 1);
+    transition: none;
+  }
+
+  .main.is-previewing.has-side-panel.is-preview-settling .page-preview > :not(.preview-sheet) {
+    transition: transform var(--duration-slow) var(--ease-standard);
+  }
+
+  .main.is-previewing.has-side-panel.is-preview-settling .page-preview > :not(.preview-sheet) > :not(:first-child),
+  .main.is-previewing.has-side-panel.is-preview-settling ~ .bottom-nav .bottom-bar-slot {
+    transition: opacity var(--duration-slow) var(--ease-standard);
+  }
+
   /* Editor metrics shrink together: one token change keeps the text,
      overlay, and gutters in lockstep.
 

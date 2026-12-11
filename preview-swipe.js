@@ -4,6 +4,9 @@
 // half the width, or flick it, and it closes as the phone's Back button
 // would (page-preview.js); otherwise it springs back. While a preview is up
 // this is the only swipe right, so the sidebar stays put (sidebar-swipe.js).
+// As in iOS Notes, only the page slides: the preview's bar holds still over
+// it, its Back stays as it is, and its other buttons and the bottom bar's
+// fade as the side panel's own take their place.
 (function definePreviewSwipe() {
   'use strict';
 
@@ -15,6 +18,10 @@
   // scroll and is left alone.
   const SLOP_PX = 10;
   const PANEL_SELECTOR = '.lyrics-panel';
+  // The bar an extension gave the preview: whatever in it isn't the words.
+  const BAR_SELECTOR = '#page-preview > :not(.preview-sheet)';
+  // On <body>, 1 to 0 as the preview goes: how much of its buttons shows.
+  const FADE_PROPERTY = '--preview-swipe-fade';
   const MAIN_SELECTOR = '.main';
   const SIDE_PANEL_CLASS = 'has-side-panel';
   // On .main: the side panel shows under the preview while it moves.
@@ -83,6 +90,7 @@
     const touch = event.touches[0];
     drag = {
       panel: event.target.closest(PANEL_SELECTOR), main: document.querySelector(MAIN_SELECTOR),
+      bar: document.querySelector(BAR_SELECTOR),
       startX: touch.clientX, startY: touch.clientY, startedAt: event.timeStamp,
       isDragging: false, dx: 0, isPast: false,
     };
@@ -103,9 +111,16 @@
     feel('startTicks');
   }
 
+  // The panel moves; its bar moves back the same, so on screen it stays.
+  function placeAt({ panel, bar }, offset, width) {
+    panel.style.transform = `translateX(${offset}px)`;
+    if (bar) bar.style.transform = `translateX(${-offset}px)`;
+    const fade = width > 0 ? 1 - offset / width : 1;
+    document.body.style.setProperty(FADE_PROPERTY, String(fade));
+  }
+
   function followFinger() {
-    const offset = Math.max(0, Math.min(drag.width, drag.dx));
-    drag.panel.style.transform = `translateX(${offset}px)`;
+    placeAt(drag, Math.max(0, Math.min(drag.width, drag.dx)), drag.width);
   }
 
   function onTouchMove(event) {
@@ -130,9 +145,11 @@
     return typeof window.readMotionMs === 'function' ? window.readMotionMs(SETTLE_TOKEN) : 0;
   }
 
-  function clearDrag({ panel, main }) {
+  function clearDrag({ panel, main, bar }) {
     main.classList.remove(SWIPING_CLASS, SETTLING_CLASS);
     panel.style.removeProperty('transform');
+    if (bar) bar.style.removeProperty('transform');
+    document.body.style.removeProperty(FADE_PROPERTY);
   }
 
   // Closed the same way as the phone's Back button, so whatever opened the
@@ -147,11 +164,11 @@
     feel('endTicks');
     ended.main.classList.add(SETTLING_CLASS);
     if (isClosed) {
-      ended.panel.style.transform = 'translateX(100%)';
+      placeAt(ended, ended.width, ended.width);
       setTimeout(() => finishClose(ended), readSettleMs());
       return;
     }
-    ended.panel.style.transform = 'translateX(0)';
+    placeAt(ended, 0, ended.width);
     setTimeout(() => clearDrag(ended), readSettleMs());
   }
 
