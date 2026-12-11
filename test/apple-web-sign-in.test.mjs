@@ -253,7 +253,7 @@ describe('Apple on the website: answers it turns away', () => {
     const response = await comeBack();
 
     assert.equal(response.status, 403);
-    assert.match(await response.text(), /did not share an email address/);
+    assert.match(await response.text(), /share your email, so we couldn/);
   });
 });
 

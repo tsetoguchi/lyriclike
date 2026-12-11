@@ -42,7 +42,7 @@ function capitalize(word) {
 }
 
 function quoted(word) {
-  return `“${escapeHtml(word)}”`;
+  return `"${escapeHtml(word)}"`;
 }
 
 function joinWithAnd(items) {
@@ -82,6 +82,7 @@ function renderHead({ title, description, path, structuredData }) {
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0a0d13">
 <link rel="apple-touch-icon" href="/assets/icons/icon-v3-180.png">
+<script src="/theme-boot.js"></script>
 <link rel="stylesheet" href="${TOKENS_PATH}">
 <link rel="stylesheet" href="${STYLESHEET_PATH}">
 <script src="${ANALYTICS_PATH}"></script>${structuredData ? renderStructuredData(structuredData) : ''}

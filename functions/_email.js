@@ -160,7 +160,7 @@ function existingAccountMessage(env) {
       paragraphs: [
         'Someone, hopefully you, tried to create a LyricLike account with this address, ' +
           'but one already exists.',
-        'Sign in, or use "Forgot password" on the sign-in form if you need to set a new password.',
+        'Log in, or use "Forgot password?" when you log in if you need a new password.',
       ],
       button: { label: 'Go to LyricLike', url: linkTo(env) },
       footer: "If this wasn't you, you can ignore this email. Your account is unchanged.",
@@ -210,7 +210,7 @@ function passwordChangedMessage(env) {
         "If that was you, there's nothing to do.",
       ],
       button: { label: 'Go to LyricLike', url: linkTo(env) },
-      footer: "If it wasn't you, use \"Forgot password\" on the sign-in form right away.",
+      footer: "If it wasn't you, use \"Forgot password?\" when you log in, right away.",
     }),
   };
 }
@@ -293,14 +293,14 @@ function inviteMessage(env, { to, senderName, title, lyricId, hasAccount, stopUr
   const content = hasAccount
     ? {
       heading: `${sender} shared a page with you`,
-      paragraphs: [`${sender} shared “${pageTitle}” with you on LyricLike. You can read it and edit it.`],
+      paragraphs: [`${sender} shared "${pageTitle}" with you on LyricLike. You can read it and edit it.`],
       button: { label: 'Open the page', url: linkTo(env, 'shared', lyricId, invited) },
       footer: `You got this because ${sender} shared a page with this address.`,
     }
     : {
       heading: `${sender} shared a page with you`,
       paragraphs: [
-        `${sender} is writing on LyricLike and wants you in on “${pageTitle}”.`,
+        `${sender} is writing on LyricLike and wants you in on "${pageTitle}".`,
         'Create a free account with this email to read it and write with them.',
       ],
       button: { label: 'Sign up to see it', url: linkTo(env, 'shared', lyricId, `signup=1&${invited}`) },
@@ -397,7 +397,7 @@ function openPageUrl(env, lyricId, from = FROM_REMINDER) {
 function reminderMessage(env, { title, lyricId, stopToken }) {
   const pageTitle = oneLine(title, REMINDER_TITLE_MAX);
   const isUntitled = !pageTitle || pageTitle === UNTITLED;
-  const named = isUntitled ? 'your untitled song' : `“${pageTitle}”`;
+  const named = isUntitled ? 'your untitled song' : `"${pageTitle}"`;
   return {
     subject: isUntitled ? 'Your untitled song is waiting' : `Your song "${pageTitle}" is waiting`,
     ...renderEmail(env, {
@@ -418,7 +418,7 @@ function firstSongMessage(env, { lyricId, stopToken }) {
       heading: 'Write your first line',
       preheader: 'Pick a word you like and write one line that ends with it.',
       paragraphs: [
-        'You started a page on LyricLike but haven\u2019t written much on it yet.',
+        "You started a page on LyricLike but haven't written much on it yet.",
         'Try this: pick a word you like and write one line that ends with it. ' +
           'When you start the next line, the rhymes for that word show up.',
       ],

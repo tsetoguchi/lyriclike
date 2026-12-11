@@ -27,7 +27,7 @@ const LEAVE_LYRIC_HEADING = 'Leave page';
 const RENAME_HEADING = 'Rename page';
 const PLACEHOLDER_TITLE = 'Untitled';
 const CREATE_ACCOUNT_MESSAGE =
-  'Your notebook saves every page you write, so you can pick it up again on '
+  'Your Notebook saves every page you write, so you can pick it up again on '
   + 'any device.';
 
 const CONFLICT_MESSAGE = 'Someone else changed this page.';
@@ -548,13 +548,13 @@ async function deleteLyric({ id, title, shared, owner_name: ownerName }) {
   const confirmed = await Dialog.open(shared
     ? {
       heading: LEAVE_LYRIC_HEADING,
-      message: `You'll lose access to “${titleForName(title)}”. ${ownerName || 'Its owner'} keeps it.`,
+      message: `You'll lose access to "${titleForName(title)}". ${ownerName || 'Its owner'} keeps it.`,
       confirmLabel: 'Leave',
       danger: true,
     }
     : {
       heading: DELETE_LYRIC_HEADING,
-      message: `“${titleForName(title)}” will be deleted, along with everything written in it. This cannot be undone.`,
+      message: `"${titleForName(title)}" will be deleted, along with everything written in it. This cannot be undone.`,
       confirmLabel: 'Delete',
       danger: true,
     });

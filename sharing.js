@@ -228,7 +228,7 @@
     const page = { id, title, role: null };
     dialogPage = page;
     returnFocusTo = document.activeElement;
-    byId('share-title').textContent = `Share “${OpenPage.nameFor(title)}”`;
+    byId('share-title').textContent = `Share "${OpenPage.nameFor(title)}"`;
     emailInput.value = '';
     submitButton.disabled = false;
     updateActions();
@@ -325,8 +325,8 @@
     page.ownerName = data.owner.name || data.owner.email;
     page.people = data.people.map(person => person.email.toLowerCase());
     byId('share-title').textContent = isOwner
-      ? `Share “${OpenPage.nameFor(page.title)}”`
-      : `People on “${OpenPage.nameFor(page.title)}”`;
+      ? `Share "${OpenPage.nameFor(page.title)}"`
+      : `People on "${OpenPage.nameFor(page.title)}"`;
     setInviteFormHidden(!data.can_share);
     setHidden('share-subtext', !data.can_share);
     // An editor's dialog is headed "People on …" already.
