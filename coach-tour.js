@@ -28,9 +28,11 @@
   // Sent by the editor when a word is picked by hand; a step that asks for
   // that click moves on when it hears this.
   const RHYMES_PICKED_EVENT = 'rhymes-picked';
-  // The phone layout shows the rhymes on their own tab. Once that tab is
-  // tapped, the rhymes it opened are lit along with it.
-  const RHYMES_TAB = '.mobile-tab[data-tab="rhymes"]';
+  // On a phone the rhymes rise as a sheet from the chip over the lyrics.
+  // Once the chip is tapped, the sheet it raised is lit along with it.
+  const RHYMES_TAB = '#rhymes-chip';
+  // Matches styles.css's phone breakpoint.
+  const PHONE_QUERY = '(max-width: 768px)';
   const OPEN_RHYMES = '.main.show-rhymes #rhymes-panel';
   const LYRICS_TAB_NAME = 'lyrics';
   // tour_ended's trigger when the page goes away with the tour still open.
@@ -100,7 +102,7 @@
     title: 'Rhymes',
     text: '{Click} a word in your lyrics and its rhymes show here. {Click} ' +
       'a rhyme to see what it means.',
-    phoneText: 'Your rhymes are on this tab. Tap it to see them, then tap ' +
+    phoneText: 'Your rhymes are here. Tap to see them, then tap ' +
       'one to see what it means.',
   };
 
@@ -140,7 +142,7 @@
       title: 'Rhymes for "{word}"',
       text: 'Everything here rhymes with "{word}", the closest first. {Click} ' +
         'one to see what it means.',
-      phoneText: 'Your rhymes for "{word}" are on this tab, the closest first.',
+      phoneText: 'Your rhymes for "{word}" are one tap away here, the closest first.',
     },
     {
       target: '#lyrics',
@@ -235,7 +237,7 @@
   }
 
   function isTabLayout() {
-    return rectOf(RHYMES_TAB) !== null;
+    return window.matchMedia(PHONE_QUERY).matches;
   }
 
   function phoneRectOf(step) {
@@ -456,9 +458,9 @@
     drawDashes();
   }
 
-  // A step that let the Rhymes tab be tapped may leave the writer on it, and
-  // the steps around it are about the Lyrics tab, so it is switched back
-  // before the steps are counted again.
+  // A step that let the chip be tapped may leave the rhymes sheet up over
+  // the lyrics the next steps are about, so it is lowered before the steps
+  // are counted again.
   function returnToLyricsTab() {
     if (!isTabLayout() || document.querySelector(OPEN_RHYMES) === null) return;
     if (typeof window.switchMobileTab !== 'function') return;

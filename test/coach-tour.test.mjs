@@ -279,12 +279,12 @@ describe('the sample tour on a phone', () => {
     assert.equal(page.els['coach-title'].textContent, 'Rhymes');
   });
 
-  it('lets the Rhymes tab be tapped on the rhymes step', async () => {
+  it('lets the rhymes chip be tapped on the rhymes step', async () => {
     const page = loadTour({ isTouch: true, isPhone: true });
     await openSampleTour(page);
     pressNextUntilTitle(page, 'Rhymes');
     assert.equal(page.parts['.coach-spot'].classList.contains('is-live'), true);
-    assert.match(page.els['coach-text'].textContent, /^Your rhymes are on this tab\. Tap it/);
+    assert.match(page.els['coach-text'].textContent, /^Your rhymes are here\. Tap to see them/);
   });
 
   it('keeps the tab dark on the steps that only point at it', async () => {

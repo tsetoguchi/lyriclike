@@ -1,6 +1,7 @@
-// tab-swipe.js: on a phone, a swipe left on Lyrics opens Rhymes and a swipe
-// right on Rhymes goes back. Edge swipes, the open sidebar, the tour,
-// sideways scrollers and a text selection all keep their own swipes.
+// tab-swipe.js: on a phone, a swipe left on the lyrics raises the rhymes
+// sheet and a swipe right lowers it, from the left edge too. With the sheet
+// down, edge swipes are the sidebar's; the open sidebar, the tour, sideways
+// scrollers and a text selection all keep their own swipes.
 //
 //   node --test "test/*.test.mjs"
 
@@ -83,10 +84,24 @@ describe('swiping between the tabs', () => {
     assert.deepEqual(tabs.switched, ['lyrics']);
   });
 
-  it('leaves a swipe from the left edge to the sidebar', () => {
-    const tabs = startTabs({ tab: 'rhymes' });
+  it('leaves a swipe from the left edge to the sidebar while the rhymes are down', () => {
+    const tabs = startTabs({ tab: 'lyrics' });
     swipe(tabs, { fromX: 10, toX: 200 });
     assert.deepEqual(tabs.switched, []);
+  });
+
+  it('lowers the rhymes sheet from a swipe right at the left edge, so the sidebar waits', () => {
+    const tabs = startTabs({ tab: 'rhymes' });
+    swipe(tabs, { fromX: 10, toX: 200 });
+    assert.deepEqual(tabs.switched, ['lyrics']);
+  });
+
+  it('says a swipe did it, for the count of how rhymes are reached', () => {
+    const tabs = startTabs({ tab: 'lyrics' });
+    const vias = [];
+    tabs.window.switchMobileTab = (next, via) => vias.push([next, via]);
+    swipe(tabs, { fromX: 300, toX: 100 });
+    assert.deepEqual(vias, [['rhymes', 'swipe']]);
   });
 
   it('does nothing off phones, with the sidebar or tour open, text selected, or a preview up', () => {

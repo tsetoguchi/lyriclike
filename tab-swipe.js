@@ -1,7 +1,9 @@
-// Swipes between the phone's two tabs: a swipe left on Lyrics opens Rhymes,
-// and a swipe right on Rhymes goes back to Lyrics. app.js's switchMobileTab
-// does the switching, as a tap on the tab would. A swipe right on Lyrics, and
-// one from the screen's left edge, belong to the sidebar (sidebar-swipe.js).
+// Swipes for the phone's rhymes sheet: a swipe left on the lyrics raises it,
+// and a swipe right while it is up lowers it, from anywhere, the screen's
+// left edge too. app.js's switchMobileTab does the work, as the rhymes chip
+// would. With the sheet down, a swipe right, and any from the left edge,
+// belong to the sidebar (sidebar-swipe.js). The sheet's own up and down
+// drags are rhymes-sheet.js's.
 (function defineTabSwipe() {
   'use strict';
 
@@ -60,8 +62,11 @@
     return !isInSidewaysScroller(target) && !hasTextSelected();
   }
 
+  // The left edge is the sidebar's, unless the sheet is up: then a swipe
+  // right from there lowers the sheet and the sidebar waits.
   function canStartAt(touch, target) {
-    if (isBusy() || touch.clientX <= EDGE_PX) return false;
+    if (isBusy()) return false;
+    if (touch.clientX <= EDGE_PX && currentTab() !== RHYMES_TAB) return false;
     return canSwipeFrom(target);
   }
 
@@ -81,7 +86,7 @@
     const next = tabAfterSwipe({
       tab: currentTab(), dx: touch.clientX - began.x, dy: touch.clientY - began.y,
     });
-    if (next) window.switchMobileTab(next);
+    if (next) window.switchMobileTab(next, 'swipe');
   }
 
   document.addEventListener('touchstart', onTouchStart, { passive: true });
