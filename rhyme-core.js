@@ -89,6 +89,11 @@
   // A word's unstressed ending against another's stressed syllable is weaker
   // evidence, so assonance alone does not pair the lines.
   const MIN_CROSS_STRENGTH = 2;
+  // An unstressed "uh", "ih" or "er" at the end of a word is not heard as
+  // the vowel on a beat: "heaven/one", "flower/her" and "falling/him" don't
+  // rhyme. Full vowels do ("happy/me", "meadow/go"), and so does a weak vowel
+  // with secondary stress ("daffodil/still").
+  const WEAK_ENDING_VOWELS = new Set(['AH0', 'IH0', 'ER0']);
   // Two unstressed endings ("walking/running", "nation/motion") share a suffix,
   // not a rhyme. They still pair two lines, but any rhyme on the stressed
   // syllable beats them.
@@ -769,8 +774,8 @@
 
   // Only when exactly one word has an unstressed ending: "happy" against "me".
   function scoreCrossRhyme(parts1, parts2) {
-    if (parts1.end && !parts2.end) return scoreRhyme(parts1.end, parts2.stressed);
-    if (!parts1.end && parts2.end) return scoreRhyme(parts1.stressed, parts2.end);
+    if (parts1.endOnBeat && !parts2.end) return scoreRhyme(parts1.end, parts2.stressed);
+    if (!parts1.end && parts2.endOnBeat) return scoreRhyme(parts1.stressed, parts2.end);
     return 0;
   }
 
@@ -809,8 +814,12 @@
   // on the beat, at the end of its line: "happy" / "me" rhymes, but the
   // "-ery" of a mid-line "every" is just a weak syllable ("every" / "sea").
   function scoreMarkCrossRhyme(parts1, parts2, isEnd1, isEnd2) {
-    if (parts1.end && !parts2.end && isEnd1) return scoreRhyme(parts1.end, parts2.stressed);
-    if (!parts1.end && parts2.end && isEnd2) return scoreRhyme(parts1.stressed, parts2.end);
+    if (parts1.endOnBeat && !parts2.end && isEnd1) {
+      return scoreRhyme(parts1.end, parts2.stressed);
+    }
+    if (!parts1.end && parts2.endOnBeat && isEnd2) {
+      return scoreRhyme(parts1.stressed, parts2.end);
+    }
     return 0;
   }
 
@@ -824,8 +833,19 @@
       ? Math.max(stressedScore, crossScore) : stressedScore;
   }
 
+  // An unstressed ending can rhyme against another word's beat only when its
+  // vowel is a full one.
+  function canEndRhymeOnBeat(phonemes, end) {
+    return Boolean(end) && !WEAK_ENDING_VOWELS.has(phonemes[findLastVowelIndex(phonemes)]);
+  }
+
   function splitPronunciation(phonemes) {
-    return { stressed: extractRhymePart(phonemes), end: extractEndRhymePart(phonemes) };
+    const end = extractEndRhymePart(phonemes);
+    return {
+      stressed: extractRhymePart(phonemes),
+      end,
+      endOnBeat: canEndRhymeOnBeat(phonemes, end)
+    };
   }
 
   function bestRhymeStrength(index, word1, word2) {

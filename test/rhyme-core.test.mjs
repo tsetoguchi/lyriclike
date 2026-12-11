@@ -422,6 +422,51 @@ describe('computeRhymeScheme', () => {
     assert.deepEqual(computeRhymeScheme(INDEX, ['hot', 'caught']), ['A', 'A']);
   });
 
+  // A weak "uh", "ih" or "er" at the end of a word is not heard as the vowel
+  // on a beat: "heaven" does not rhyme with "one". Full vowels still do.
+  describe('an unstressed ending with a weak vowel', () => {
+    const WEAK_INDEX = buildRhymeIndex({
+      heaven: [['HH', 'EH1', 'V', 'AH0', 'N']],
+      one: [['W', 'AH1', 'N']],
+      flower: [['F', 'L', 'AW1', 'ER0']],
+      her: [['HH', 'ER1']],
+      falling: [['F', 'AA1', 'L', 'IH0', 'NG']],
+      him: [['HH', 'IH1', 'M']],
+      meadow: [['M', 'EH1', 'D', 'OW0']],
+      go: [['G', 'OW1']],
+      happy: [['HH', 'AE1', 'P', 'IY0']],
+      me: [['M', 'IY1']],
+      daffodil: [['D', 'AE1', 'F', 'AH0', 'D', 'IH2', 'L']],
+      still: [['S', 'T', 'IH1', 'L']]
+    });
+
+    it('does not pair heaven with one', () => {
+      assert.deepEqual(computeRhymeScheme(WEAK_INDEX, ['heaven', 'one']), ['A', 'B']);
+    });
+
+    it('does not pair flower with her', () => {
+      assert.deepEqual(computeRhymeScheme(WEAK_INDEX, ['flower', 'her']), ['A', 'B']);
+    });
+
+    it('does not pair falling with him', () => {
+      assert.deepEqual(computeRhymeScheme(WEAK_INDEX, ['falling', 'him']), ['A', 'B']);
+    });
+
+    it('still pairs meadow with go and happy with me', () => {
+      assert.deepEqual(computeRhymeScheme(WEAK_INDEX, ['meadow', 'go', 'happy', 'me']),
+        ['A', 'A', 'B', 'B']);
+    });
+
+    it('still pairs daffodil with still: its last vowel has a weaker beat', () => {
+      assert.deepEqual(computeRhymeScheme(WEAK_INDEX, ['daffodil', 'still']), ['A', 'A']);
+    });
+
+    it('does not mark heaven and one inside lines', () => {
+      const { marks } = groupRhymeMarks(WEAK_INDEX, ['up in heaven', 'one']);
+      assert.deepEqual(marks, [[], []]);
+    });
+  });
+
   it('pairs a repeated word with itself', () => {
     assert.deepEqual(computeRhymeScheme(INDEX, ['cat', 'cat']), ['A', 'A']);
   });
