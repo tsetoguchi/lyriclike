@@ -418,7 +418,7 @@ function firstSongMessage(env, { lyricId, stopToken }) {
       heading: 'Write your first line',
       preheader: 'Pick a word you like and write one line that ends with it.',
       paragraphs: [
-        'You started a page on LyricLike but haven't written much on it yet.',
+        "You started a page on LyricLike but haven't written much on it yet.",
         'Try this: pick a word you like and write one line that ends with it. ' +
           'When you start the next line, the rhymes for that word show up.',
       ],
