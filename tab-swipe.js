@@ -35,6 +35,8 @@
 
   function isBusy() {
     if (window.Sidebar && window.Sidebar.isOpen()) return true;
+    // The tabs are out of sight under a preview; it has its own swipe.
+    if (window.PreviewSwipe && window.PreviewSwipe.isActive()) return true;
     return Boolean(window.isCoachTourOpen && window.isCoachTourOpen());
   }
 

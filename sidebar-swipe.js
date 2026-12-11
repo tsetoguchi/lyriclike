@@ -58,6 +58,8 @@
     if (!sidebar || sidebar.isDocked()) return false;
     // The start screen has no sidebar to pull out (hub.js).
     if (window.isHubShowing && window.isHubShowing()) return false;
+    // A preview's swipe right goes back to the side panel (preview-swipe.js).
+    if (window.PreviewSwipe && window.PreviewSwipe.isActive()) return false;
     return !(window.isCoachTourOpen && window.isCoachTourOpen());
   }
 

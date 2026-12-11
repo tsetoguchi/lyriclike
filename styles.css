@@ -6155,6 +6155,31 @@ body.signed-in .sidebar-links {
     display: none;
   }
 
+  /* While a finger swipes the preview away (preview-swipe.js), the side
+     panel shows under it, and the preview lies over it and follows at once.
+     Once let go, the transition carries it the rest of the way. */
+  .main.is-previewing.has-side-panel.is-preview-swiping {
+    position: relative;
+  }
+
+  .main.is-previewing.has-side-panel.is-preview-swiping .side-panel {
+    display: flex;
+  }
+
+  .main.is-previewing.has-side-panel.is-preview-swiping .lyrics-panel {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: var(--paper);
+    border-left: var(--hairline) solid var(--margin-line);
+    transition: none;
+    will-change: transform;
+  }
+
+  .main.is-previewing.has-side-panel.is-preview-settling .lyrics-panel {
+    transition: transform var(--duration-slow) var(--ease-standard);
+  }
+
   /* Editor metrics shrink together: one token change keeps the text,
      overlay, and gutters in lockstep.
 

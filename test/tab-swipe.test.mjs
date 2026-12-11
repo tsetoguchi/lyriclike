@@ -15,11 +15,11 @@ function makeElement(parent = null) {
   return { parentElement: parent, scrollWidth: 100, clientWidth: 100 };
 }
 
-// options: { tab, isPhone, isSidebarOpen, isTourOpen, hasSelection, isWideRow }
+// options: { tab, isPhone, isSidebarOpen, isTourOpen, hasSelection, isWideRow, isPreviewSwiping }
 function startTabs(options = {}) {
   const {
     tab = 'lyrics', isPhone = true, isSidebarOpen = false, isTourOpen = false,
-    hasSelection = false, isWideRow = false,
+    hasSelection = false, isWideRow = false, isPreviewSwiping = false,
   } = options;
   const mainEl = makeElement();
   mainEl.classList = { contains: name => name === `show-${tab}` };
@@ -34,6 +34,7 @@ function startTabs(options = {}) {
     Sidebar: { isOpen: () => isSidebarOpen },
     isCoachTourOpen: () => isTourOpen,
     switchMobileTab: next => switched.push(next),
+    PreviewSwipe: { isActive: () => isPreviewSwiping },
   };
   const document = {
     querySelector: () => mainEl,
@@ -88,9 +89,10 @@ describe('swiping between the tabs', () => {
     assert.deepEqual(tabs.switched, []);
   });
 
-  it('does nothing off phones, with the sidebar or tour open, or text selected', () => {
+  it('does nothing off phones, with the sidebar or tour open, text selected, or a preview up', () => {
     const cases = [
       { isPhone: false }, { isSidebarOpen: true }, { isTourOpen: true }, { hasSelection: true },
+      { isPreviewSwiping: true },
     ];
     for (const options of cases) {
       const tabs = startTabs(options);
