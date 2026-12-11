@@ -10,8 +10,8 @@
   // Muse. styles.css gives each its own width.
   const SKELETON_ROWS = 5;
   const EMPTY_NOTEBOOK_MESSAGE = 'You have no pages';
-  const SIGNED_OUT_MESSAGE = 'Log in to see your notebook';
-  const LOAD_FAILED_MESSAGE = 'Could not open your notebook';
+  const SIGNED_OUT_MESSAGE = 'Log in to see your Notebook';
+  const LOAD_FAILED_MESSAGE = "Couldn't open your Notebook";
   const SHARED_GROUP_LABEL = 'Shared with me';
   const TOUCH_POINTER = 'touch';
   // Which notebook groups are folded, kept on this device. Both start open.

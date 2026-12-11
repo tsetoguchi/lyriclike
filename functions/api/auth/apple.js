@@ -70,7 +70,7 @@ async function storeGrant(env, request, userId, code) {
 
 function refuseToken(env, request) {
   return writeLog(env, request, { userId: null, event: 'apple_token_rejected' }).then(() =>
-    jsonError(HTTP_UNAUTHORIZED, 'invalid_token', 'Apple sign-in could not be verified. Try again.'));
+    jsonError(HTTP_UNAUTHORIZED, 'invalid_token', "We couldn't check your Apple sign-in. Try again."));
 }
 
 export async function onRequestPost(context) {
@@ -94,7 +94,7 @@ export async function onRequestPost(context) {
   const userId = await resolveOauthUser(context, PROVIDER, profile, claims.sub);
   if (!userId) {
     return jsonError(HTTP_FORBIDDEN, 'no_email',
-      'Apple did not share an email address, so an account could not be made. ' +
+      "Apple didn't share your email, so we couldn't make an account. " +
       'Sign in with another method, or allow sharing your email and try again.');
   }
   if (signIn.authorizationCode) {

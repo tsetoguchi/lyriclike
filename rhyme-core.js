@@ -52,12 +52,12 @@
     },
     {
       key: 'additive', name: 'Additive',
-      desc: 'Same vowel, candidate adds extra consonants',
+      desc: 'Same vowel, with extra consonants on the end',
       plainName: 'Extra sound', plainDesc: 'Same vowel, with extra sounds on the end.', dots: 3
     },
     {
       key: 'subtractive', name: 'Subtractive',
-      desc: 'Same vowel, candidate has fewer consonants',
+      desc: 'Same vowel, with fewer consonants on the end',
       plainName: 'Dropped sound', plainDesc: 'Same vowel, with fewer sounds on the end.', dots: 2
     },
     {

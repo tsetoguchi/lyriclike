@@ -211,7 +211,7 @@ function closeAccountMenuOnEscape(event) {
 
 // Sign-in in the app ended without a session (native-shell.js).
 document.addEventListener('native-sign-in-failed', () => {
-  PageNotice.show('Sign-in did not finish. Please try again.');
+  PageNotice.show('Sign-in did not finish. Try again.');
 });
 
 // Signing in with Google is also how an account is made: the first visit

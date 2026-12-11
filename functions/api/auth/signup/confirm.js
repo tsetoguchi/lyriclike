@@ -32,7 +32,7 @@ function invalidToken() {
 
 function accountExists() {
   return jsonError(HTTP_CONFLICT, 'account_exists',
-    'An account with that email already exists. Sign in, or reset your password.');
+    'An account with that email already exists. Log in, or reset your password.');
 }
 
 // One wrong password more. At the limit the row is deleted and the person signs

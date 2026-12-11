@@ -42,7 +42,7 @@ function capitalize(word) {
 }
 
 function quoted(word) {
-  return `“${escapeHtml(word)}”`;
+  return `"${escapeHtml(word)}"`;
 }
 
 function joinWithAnd(items) {

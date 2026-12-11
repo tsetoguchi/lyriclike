@@ -31,8 +31,8 @@ const MAX_CODE_LENGTH = 1024;
 const MAX_USER_FIELD_LENGTH = 2000;
 const MAX_NAME_LENGTH = 80;
 
-const NOT_VERIFIED = 'Apple sign-in could not be verified. Please try again.';
-const NO_EMAIL = 'Apple did not share an email address, so an account could not be made. ' +
+const NOT_VERIFIED = "We couldn't check your Apple sign-in. Try again.";
+const NO_EMAIL = "Apple didn't share your email, so we couldn't make an account. " +
   'Sign in another way, or allow sharing your email and try again.';
 
 // A bare status would look like a bug in the site.
