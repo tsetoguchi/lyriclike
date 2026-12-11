@@ -6170,10 +6170,17 @@ body.signed-in .sidebar-links {
     position: absolute;
     inset: 0;
     z-index: 1;
-    background: var(--paper);
-    border-left: var(--hairline) solid var(--margin-line);
+    background: none;
     transition: none;
     will-change: transform;
+  }
+
+  /* The fill and edge are the page's, not the panel's, so nothing covers
+     the strip above it where the side panel's own bar shows through. */
+  .main.is-previewing.has-side-panel.is-preview-swiping .page-head,
+  .main.is-previewing.has-side-panel.is-preview-swiping .page-preview {
+    background: var(--paper);
+    border-left: var(--hairline) solid var(--margin-line);
   }
 
   .main.is-previewing.has-side-panel.is-preview-settling .lyrics-panel {
@@ -6185,6 +6192,10 @@ body.signed-in .sidebar-links {
      drops its fill so the side panel's own bar shows through. Its Back
      stays, standing where the side panel's Back is; its other buttons and
      the bottom bar's fade as the side panel's take their place. */
+  .main.is-previewing.has-side-panel.is-preview-swiping .lyrics-panel {
+    overflow: visible;
+  }
+
   .main.is-previewing.has-side-panel.is-preview-swiping .page-preview > :not(.preview-sheet) {
     background: none;
     transition: none;
@@ -6194,6 +6205,17 @@ body.signed-in .sidebar-links {
   .main.is-previewing.has-side-panel.is-preview-swiping ~ .bottom-nav .bottom-bar-slot {
     opacity: var(--preview-swipe-fade, 1);
     transition: none;
+  }
+
+  /* The side panel's own bar, its first row, fades in as the preview's
+     fades out. Its Back needs no fade: the preview's covers it. */
+  .main.is-previewing.has-side-panel.is-preview-swiping .side-panel > * > :first-child > :not(:first-child) {
+    opacity: calc(1 - var(--preview-swipe-fade, 1));
+    transition: none;
+  }
+
+  .main.is-previewing.has-side-panel.is-preview-settling .side-panel > * > :first-child > :not(:first-child) {
+    transition: opacity var(--duration-slow) var(--ease-standard);
   }
 
   .main.is-previewing.has-side-panel.is-preview-settling .page-preview > :not(.preview-sheet) {
