@@ -120,9 +120,6 @@
 /tab-swipe.js
   Cache-Control: no-cache
 
-/rhymes-sheet.js
-  Cache-Control: no-cache
-
 /preview-swipe.js
   Cache-Control: no-cache
 

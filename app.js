@@ -2031,41 +2031,22 @@ function endEditorSelection() {
   textareaEl.blur();
 }
 
-// The share of the screen below the rhymes sheet's top edge: the sheet's
-// half height in styles.css (.main.show-rhymes .rhymes-panel), so a picked
-// word can be kept above it.
-const RHYMES_SHEET_SHARE = 0.55;
-const RHYMES_FULL_CLASS = 'rhymes-full';
-
-// On a phone the rhymes are a sheet over the lyrics, so the picked word may
-// sit under it. The lyrics scroll just enough to show it above the sheet.
-function keepPickedWordAboveSheet() {
-  const wordEl = document.querySelector('#lyrics-highlight .lyric-word.highlight-word');
-  if (!wordEl) return;
-  const mainRect = mainEl.getBoundingClientRect();
-  const sheetTop = mainRect.bottom - mainRect.height * RHYMES_SHEET_SHARE;
-  const room = wordEl.getBoundingClientRect().height;
-  const overlap = wordEl.getBoundingClientRect().bottom + room - sheetTop;
-  if (overlap > 0) lyricsAreaEl.scrollTop += overlap;
-}
-
 // Only how the rhymes were opened or closed is sent, never the word.
-function trackRhymesSheet(isOpening, via) {
+function trackRhymesSwitch(isOpening, via) {
   if (!via) return;
   trackEvent(isOpening ? 'rhymes_panel_open' : 'rhymes_panel_close', { via });
 }
 
-// tab is 'lyrics' or 'rhymes'. On a phone 'rhymes' raises the rhymes sheet
-// over the lyrics and 'lyrics' lowers it; via names what did it (chip,
-// swipe, drag, x), so the count can tell how writers reach their rhymes.
+// tab is 'lyrics' or 'rhymes'. On a phone each fills the screen; via names
+// what switched it (chip, swipe, x), so the count can tell how writers reach
+// their rhymes.
 function switchMobileTab(tab, via) {
   console.assert(typeof tab === 'string', 'switchMobileTab: tab must be a string');
   if (typeof tab !== 'string') return;
   const isOpening = tab !== LYRICS_TAB;
-  // Raising or lowering the rhymes leaves the side panel.
+  // Switching between them leaves the side panel.
   if (window.SidePanel) window.SidePanel.close();
-  if (mainEl.classList.contains('show-rhymes') !== isOpening) trackRhymesSheet(isOpening, via);
-  if (!isOpening) mainEl.classList.remove(RHYMES_FULL_CLASS);
+  if (mainEl.classList.contains('show-rhymes') !== isOpening) trackRhymesSwitch(isOpening, via);
   const tabButtons = mobileTabsEl.querySelectorAll('.mobile-tab');
   for (let i = 0; i < tabButtons.length; i++) {
     const button = tabButtons[i];
@@ -2080,18 +2061,14 @@ function switchMobileTab(tab, via) {
 
   mainEl.classList.remove('show-lyrics', 'show-rhymes');
   mainEl.classList.add('show-' + tab);
-  // The lyrics stay under the sheet on a phone, so only the rhymes fade in.
   var lyricsPanel = document.querySelector('.lyrics-panel');
   var incoming = tab === LYRICS_TAB ? lyricsPanel : rhymesPanelEl;
-  if (incoming === rhymesPanelEl || !isMobileView()) {
-    incoming.style.opacity = '0';
-    void incoming.offsetWidth;
-  }
+  incoming.style.opacity = '0';
+  void incoming.offsetWidth;
   incoming.style.opacity = '1';
-  // A rhyme swapped in from the rhymes changed the text, so the margins are
-  // measured again.
+  // A rhyme swapped in from the rhymes changed the text while the editor
+  // had no layout, so its margins could not be measured until now.
   if (!isOpening) updateGutters();
-  else if (isMobileView()) requestAnimationFrame(keepPickedWordAboveSheet);
 }
 
 mobileTabsEl.addEventListener('click', function handleTabClick(event) {

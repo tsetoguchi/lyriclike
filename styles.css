@@ -2149,7 +2149,7 @@ header .nav-icon circle {
    panel, and the lyrics take the room. A chip centred over the lyrics then
    names the word the panel holds and its perfect rhymes, like Muse's chip
    at the top of its page, and brings the panel back. rhymes-close.js sets
-   the class and keeps it per device. Phones raise the rhymes as a sheet
+   the class and keeps it per device. Phones open the rhymes full screen
    instead (Phone: a quiet page, below), with their own chip and X. */
 .rhymes-close-btn {
   display: none;
@@ -6804,23 +6804,16 @@ body.signed-in .sidebar-links {
   }
 }
 
-/* ── Phone: a quiet page, rhymes as a sheet ──
+/* ── Phone: a quiet page, rhymes on their own screen ──
    The page holds only its title and the words. The Lyrics / Rhymes tabs are
-   gone: a chip above the bottom bar names the picked word, and the rhymes
-   rise from it as a sheet over the lower half, so the line being rhymed
-   stays in sight. A drag up takes the sheet to full height (rhymes-sheet.js).
-   Signed out, Log in sits on the page's top row and at the foot of the
+   gone: a chip above the bottom bar names the picked word and opens the
+   rhymes full screen, as the Rhymes tab did; the X or a swipe right brings
+   the lyrics back. Signed out, Log in sits on the page's top row and at the foot of the
    Notebook menu instead of in a header of its own. */
 
 .sign-in-btn-phone,
-.sidebar-sign-in,
-.rhymes-grabber {
+.sidebar-sign-in {
   display: none;
-}
-
-@keyframes rhymes-sheet-rise {
-  from { transform: translateY(100%); }
-  to { transform: translateY(0); }
 }
 
 @media (max-width: 768px) {
@@ -6953,77 +6946,10 @@ body.signed-in .sidebar-links {
     stroke-linejoin: round;
   }
 
-  /* With the sheet up the lyrics stay where they were, under it. */
-  .main.show-rhymes .lyrics-panel {
-    display: flex;
-    flex: 1;
-  }
-
-  .main.show-rhymes .rhymes-panel {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: var(--z-bar);
-    flex: none;
-    height: 55%;
-    box-sizing: border-box;
-    padding-bottom: env(safe-area-inset-bottom);
-    /* The panel's own colour, so its sticky group rows match it; the rim
-       and the rounded top set it apart from the page under it. */
-    background: var(--paper-panel);
-    border-top: var(--hairline) solid var(--margin-line);
-    border-radius: var(--panel-radius) var(--panel-radius) 0 0;
-    box-shadow: var(--panel-shadow);
-    animation: rhymes-sheet-rise var(--duration-base) var(--ease-enter);
-    transition:
-      height var(--duration-base) var(--ease-standard),
-      opacity var(--duration-fast) var(--ease-standard);
-  }
-
-  .main.show-rhymes.rhymes-full .rhymes-panel {
-    height: calc(100% - var(--space-2));
-  }
-
-  /* The grip: a short bar, with a full tap target around it. */
-  .main.show-rhymes .rhymes-grabber {
-    position: relative;
-    display: block;
-    flex-shrink: 0;
-    width: 100%;
-    height: var(--space-5);
-    padding: 0;
-    background: transparent;
-    border: 0;
-    cursor: grab;
-  }
-
-  .rhymes-grabber::before {
-    content: "";
-    position: absolute;
-    top: var(--space-2);
-    left: 50%;
-    translate: -50% 0;
-    width: var(--space-10);
-    height: 5px;
-    border-radius: var(--radius-pill);
-    background: var(--margin-line);
-  }
-
-  /* The grip's tap target reaches a full 44px over the row under it. */
-  .rhymes-grabber::after {
-    content: "";
-    position: absolute;
-    left: 25%;
-    right: 25%;
-    top: 0;
-    height: var(--tap-target);
-  }
-
-  /* iOS puts a sheet's Close on its leading edge. */
+  /* With no tab to go back to, the X on the leading edge does it. */
   .main.show-rhymes .rhymes-close-btn {
     position: absolute;
-    top: var(--space-5);
+    top: var(--space-3);
     left: var(--space-2);
     z-index: 1;
     display: inline-flex;

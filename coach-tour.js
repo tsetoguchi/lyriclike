@@ -28,8 +28,8 @@
   // Sent by the editor when a word is picked by hand; a step that asks for
   // that click moves on when it hears this.
   const RHYMES_PICKED_EVENT = 'rhymes-picked';
-  // On a phone the rhymes rise as a sheet from the chip over the lyrics.
-  // Once the chip is tapped, the sheet it raised is lit along with it.
+  // On a phone the chip over the lyrics opens the rhymes full screen.
+  // Once the chip is tapped, the rhymes it opened are lit instead.
   const RHYMES_TAB = '#rhymes-chip';
   // Matches styles.css's phone breakpoint.
   const PHONE_QUERY = '(max-width: 768px)';
@@ -458,9 +458,9 @@
     drawDashes();
   }
 
-  // A step that let the chip be tapped may leave the rhymes sheet up over
-  // the lyrics the next steps are about, so it is lowered before the steps
-  // are counted again.
+  // A step that let the chip be tapped may leave the rhymes showing instead
+  // of the lyrics the next steps are about, so the lyrics come back before
+  // the steps are counted again.
   function returnToLyricsTab() {
     if (!isTabLayout() || document.querySelector(OPEN_RHYMES) === null) return;
     if (typeof window.switchMobileTab !== 'function') return;

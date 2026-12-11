@@ -1,9 +1,8 @@
-// Swipes for the phone's rhymes sheet: a swipe left on the lyrics raises it,
-// and a swipe right while it is up lowers it, from anywhere, the screen's
-// left edge too. app.js's switchMobileTab does the work, as the rhymes chip
-// would. With the sheet down, a swipe right, and any from the left edge,
-// belong to the sidebar (sidebar-swipe.js). The sheet's own up and down
-// drags are rhymes-sheet.js's.
+// Swipes between the phone's lyrics and rhymes: a swipe left on the lyrics
+// opens the rhymes, and a swipe right on the rhymes goes back, from anywhere,
+// the screen's left edge too. app.js's switchMobileTab does the work, as the
+// rhymes chip would. On the lyrics, a swipe right, and any from the left
+// edge, belong to the sidebar (sidebar-swipe.js).
 (function defineTabSwipe() {
   'use strict';
 
@@ -62,8 +61,8 @@
     return !isInSidewaysScroller(target) && !hasTextSelected();
   }
 
-  // The left edge is the sidebar's, unless the sheet is up: then a swipe
-  // right from there lowers the sheet and the sidebar waits.
+  // The left edge is the sidebar's, except on the rhymes: there a swipe
+  // right from it goes back to the lyrics and the sidebar waits.
   function canStartAt(touch, target) {
     if (isBusy()) return false;
     if (touch.clientX <= EDGE_PX && currentTab() !== RHYMES_TAB) return false;

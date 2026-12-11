@@ -4,8 +4,8 @@
 // chip brings the panel back. Clicking a word in the lyrics only updates the
 // chip, so the panel never pops back while the writer is working. Kept per
 // device, like the sidebar. styles.css only acts on the closed state at
-// desktop widths. On a phone the same chip and X raise and lower the rhymes
-// sheet (app.js's switchMobileTab), and the desktop choice is left alone.
+// desktop widths. On a phone the same chip and X switch between the lyrics
+// and the rhymes, each full screen (app.js's switchMobileTab), and the desktop choice is left alone.
 (function exposeRhymesPanel(root) {
   'use strict';
 

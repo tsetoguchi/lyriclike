@@ -1,7 +1,7 @@
-// tab-swipe.js: on a phone, a swipe left on the lyrics raises the rhymes
-// sheet and a swipe right lowers it, from the left edge too. With the sheet
-// down, edge swipes are the sidebar's; the open sidebar, the tour, sideways
-// scrollers and a text selection all keep their own swipes.
+// tab-swipe.js: on a phone, a swipe left on the lyrics opens the rhymes and
+// a swipe right goes back, from the left edge too. On the lyrics, edge
+// swipes are the sidebar's; the open sidebar, the tour, sideways scrollers
+// and a text selection all keep their own swipes.
 //
 //   node --test "test/*.test.mjs"
 
@@ -90,7 +90,7 @@ describe('swiping between the tabs', () => {
     assert.deepEqual(tabs.switched, []);
   });
 
-  it('lowers the rhymes sheet from a swipe right at the left edge, so the sidebar waits', () => {
+  it('goes back from the rhymes on a swipe right at the left edge, so the sidebar waits', () => {
     const tabs = startTabs({ tab: 'rhymes' });
     swipe(tabs, { fromX: 10, toX: 200 });
     assert.deepEqual(tabs.switched, ['lyrics']);
