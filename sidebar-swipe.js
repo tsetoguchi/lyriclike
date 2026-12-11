@@ -60,8 +60,8 @@
     if (window.isHubShowing && window.isHubShowing()) return false;
     // A preview's swipe right goes back to the side panel (preview-swipe.js).
     if (window.PreviewSwipe && window.PreviewSwipe.isActive()) return false;
-    // While the rhymes sheet is up, a swipe right lowers it (tab-swipe.js).
-    if (!sidebar.isOpen() && isRhymesSheetUp()) return false;
+    // On the rhymes, a swipe right goes back to the lyrics (tab-swipe.js).
+    if (!sidebar.isOpen() && isOnRhymes()) return false;
     return !(window.isCoachTourOpen && window.isCoachTourOpen());
   }
 
@@ -72,7 +72,7 @@
     return touch.clientX <= EDGE_PX || isOnLyrics(target);
   }
 
-  function isRhymesSheetUp() {
+  function isOnRhymes() {
     const tabs = window.TabSwipe;
     return Boolean(tabs) && tabs.currentTab() !== LYRICS_TAB;
   }
