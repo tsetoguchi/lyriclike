@@ -1,33 +1,52 @@
 // A first visit starts quiet (sidebar-boot.js sets the classes before the
-// first paint). Each part comes back once it has something to do: the rhymes
-// (on a phone, the Lyrics / Rhymes tabs) with the first line, the bar under
-// the lyrics (on a phone, the bottom bar) with the second, and the rail's shortcuts when the sidebar is opened. A
-// signed-in writer, or one who opens the example, gets everything at once.
+// first paint). The rhymes and the bar under the lyrics (on a phone, the
+// Lyrics / Rhymes tabs and the bottom bar) stay away while the words are
+// coming, and come back together once the writer stops: at the first pause,
+// or when they leave the page. The rail's shortcuts come back when the
+// sidebar is opened. A signed-in writer, or one who opens the example, gets
+// everything at once.
 (function startQuiet() {
   'use strict';
 
   const body = document.body;
   if (!body.classList.contains('quiet-rail')) return;
 
-  const lyrics = document.getElementById('lyrics');
+  // Long enough to outlast the gap between words, short enough to feel like
+  // the page noticed the writer stop.
+  const PAUSE_MS = 1500;
 
-  function writtenLineCount() {
-    return lyrics.value.split('\n').filter(line => line.trim()).length;
+  const lyrics = document.getElementById('lyrics');
+  let pauseTimer = null;
+
+  function hasWords() {
+    return lyrics.value.trim() !== '';
   }
 
-  function settle() {
-    const lines = writtenLineCount();
-    if (lines >= 1) body.classList.remove('quiet-start');
-    if (lines >= 2) body.classList.remove('quiet-bar');
-    if (!body.classList.contains('quiet-bar')) lyrics.removeEventListener('input', settle);
+  function stopListening() {
+    clearTimeout(pauseTimer);
+    lyrics.removeEventListener('input', waitForPause);
+    lyrics.removeEventListener('blur', finish);
+  }
+
+  function finish() {
+    clearTimeout(pauseTimer);
+    if (!hasWords()) return;
+    body.classList.remove('quiet-start', 'quiet-bar');
+    stopListening();
+  }
+
+  function waitForPause() {
+    clearTimeout(pauseTimer);
+    pauseTimer = setTimeout(finish, PAUSE_MS);
   }
 
   function endAll() {
     body.classList.remove('quiet-start', 'quiet-bar', 'quiet-rail');
-    lyrics.removeEventListener('input', settle);
+    stopListening();
   }
 
-  lyrics.addEventListener('input', settle);
+  lyrics.addEventListener('input', waitForPause);
+  lyrics.addEventListener('blur', finish);
   document.addEventListener('sidebar-change', () => {
     if (body.classList.contains('sidebar-open')) body.classList.remove('quiet-rail');
   });
@@ -35,5 +54,6 @@
     if (window.currentUser) endAll();
   });
   if (window.currentUser) endAll();
-  else settle();
+  // Words already on the page at load (the example) show everything now.
+  else finish();
 })();

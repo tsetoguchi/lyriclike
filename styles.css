@@ -4779,7 +4779,7 @@ body.sidebar-open #sidebar-scrim {
   }
 
   /* A quiet first visit (quiet-start.js): only the page and its title until
-     the writer writes. The rail keeps the button that opens the sidebar. */
+     the writer stops typing. The rail keeps the button that opens the sidebar. */
   body.quiet-start .rhymes-panel,
   body.quiet-start .resize-handle,
   body.quiet-start .rhymes-chip,
@@ -5957,8 +5957,8 @@ body.signed-in .sidebar-links {
     flex-shrink: 0;
   }
 
-  /* A quiet first visit (quiet-start.js): the tabs come back with the first
-     line, the bottom bar with the second. */
+  /* A quiet first visit (quiet-start.js): the tabs and the bottom bar come
+     back together once the writer stops typing. */
   body.quiet-start .mobile-tabs,
   body.quiet-bar .bottom-nav {
     display: none;

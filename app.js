@@ -1225,6 +1225,8 @@ function measureLineHeights(lines) {
 // its content is what keeps it that way: it must never scroll on its own.
 // Where the last line's page ends, apart from the blank scroll room under it.
 let editorContentEnd = 0;
+// Where the written words end. A short lyric ends well above the page's end.
+let writingEnd = 0;
 
 function resizeEditorToContent() {
   // A hidden panel measures zero, which would collapse the editor.
@@ -1246,11 +1248,13 @@ function resizeEditorToContent() {
   const contentHeight = textareaEl.scrollHeight;
   const realHeight = Math.max(contentHeight, editorFloor());
   editorContentEnd = textareaEl.parentElement.offsetTop + realHeight;
+  writingEnd = textareaEl.parentElement.offsetTop + contentHeight;
   textareaEl.style.height =
     realHeight + lyricsAreaEl.clientHeight * EDITOR_OVERSCROLL_PAGES + 'px';
 
   if (lyricsAreaEl.scrollTop !== scrollTop) lyricsAreaEl.scrollTop = scrollTop;
   updateEditorFade();
+  handleEditorScrollForNav();
 }
 
 // A short lyric still has to fill the pad, or the writing surface stops
@@ -2099,12 +2103,18 @@ function setBottomNavOffScreen(isOffScreen) {
   bottomNavEl.classList.toggle('off-screen', isOffScreen);
 }
 
-// The bar belongs to the top of the page and nowhere else. Reading the scroll
-// direction instead looked the same until the keyboard arrived: iOS shrinks
-// the editor, the clamped scrollTop reads as an upward scroll, and the bar
-// came back over the writing and stayed there. Position cannot be argued with.
+// The bar belongs to the top of the page, or anywhere it would not stand on
+// the writing. Reading the scroll direction instead looked the same until the
+// keyboard arrived: iOS shrinks the editor, the clamped scrollTop reads as an
+// upward scroll, and the bar came back over the writing and stayed there.
+// Position cannot be argued with. Being scrolled at all is not enough on its
+// own: a tap that centers a short lyric scrolls it a little, and the bar then
+// stayed away with nothing under it.
 function handleEditorScrollForNav() {
-  setBottomNavDucked(lyricsAreaEl.scrollTop > 0);
+  const scrollTop = lyricsAreaEl.scrollTop;
+  const barTop = lyricsAreaEl.clientHeight - bottomNavEl.offsetHeight;
+  const writingReachesBar = writingEnd - scrollTop > barTop;
+  setBottomNavDucked(scrollTop > 0 && writingReachesBar);
 }
 
 // Fades each edge only while some of the page is hidden past it.
