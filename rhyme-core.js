@@ -265,7 +265,8 @@
     if (stressedIdx === NOT_FOUND) return [];
     const part = splitAtVowel(phonemes, stressedIdx);
     const secondaryIdx = findTrailingSecondaryIndex(word, phonemes, stressedIdx);
-    return secondaryIdx === NOT_FOUND ? [part] : [part, splitAtVowel(phonemes, secondaryIdx)];
+    if (secondaryIdx === NOT_FOUND) return [part];
+    return [part, { ...splitAtVowel(phonemes, secondaryIdx), weakerBeat: true }];
   }
 
   // One part per way of saying the word: "read" is both "red" and "reed".
@@ -473,6 +474,7 @@
   // keeps "not" and "got" ahead of it without dropping it.
   function compareCloseness(entry1, entry2) {
     if (entry1.vowelMiss !== entry2.vowelMiss) return entry1.vowelMiss - entry2.vowelMiss;
+    if (entry1.weakerBeat !== entry2.weakerBeat) return entry1.weakerBeat - entry2.weakerBeat;
     if (entry1.sharedCoda !== entry2.sharedCoda) return entry2.sharedCoda - entry1.sharedCoda;
     if (entry1.syllableGap !== entry2.syllableGap) return entry1.syllableGap - entry2.syllableGap;
     if (entry1.rank !== entry2.rank) return entry1.rank < entry2.rank ? -1 : 1;
@@ -487,6 +489,9 @@
       word,
       rank,
       vowelMiss: part.vowel === target.part.vowel ? 0 : 1,
+      // A match on a weaker beat ("SUN-day" for "away") sorts behind one on
+      // the main stress.
+      weakerBeat: part.weakerBeat || target.part.weakerBeat ? 1 : 0,
       sharedCoda: countSharedCoda(target.part.coda, part.coda),
       syllableGap: Math.abs(target.syllables - countPartSyllables(part))
     };

@@ -1020,7 +1020,10 @@ describe('rhyme audit 2026-12-12: known bugs', () => {
     kenny: [['K', 'EH1', 'N', 'IY2']],
     carefree: [['K', 'EH1', 'R', 'F', 'R', 'IY2']],
     fire: [['F', 'AY1', 'ER0']],
-    bonfire: [['B', 'AA1', 'N', 'F', 'AY2', 'ER0']]
+    bonfire: [['B', 'AA1', 'N', 'F', 'AY2', 'ER0']],
+    away: [['AH0', 'W', 'EY1']],
+    today: [['T', 'AH0', 'D', 'EY1']],
+    sunday: [['S', 'AH1', 'N', 'D', 'EY2']]
   });
   const UNFILTERED = { englishWords: null, blocklist: new Set() };
 
@@ -1059,6 +1062,13 @@ describe('rhyme audit 2026-12-12: known bugs', () => {
     const perfect = findRhymes(AUDIT_INDEX, 'free', UNFILTERED).perfect;
     assert.equal(perfect.includes('kenny'), false);
     assert.equal(perfect.includes('carefree'), true);
+  });
+
+  // "SUN-day" only rhymes on its weaker beat, so "today" comes first.
+  it('ranks a main-stress match ahead of a weaker-beat one', () => {
+    const wordRanks = new Map([['sunday', 0], ['today', 1]]);
+    const results = findRhymes(AUDIT_INDEX, 'away', { ...UNFILTERED, wordRanks });
+    assert.deepEqual(results.perfect, ['today', 'sunday']);
   });
 
   it('a weak syllable after the secondary stress still counts', () => {
