@@ -526,6 +526,53 @@ describe('computeRhymeScheme', () => {
       assert.deepEqual(computeRhymeScheme(JOINED_INDEX, ['furled', 'bed']), ['A', 'B']);
     });
 
+    describe('a known word with an ending added', () => {
+      const ENDINGS = buildRhymeIndex({
+        furl: [['F', 'ER1', 'L']],
+        world: [['W', 'ER1', 'L', 'D']],
+        gloom: [['G', 'L', 'UW1', 'M']],
+        rooms: [['R', 'UW1', 'M', 'Z']],
+        ecstasy: [['EH1', 'K', 'S', 'T', 'AH0', 'S', 'IY0']],
+        seas: [['S', 'IY1', 'Z']],
+        ghost: [['G', 'OW1', 'S', 'T']],
+        posted: [['P', 'OW1', 'S', 'T', 'IH0', 'D']],
+        vibe: [['V', 'AY1', 'B']],
+        bribing: [['B', 'R', 'AY1', 'B', 'IH0', 'NG']],
+        lance: [['L', 'AE1', 'N', 'S']],
+        dances: [['D', 'AE1', 'N', 'S', 'IH0', 'Z']],
+        stop: [['S', 'T', 'AA1', 'P']],
+        dropped: [['D', 'R', 'AA1', 'P', 'T']]
+      });
+
+      it('reads furled as furl + ed', () => {
+        assert.deepEqual(computeRhymeScheme(ENDINGS, ['furled', 'world']), ['A', 'A']);
+      });
+
+      it('reads glooms as gloom + s', () => {
+        assert.deepEqual(computeRhymeScheme(ENDINGS, ['glooms', 'rooms']), ['A', 'A']);
+      });
+
+      it('reads ecstasies as ecstasy with y turned to ies', () => {
+        assert.deepEqual(computeRhymeScheme(ENDINGS, ['ecstasies', 'seas']), ['A', 'A']);
+      });
+
+      it('says -ed after a t as its own syllable: ghosted / posted', () => {
+        assert.deepEqual(computeRhymeScheme(ENDINGS, ['ghosted', 'posted']), ['A', 'A']);
+      });
+
+      it('drops the silent e before -ing: vibing / bribing', () => {
+        assert.deepEqual(computeRhymeScheme(ENDINGS, ['vibing', 'bribing']), ['A', 'A']);
+      });
+
+      it('says -s after an s sound as its own syllable: lances / dances', () => {
+        assert.deepEqual(computeRhymeScheme(ENDINGS, ['lances', 'dances']), ['A', 'A']);
+      });
+
+      it('undoes a doubled letter: stopped / dropped', () => {
+        assert.deepEqual(computeRhymeScheme(ENDINGS, ['stopped', 'dropped']), ['A', 'A']);
+      });
+    });
+
     it('does not split off a weak suffix like -less', () => {
       assert.deepEqual(computeRhymeScheme(JOINED_INDEX, ['comradeless', 'guess']), ['A', 'B']);
     });
