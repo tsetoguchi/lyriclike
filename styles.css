@@ -6886,6 +6886,7 @@ body.signed-in .sidebar-links {
     left: 50%;
     bottom: calc(var(--bottom-nav-height, 0px) + var(--space-3));
     translate: -50% 0;
+    transition: bottom var(--duration-slow) var(--ease-standard);
     z-index: var(--z-bar);
     display: flex;
     align-items: center;
@@ -6902,6 +6903,12 @@ body.signed-in .sidebar-links {
     color: var(--ink-faded);
     white-space: nowrap;
     cursor: pointer;
+  }
+
+  /* When the bar slides away, under the keyboard or while scrolling, the
+     chip drops into its place instead of floating over the words. */
+  body:not(.quiet-start):has(.bottom-nav.keyboard-up, .bottom-nav.ducked, .bottom-nav.off-screen) .main.show-lyrics .rhymes-chip {
+    bottom: var(--space-3);
   }
 
   .rhymes-chip-text {
