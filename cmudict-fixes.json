@@ -1,0 +1,14 @@
+{
+  "beret": [["B", "ER0", "EY1"]],
+  "cachet": [["K", "AE0", "SH", "EY1"]],
+  "chardonnay": [["SH", "AA2", "R", "D", "AH0", "N", "EY1"]],
+  "fiancee": [["F", "IY2", "AA2", "N", "S", "EY1"], ["F", "IY0", "AA1", "N", "S", "EY2"]],
+  "gourmet": [["G", "UH0", "R", "M", "EY1"], ["G", "UH1", "R", "M", "EY2"]],
+  "matinee": [["M", "AE2", "T", "AH0", "N", "EY1"], ["M", "AE1", "T", "IH0", "N", "EY2"]],
+  "merlot": [["M", "ER0", "L", "OW1"]],
+  "pinot": [["P", "IY0", "N", "OW1"]],
+  "bidet": [["B", "IH0", "D", "EY1"]],
+  "duvet": [["D", "UW0", "V", "EY1"]],
+  "frappe": [["F", "R", "AE0", "P", "EY1"]],
+  "negligee": [["N", "EH2", "G", "L", "IH0", "ZH", "EY1"]]
+}
