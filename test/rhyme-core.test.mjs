@@ -1002,7 +1002,6 @@ describe('RHYME_SORT_ORDERS', () => {
 });
 
 // Found by the rhyme audit of 2026-12-12 (RhymeZone used as the outside check).
-// The todo ones still fail on purpose: they pin bugs not fixed yet.
 describe('rhyme audit 2026-12-12: known bugs', () => {
   const AUDIT_INDEX = buildRhymeIndex({
     star: [['S', 'T', 'AA1', 'R']],
@@ -1081,8 +1080,13 @@ describe('rhyme audit 2026-12-12: known bugs', () => {
   });
 
   // The dictionary spells the same weak vowel two ways (AH0 and IH0).
-  it('often and coffin are a perfect rhyme', { todo: 'AH0 vs IH0, not fixed yet' }, () => {
+  it('often and coffin are a perfect rhyme', () => {
     const results = findRhymes(AUDIT_INDEX, 'often', UNFILTERED);
     assert.deepEqual(results.perfect, ['coffin']);
+  });
+
+  it('coffin lists often as a perfect rhyme too', () => {
+    const results = findRhymes(AUDIT_INDEX, 'coffin', UNFILTERED);
+    assert.deepEqual(results.perfect, ['often']);
   });
 });
