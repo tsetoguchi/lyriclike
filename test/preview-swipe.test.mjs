@@ -33,6 +33,10 @@ class FakeClassList {
 }
 
 class FakeStyle {
+  setProperty(name, value) {
+    this[name] = value;
+  }
+
   removeProperty(name) {
     delete this[name];
   }
@@ -46,6 +50,8 @@ function startSwipe(options = {}) {
     isTourOpen = false, canSwipeFrom = true, isOnPanel = true,
   } = options;
   const panelEl = { style: new FakeStyle(), offsetWidth: PANEL_WIDTH };
+  const barEl = { style: new FakeStyle() };
+  const bodyEl = { style: new FakeStyle() };
   const mainEl = { classList: new FakeClassList(hasSidePanel ? ['has-side-panel'] : []) };
   const targetEl = { closest: selector => (selector === '.lyrics-panel' && isOnPanel ? panelEl : null) };
   const handlers = {};
@@ -67,7 +73,8 @@ function startSwipe(options = {}) {
     readMotionMs: () => SETTLE_MS,
   };
   const document = {
-    querySelector: selector => (selector === '.main' ? mainEl : null),
+    body: bodyEl,
+    querySelector: selector => ({ '.main': mainEl, '#page-preview > :not(.preview-sheet)': barEl })[selector] || null,
     addEventListener: (type, handler) => {
       handlers[type] = handler;
     },
@@ -75,7 +82,7 @@ function startSwipe(options = {}) {
   const setTimeout = (run, ms) => timers.push({ run, ms });
   vm.runInNewContext(SOURCE, { window, document, setTimeout });
   const runTimers = () => timers.splice(0).forEach(timer => timer.run());
-  return { window, handlers, calls, timers, runTimers, panelEl, mainEl, targetEl };
+  return { window, handlers, calls, timers, runTimers, panelEl, mainEl, targetEl, barEl, bodyEl };
 }
 
 function touchEvent(x, y, timeStamp, target) {
@@ -135,6 +142,14 @@ describe('swiping a preview away', () => {
     assert.equal(swipe.mainEl.classList.contains('is-preview-swiping'), true);
   });
 
+  it('holds the bar still over the moving page and fades its buttons', () => {
+    const swipe = startSwipe();
+    swipe.handlers.touchstart(touchEvent(100, 200, 0, swipe.targetEl));
+    swipe.handlers.touchmove(touchEvent(200, 200, 10, swipe.targetEl));
+    assert.equal(swipe.barEl.style.transform, 'translateX(-100px)');
+    assert.equal(swipe.bodyEl.style['--preview-swipe-fade'], '0.75');
+  });
+
   it('never moves it left of where it sits', () => {
     const swipe = startSwipe();
     swipe.handlers.touchstart(touchEvent(100, 200, 0, swipe.targetEl));
@@ -146,12 +161,16 @@ describe('swiping a preview away', () => {
   it('closes after a full slow swipe, once the slide is done', () => {
     const swipe = startSwipe();
     drag(swipe, { fromX: 50, path: [80, 200, 300] });
-    assert.equal(swipe.panelEl.style.transform, 'translateX(100%)');
+    assert.equal(swipe.panelEl.style.transform, 'translateX(400px)');
+    assert.equal(swipe.barEl.style.transform, 'translateX(-400px)');
+    assert.equal(swipe.bodyEl.style['--preview-swipe-fade'], '0');
     assert.deepEqual(swipe.calls, []);
     assert.equal(swipe.timers[0].ms, SETTLE_MS);
     swipe.runTimers();
     assert.deepEqual(swipe.calls, ['close']);
     assert.equal(swipe.panelEl.style.transform, undefined);
+    assert.equal(swipe.barEl.style.transform, undefined);
+    assert.equal(swipe.bodyEl.style['--preview-swipe-fade'], undefined);
     assert.equal(swipe.mainEl.classList.contains('is-preview-swiping'), false);
     assert.equal(swipe.mainEl.classList.contains('is-preview-settling'), false);
   });
@@ -166,7 +185,8 @@ describe('swiping a preview away', () => {
   it('springs back after a short slow swipe', () => {
     const swipe = startSwipe();
     drag(swipe, { fromX: 100, path: [130, 200] });
-    assert.equal(swipe.panelEl.style.transform, 'translateX(0)');
+    assert.equal(swipe.panelEl.style.transform, 'translateX(0px)');
+    assert.equal(swipe.bodyEl.style['--preview-swipe-fade'], '1');
     assert.equal(swipe.mainEl.classList.contains('is-preview-settling'), true);
     swipe.runTimers();
     assert.deepEqual(swipe.calls, []);
