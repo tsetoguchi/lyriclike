@@ -24,6 +24,10 @@
   // classifyRhyme() does not merge them there: "star/door" is not perfect.
   const MERGED_VOWELS = new Map([['AA', 'AO'], ['AO', 'AA']]);
   const PRIMARY_STRESS = 1;
+  // CMUdict writes the same weak "uh" two ways after the beat: "often" ends
+  // AH0 N but "coffin" IH0 N. In an ending they are one sound.
+  const WEAK_IH = 'IH0';
+  const WEAK_UH = 'AH';
   const SECONDARY_MARK = '2';
   const WEAK_Y_VOWEL = 'IY';
   const WEAK_Y_SPELLING = /(y|ie|ey)$/;
@@ -150,9 +154,13 @@
     return coda.length === 1 || !isVowel(coda[1]);
   }
 
+  function toEndingSound(phoneme) {
+    return phoneme === WEAK_IH ? WEAK_UH : stripStress(phoneme);
+  }
+
   function splitAtVowel(phonemes, vowelIdx) {
     const vowel = stripStress(phonemes[vowelIdx]);
-    const coda = phonemes.slice(vowelIdx + 1).map(stripStress);
+    const coda = phonemes.slice(vowelIdx + 1).map(toEndingSound);
     return {
       onset: phonemes.slice(0, vowelIdx).map(stripStress),
       vowel: isNearVowel(vowel, coda) ? NEAR_VOWEL : vowel,
