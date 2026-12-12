@@ -2179,7 +2179,8 @@ header .nav-icon circle {
     border-radius: var(--radius-pill);
     color: var(--ink-faded);
     cursor: pointer;
-    transition: background var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard);
+    transition: background var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard),
+      opacity var(--duration-base) var(--ease-standard);
   }
 
   .rhymes-close-btn:hover {
@@ -6648,6 +6649,9 @@ body.signed-in .sidebar-links {
     touch-action: none;
     -webkit-touch-callout: none;
     user-select: none;
+    /* The scale is its press (press-state.js, at the end of this file). */
+    transition: all var(--duration-fast) var(--ease-standard),
+      scale var(--duration-press-now) var(--ease-press-now);
   }
 
   .bar-switches > .toggle-btn .nav-label {
@@ -7052,7 +7056,9 @@ body.signed-in .sidebar-links {
     left: 50%;
     bottom: calc(var(--bottom-nav-height, 0px) + var(--space-3));
     translate: -50% 0;
-    transition: bottom var(--duration-slow) var(--ease-standard);
+    /* The scale is its press (press-state.js, at the end of this file). */
+    transition: bottom var(--duration-slow) var(--ease-standard),
+      scale var(--duration-press-now) var(--ease-press-now);
     z-index: var(--z-bar);
     display: flex;
     align-items: center;
@@ -7174,6 +7180,62 @@ body.signed-in .sidebar-links {
      itself and sits where the picked word would. */
   .main.show-rhymes .rhymes-panel:has(#selected-word:empty) #rhyme-results > .empty-state {
     padding-top: calc(var(--space-3) * 2 + var(--tap-target));
+  }
+}
+
+/* ── Press states ──
+   press-state.js puts .is-pressing on a button while a finger is on it.
+   tokens.css says why each kind looks the way it does. iOS's own grey tap
+   box would sit on top of these, so it goes. */
+.rhymes-chip,
+.bar-switches > .toggle-btn,
+.bar-places > .toggle-btn,
+.rhymes-close-btn,
+.rhyme-word,
+.lyrics-list-item,
+.sidebar-item {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Held buttons sink over the hold and spring back on letting go. Their own
+   rules time the scale from these two: the spring at rest, the hold while
+   pressed. */
+.rhymes-chip,
+.bar-switches > .toggle-btn {
+  --duration-press-now: var(--duration-press-release);
+  --ease-press-now: var(--ease-press-release);
+}
+
+.rhymes-chip.is-pressing,
+.bar-switches > .toggle-btn.is-pressing {
+  --duration-press-now: var(--duration-hold);
+  --ease-press-now: var(--ease-press);
+  scale: var(--press-scale);
+}
+
+/* Icon buttons dim at once and fade back, like iOS bar buttons. */
+.bar-places > .toggle-btn.is-pressing,
+.main .rhymes-close-btn.is-pressing {
+  opacity: var(--press-dim);
+  transition: none;
+}
+
+/* Rows and rhyme words take the wash at once and fade it off, like an iOS
+   list row. No motion: they are tapped all the time. */
+.rhyme-word.is-pressing,
+.lyrics-list-item.is-pressing,
+.sidebar-item.is-pressing {
+  background: var(--ink-wash-strong);
+  transition: none;
+}
+
+/* Reduce Motion: a held button dims instead of sinking. The HIG asks for
+   scaling to give way to fades. */
+@media (prefers-reduced-motion: reduce) {
+  .rhymes-chip.is-pressing,
+  .bar-switches > .toggle-btn.is-pressing {
+    scale: none;
+    opacity: var(--press-dim);
   }
 }
 

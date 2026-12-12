@@ -78,6 +78,9 @@
 /motion.js
   Cache-Control: no-cache
 
+/press-state.js
+  Cache-Control: no-cache
+
 /splash.js
   Cache-Control: no-cache
 
