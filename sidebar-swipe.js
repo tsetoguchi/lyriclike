@@ -1,8 +1,10 @@
 // Swipes for the sliding sidebar. A drag right pulls it out, from the screen's
 // left edge or from anywhere on the phone's Lyrics tab, and a drag left on it
-// or its scrim pushes it back. It follows the
-// finger, then sidebar.js opens or closes it from where it was let go. The
-// docked sidebar is part of the page, so it takes no swipes.
+// or its scrim pushes it back. It follows the finger, and let go it springs
+// to whichever end the finger was throwing it toward, starting at the
+// finger's own speed, like iOS's edge swipe. Grabbed while it still moves, it
+// stops under the finger. sidebar.js only learns the end it came to rest at.
+// The docked sidebar is part of the page, so it takes no swipes.
 (function defineSidebarSwipe() {
   'use strict';
 
@@ -11,33 +13,94 @@
   const EDGE_PX = 20;
   const LYRICS_TAB = 'lyrics';
   // Movement before the drag picks a direction; a mostly vertical one is a
-  // scroll and is left alone.
+  // scroll and is left alone. The sidebar moves from where it is crossed, so
+  // it never jumps to catch up.
   const SLOP_PX = 10;
-  // Let go past this share of the sidebar's width, it settles that way.
-  const SETTLE_SHARE = 0.4;
-  // A flick this fast settles in its direction however far it went.
-  const FLICK_PX_PER_MS = 0.4;
+  // The finger's speed at release is read from its last moves only: a slow
+  // drag ending in a flick is a flick, and a fast one that stopped is still.
+  const VELOCITY_WINDOW_MS = 100;
+  // UIScrollView's normal braking, a share of speed kept each millisecond.
+  // Let go, the sidebar settles at whichever end is nearer where it would
+  // coast to.
+  const DECELERATION_RATE = 0.998;
+  // The settling spring is critically damped, so it never bounces, and takes
+  // about this long to swing most of the way.
+  const SPRING_RESPONSE_MS = 350;
+  const SPRING_STIFFNESS = (2 * Math.PI) / SPRING_RESPONSE_MS;
+  // Close enough to call it resting, in px and px per ms.
+  const REST_PX = 0.5;
+  const REST_PX_PER_MS = 0.02;
+  // UIScrollView's rubber band: pulled past fully open, it gives less and less.
+  const RUBBER_BAND = 0.55;
   const DRAGGING_CLASS = 'sidebar-dragging';
 
   const sidebarEl = document.getElementById('sidebar');
   const scrimEl = document.getElementById('sidebar-scrim');
 
+  // The touch on the sidebar, if any.
   let drag = null;
+  // The spring carrying it after a release, if it is still moving.
+  let spring = null;
+  // Where the sidebar is, from -width (shut) to 0 (open), and past 0 while
+  // stretched. Meaningful only while a drag or the spring holds it.
+  let offset = 0;
+  let width = 0;
 
-  // Pure: whether a drag has gone far enough that letting go switches the
-  // sidebar, flicks aside.
-  function isPastShare({ wasOpen, dx, width }) {
-    const travel = wasOpen ? -dx : dx;
-    return travel > width * SETTLE_SHARE;
+  // Pure: the finger's speed in px per ms as it let go at endTime, a straight
+  // line fitted through the samples ({ x, t }) of the last moments. A finger
+  // that stopped first has no samples left in the window, so no speed.
+  function releaseVelocity(samples, endTime) {
+    const recent = samples.filter(sample => sample.t >= endTime - VELOCITY_WINDOW_MS);
+    if (recent.length < 2) return 0;
+    const meanT = recent.reduce((sum, sample) => sum + sample.t, 0) / recent.length;
+    const meanX = recent.reduce((sum, sample) => sum + sample.x, 0) / recent.length;
+    let spread = 0;
+    let together = 0;
+    for (const sample of recent) {
+      spread += (sample.t - meanT) ** 2;
+      together += (sample.t - meanT) * (sample.x - meanX);
+    }
+    return spread > 0 ? together / spread : 0;
   }
 
-  // Pure: whether a drag let go at this point leaves the sidebar open.
-  function isOpenAfterRelease({ wasOpen, dx, elapsedMs, width }) {
-    const speed = elapsedMs > 0 ? dx / elapsedMs : 0;
-    if (speed >= FLICK_PX_PER_MS) return true;
-    if (speed <= -FLICK_PX_PER_MS) return false;
-    const isPast = isPastShare({ wasOpen, dx, width });
-    return wasOpen ? !isPast : isPast;
+  // Pure: where the sidebar would coast to from here at this speed.
+  function projectedOffset(from, velocity) {
+    return from + (velocity * DECELERATION_RATE) / (1 - DECELERATION_RATE);
+  }
+
+  // Pure: whether a sidebar let go here at this speed settles open.
+  function isOpenAfterRelease({ offset: from, velocity, width: span }) {
+    return projectedOffset(from, velocity) > -span / 2;
+  }
+
+  // Pure: how far a pull of `over` past fully open shows.
+  function rubberBand(over, span) {
+    return (1 - 1 / ((over * RUBBER_BAND) / span + 1)) * span;
+  }
+
+  // Pure: the spring's place and speed elapsedMs after leaving `from` at
+  // `velocity` for `to`. At 0 it is exactly where and as fast as the finger.
+  function springAt({ from, to, velocity, elapsedMs }) {
+    const t = Math.max(0, elapsedMs);
+    const start = from - to;
+    const pull = velocity + SPRING_STIFFNESS * start;
+    const decay = Math.exp(-SPRING_STIFFNESS * t);
+    return {
+      offset: to + (start + pull * t) * decay,
+      velocity: (velocity - SPRING_STIFFNESS * pull * t) * decay,
+    };
+  }
+
+  // Pure: whether the sidebar is on the far side of its middle from the end
+  // it started nearer, where letting go of it still would switch it.
+  function isPastMiddle({ wasOpen, offset: at, width: span }) {
+    const isOpenSide = at > -span / 2;
+    return wasOpen ? !isOpenSide : isOpenSide;
+  }
+
+  // motion.js may be missing (an older bundle); then motion is full.
+  function isMotionCalm() {
+    return typeof isMotionReduced === 'function' && isMotionReduced();
   }
 
   // haptics.js may be missing (an older bundle); then nothing plays.
@@ -45,10 +108,10 @@
     if (window.AppHaptics) window.AppHaptics[moment]();
   }
 
-  // One tick as the drag crosses the line where letting go switches it, and
-  // none again until it has backed over the line.
-  function tickAtShare() {
-    const isPast = isPastShare(drag);
+  // One tick as the drag crosses the middle, and none again until it has
+  // backed over it.
+  function tickAtMiddle() {
+    const isPast = isPastMiddle({ wasOpen: drag.wasOpen, offset, width });
     if (isPast && !drag.isPast) feel('tick');
     drag.isPast = isPast;
   }
@@ -61,14 +124,15 @@
     // A preview's swipe right goes back to the side panel (preview-swipe.js).
     if (window.PreviewSwipe && window.PreviewSwipe.isActive()) return false;
     // On the rhymes, a swipe right goes back to the lyrics (tab-swipe.js).
-    if (!sidebar.isOpen() && isOnRhymes()) return false;
+    if (!sidebar.isOpen() && !spring && isOnRhymes()) return false;
     return !(window.isCoachTourOpen && window.isCoachTourOpen());
   }
 
   function canStartAt(touch, target) {
-    if (window.Sidebar.isOpen()) {
-      return sidebarEl.contains(target) || target === scrimEl;
-    }
+    const isOnSidebar = sidebarEl.contains(target) || target === scrimEl;
+    // Still moving, it can be caught wherever it shows, or at the edge.
+    if (spring) return isOnSidebar || touch.clientX <= EDGE_PX;
+    if (window.Sidebar.isOpen()) return isOnSidebar;
     return touch.clientX <= EDGE_PX || isOnLyrics(target);
   }
 
@@ -84,14 +148,34 @@
     return tabs.canSwipeFrom(target);
   }
 
+  // The stretch shows past fully open, unless motion is calmed; past shut it
+  // is simply off screen. The scrim darkens as far as the sidebar is out.
+  function paint(at) {
+    const shown = at > 0 ? (isMotionCalm() ? 0 : rubberBand(at, width)) : Math.max(-width, at);
+    sidebarEl.style.transform = `translateX(${shown}px)`;
+    scrimEl.style.opacity = String(Math.min(1, Math.max(0, 1 + shown / width)));
+  }
+
+  function stopSpring() {
+    if (!spring) return;
+    cancelAnimationFrame(spring.frame);
+    spring = null;
+  }
+
   function onTouchStart(event) {
     drag = null;
     if (event.touches.length !== 1 || !isSwipeable()) return;
     const touch = event.touches[0];
     if (!canStartAt(touch, event.target)) return;
+    const isCaught = Boolean(spring);
+    stopSpring();
+    if (!isCaught) {
+      width = sidebarEl.offsetWidth;
+      offset = window.Sidebar.isOpen() ? 0 : -width;
+    }
     drag = {
-      wasOpen: window.Sidebar.isOpen(), startX: touch.clientX, startY: touch.clientY,
-      startedAt: event.timeStamp, isDragging: false, dx: 0, isPast: false,
+      wasOpen: offset > -width / 2, isCaught, startX: touch.clientX, startY: touch.clientY,
+      startOffset: offset, anchorX: 0, isDragging: false, isPast: false, samples: [],
     };
   }
 
@@ -102,70 +186,107 @@
     return Math.abs(dx) > Math.abs(dy);
   }
 
-  function beginDrag() {
+  function beginDrag(anchorX) {
     drag.isDragging = true;
-    drag.width = sidebarEl.offsetWidth;
+    drag.anchorX = anchorX;
+    if (drag.isCaught) return;
     document.body.classList.add(DRAGGING_CLASS);
     sidebarEl.style.visibility = 'visible';
     scrimEl.style.visibility = 'visible';
     feel('startTicks');
   }
 
-  // offset runs from -width (shut) to 0 (open).
-  function followFinger() {
-    const start = drag.wasOpen ? 0 : -drag.width;
-    const offset = Math.min(0, Math.max(-drag.width, start + drag.dx));
-    sidebarEl.style.transform = `translateX(${offset}px)`;
-    scrimEl.style.opacity = String(1 + offset / drag.width);
-  }
-
   function onTouchMove(event) {
     if (!drag) return;
     const touch = event.touches[0];
-    drag.dx = touch.clientX - drag.startX;
     if (!drag.isDragging) {
-      const isSideways = isSidewaysDrag(drag.dx, touch.clientY - drag.startY);
+      const dx = touch.clientX - drag.startX;
+      const isSideways = isSidewaysDrag(dx, touch.clientY - drag.startY);
       if (isSideways === null) return;
       // A shut sidebar only opens rightward; a drag left is tab-swipe.js's.
-      if (!isSideways || (!drag.wasOpen && drag.dx < 0)) {
+      // One caught in motion goes either way, and dropped it settles.
+      if (!isSideways || (!drag.isCaught && !drag.wasOpen && dx < 0)) {
+        const dropped = drag;
         drag = null;
+        if (dropped.isCaught) settle(isOpenAfterRelease({ offset, velocity: 0, width }), 0);
         return;
       }
-      beginDrag();
+      beginDrag(touch.clientX);
     }
     event.preventDefault();
-    followFinger();
-    tickAtShare();
+    drag.samples.push({ x: touch.clientX, t: event.timeStamp });
+    offset = drag.startOffset + touch.clientX - drag.anchorX;
+    paint(offset);
+    tickAtMiddle();
   }
 
-  // The inline styles go in the same frame the class settles, so the
-  // sidebar's own transition carries it on from where the finger left it.
-  function settle(isOpen) {
-    feel('endTicks');
-    document.body.classList.remove(DRAGGING_CLASS);
+  function clearInlineMotion() {
     for (const el of [sidebarEl, scrimEl]) {
       el.style.removeProperty('transform');
       el.style.removeProperty('opacity');
       el.style.removeProperty('visibility');
     }
+    document.body.classList.remove(DRAGGING_CLASS);
+  }
+
+  // Once at rest, sidebar.js takes over: it is told the end in the same frame
+  // the inline styles go, and with no transitions on, nothing moves.
+  function finish(isOpen) {
+    spring = null;
     if (isOpen) window.Sidebar.show();
     else window.Sidebar.hide();
+    clearInlineMotion();
+  }
+
+  // Opened or shut some other way mid-spring (a tap on the scrim, a button),
+  // the sidebar's own transition carries it on from where the spring left it.
+  function yieldToSidebar() {
+    if (!spring || drag) return;
+    stopSpring();
+    clearInlineMotion();
+  }
+
+  function settle(isOpen, velocity) {
+    spring = {
+      from: offset, to: isOpen ? 0 : -width, velocity, isOpen,
+      startedAt: performance.now(), frame: 0,
+    };
+    spring.frame = requestAnimationFrame(stepSpring);
+  }
+
+  function stepSpring(now) {
+    const moving = springAt({ ...spring, elapsedMs: now - spring.startedAt });
+    const isResting = Math.abs(moving.offset - spring.to) < REST_PX
+      && Math.abs(moving.velocity) < REST_PX_PER_MS;
+    if (isResting) {
+      finish(spring.isOpen);
+      return;
+    }
+    offset = moving.offset;
+    paint(offset);
+    spring.frame = requestAnimationFrame(stepSpring);
   }
 
   function onTouchEnd(event) {
     const ended = drag;
     drag = null;
-    if (!ended || !ended.isDragging) return;
-    settle(isOpenAfterRelease({
-      wasOpen: ended.wasOpen, dx: ended.dx,
-      elapsedMs: event.timeStamp - ended.startedAt, width: ended.width,
-    }));
+    if (!ended) return;
+    // A tap on a sidebar caught in motion lets it settle from there.
+    if (!ended.isDragging) {
+      if (ended.isCaught) settle(isOpenAfterRelease({ offset, velocity: 0, width }), 0);
+      return;
+    }
+    const touch = event.changedTouches[0];
+    const samples = [...ended.samples, { x: touch.clientX, t: event.timeStamp }];
+    const velocity = releaseVelocity(samples, event.timeStamp);
+    feel('endTicks');
+    settle(isOpenAfterRelease({ offset, velocity, width }), velocity);
   }
 
   function onTouchCancel() {
     const ended = drag;
     drag = null;
-    if (ended && ended.isDragging) settle(ended.wasOpen);
+    if (ended && (ended.isDragging || ended.isCaught)) settle(ended.wasOpen, 0);
   }
 
   document.addEventListener('touchstart', onTouchStart, { passive: true });
@@ -173,6 +294,9 @@
   document.addEventListener('touchmove', onTouchMove, { passive: false });
   document.addEventListener('touchend', onTouchEnd);
   document.addEventListener('touchcancel', onTouchCancel);
+  document.addEventListener('sidebar-change', yieldToSidebar);
 
-  window.SidebarSwipe = { isOpenAfterRelease, isPastShare };
+  window.SidebarSwipe = {
+    releaseVelocity, projectedOffset, isOpenAfterRelease, rubberBand, springAt, isPastMiddle,
+  };
 })();
