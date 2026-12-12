@@ -72,10 +72,6 @@ Preconditions:
   Clear all of `localStorage` first, not just the draft. The quiet start
   also needs `first_write_tracked`, `sidebar_open`, `signed_in_hint`,
   `first_sign_in_tracked` and `first_save_tracked` unset.
-- Known bug (reported 2026-12-12, not fixed): opening the example
-  mid-visit keeps the quiet classes for 1.5s, and the tour opens in that
-  gap, so it finds no switches or rhymes panel and shows one step, "Try
-  a rhyme" ("Step 1 of 1"). Don't write that into a recipe as expected.
 - The tour has a 4th step, "Your turn", aimed at `#sample-clear`. That
   button is still in the page but never shown, so the step is skipped.
 - Arriving with `?rhymes=<word>` gets the word tour and no example card.
