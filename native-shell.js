@@ -336,6 +336,10 @@
       startAppleSignIn: () => startAppleSignIn(context),
       openLiveSocket: path => openLiveSocket(path, context),
       appStore: makeAppStore(globalThis.Capacitor.Plugins.AppStore, platform),
+      // Read from the phone before the launch logo lifts. The webview's own
+      // storage can be cleared by the system, so this is the one sign that a
+      // person who looks new has been here and signed in (quiet-start.js).
+      hasSavedSession: tokenStore.ready.then(() => Boolean(tokenStore.get())),
     };
   }
 
