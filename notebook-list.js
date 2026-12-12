@@ -22,13 +22,12 @@
   const LEAVE_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10"/></svg>';
   const TRASH_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>';
   const EXTRA_ACTION_PREFIX = 'extra-';
-  // A click rolls the rows one after another: folding takes the bottom one
-  // first, unfolding brings the top one down first. Loads and refreshes do
-  // not roll, since only the click asked for it.
-  // The roll's timings come from tokens.css (read by motion.js), so the
-  // whole roll stays inside the 200-300ms apps give an expand: each row
-  // takes --duration-base (--duration-fast when folding, since leaving is
-  // quicker than arriving) and the rows start within --stagger-spread.
+  // A click rolls the group like a blind: one bottom edge sweeps across its
+  // rows, so folding covers the bottom one first and unfolding shows the top
+  // one first. Loads and refreshes do not roll, since only the click asked
+  // for it. The pace comes from tokens.css (read by motion.js): an unroll
+  // ends inside the 200-300ms apps give an expand, and folding is quicker.
+  const ROLLING_CLASS = 'is-rolling';
 
   const container = document.getElementById('lyrics-list-items');
 
@@ -40,7 +39,7 @@
   // How many pages of their own the list last showed, for the limit check at
   // New page. Null until the list loads; /api/me's count stands in until then.
   let ownPageCount = null;
-  let rollTimer = null;
+  let listRolls = [];
 
   function currentOwnPageCount() {
     if (ownPageCount !== null) return ownPageCount;
@@ -228,29 +227,66 @@
     return Math.max(0, ...[...row.children].map(child => child.offsetHeight));
   }
 
+  // The keyframes for one row of a group the edge sweeps across. The row
+  // sits from `from` to `to` of the group's height (0 to 1); the edge's
+  // place follows the roll's curve, so the row grows or shrinks while the
+  // edge crosses it and holds still before and after.
+  function sweepFrames(from, to, height, isFolding) {
+    const full = `${height}px`;
+    const none = '0px';
+    const at = offset => Math.min(1, Math.max(0, offset));
+    const heights = isFolding ? [full, full, none, none] : [none, none, full, full];
+    const offsets = isFolding ? [0, at(1 - to), at(1 - from), 1] : [0, at(from), at(to), 1];
+    return heights.map((maxHeight, index) => ({ maxHeight, offset: offsets[index] }));
+  }
+
+  // The rows the edge crosses on screen, with their heights. Rows past the
+  // sidebar's bottom edge are left out and jump, since no one sees them,
+  // so a long notebook rolls at the pace of a short one.
+  function measureRolledRows(rows) {
+    const room = document.getElementById('sidebar').getBoundingClientRect().bottom
+      - rows[0].getBoundingClientRect().top;
+    const rolled = [];
+    let top = 0;
+    for (const row of rows) {
+      if (top >= room) break;
+      const height = measureRowHeight(row);
+      rolled.push({ row, height });
+      top += height;
+    }
+    return rolled;
+  }
+
   function rollListGroup(group, isFolding) {
+    for (const roll of listRolls) roll.cancel();
+    listRolls = [];
     const rows = [...container.querySelectorAll(`.lyrics-list-item[data-group="${group}"]:not(.active)`)];
-    if (isFolding) rows.reverse();
-    // All heights are read before any style is written: reading after a write
-    // makes the browser lay the page out again, once per row.
-    const heights = rows.map(measureRowHeight);
-    rows.forEach((row, order) => {
-      row.style.setProperty('--row-height', `${heights[order]}px`);
-      row.style.setProperty('--fold-order', String(order));
-    });
-    const spread = readMotionMs('--stagger-spread');
-    const step = Math.min(readMotionMs('--stagger-step'), spread / Math.max(rows.length, 1));
-    // The clean-up waits out the last row's roll, plus a beat to be sure.
-    const doneMs = readMotionMs('--duration-base') + spread + readMotionMs('--duration-fast');
-    container.style.setProperty('--fold-step', `${step}ms`);
-    container.classList.toggle('is-folding', isFolding);
-    container.classList.add('is-rolling');
-    // The rows take their measured height before the fold changes, so the
-    // roll starts from it rather than jumping.
-    void container.offsetHeight;
+    if (isMotionReduced() || rows.length === 0) {
+      container.classList.remove(ROLLING_CLASS);
+      applyListFolds();
+      return;
+    }
+    // Everything is read before anything is written: a read after a write
+    // makes the browser lay the page out again, inside the click's frame.
+    const rolled = measureRolledRows(rows);
+    const total = rolled.reduce((sum, { height }) => sum + height, 0) || 1;
+    const timing = {
+      duration: readMotionMs(isFolding ? '--duration-base' : '--duration-slow'),
+      easing: readMotionEase('--ease-fold'),
+    };
+    container.classList.add(ROLLING_CLASS);
     applyListFolds();
-    clearTimeout(rollTimer);
-    rollTimer = setTimeout(() => container.classList.remove('is-rolling', 'is-folding'), doneMs);
+    let top = 0;
+    listRolls = rolled.map(({ row, height }) => {
+      const frames = sweepFrames(top / total, (top + height) / total, height, isFolding);
+      top += height;
+      return row.animate(frames, timing);
+    });
+    const rolls = listRolls;
+    // A new click cancels these, which rejects this; that click takes over.
+    Promise.all(rolls.map(roll => roll.finished)).then(() => {
+      if (listRolls === rolls) container.classList.remove(ROLLING_CLASS);
+    }, () => {});
   }
 
   // The buttons an extension added to every row, in the order they were added.

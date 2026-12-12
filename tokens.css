@@ -77,12 +77,10 @@
   --duration-pulse-quick: 1.2s;
   --duration-pulse: 1.6s;
   --duration-wobble: 1.4s;
-  /* A list that rolls open starts its rows this far apart, and spreads
-     them over at most the spread, so the roll still ends inside 300ms.
-     Folding away spreads them over half as long. */
-  --stagger-step: 20ms;
-  --stagger-spread: 100ms;
-  --stagger-spread-exit: 50ms;
+  /* Apple's default curve, for a fold: the group's edge moves from the
+     first frame, never jumps far in one frame, and glides to a stop, so
+     what sits below lands softly instead of slamming into place. */
+  --ease-fold: cubic-bezier(0.25, 0.1, 0.25, 1);
   /* A full screen sent away by a tap on its blank space (the phone rhymes)
      drops this far as it fades, so it reads as put down, not cut. */
   --dismiss-drop: 24px;

@@ -1399,11 +1399,14 @@ header .nav-icon circle {
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
-  transition: transform var(--duration-fast) var(--ease-enter);
+  /* Turns at the fold's own pace and curve, so the arrow lands when the
+     rows do: the slow step opening, the base step folding. */
+  transition: transform var(--duration-slow) var(--ease-fold);
 }
 
 .list-group-toggle[aria-expanded="false"] .list-group-chevron {
   transform: rotate(-90deg);
+  transition-duration: var(--duration-base);
 }
 
 #lyrics-list-items.is-own-folded .lyrics-list-item[data-group="own"]:not(.active),
@@ -1415,32 +1418,26 @@ header .nav-icon circle {
   visibility: hidden;
 }
 
-/* While a click rolls a group, each row moves from its own measured height
-   (--row-height) to none and back, after its place in the roll
-   (--fold-order times --fold-step), so the list unrolls like paper. */
+/* While a click rolls a group, each row hangs from its top and clips what
+   hangs below, so the group's one moving edge (rollListGroup() in
+   notebook-list.js) covers a row the way a blind covers a window, instead
+   of squeezing its title from both sides. */
 #lyrics-list-items.is-rolling .lyrics-list-item {
-  --fold-delay: calc(var(--fold-order, 0) * var(--fold-step, 0ms));
-  --fold-duration: var(--duration-base);
-  --fold-ease: var(--ease-enter);
-  max-height: var(--row-height);
+  align-items: flex-start;
   overflow: hidden;
-  transition:
-    background var(--duration-fast) var(--ease-standard),
-    max-height var(--fold-duration) var(--fold-ease) var(--fold-delay),
-    opacity var(--fold-duration) var(--fold-ease) var(--fold-delay),
-    transform var(--fold-duration) var(--fold-ease) var(--fold-delay),
-    visibility var(--fold-duration) var(--fold-delay);
 }
 
-/* Folding away is quicker than unrolling, and speeds up as it leaves. */
-#lyrics-list-items.is-rolling.is-folding .lyrics-list-item {
-  --fold-duration: var(--duration-fast);
-  --fold-ease: var(--ease-exit);
+/* A folded row stays seen while the edge crosses it; only its height moves,
+   and the roll's own frames hold that. */
+#lyrics-list-items.is-rolling.is-own-folded .lyrics-list-item[data-group="own"]:not(.active),
+#lyrics-list-items.is-rolling.is-shared-folded .lyrics-list-item[data-group="shared"]:not(.active) {
+  opacity: 1;
+  transform: none;
+  visibility: visible;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .list-group-chevron,
-  #lyrics-list-items.is-rolling .lyrics-list-item {
+  .list-group-chevron {
     transition: none;
   }
 }
@@ -2768,11 +2765,15 @@ header .nav-icon circle {
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
-  transition: transform var(--duration-base) var(--ease-standard);
+  /* Turns at the fold's own pace and curve (rollGroup() in app.js), so the
+     arrow lands when the edge does: the base step folding, the slow step
+     opening. */
+  transition: transform var(--duration-base) var(--ease-fold);
 }
 
 .rhyme-group.open .chevron {
   transform: rotate(90deg);
+  transition-duration: var(--duration-slow);
 }
 
 .rhyme-group-body {

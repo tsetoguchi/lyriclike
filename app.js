@@ -395,77 +395,35 @@ function rememberOpenGroups() {
   openRhymeTypes = new Set(Array.from(open, (group) => group.dataset.type));
 }
 
-// A click rolls a group like a notebook heading: the group unrolls to its
-// height while its lines arrive top first, and folds away bottom first.
-// Opening a word does not roll, since only the click asked for it. The
-// names differ from storage.js's, which shares this global scope.
-// The roll's timings come from tokens.css (read by motion.js), so they keep
-// pace with the rest of the site: an unroll ends inside the 200-300ms apps
-// give an expand, and folding is quicker still.
-const GROUP_ROLL_SLIDE = 'translateY(-8px)';
+// A click rolls a group like a blind: the fold's bottom edge moves, and the
+// lines show or hide as it passes them, so the lines can never lag behind
+// the space they fill. Opening a word does not roll, since only the click
+// asked for it. The names differ from storage.js's, which shares this
+// global scope. The pace comes from tokens.css (read by motion.js): an
+// unroll ends inside the 200-300ms apps give an expand, folding is quicker.
 const GROUP_FOLDING_CLASS = 'is-folding';
 
-function listFoldItems(fold) {
-  const body = fold.querySelector('.rhyme-group-body');
-  return [fold.querySelector('.description'), ...body.children];
-}
-
-// The lines top to bottom: the description, then each row of chips. Rows
-// below the panel's bottom edge are left out, since no one sees them roll.
-function measureFoldLines(fold) {
-  const panelBottom = resultsEl.getBoundingClientRect().bottom;
-  const lines = [];
-  let lineTop = null;
-  for (const item of listFoldItems(fold)) {
-    const top = Math.round(item.getBoundingClientRect().top);
-    if (top > panelBottom) break;
-    if (top !== lineTop) lines.push([]);
-    lineTop = top;
-    lines[lines.length - 1].push(item);
-  }
-  return lines;
-}
-
-function planGroupRoll(fold, isOpening) {
-  const lines = measureFoldLines(fold);
-  if (!isOpening) lines.reverse();
-  const lineMs = readMotionMs('--duration-fast');
-  const spreadMs = readMotionMs(isOpening ? '--stagger-spread' : '--stagger-spread-exit');
-  const spreadStep = spreadMs / Math.max(lines.length, 1);
-  const step = Math.min(readMotionMs('--stagger-step'), spreadStep);
-  const total = lineMs + step * Math.max(lines.length - 1, 0);
-  return { height: fold.offsetHeight, lines, lineMs, step, total };
-}
-
-// A folding group stays shown until its roll ends; the fill holds each line
-// folded until then, and the clean-up lets the group hide.
+// A folding group stays shown until its roll ends; the clean-up lets it hide.
 function stopGroupRoll(group, fold) {
-  for (const animation of fold.getAnimations({ subtree: true })) animation.cancel();
+  for (const animation of fold.getAnimations()) animation.cancel();
   group.classList.remove(GROUP_FOLDING_CLASS);
 }
 
-function rollLine(item, isOpening, delay, duration) {
-  const frames = [
-    { opacity: 0, transform: GROUP_ROLL_SLIDE },
-    { opacity: 1, transform: 'none' },
-  ];
-  if (!isOpening) frames.reverse();
-  const fill = isOpening ? 'backwards' : 'forwards';
-  const easing = readMotionEase(isOpening ? '--ease-enter' : '--ease-exit');
-  item.animate(frames, { duration, delay, easing, fill });
+// Only the part above the panel's bottom edge rolls; the rest, which no one
+// sees, jumps. So a long group moves at the pace of a short one.
+function measureRollHeight(fold) {
+  const shown = resultsEl.getBoundingClientRect().bottom - fold.getBoundingClientRect().top;
+  return Math.max(0, Math.min(fold.offsetHeight, Math.round(shown)));
 }
 
-function playGroupRoll(group, fold, plan, isOpening) {
-  const heights = ['0px', `${plan.height}px`];
+function playGroupRoll(group, fold, height, isOpening) {
+  const heights = ['0px', `${height}px`];
   if (!isOpening) heights.reverse();
   if (!isOpening) group.classList.add(GROUP_FOLDING_CLASS);
-  const fill = isOpening ? 'none' : 'forwards';
-  const unroll = fold.animate(
-    { height: heights },
-    { duration: plan.total, easing: readMotionEase(isOpening ? '--ease-enter' : '--ease-exit'), fill },
-  );
-  plan.lines.forEach((line, order) => {
-    for (const item of line) rollLine(item, isOpening, order * plan.step, plan.lineMs);
+  const unroll = fold.animate({ height: heights }, {
+    duration: readMotionMs(isOpening ? '--duration-slow' : '--duration-base'),
+    easing: readMotionEase('--ease-fold'),
+    fill: isOpening ? 'none' : 'forwards',
   });
   // A new click cancels the roll, which rejects this; that click cleans up.
   unroll.finished.then(() => stopGroupRoll(group, fold), () => {});
@@ -476,9 +434,9 @@ function rollGroup(group, isOpening) {
   const fold = group.querySelector('.rhyme-group-fold');
   if (fold) stopGroupRoll(group, fold);
   if (isOpening) setGroupOpen(group, true);
-  const plan = fold && !isMotionReduced() ? planGroupRoll(fold, isOpening) : null;
+  const height = fold && !isMotionReduced() ? measureRollHeight(fold) : 0;
   if (!isOpening) setGroupOpen(group, false);
-  if (plan) playGroupRoll(group, fold, plan, isOpening);
+  if (height > 0) playGroupRoll(group, fold, height, isOpening);
 }
 
 // The closed panel's chip (rhymes-close.js) names the word the panel holds

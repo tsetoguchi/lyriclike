@@ -108,7 +108,6 @@ describe('motion token ranges', () => {
       '--duration-slow': [200, 350],
       '--duration-flash': [300, 500],
       '--duration-glide': [300, 500],
-      '--stagger-step': [10, 40],
     };
     for (const [name, [low, high]] of Object.entries(ranges)) {
       const ms = readMotionMs(name);
@@ -116,18 +115,20 @@ describe('motion token ranges', () => {
     }
   });
 
-  it('unrolls a notebook group within 300ms and folds it quicker', () => {
-    const open = readMotionMs('--duration-base') + readMotionMs('--stagger-spread');
-    const close = readMotionMs('--duration-fast') + readMotionMs('--stagger-spread');
-    assert.ok(open <= 300, `unroll takes up to ${open}ms`);
+  // Both folds (rollGroup() in app.js, rollListGroup() in notebook-list.js)
+  // move one edge: open at the slow step, fold at the base step.
+  it('unrolls a fold within 300ms and folds it quicker', () => {
+    const open = readMotionMs('--duration-slow');
+    const close = readMotionMs('--duration-base');
+    assert.ok(open <= 300, `unroll takes ${open}ms`);
     assert.ok(close < open);
   });
 
-  it('unrolls a rhyme group within 300ms and folds it quicker', () => {
-    const line = readMotionMs('--duration-fast');
-    const open = line + readMotionMs('--stagger-spread');
-    const close = line + readMotionMs('--stagger-spread-exit');
-    assert.ok(open <= 300, `unroll takes up to ${open}ms`);
-    assert.ok(close < open);
+  it('rolls both folds on the fold curve and the fold lengths', () => {
+    for (const path of ['app.js', 'notebook-list.js']) {
+      const source = readFileSync(new URL(path, ROOT), 'utf8');
+      assert.match(source, /readMotionEase\('--ease-fold'\)/, `${path} rolls on --ease-fold`);
+      assert.match(source, /'--duration-slow' : '--duration-base'|'--duration-base' : '--duration-slow'/, `${path} opens slow, folds base`);
+    }
   });
 });
