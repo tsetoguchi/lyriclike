@@ -3115,6 +3115,12 @@ body:has(.coach-tour:not([hidden])) .def-popup {
   font-weight: var(--weight-bold);
 }
 
+/* The word to tap reads brighter than the sentence it sits in. */
+.empty-state .spelling-hint {
+  margin: 0;
+  color: var(--ink);
+}
+
 .description {
   font-size: var(--text-caption-1);
   color: var(--ink-faded);

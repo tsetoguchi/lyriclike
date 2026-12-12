@@ -869,6 +869,110 @@
     return index.dictionary[split.last].map((last) => first.concat(last));
   }
 
+  // ── Spelling hint ──
+
+  // A tapped word the list does not know is often one slip from a word it
+  // does: "proffesor", "thumder", "awya". Only common words are offered.
+  // Words up to 7 letters get one slip, longer ones two: two slips turn a
+  // short word into another word entirely ("sempre" into "demure").
+  const SPELLING_POOL = 30000;
+  const MIN_HINT_LETTERS = 4;
+  const ONE_SLIP_MAX_LETTERS = 7;
+  const FULL_SLIP = 1;
+
+  // A finger landing on the next key ("thumder" for "thunder") is the
+  // likeliest slip. It counts half only when choosing between words that are
+  // equally close; how close a word must be is counted in full slips.
+  const KEY_ROWS = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
+  const NEXT_KEY_SLIP = 0.5;
+
+  function keyPlace(letter) {
+    const row = KEY_ROWS.findIndex((keys) => keys.includes(letter));
+    return row < 0 ? null : { row, col: KEY_ROWS[row].indexOf(letter) };
+  }
+
+  // Each row sits half a key right of the one above, so a key touches the
+  // one above it and the one above and to the right.
+  function areNextKeys(a, b) {
+    const p = keyPlace(a);
+    const q = keyPlace(b);
+    if (!p || !q) return false;
+    if (p.row === q.row) return Math.abs(p.col - q.col) === 1;
+    const [upper, lower] = p.row < q.row ? [p, q] : [q, p];
+    return lower.row - upper.row === 1 && (upper.col === lower.col || upper.col === lower.col + 1);
+  }
+
+  function plainChange(x, y) {
+    return x === y ? 0 : FULL_SLIP;
+  }
+
+  function keyboardChange(x, y) {
+    if (x === y) return 0;
+    return areNextKeys(x, y) ? NEXT_KEY_SLIP : FULL_SLIP;
+  }
+
+  // Letters changed, added, dropped or swapped with the one beside them,
+  // stopping early once the count passes max. changeCost says what a change counts as.
+  function countSlips(a, b, max, changeCost) {
+    if (Math.abs(a.length - b.length) > max) return max + 1;
+    let before = null;
+    let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+    for (let i = 1; i <= a.length; i++) {
+      const row = [i];
+      let rowMin = i;
+      for (let j = 1; j <= b.length; j++) {
+        const cost = changeCost(a[i - 1], b[j - 1]);
+        let slips = Math.min(prev[j] + 1, row[j - 1] + 1, prev[j - 1] + cost);
+        const swapped = i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1];
+        if (swapped) slips = Math.min(slips, before[j - 2] + 1);
+        row.push(slips);
+        rowMin = Math.min(rowMin, slips);
+      }
+      if (rowMin > max) return max + 1;
+      before = prev;
+      prev = row;
+    }
+    return prev[b.length];
+  }
+
+  function countSharedStart(a, b) {
+    let i = 0;
+    while (i < a.length && i < b.length && a[i] === b[i]) i++;
+    return i;
+  }
+
+  // Compared in order: full slips, slips with next keys at half, letters
+  // shared at the start ("alway" means "always", not "away"). A tie after
+  // that goes to the more common word, which the list order reached first.
+  function isCloserHint(a, b) {
+    if (a.slips !== b.slips) return a.slips < b.slips;
+    if (a.keySlips !== b.keySlips) return a.keySlips < b.keySlips;
+    return a.shared > b.shared;
+  }
+
+  // rankedWords is the frequency-ordered word list; hasRhymes says whether a
+  // word would show any.
+  function suggestSpelling(word, rankedWords, hasRhymes) {
+    if (typeof word !== 'string' || word.length < MIN_HINT_LETTERS) return null;
+    const max = word.length <= ONE_SLIP_MAX_LETTERS ? 1 : 2;
+    let best = null;
+    const pool = Math.min(rankedWords.length, SPELLING_POOL);
+    for (let rank = 0; rank < pool; rank++) {
+      const candidate = rankedWords[rank];
+      if (candidate === word) continue;
+      const slips = countSlips(word, candidate, max, plainChange);
+      if (slips > max) continue;
+      const hint = {
+        candidate,
+        slips,
+        keySlips: countSlips(word, candidate, max, keyboardChange),
+        shared: countSharedStart(word, candidate)
+      };
+      if ((!best || isCloserHint(hint, best)) && hasRhymes(candidate)) best = hint;
+    }
+    return best ? best.candidate : null;
+  }
+
   // ── Syllable counting ──
 
   function stripBrackets(text) {
@@ -1609,7 +1713,8 @@
     computeRhymeScheme,
     groupRhymeMarks,
     FUNCTION_WORDS,
-    OVERFLOW_FAMILY
+    OVERFLOW_FAMILY,
+    suggestSpelling
   };
 
   if (typeof module === 'object' && module.exports) {
