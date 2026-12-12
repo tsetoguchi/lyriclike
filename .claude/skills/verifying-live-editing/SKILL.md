@@ -126,7 +126,6 @@ talks to the site on 8788, so it only works when your site has that port.
 | Clicks on the page list time out on a fresh browser | First visit: the sidebar starts folded. Set the first-visit keys (Set up, step 5) |
 | Paused notice never shows | `.dev.vars` turned live editing back on. Restart with `--binding LIVE_EDITING=off` |
 | `bo` is undefined | Variables don't survive between run-code calls. Look it up again |
-| Seed fails with `FOREIGN KEY constraint failed` | A run signed in as Ann can leave her an invite code (`invite_codes`), and the seed doesn't clear that table. Run `npx --yes wrangler@4.131.2 d1 execute lyricalmiracle_db --local --command "DELETE FROM invite_codes WHERE user_id IN ('smoke-ann','smoke-bo')"`, then the seed again |
 | Close codes (4001, 4004...) never arrive locally | Known: the local two-process proxy drops them. Check on the preview site |
 
 ## Hand to the user
