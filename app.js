@@ -62,6 +62,8 @@ let englishWords = null;
 // Word -> position in english-words.json, which is ordered commonest first.
 // Null until that list lands; rhyme ranking falls back to word length.
 let wordRanks = null;
+// The same list in its own order, for the spelling hint. Null until it lands.
+let rankedEnglishWords = null;
 // Words English only spells capitalized ("wayne", "spain"), which the panel
 // lists last. Null until name-words.json lands; nothing is buried as a name
 // until then.
@@ -501,9 +503,14 @@ function renderResults(word, results) {
 
   if (!results) {
     // A made-up word is fine in a song, so this says what to do, not that
-    // the writer got something wrong.
+    // the writer got something wrong. A likely slip gets the word it was
+    // probably meant to be, one tap away; the lyric is left as typed.
+    const hint = suggestRhymingSpelling(word);
+    const advice = hint
+      ? `<p>Did you mean <button type="button" class="rhyme-word spelling-hint" data-word="${hint}">${hint}</button>?</p>`
+      : "<p>It's not in our word list. Made-up words are fine in a song. Check the spelling, or pick a real word that sounds close.</p>";
     resultsEl.innerHTML = '<div class="empty-state"><p class="empty-state-title">No rhymes for this one yet</p>'
-      + "<p>It's not in our word list. Made-up words are fine in a song. Check the spelling, or pick a real word that sounds close.</p></div>";
+      + advice + '</div>';
     return;
   }
 
@@ -517,6 +524,17 @@ function renderResults(word, results) {
     .map(({ key, plainName, plainDesc, dots }) => buildGroupHtml(key, plainName, plainDesc, results[key], dots))
     .join('');
   openGroups(listOpenTypes(shown.map(({ key }) => key), isRedraw));
+}
+
+// Null while the word lists load, or for a word with no close match. Words
+// in the list are lowercase letters and apostrophes, so they go into the
+// markup as they are.
+function suggestRhymingSpelling(word) {
+  if (!rhymeIndex || !blocklist || !rankedEnglishWords) return null;
+  const typed = RhymeCore.normalizeWord(word);
+  return RhymeCore.suggestSpelling(typed, rankedEnglishWords, function hasRhymes(candidate) {
+    return !blocklist.has(candidate) && RhymeCore.hasRhymeEntry(rhymeIndex, candidate);
+  });
 }
 
 function describeLookupResult(results) {
@@ -1745,6 +1763,16 @@ resultsEl.addEventListener('click', function handleResultsClick(event) {
     return;
   }
 
+  // The spelling hint shows that word's rhymes. The lyric keeps the
+  // writer's spelling: it may be on purpose.
+  const hintEl = clicked.closest('.spelling-hint');
+  if (hintEl) {
+    const hinted = hintEl.dataset.word;
+    renderResults(hinted, findRhymes(hinted));
+    trackEvent('spelling_hint_used');
+    return;
+  }
+
   // A chip opens its meaning. Rhymes are not put in the lyric for the
   // writer: a rhyme answers a line, so the writer types it where it goes.
   const wordEl = clicked.closest('.rhyme-word');
@@ -2397,6 +2425,7 @@ async function loadEnglishWords() {
   const words = await fetchWordArray(DATA_URLS.englishWords,'loadEnglishWords');
   englishWords = new Set(words);
   wordRanks = buildWordRanks(words);
+  rankedEnglishWords = words;
 }
 
 async function loadNameWords() {
