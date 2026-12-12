@@ -1,0 +1,52 @@
+{
+ "name": "fast-from-middle-open",
+ "source": "iphone-video",
+ "note": "Sidebar positions read frame by frame from the 2026-12-12 23:48 app recording that jittered (frames 20-27); the finger is where the sidebar was, as it follows 1:1.",
+ "width": 320,
+ "wasOpen": false,
+ "startX": 215,
+ "y": 400,
+ "expectOpen": true,
+ "moves": [
+  {
+   "x": 225,
+   "t": 16.67
+  },
+  {
+   "x": 271.3,
+   "t": 33.33
+  },
+  {
+   "x": 294.7,
+   "t": 50.0
+  },
+  {
+   "x": 318.3,
+   "t": 66.67
+  },
+  {
+   "x": 318.3,
+   "t": 83.33
+  },
+  {
+   "x": 338.0,
+   "t": 100.0
+  },
+  {
+   "x": 364.3,
+   "t": 116.67
+  },
+  {
+   "x": 389.7,
+   "t": 133.33
+  },
+  {
+   "x": 415.0,
+   "t": 150.0
+  }
+ ],
+ "end": {
+  "x": 415.0,
+  "t": 158.0
+ }
+}

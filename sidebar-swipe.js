@@ -30,6 +30,13 @@
   // Close enough to call it resting, in px and px per ms.
   const REST_PX = 0.5;
   const REST_PX_PER_MS = 0.02;
+  // Let go, the spring is handed to the compositor as keyframes this far
+  // apart (one per frame at 120 a second), so a busy page can't freeze it.
+  // Played by script one frame at a time, a task of a few frames on the main
+  // thread held it still and then it jumped to catch up.
+  const KEYFRAME_STEP_MS = 1000 / 120;
+  // A spring longer than this is cut off at its target.
+  const MAX_SPRING_MS = 2000;
   // UIScrollView's rubber band: pulled past fully open, it gives less and less.
   const RUBBER_BAND = 0.55;
   const DRAGGING_CLASS = 'sidebar-dragging';
@@ -91,6 +98,23 @@
     };
   }
 
+  function isSpringResting(moving, to) {
+    return Math.abs(moving.offset - to) < REST_PX && Math.abs(moving.velocity) < REST_PX_PER_MS;
+  }
+
+  // Pure: the spring's offsets every stepMs from its start to rest, the last
+  // one exactly its target.
+  function springPath({ from, to, velocity, stepMs = KEYFRAME_STEP_MS }) {
+    const path = [];
+    for (let t = 0; t < MAX_SPRING_MS; t += stepMs) {
+      const moving = springAt({ from, to, velocity, elapsedMs: t });
+      if (isSpringResting(moving, to)) break;
+      path.push(moving.offset);
+    }
+    path.push(to);
+    return path;
+  }
+
   // Pure: whether the sidebar is on the far side of its middle from the end
   // it started nearer, where letting go of it still would switch it.
   function isPastMiddle({ wasOpen, offset: at, width: span }) {
@@ -150,15 +174,37 @@
 
   // The stretch shows past fully open, unless motion is calmed; past shut it
   // is simply off screen. The scrim darkens as far as the sidebar is out.
-  function paint(at) {
-    const shown = at > 0 ? (isMotionCalm() ? 0 : rubberBand(at, width)) : Math.max(-width, at);
-    sidebarEl.style.transform = `translateX(${shown}px)`;
-    scrimEl.style.opacity = String(Math.min(1, Math.max(0, 1 + shown / width)));
+  function shownAt(at) {
+    return at > 0 ? (isMotionCalm() ? 0 : rubberBand(at, width)) : Math.max(-width, at);
   }
 
+  function scrimOpacityAt(shown) {
+    return String(Math.min(1, Math.max(0, 1 + shown / width)));
+  }
+
+  function paint(at) {
+    const shown = shownAt(at);
+    sidebarEl.style.transform = `translateX(${shown}px)`;
+    scrimEl.style.opacity = scrimOpacityAt(shown);
+  }
+
+  // Where the spring has carried it by now. On the compositor, its own clock
+  // says how far along it is; the inline style still holds the release spot.
+  function springOffsetNow() {
+    if (!spring.slides) return offset;
+    const elapsedMs = Number(spring.slides[0].currentTime) || 0;
+    return springAt({ ...spring, elapsedMs }).offset;
+  }
+
+  // Stops the spring where it is, held there by the inline style.
   function stopSpring() {
     if (!spring) return;
     cancelAnimationFrame(spring.frame);
+    if (spring.slides) {
+      offset = springOffsetNow();
+      paint(offset);
+      for (const slide of spring.slides) slide.cancel();
+    }
     spring = null;
   }
 
@@ -232,10 +278,12 @@
   // Once at rest, sidebar.js takes over: it is told the end in the same frame
   // the inline styles go, and with no transitions on, nothing moves.
   function finish(isOpen) {
+    const slides = spring && spring.slides;
     spring = null;
     if (isOpen) window.Sidebar.show();
     else window.Sidebar.hide();
     clearInlineMotion();
+    if (slides) for (const slide of slides) slide.cancel();
   }
 
   // Opened or shut some other way mid-spring (a tap on the scrim, a button),
@@ -249,16 +297,36 @@
   function settle(isOpen, velocity) {
     spring = {
       from: offset, to: isOpen ? 0 : -width, velocity, isOpen,
-      startedAt: performance.now(), frame: 0,
+      startedAt: performance.now(), frame: 0, slides: null,
     };
-    spring.frame = requestAnimationFrame(stepSpring);
+    if (typeof sidebarEl.animate === 'function') playOnCompositor(spring);
+    else spring.frame = requestAnimationFrame(stepSpring);
+  }
+
+  // The whole spring at once, as keyframes the compositor plays on its own,
+  // the way iOS hands a released swipe to Core Animation. The keyframes are
+  // the spring's own curve, so no easing is named: the default runs straight
+  // between them, and this close together that is the curve.
+  function playOnCompositor(moving) {
+    const path = springPath(moving);
+    if (path.length < 2) {
+      finish(moving.isOpen);
+      return;
+    }
+    const shown = path.map(shownAt);
+    const timing = { duration: (path.length - 1) * KEYFRAME_STEP_MS, fill: 'forwards' };
+    moving.slides = [
+      sidebarEl.animate(shown.map(x => ({ transform: `translateX(${x}px)` })), timing),
+      scrimEl.animate(shown.map(x => ({ opacity: scrimOpacityAt(x) })), timing),
+    ];
+    moving.slides[0].finished.then(() => {
+      if (spring === moving) finish(moving.isOpen);
+    }, () => {});
   }
 
   function stepSpring(now) {
     const moving = springAt({ ...spring, elapsedMs: now - spring.startedAt });
-    const isResting = Math.abs(moving.offset - spring.to) < REST_PX
-      && Math.abs(moving.velocity) < REST_PX_PER_MS;
-    if (isResting) {
+    if (isSpringResting(moving, spring.to)) {
       finish(spring.isOpen);
       return;
     }
@@ -297,6 +365,7 @@
   document.addEventListener('sidebar-change', yieldToSidebar);
 
   window.SidebarSwipe = {
-    releaseVelocity, projectedOffset, isOpenAfterRelease, rubberBand, springAt, isPastMiddle,
+    releaseVelocity, projectedOffset, isOpenAfterRelease, rubberBand, springAt, springPath,
+    isPastMiddle,
   };
 })();

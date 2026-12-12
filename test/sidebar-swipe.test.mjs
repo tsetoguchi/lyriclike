@@ -47,12 +47,41 @@ function makeElement(width = 0) {
   return element;
 }
 
+// Element.animate as the browser has it, enough to see what the compositor
+// was given: its keyframes, its length, how far along it is, and its end.
+function giveCompositor(element, clock) {
+  element.slides = [];
+  element.animate = (keyframes, timing) => {
+    let resolveFinished;
+    const slide = {
+      keyframes, timing, startedAt: clock.now, isCancelled: false,
+      finished: new Promise(resolve => {
+        resolveFinished = resolve;
+      }),
+      get currentTime() {
+        return Math.min(timing.duration, clock.now - this.startedAt);
+      },
+      cancel() {
+        this.isCancelled = true;
+      },
+      end() {
+        resolveFinished(slide);
+        return slide.finished;
+      },
+    };
+    element.slides.push(slide);
+    return slide;
+  };
+}
+
 // options: { isOpen, isDocked, isTourOpen, isHubShowing, tab, canSwipeFrom, isPreviewSwiping,
-// width, isMotionReduced }. With no tab, tab-swipe.js isn't loaded.
+// width, isMotionReduced, hasCompositor }. With no tab, tab-swipe.js isn't loaded.
+// Without hasCompositor there is no Element.animate, so the spring runs on frames.
 function startSwipe(options = {}) {
   const {
     isOpen = false, isDocked = false, isTourOpen = false, isHubShowing = false, tab = null,
     canSwipeFrom = true, isPreviewSwiping = false, width = SIDEBAR_WIDTH, isMotionReduced = false,
+    hasCompositor = false,
   } = options;
   const sidebarEl = makeElement(width);
   const rowEl = makeElement();
@@ -89,6 +118,10 @@ function startSwipe(options = {}) {
   };
   // One clock for events, performance.now() and the frames, as in a browser.
   const clock = { now: 0, frames: [] };
+  if (hasCompositor) {
+    giveCompositor(sidebarEl, clock);
+    giveCompositor(scrimEl, clock);
+  }
   const requestAnimationFrame = callback => {
     clock.frames.push(callback);
     return clock.frames.length;
@@ -460,6 +493,102 @@ describe('swiping the sidebar', () => {
       assert.equal(moves.some(move => move.isPrevented), false);
       assert.deepEqual(swipe.calls, []);
     }
+  });
+});
+
+function translateOf(keyframe) {
+  return Number(/translateX\((-?[\d.e-]+)px\)/.exec(keyframe.transform)[1]);
+}
+
+// The 2026-12-12 recording of a fast swipe from the middle: the spring was run
+// by script one frame at a time, a few frames of other work on the page held
+// it still, and it jumped to catch up. Handed to the compositor, it can't.
+describe('the released spring on the compositor', () => {
+  const VIDEO = loadFixtures().find(fixture => fixture.source === 'iphone-video');
+
+  function releaseVideoSwipe() {
+    const swipe = startSwipe({ width: VIDEO.width, tab: 'lyrics', hasCompositor: true });
+    replay(swipe, VIDEO, { target: swipe.pageEl, settle: false });
+    return swipe;
+  }
+
+  it('needs no frames from the page once let go', () => {
+    const swipe = releaseVideoSwipe();
+    assert.equal(swipe.clock.frames.filter(Boolean).length, 0);
+    assert.equal(swipe.sidebarEl.slides.length, 1);
+    assert.equal(swipe.scrimEl.slides.length, 1);
+    assert.deepEqual(swipe.calls, [], 'nothing switches until the spring has run');
+  });
+
+  it('starts where the finger let go, at its speed, and ends fully open', () => {
+    const swipe = releaseVideoSwipe();
+    const { keyframes, timing } = swipe.sidebarEl.slides[0];
+    const shown = keyframes.map(translateOf);
+    const releaseOffset = VIDEO.end.x - (VIDEO.moves[0].x) - VIDEO.width;
+    assert.ok(Math.abs(shown[0] - releaseOffset) < 0.01, `first ${shown[0]} vs ${releaseOffset}`);
+    assert.equal(shown.at(-1), 0);
+    // No easing: the default runs straight between the spring's own keyframes.
+    assert.equal(timing.easing, undefined);
+    const stepMs = timing.duration / (shown.length - 1);
+    const fingerSpeed = swipe.window.SidebarSwipe.releaseVelocity(
+      [...VIDEO.moves, VIDEO.end], VIDEO.end.t,
+    );
+    const firstSpeed = (shown[1] - shown[0]) / stepMs;
+    assert.ok(Math.abs(firstSpeed - fingerSpeed) / fingerSpeed < 0.05, `first ${firstSpeed} vs finger ${fingerSpeed}`);
+  });
+
+  it('never stalls or steps back on the way, and slows smoothly', () => {
+    const swipe = releaseVideoSwipe();
+    const shown = swipe.sidebarEl.slides[0].keyframes.map(translateOf);
+    const steps = shown.slice(1).map((x, i) => x - shown[i]);
+    // Critically damped from below its target: always forward until it rests.
+    for (const step of steps) assert.ok(step >= 0, `step ${step}`);
+    // No step is bigger than the one before it: the speed only falls. The
+    // last one lands it on its target from under a pixel away.
+    const moving = steps.slice(0, -1);
+    for (let i = 1; i < moving.length; i++) assert.ok(moving[i] <= moving[i - 1] + 1e-9, `step ${i}`);
+    assert.ok(steps.at(-1) < 1, `last step ${steps.at(-1)}`);
+  });
+
+  it('dims the page in step with the sidebar', () => {
+    const swipe = releaseVideoSwipe();
+    const shown = swipe.sidebarEl.slides[0].keyframes.map(translateOf);
+    const opacities = swipe.scrimEl.slides[0].keyframes.map(frame => Number(frame.opacity));
+    assert.equal(opacities.length, shown.length);
+    shown.forEach((x, i) => assert.ok(Math.abs(opacities[i] - (1 + x / VIDEO.width)) < 1e-9));
+  });
+
+  it('at its end tells sidebar.js and leaves no styles behind', async () => {
+    const swipe = releaseVideoSwipe();
+    await swipe.sidebarEl.slides[0].end();
+    assert.deepEqual(swipe.calls, ['show']);
+    assert.equal(swipe.sidebarEl.style.transform, undefined);
+    assert.equal(swipe.scrimEl.style.opacity, undefined);
+    assert.equal(swipe.document.body.classList.contains('sidebar-dragging'), false);
+    assert.ok(swipe.sidebarEl.slides[0].isCancelled && swipe.scrimEl.slides[0].isCancelled);
+  });
+
+  it('grabbed while it moves, stops right where the compositor had it', () => {
+    const swipe = releaseVideoSwipe();
+    const spring = swipe.sidebarEl.slides[0];
+    swipe.clock.now += 60;
+    const expected = swipe.window.SidebarSwipe.springAt({
+      from: translateOf(spring.keyframes[0]), to: 0, velocity: (translateOf(spring.keyframes[1]) - translateOf(spring.keyframes[0])) / (spring.timing.duration / (spring.keyframes.length - 1)),
+      elapsedMs: 60,
+    }).offset;
+    swipe.handlers.touchstart(at(swipe, swipe.clock.now, touchEvent(100, 400, swipe.clock.now, swipe.sidebarEl)));
+    assert.ok(spring.isCancelled);
+    assert.ok(Math.abs(offsetOf(swipe) - expected) < 1, `held at ${offsetOf(swipe)} vs ${expected}`);
+  });
+
+  it('a tap on the scrim or a button while it springs hands it to sidebar.js from where it is', () => {
+    const swipe = releaseVideoSwipe();
+    const spring = swipe.sidebarEl.slides[0];
+    swipe.clock.now += 60;
+    swipe.handlers['sidebar-change']();
+    assert.ok(spring.isCancelled);
+    assert.equal(swipe.sidebarEl.style.transform, undefined);
+    assert.equal(swipe.document.body.classList.contains('sidebar-dragging'), false);
   });
 });
 
