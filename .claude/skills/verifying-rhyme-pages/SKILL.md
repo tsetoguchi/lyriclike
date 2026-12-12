@@ -30,7 +30,7 @@ app.
    - canonical `https://lyriclike.com/rhymes/night/`
    - one JSON-LD block of `@type` BreadcrumbList that parses
    - h1 "Words that rhyme with night", then the pronunciation `/naɪt/`,
-     "What night means", and groups Perfect (72), Family, Additive,
+     "What night means", and groups Perfect (206), Family, Additive,
      Subtractive, Assonance, Consonance, each split by syllable count
    - two "Write with these rhymes" links to `/?rhymes=night`. Following
      one opens the editor with "night" on the page, picked and selected,
