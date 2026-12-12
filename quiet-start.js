@@ -53,7 +53,7 @@
 
   // ── The bubbles ──
   //
-  // The buttons pop in one after another, a ripple out from where the eye
+  // The buttons pop in one at a time, a ripple out from where the eye
   // already is. On a phone that is the rhymes chip: it sits just under the
   // words being written and opens what the app is for, so it goes first,
   // and the bar's buttons follow nearest-first, outward along the thumb's
@@ -65,9 +65,6 @@
   const BUBBLE_SELECTOR = '#rhymes-chip, .mobile-tab, #syllable-toggle, #rhyme-scheme-toggle, '
     + '#internal-rhyme-toggle, #bar-places > *, #lyric-bar-actions > *';
   const SURFACE_SELECTOR = '#rhymes-panel, #resize-handle, #lyric-bar, #bar-switches';
-  // Steps on the stagger past the first, so the last bubble lands inside
-  // 450ms: 3 x 55ms + 250ms = 415ms.
-  const BUBBLE_STEPS_MAX = 3;
   // A bar tucked under the keyboard or away for scrolling shows its
   // buttons with its own slide later; popping them unseen would waste it.
   const HIDDEN_BAR = '.bottom-nav.keyboard-up, .bottom-nav.ducked, .bottom-nav.off-screen';
@@ -82,27 +79,26 @@
     return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
   }
 
-  function distancesFrom(bubbles) {
+  // Nearest first, one at a time. Two buttons as far away go left to right,
+  // the way the eye reads the row.
+  function rippleOrder(bubbles) {
     const chip = bubbles.find(el => el.id === 'rhymes-chip');
     const origin = centerOf(chip || lyrics);
     return bubbles
       .map(el => {
         const { x, y } = centerOf(el);
-        return { el, distance: Math.hypot(x - origin.x, y - origin.y) };
+        return { el, x, distance: Math.round(Math.hypot(x - origin.x, y - origin.y)) };
       })
-      .sort((a, b) => a.distance - b.distance);
+      .sort((a, b) => a.distance - b.distance || a.x - b.x)
+      .map(({ el }) => el);
   }
 
-  // Four or fewer: one at a time, nearest first. More: rings by distance,
-  // so two buttons as far from the start pop together, with no empty step.
-  function stepsFor(bubbles) {
-    const ranked = distancesFrom(bubbles);
-    if (ranked.length - 1 <= BUBBLE_STEPS_MAX) return ranked.map(({ el }, rank) => ({ el, step: rank }));
-    const near = ranked[0].distance;
-    const span = ranked[ranked.length - 1].distance - near || 1;
-    const rings = ranked.map(({ distance }) => Math.round((distance - near) / span * BUBBLE_STEPS_MAX));
-    const used = [...new Set(rings)];
-    return ranked.map(({ el }, i) => ({ el, step: used.indexOf(rings[i]) }));
+  // The step between bubbles, shortened only if there are so many that the
+  // last would land past the cap.
+  function gapFor(count, popMs) {
+    const gapMs = readMotionMs('--stagger-bubble');
+    if (count < 2) return gapMs;
+    return Math.min(gapMs, (readMotionMs('--bubble-total-max') - popMs) / (count - 1));
   }
 
   function popIn() {
@@ -123,7 +119,6 @@
       [...surfaces, ...bubbles].forEach(el => fade(el, readMotionMs('--duration-base')));
     } else {
       const popMs = readMotionMs('--duration-bubble');
-      const stepMs = readMotionMs('--stagger-bubble');
       const from = readMotionToken('--bubble-from');
       // Safari before 17.2 can't read linear() and would throw. The pop
       // curve races out and settles the same way, without the bounce.
@@ -131,8 +126,10 @@
       const popEase = window.CSS?.supports('animation-timing-function', spring)
         ? spring : readMotionEase('--ease-pop');
       surfaces.forEach(el => fade(el, readMotionMs('--duration-base')));
-      stepsFor(bubbles).forEach(({ el, step }) => {
-        const delay = step * stepMs;
+      const ordered = rippleOrder(bubbles);
+      const gapMs = gapFor(ordered.length, popMs);
+      ordered.forEach((el, step) => {
+        const delay = step * gapMs;
         // Scale grows from the button's own centre (the default origin).
         // The chip's centring rides on `translate`, so it stays put.
         animations.push(el.animate(

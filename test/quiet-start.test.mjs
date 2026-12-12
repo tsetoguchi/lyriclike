@@ -52,7 +52,7 @@ function fakeEl(id, x, y, { shown = true } = {}) {
 }
 
 const TOKENS = {
-  '--duration-fast': 150, '--duration-base': 200, '--duration-bubble': 250, '--stagger-bubble': 55,
+  '--duration-fast': 150, '--duration-base': 200, '--duration-bubble': 250, '--stagger-bubble': 120, '--bubble-total-max': 1000,
 };
 
 function runQuiet({ text = '', currentUser, bubbles = [], surfaces = [], reduced = false } = {}) {
@@ -198,24 +198,26 @@ describe('quiet first visit: the buttons pop in', () => {
     }
   });
 
-  it('chip first, then outward along the bar, 55ms apart, done by 450ms', () => {
+  it('chip first, then outward along the bar, one at a time, 120ms apart', () => {
     const bubbles = phoneRow();
     const quiet = runQuiet({ bubbles });
     quiet.type('I left the porch light on');
     quiet.wait(1500);
     const at = Object.fromEntries(bubbles.map(el => [el.id, startOf(el)]));
+    // Rhyme Scheme and Notebook, then Syllables and Create, are as far from
+    // the chip as each other: left goes first.
     assert.deepEqual(at, {
       'rhymes-chip': 0,
-      'internal-rhyme-toggle': 55,
-      'rhyme-scheme-toggle': 110,
-      'notebook-btn': 110,
-      'syllable-toggle': 165,
-      'create-btn': 165,
+      'internal-rhyme-toggle': 120,
+      'rhyme-scheme-toggle': 240,
+      'notebook-btn': 360,
+      'syllable-toggle': 480,
+      'create-btn': 600,
     });
-    assert.ok(Math.max(...Object.values(at)) + 250 <= 450);
+    assert.equal(Math.max(...Object.values(at)) + 250, 850);
   });
 
-  it('one at a time when there are four or fewer', () => {
+  it('starts under the writing when there is no chip', () => {
     const bubbles = [
       fakeEl('syllable-toggle', 100, 600),
       fakeEl('rhyme-scheme-toggle', 220, 600),
@@ -225,8 +227,18 @@ describe('quiet first visit: the buttons pop in', () => {
     const quiet = runQuiet({ bubbles });
     quiet.type('I left the porch light on');
     quiet.leave();
-    // No chip: the ripple starts under the writing (the lyrics' centre, 200,200).
-    assert.deepEqual(bubbles.map(startOf), [55, 0, 110, 165]);
+    // The lyrics' centre is 200,200.
+    assert.deepEqual(bubbles.map(startOf), [120, 0, 240, 360]);
+  });
+
+  it('squeezes the step so the last still lands by the 1000ms cap', () => {
+    const bubbles = Array.from({ length: 10 }, (_, i) => fakeEl(`b${i}`, 100 + i * 30, 800));
+    const quiet = runQuiet({ bubbles });
+    quiet.type('I left the porch light on');
+    quiet.wait(1500);
+    const starts = bubbles.map(startOf).sort((a, b) => a - b);
+    assert.equal(new Set(starts).size, 10);
+    assert.equal(Math.round(starts[9] + 250), 1000);
   });
 
   it('skips a button that is not on screen', () => {

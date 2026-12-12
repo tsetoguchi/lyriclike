@@ -1,7 +1,8 @@
 // Checks the quiet first visit's bubbles in a real browser, at a phone's
-// width (390px) and a computer's (1280px): the buttons pop in the ripple
-// order, a step apart, all landed by 450ms; only on a first visit and only
-// once; typing mid-pop puts them all in place at once; Reduce Motion gives
+// width (390px) and a computer's (1280px): the buttons pop in one at a time,
+// nearest first, the gap token apart, all landed by the 1000ms cap; only on
+// a first visit and only once; a key early or late in the pop puts them all
+// in place at once; Reduce Motion gives
 // one fade with no growing. --trace also records a Chrome Performance trace
 // of the pop and fails on a dropped frame, or a layout or paint after the
 // reveal's own first frame.
@@ -13,9 +14,11 @@
 import { pathToFileURL } from 'node:url';
 
 const WIDTHS = [{ width: 390, height: 844 }, { width: 1280, height: 800 }];
-const STEP_MS = 55;
 const POP_MS = 250;
-const ALL_DONE_MS = 450;
+const ALL_DONE_MS = 1000;
+// A key just after the first bubble starts, and one just before the last.
+const SETTLE_EARLY_MS = 100;
+const SETTLE_BEFORE_LAST_MS = 40;
 const PAUSE_MS = 1500;
 const WORDS = 'I left the porch light on';
 // A frame at 60Hz, with room for timer noise.
@@ -93,11 +96,13 @@ async function checkOrder(browser, size) {
   check(pops.length > 0, `${size.width}px: buttons pop in`);
   check(pops.every((pop, i) => i === 0 || pop.distance >= pops[i - 1].distance),
     `${size.width}px: nearest first, outward`);
-  const steps = [...new Set(pops.map(pop => pop.delay))];
-  check(steps[0] === 0 && steps.every((delay, i) => delay === i * STEP_MS),
-    `${size.width}px: one ${STEP_MS}ms step apart, none skipped`);
+  const gapMs = await page.evaluate(() => readMotionMs('--stagger-bubble'));
+  const delays = pops.map(pop => pop.delay);
+  check(new Set(delays).size === delays.length, `${size.width}px: one button per step`);
+  check(delays.every((delay, i) => Math.abs(delay - i * gapMs) < 1),
+    `${size.width}px: each step ${gapMs}ms (the token), starting at 0`);
   check(pops.every(pop => pop.duration === POP_MS), `${size.width}px: each pop is ${POP_MS}ms`);
-  check(Math.max(...steps) + POP_MS <= ALL_DONE_MS, `${size.width}px: all landed by ${ALL_DONE_MS}ms`);
+  check(Math.max(...delays) + POP_MS <= ALL_DONE_MS, `${size.width}px: all landed by ${ALL_DONE_MS}ms`);
   await context.close();
 }
 
@@ -121,7 +126,7 @@ async function checkOnlyOnce(browser, size) {
   await context.close();
 }
 
-async function checkSettle(browser, size) {
+async function checkSettle(browser, size, when) {
   const { context, page } = await freshVisit(browser, size);
   // Holds on to the pops as they start: finished ones leave getAnimations().
   await page.evaluate(() => {
@@ -134,15 +139,19 @@ async function checkSettle(browser, size) {
     observer.observe(document.body, { attributes: true, attributeFilter: ['class'] });
   });
   await writeAndPause(page);
+  const lastStart = await page.evaluate(() => Math.max(...window.quietPops
+    .map(animation => animation.effect.getTiming().delay)));
+  const atMs = when === 'early' ? SETTLE_EARLY_MS : lastStart - SETTLE_BEFORE_LAST_MS;
+  await page.waitForFunction(ms => performance.now() - window.quietPopAt >= ms, atMs);
   await page.keyboard.type('!');
   const { states, after } = await page.evaluate(() => ({
     states: window.quietPops.map(animation => animation.playState),
     after: performance.now() - window.quietPopAt,
   }));
-  console.log(`  ${size.width}px: typed ${Math.round(after)}ms into the pop`);
-  check(after < ALL_DONE_MS - POP_MS, `${size.width}px: the key landed mid-pop`);
+  console.log(`  ${size.width}px: typed ${Math.round(after)}ms into the pop (last starts at ${lastStart}ms)`);
+  check(after < lastStart, `${size.width}px: the key at ~${atMs}ms landed before the last bubble started`);
   check(states.length > 0 && states.every(state => state === 'finished'),
-    `${size.width}px: typing mid-pop puts every button in place at once`);
+    `${size.width}px: a key at ~${atMs}ms puts every button in place at once`);
   await context.close();
 }
 
@@ -215,7 +224,8 @@ try {
   for (const size of WIDTHS) {
     await checkOrder(browser, size);
     await checkOnlyOnce(browser, size);
-    await checkSettle(browser, size);
+    await checkSettle(browser, size, 'early');
+    await checkSettle(browser, size, 'late');
     await checkReducedMotion(browser, size);
     if (withTrace) await checkTrace(browser, size);
   }
