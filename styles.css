@@ -1420,22 +1420,20 @@ header .nav-icon circle {
   visibility: hidden;
 }
 
-/* While a click rolls a group, each row hangs from its top and clips what
-   hangs below, so the group's one moving edge (rollListGroup() in
-   notebook-list.js) covers a row the way a blind covers a window, instead
-   of squeezing its title from both sides. */
-#lyrics-list-items.is-rolling .lyrics-list-item {
-  align-items: flex-start;
-  overflow: hidden;
+/* While a group's pages fold (rollListGroup() in notebook-list.js), the
+   rows and heading below glide over them, so each takes the sidebar's solid
+   colour at once (a row's hover fade would leave it see-through for the
+   first frames); the open page lays its wash over it, as a stuck header
+   does. */
+#lyrics-list-items.is-sliding > * {
+  position: relative;
+  z-index: 1;
+  background-color: var(--paper);
+  transition: none;
 }
 
-/* A folded row stays seen while the edge crosses it; only its height moves,
-   and the roll's own frames hold that. */
-#lyrics-list-items.is-rolling.is-own-folded .lyrics-list-item[data-group="own"]:not(.active),
-#lyrics-list-items.is-rolling.is-shared-folded .lyrics-list-item[data-group="shared"]:not(.active) {
-  opacity: 1;
-  transform: none;
-  visibility: visible;
+#lyrics-list-items.is-sliding > .lyrics-list-item.active {
+  background-image: linear-gradient(var(--ink-wash-strong), var(--ink-wash-strong));
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2793,11 +2791,20 @@ header .nav-icon circle {
   display: flex;
 }
 
-/* The description and chips roll as one, clipped to the fold's height
-   while it unrolls (see rollGroup() in app.js). A folding group keeps them
-   shown until the roll ends. */
-.rhyme-group-fold {
-  overflow: hidden;
+/* While a group folds or unfolds (rollGroup() in app.js), the groups below
+   glide over its rows, so they take the panel's solid colour, and the gap
+   between groups turns to padding so no row shows through it. A folding
+   group keeps its rows shown until they are covered. */
+#rhyme-results.is-sliding > .rhyme-group,
+#rhyme-results.is-sliding > .fold-cover {
+  position: relative;
+  z-index: 2;
+  background-color: var(--paper-panel);
+}
+
+#rhyme-results.is-sliding > .rhyme-group {
+  margin-bottom: 0;
+  padding-bottom: var(--space-1);
 }
 
 .rhyme-group.is-folding .rhyme-group-body {

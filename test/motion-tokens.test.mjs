@@ -116,7 +116,7 @@ describe('motion token ranges', () => {
   });
 
   // Both folds (rollGroup() in app.js, rollListGroup() in notebook-list.js)
-  // move one edge: open at the slow step, fold at the base step.
+  // slide with motion.js's slideFold: open at the slow step, fold at the base.
   it('unrolls a fold within 300ms and folds it quicker', () => {
     const open = readMotionMs('--duration-slow');
     const close = readMotionMs('--duration-base');
@@ -124,11 +124,12 @@ describe('motion token ranges', () => {
     assert.ok(close < open);
   });
 
-  it('rolls both folds on the fold curve and the fold lengths', () => {
+  it('slides both folds on the fold curve and the fold lengths', () => {
+    const motion = readFileSync(new URL('motion.js', ROOT), 'utf8');
+    assert.match(motion, /readMotionEase\('--ease-fold'\)/);
+    assert.match(motion, /isOpening \? '--duration-slow' : '--duration-base'/);
     for (const path of ['app.js', 'notebook-list.js']) {
-      const source = readFileSync(new URL(path, ROOT), 'utf8');
-      assert.match(source, /readMotionEase\('--ease-fold'\)/, `${path} rolls on --ease-fold`);
-      assert.match(source, /'--duration-slow' : '--duration-base'|'--duration-base' : '--duration-slow'/, `${path} opens slow, folds base`);
+      assert.match(readFileSync(new URL(path, ROOT), 'utf8'), /slideFold\(\{/, `${path} folds with slideFold`);
     }
   });
 });
