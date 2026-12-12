@@ -129,6 +129,15 @@ describe('shipped dictionary', () => {
     }
   });
 
+  it('keeps a jarring word out of the first rows (heart)', () => {
+    const perfect = tierRhymeWords(findRhymes(index, 'heart', filters).perfect,
+      filters.wordRanks, nameWords, crudeWords);
+    const unburied = perfect.filter(({ tier }) => tier !== 'buried').map(({ word }) => word);
+    for (const crude of ['fart']) {
+      assert.ok(!unburied.includes(crude), `heart lists ${crude} ahead of the buried words`);
+    }
+  });
+
   it('only lists real words as crude', () => {
     for (const word of crudeWords) {
       assert.ok(filters.englishWords.has(word), `${word} is not in english-words.json`);
