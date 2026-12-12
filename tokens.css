@@ -86,6 +86,19 @@
   /* A full screen sent away by a tap on its blank space (the phone rhymes)
      drops this far as it fades, so it reads as put down, not cut. */
   --dismiss-drop: 24px;
+  /* A quiet first visit's buttons come back one at a time like bubbles
+     (quiet-start.js): each grows from 0.6 past full size to 1.06 and settles,
+     on a spring, while it fades in over the fast step. The spring is Apple's
+     Spring(duration: 0.17, bounce: 0.48): damping 0.517 gives the 15% over,
+     and it is within 0.1px of rest at 250ms. Each pop stays that quick; the
+     slowness is in the step between them, long enough to see each one land.
+     The last lands by the cap however many there are: six on a phone at
+     120ms end at 850ms. */
+  --duration-bubble: 250ms;
+  --stagger-bubble: 120ms;
+  --bubble-total-max: 1000ms;
+  --bubble-from: 0.6;
+  --ease-bubble: linear(0, 0.042, 0.15, 0.296, 0.459, 0.621, 0.769, 0.896, 0.996, 1.07, 1.117, 1.143, 1.15, 1.143, 1.127, 1.105, 1.08, 1.056, 1.034, 1.015, 1, 0.989, 0.982, 0.978, 0.978, 0.979, 0.981, 0.984, 0.988, 0.992, 1);
 
   /* Stacking. Only two things ever lift off the page: the bar above the
      lyrics, and a panel over everything. */
