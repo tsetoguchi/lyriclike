@@ -22,13 +22,12 @@
   const LEAVE_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10"/></svg>';
   const TRASH_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>';
   const EXTRA_ACTION_PREFIX = 'extra-';
-  // A click rolls the rows one after another: folding takes the bottom one
-  // first, unfolding brings the top one down first. Loads and refreshes do
-  // not roll, since only the click asked for it.
-  // The roll's timings come from tokens.css (read by motion.js), so the
-  // whole roll stays inside the 200-300ms apps give an expand: each row
-  // takes --duration-base (--duration-fast when folding, since leaving is
-  // quicker than arriving) and the rows start within --stagger-spread.
+  // A click folds a group the iOS way (slideFold() in motion.js): what sits
+  // below its pages glides up over them, or down off them, and a cover at
+  // the end hides what the last row uncovers. Loads and refreshes do not
+  // slide, since only the click asked for it.
+  const SLIDING_CLASS = 'is-sliding';
+  const FOLD_COVER_CLASS = 'fold-cover';
 
   const container = document.getElementById('lyrics-list-items');
 
@@ -40,7 +39,7 @@
   // How many pages of their own the list last showed, for the limit check at
   // New page. Null until the list loads; /api/me's count stands in until then.
   let ownPageCount = null;
-  let rollTimer = null;
+  let stopListSlide = null;
 
   function currentOwnPageCount() {
     if (ownPageCount !== null) return ownPageCount;
@@ -155,6 +154,8 @@
   // Draws the rows from a list already fetched, so a change to the row
   // buttons needs no request.
   function renderLyricsList(lyrics) {
+    // A slide still running would leave the redrawn rows mid-slide.
+    if (stopListSlide) stopListSlide();
     listedTitles = new Map(lyrics.map(lyric => [lyric.id, lyric.title]));
     const own = lyrics.filter(lyric => !lyric.shared);
     const shared = lyrics.filter(lyric => lyric.shared);
@@ -202,8 +203,14 @@
   // writer can always see where they are.
   function applyListFolds() {
     const folds = readListFolds();
+    for (const group of LIST_GROUPS) container.classList.toggle(`is-${group}-folded`, folds[group]);
+    showFoldToggles(folds);
+  }
+
+  // The headings' chevrons turn at once, even while a fold's pages are
+  // still being covered.
+  function showFoldToggles(folds) {
     for (const group of LIST_GROUPS) {
-      container.classList.toggle(`is-${group}-folded`, folds[group]);
       for (const toggle of document.querySelectorAll(`.list-group-toggle[data-group="${group}"]`)) {
         toggle.setAttribute('aria-expanded', String(!folds[group]));
       }
@@ -218,39 +225,58 @@
     } catch {
       // Storage blocked: the fold still applies until the page reloads.
     }
-    rollListGroup(group, folds[group]);
+    rollListGroup(group, folds[group], folds);
   }
 
-  // The row's own scrollHeight is wrong while it is folded: its contents are
-  // centred, so half of them overflow above the top, where scrollHeight does
-  // not count. Its children keep their full height either way.
-  function measureRowHeight(row) {
-    return Math.max(0, ...[...row.children].map(child => child.offsetHeight));
+  // How far each item of the list moves while a group's pages fold: up by
+  // the pages folding above it. A page that folds moves only with the pages
+  // folding above its own run, so a run rides up under whatever covers it,
+  // and the open page, which never folds, covers the run above it.
+  function planListSlide(folding) {
+    const items = [];
+    let passed = 0;
+    let run = 0;
+    for (const el of container.children) {
+      if (folding.has(el)) {
+        run += el.offsetHeight;
+      } else {
+        passed += run;
+        run = 0;
+      }
+      items.push({ el, distance: passed });
+    }
+    return { items: items.filter(item => item.distance > 0), total: passed + run };
   }
 
-  function rollListGroup(group, isFolding) {
-    const rows = [...container.querySelectorAll(`.lyrics-list-item[data-group="${group}"]:not(.active)`)];
-    if (isFolding) rows.reverse();
-    // All heights are read before any style is written: reading after a write
-    // makes the browser lay the page out again, once per row.
-    const heights = rows.map(measureRowHeight);
-    rows.forEach((row, order) => {
-      row.style.setProperty('--row-height', `${heights[order]}px`);
-      row.style.setProperty('--fold-order', String(order));
+  function rollListGroup(group, isFolding, folds) {
+    if (stopListSlide) stopListSlide();
+    const folding = new Set(container.querySelectorAll(`.lyrics-list-item[data-group="${group}"]:not(.active)`));
+    if (isMotionReduced() || folding.size === 0) {
+      applyListFolds();
+      return;
+    }
+    // Folding keeps the pages laid out until they are covered; unfolding lays
+    // them out first, so both measure the open list.
+    if (isFolding) showFoldToggles(folds);
+    else applyListFolds();
+    const { items, total } = planListSlide(folding);
+    const cover = document.createElement('div');
+    cover.className = FOLD_COVER_CLASS;
+    cover.style.height = `${total}px`;
+    container.appendChild(cover);
+    items.push({ el: cover, distance: total });
+    container.classList.add(SLIDING_CLASS);
+    const stop = slideFold({
+      items,
+      isOpening: !isFolding,
+      done: () => {
+        cover.remove();
+        container.classList.remove(SLIDING_CLASS);
+        if (isFolding) applyListFolds();
+        if (stopListSlide === stop) stopListSlide = null;
+      },
     });
-    const spread = readMotionMs('--stagger-spread');
-    const step = Math.min(readMotionMs('--stagger-step'), spread / Math.max(rows.length, 1));
-    // The clean-up waits out the last row's roll, plus a beat to be sure.
-    const doneMs = readMotionMs('--duration-base') + spread + readMotionMs('--duration-fast');
-    container.style.setProperty('--fold-step', `${step}ms`);
-    container.classList.toggle('is-folding', isFolding);
-    container.classList.add('is-rolling');
-    // The rows take their measured height before the fold changes, so the
-    // roll starts from it rather than jumping.
-    void container.offsetHeight;
-    applyListFolds();
-    clearTimeout(rollTimer);
-    rollTimer = setTimeout(() => container.classList.remove('is-rolling', 'is-folding'), doneMs);
+    stopListSlide = stop;
   }
 
   // The buttons an extension added to every row, in the order they were added.

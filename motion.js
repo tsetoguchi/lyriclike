@@ -23,3 +23,33 @@ function readMotionEase(token) {
 function isMotionReduced() {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
+
+// Folds a group the way iOS does, on the compositor so it keeps the
+// screen's full rate (120 a second on newer iPhones; a height animation is
+// held to 60). Nothing changes size: the items below the group glide up
+// over its rows as it folds, or down off them as it unfolds, each by its
+// own distance in px. They need a solid background to hide what they pass.
+// The fold's lengths and curve come from tokens.css: the slow step opening,
+// the base step folding. done runs once, when the slide ends or is stopped;
+// the returned function stops it.
+function slideFold({ items, isOpening, done }) {
+  const timing = {
+    duration: readMotionMs(isOpening ? '--duration-slow' : '--duration-base'),
+    easing: readMotionEase('--ease-fold'),
+    fill: 'both',
+  };
+  const slides = items.map(({ el, distance }) => {
+    const frames = [{ transform: `translateY(${-distance}px)` }, { transform: 'none' }];
+    if (!isOpening) frames.reverse();
+    return el.animate(frames, timing);
+  });
+  let isStopped = false;
+  const stop = () => {
+    if (isStopped) return;
+    isStopped = true;
+    for (const slide of slides) slide.cancel();
+    done();
+  };
+  Promise.all(slides.map(slide => slide.finished)).then(stop, () => {});
+  return stop;
+}

@@ -395,90 +395,53 @@ function rememberOpenGroups() {
   openRhymeTypes = new Set(Array.from(open, (group) => group.dataset.type));
 }
 
-// A click rolls a group like a notebook heading: the group unrolls to its
-// height while its lines arrive top first, and folds away bottom first.
-// Opening a word does not roll, since only the click asked for it. The
-// names differ from storage.js's, which shares this global scope.
-// The roll's timings come from tokens.css (read by motion.js), so they keep
-// pace with the rest of the site: an unroll ends inside the 200-300ms apps
-// give an expand, and folding is quicker still.
-const GROUP_ROLL_SLIDE = 'translateY(-8px)';
+// A click folds a group the iOS way (slideFold() in motion.js): the groups
+// below glide up over its rows, or down off them, while a cover after the
+// last group hides what they uncover. Opening a word does not slide, since
+// only the click asked for it. The names differ from storage.js's, which
+// shares this global scope.
 const GROUP_FOLDING_CLASS = 'is-folding';
+const GROUPS_SLIDING_CLASS = 'is-sliding';
+const FOLD_COVER_CLASS = 'fold-cover';
+let stopGroupSlide = null;
 
-function listFoldItems(fold) {
-  const body = fold.querySelector('.rhyme-group-body');
-  return [fold.querySelector('.description'), ...body.children];
+function stopGroupRoll() {
+  if (stopGroupSlide) stopGroupSlide();
 }
 
-// The lines top to bottom: the description, then each row of chips. Rows
-// below the panel's bottom edge are left out, since no one sees them roll.
-function measureFoldLines(fold) {
-  const panelBottom = resultsEl.getBoundingClientRect().bottom;
-  const lines = [];
-  let lineTop = null;
-  for (const item of listFoldItems(fold)) {
-    const top = Math.round(item.getBoundingClientRect().top);
-    if (top > panelBottom) break;
-    if (top !== lineTop) lines.push([]);
-    lineTop = top;
-    lines[lines.length - 1].push(item);
-  }
-  return lines;
-}
-
-function planGroupRoll(fold, isOpening) {
-  const lines = measureFoldLines(fold);
-  if (!isOpening) lines.reverse();
-  const lineMs = readMotionMs('--duration-fast');
-  const spreadMs = readMotionMs(isOpening ? '--stagger-spread' : '--stagger-spread-exit');
-  const spreadStep = spreadMs / Math.max(lines.length, 1);
-  const step = Math.min(readMotionMs('--stagger-step'), spreadStep);
-  const total = lineMs + step * Math.max(lines.length - 1, 0);
-  return { height: fold.offsetHeight, lines, lineMs, step, total };
-}
-
-// A folding group stays shown until its roll ends; the fill holds each line
-// folded until then, and the clean-up lets the group hide.
-function stopGroupRoll(group, fold) {
-  for (const animation of fold.getAnimations({ subtree: true })) animation.cancel();
-  group.classList.remove(GROUP_FOLDING_CLASS);
-}
-
-function rollLine(item, isOpening, delay, duration) {
-  const frames = [
-    { opacity: 0, transform: GROUP_ROLL_SLIDE },
-    { opacity: 1, transform: 'none' },
-  ];
-  if (!isOpening) frames.reverse();
-  const fill = isOpening ? 'backwards' : 'forwards';
-  const easing = readMotionEase(isOpening ? '--ease-enter' : '--ease-exit');
-  item.animate(frames, { duration, delay, easing, fill });
-}
-
-function playGroupRoll(group, fold, plan, isOpening) {
-  const heights = ['0px', `${plan.height}px`];
-  if (!isOpening) heights.reverse();
+// A folding group keeps its rows shown until the groups below have covered
+// them; the clean-up then lets it close up, with nothing left to see move.
+function playGroupRoll(group, height, isOpening) {
   if (!isOpening) group.classList.add(GROUP_FOLDING_CLASS);
-  const fill = isOpening ? 'none' : 'forwards';
-  const unroll = fold.animate(
-    { height: heights },
-    { duration: plan.total, easing: readMotionEase(isOpening ? '--ease-enter' : '--ease-exit'), fill },
-  );
-  plan.lines.forEach((line, order) => {
-    for (const item of line) rollLine(item, isOpening, order * plan.step, plan.lineMs);
+  const items = [];
+  for (let el = group.nextElementSibling; el; el = el.nextElementSibling) items.push({ el, distance: height });
+  const cover = document.createElement('div');
+  cover.className = FOLD_COVER_CLASS;
+  cover.style.height = `${height}px`;
+  resultsEl.appendChild(cover);
+  items.push({ el: cover, distance: height });
+  resultsEl.classList.add(GROUPS_SLIDING_CLASS);
+  const stop = slideFold({
+    items,
+    isOpening,
+    done: () => {
+      group.classList.remove(GROUP_FOLDING_CLASS);
+      cover.remove();
+      resultsEl.classList.remove(GROUPS_SLIDING_CLASS);
+      if (stopGroupSlide === stop) stopGroupSlide = null;
+    },
   });
-  // A new click cancels the roll, which rejects this; that click cleans up.
-  unroll.finished.then(() => stopGroupRoll(group, fold), () => {});
+  stopGroupSlide = stop;
 }
 
 // The group is measured while it shows: after opening, or before folding.
 function rollGroup(group, isOpening) {
+  stopGroupRoll();
   const fold = group.querySelector('.rhyme-group-fold');
-  if (fold) stopGroupRoll(group, fold);
   if (isOpening) setGroupOpen(group, true);
-  const plan = fold && !isMotionReduced() ? planGroupRoll(fold, isOpening) : null;
+  const height = fold && !isMotionReduced() ? fold.offsetHeight : 0;
   if (!isOpening) setGroupOpen(group, false);
-  if (plan) playGroupRoll(group, fold, plan, isOpening);
+  if (height > 0) playGroupRoll(group, height, isOpening);
 }
 
 // The closed panel's chip (rhymes-close.js) names the word the panel holds
@@ -492,6 +455,8 @@ function announceShownWord(word, status, perfectCount = null) {
 }
 
 function renderResults(word, results) {
+  // A slide still running would leave the redrawn list mid-slide.
+  stopGroupRoll();
   if (typeof word !== 'string') return;
   selectedWordEl.textContent = word;
   // The tab names the word it is holding, so the rhymes are visibly one tap
@@ -1047,6 +1012,8 @@ function announcePointerPick() {
 // The panel holds the word while the dictionary is still in flight, so a tap
 // is never silently dropped; onRhymeDataReady() fills the rhymes in after.
 function showPendingRhymes(word) {
+  // A slide still running would leave the redrawn list mid-slide.
+  stopGroupRoll();
   selectedWordEl.textContent = word;
   tabRhymeWordEl.textContent = word;
   announceShownWord(word, 'pending');
@@ -2380,6 +2347,8 @@ showFirstRunGuidance();
 // Back to what a new visitor sees: no picked word, no quoted lyric line, and
 // the pointer to click a word.
 function resetRhymesPanel() {
+  // A slide still running would leave the redrawn list mid-slide.
+  stopGroupRoll();
   clearLookup();
   currentHighlightWord = '';
   pickedBounds = null;
