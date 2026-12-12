@@ -120,6 +120,8 @@ function loadPage({ stored = null, storageThrows = false, phone = false, motion 
     trackEvent: (name, params) => tracked.push({ name, ...params }),
   };
   const switched = [];
+  const felt = [];
+  context.AppHaptics = { snap: () => felt.push('snap'), tap: () => felt.push('tap') };
   if (phone) {
     context.matchMedia = () => ({ matches: true });
     context.switchMobileTab = (tab, via) => switched.push({ tab, via });
@@ -158,7 +160,7 @@ function loadPage({ stored = null, storageThrows = false, phone = false, motion 
   const showWord = (detail) => document.dispatch(WORD_SHOWN_EVENT, { detail });
   return {
     context, main, panel, closeBtn, sortOption, lyrics, chip, chipWord, chipNote,
-    saved, tracked, pressKey, showWord, results, groupHeader, lookup, sortMenu, switched, document, animations, fireWindow, runTimers,
+    saved, tracked, pressKey, showWord, results, groupHeader, lookup, sortMenu, switched, document, animations, fireWindow, runTimers, felt,
   };
 }
 
@@ -438,6 +440,15 @@ describe('holding the phone chip to peek at the rhymes', () => {
     let stopped = false;
     page.chip.dispatch('click', { timeStamp: 950, stopImmediatePropagation: () => { stopped = true; } });
     assert.equal(stopped, true);
+  });
+
+  it('bumps as the peek opens and again, lighter, as it lets go', () => {
+    const page = loadPage({ phone: true });
+    page.chip.dispatch('pointerdown', touch);
+    page.runTimers();
+    assert.deepEqual(page.felt, ['snap']);
+    page.fireWindow('touchend', { timeStamp: 900 });
+    assert.deepEqual(page.felt, ['snap', 'tap']);
   });
 
   it('a quick tap does not peek', () => {

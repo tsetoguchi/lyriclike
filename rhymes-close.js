@@ -267,6 +267,8 @@
     clearTimeout(ended.timer);
     if (!ended.isPeeking) return;
     peekedUntil = event.timeStamp + AFTER_PEEK_MS;
+    // A firmer bump as the peek opens, a light one as it lets go.
+    feel('tap');
     dismissToLyrics('peek');
   }
 
