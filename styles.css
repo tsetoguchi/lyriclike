@@ -6938,6 +6938,10 @@ body.signed-in .sidebar-links {
     color: var(--ink-faded);
     white-space: nowrap;
     cursor: pointer;
+    /* Holding it peeks at the rhymes (rhymes-close.js), so the system's
+       long-press callout and text selection mustn't come up under it. */
+    -webkit-touch-callout: none;
+    user-select: none;
   }
 
   /* When the bar slides away, under the keyboard or while scrolling, the

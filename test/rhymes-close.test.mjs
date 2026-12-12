@@ -71,12 +71,19 @@ class FakeElement {
   }
 }
 
-function loadPage({ stored = null, storageThrows = false } = {}) {
+function loadPage({ stored = null, storageThrows = false, phone = false, motion = false } = {}) {
   const main = new FakeElement('main');
   const panel = new FakeElement('rhymes-panel', main);
   const closeBtn = new FakeElement('rhymes-close-btn', panel);
   const sort = new FakeElement('rhyme-sort', panel);
   const sortOption = new FakeElement('sort-option', sort);
+  const sortMenu = new FakeElement('rhyme-sort-menu', sort);
+  sortMenu.hidden = true;
+  sort.querySelector = () => (sortMenu.hidden ? null : sortMenu);
+  const results = new FakeElement('rhyme-results', panel);
+  const groupHeader = new FakeElement('rhyme-group-header', results);
+  const lookup = new FakeElement('rhyme-lookup', panel);
+  lookup.blur = () => { document.activeElement = null; };
   const lyrics = new FakeElement('lyrics', main);
   const chip = new FakeElement('rhymes-chip', main);
   const chipWord = new FakeElement('rhymes-chip-word', chip);
@@ -85,6 +92,8 @@ function loadPage({ stored = null, storageThrows = false } = {}) {
     'rhymes-panel': panel,
     'rhymes-close-btn': closeBtn,
     'rhyme-sort': sort,
+    'rhyme-results': results,
+    'rhyme-lookup': lookup,
     'rhymes-chip': chip,
     'rhymes-chip-word': chipWord,
     'rhymes-chip-note': chipNote,
@@ -110,14 +119,48 @@ function loadPage({ stored = null, storageThrows = false } = {}) {
     localStorage,
     trackEvent: (name, params) => tracked.push({ name, ...params }),
   };
+  const switched = [];
+  const felt = [];
+  context.AppHaptics = { snap: () => felt.push('snap'), tap: () => felt.push('tap') };
+  if (phone) {
+    context.matchMedia = () => ({ matches: true });
+    context.switchMobileTab = (tab, via) => switched.push({ tab, via });
+  }
+  const animations = [];
+  if (motion) {
+    context.readMotionMs = () => 280;
+    context.readMotionEase = () => 'ease';
+    context.isMotionReduced = () => false;
+    context.getComputedStyle = () => ({ getPropertyValue: () => '24px' });
+    panel.animate = (frames, options) => {
+      let finish;
+      const animation = {
+        frames, options, cancelled: false,
+        finished: new Promise((resolve) => { finish = resolve; }),
+        cancel() { this.cancelled = true; },
+      };
+      animation.finish = () => finish(animation);
+      animations.push(animation);
+      return animation;
+    };
+  }
   context.window = context;
+  const windowListeners = {};
+  context.addEventListener = (type, listener) => (windowListeners[type] ||= []).push(listener);
+  const fireWindow = (type, event = {}) => {
+    for (const listener of windowListeners[type] || []) listener({ timeStamp: 0, ...event });
+  };
+  const timers = [];
+  context.setTimeout = (callback) => timers.push(callback);
+  context.clearTimeout = () => { timers.length = 0; };
+  const runTimers = () => { for (const callback of timers.splice(0)) callback(); };
   vm.createContext(context);
   vm.runInContext(readFile('rhymes-close.js'), context);
   const pressKey = (target, key) => document.dispatch('keydown', { key, target });
   const showWord = (detail) => document.dispatch(WORD_SHOWN_EVENT, { detail });
   return {
     context, main, panel, closeBtn, sortOption, lyrics, chip, chipWord, chipNote,
-    saved, tracked, pressKey, showWord,
+    saved, tracked, pressKey, showWord, results, groupHeader, lookup, sortMenu, switched, document, animations, fireWindow, runTimers, felt,
   };
 }
 
@@ -303,5 +346,145 @@ describe('phone layout is untouched', () => {
     assert.match(html, /<button[^>]*id="rhymes-chip"/);
     assert.match(html, /id="rhymes-chip-word"/);
     assert.match(html, /id="rhymes-chip-note"/);
+  });
+});
+
+describe('tapping the blank space of the phone rhymes screen', () => {
+  it('goes back to the lyrics from the empty space under the list', () => {
+    const page = loadPage({ phone: true });
+    page.panel.dispatch('click', { target: page.results });
+    assert.deepEqual(page.switched, [{ tab: 'lyrics', via: 'blank' }]);
+  });
+
+  it('goes back from the bare panel too', () => {
+    const page = loadPage({ phone: true });
+    page.panel.dispatch('click');
+    assert.deepEqual(page.switched, [{ tab: 'lyrics', via: 'blank' }]);
+  });
+
+  it('leaves taps on rows alone', () => {
+    const page = loadPage({ phone: true });
+    page.panel.dispatch('click', { target: page.groupHeader });
+    assert.deepEqual(page.switched, []);
+  });
+
+  it('only puts the keyboard away when the lookup box is focused', () => {
+    const page = loadPage({ phone: true });
+    page.document.activeElement = page.lookup;
+    page.panel.dispatch('click', { target: page.results });
+    assert.deepEqual(page.switched, []);
+    assert.equal(page.document.activeElement, null);
+  });
+
+  it('lets an open sort menu take the tap', () => {
+    const page = loadPage({ phone: true });
+    page.sortMenu.hidden = false;
+    page.panel.dispatch('click', { target: page.results });
+    assert.deepEqual(page.switched, []);
+  });
+
+  it('drops and fades the rhymes before showing the lyrics', async () => {
+    const page = loadPage({ phone: true, motion: true });
+    page.panel.dispatch('click', { target: page.results });
+    page.panel.dispatch('click', { target: page.results });
+    assert.equal(page.animations.length, 1);
+    assert.deepEqual(page.switched, []);
+    const [fade] = page.animations;
+    assert.equal(fade.frames.at(-1).opacity, 0);
+    assert.equal(fade.frames.at(-1).transform, 'translateY(24px)');
+    fade.finish();
+    await fade.finished;
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.deepEqual(page.switched, [{ tab: 'lyrics', via: 'blank' }]);
+    assert.equal(fade.cancelled, true);
+  });
+
+  it('does nothing on desktop', () => {
+    const page = loadPage();
+    page.panel.dispatch('click', { target: page.results });
+    assert.equal(page.main.classList.contains(CLOSED_CLASS), false);
+  });
+});
+
+describe('holding the phone chip to peek at the rhymes', () => {
+  const touch = { pointerType: 'touch', clientX: 100, clientY: 700, timeStamp: 0 };
+
+  it('shows the rhymes while held and goes back on letting go', () => {
+    const page = loadPage({ phone: true });
+    page.chip.dispatch('pointerdown', touch);
+    assert.deepEqual(page.switched, []);
+    page.runTimers();
+    assert.deepEqual(page.switched, [{ tab: 'rhymes', via: 'peek' }]);
+    page.fireWindow('touchend', { timeStamp: 900 });
+    assert.deepEqual(page.switched, [
+      { tab: 'rhymes', via: 'peek' },
+      { tab: 'lyrics', via: 'peek' },
+    ]);
+  });
+
+  it('keeps peeking when the browser cancels the pointer as the chip hides', () => {
+    const page = loadPage({ phone: true });
+    page.chip.dispatch('pointerdown', touch);
+    page.runTimers();
+    page.chip.dispatch('pointercancel');
+    assert.equal(page.switched.length, 1);
+    page.fireWindow('pointerup', { timeStamp: 900 });
+    assert.equal(page.switched.at(-1).tab, 'lyrics');
+  });
+
+  it('swallows the click that follows a peek', () => {
+    const page = loadPage({ phone: true });
+    page.chip.dispatch('pointerdown', touch);
+    page.runTimers();
+    page.fireWindow('touchend', { timeStamp: 900 });
+    let stopped = false;
+    page.chip.dispatch('click', { timeStamp: 950, stopImmediatePropagation: () => { stopped = true; } });
+    assert.equal(stopped, true);
+  });
+
+  it('bumps as the peek opens and again, lighter, as it lets go', () => {
+    const page = loadPage({ phone: true });
+    page.chip.dispatch('pointerdown', touch);
+    page.runTimers();
+    assert.deepEqual(page.felt, ['snap']);
+    page.fireWindow('touchend', { timeStamp: 900 });
+    assert.deepEqual(page.felt, ['snap', 'tap']);
+  });
+
+  it('a quick tap does not peek', () => {
+    const page = loadPage({ phone: true });
+    page.chip.dispatch('pointerdown', touch);
+    page.fireWindow('touchend', { timeStamp: 100 });
+    page.runTimers();
+    assert.deepEqual(page.switched, []);
+  });
+
+  it('a finger that moves away is scrolling, not peeking', () => {
+    const page = loadPage({ phone: true });
+    page.chip.dispatch('pointerdown', touch);
+    page.chip.dispatch('pointermove', { clientX: 100, clientY: 660 });
+    page.runTimers();
+    assert.deepEqual(page.switched, []);
+  });
+
+  it('rises the rhymes in from below', () => {
+    const page = loadPage({ phone: true, motion: true });
+    page.chip.dispatch('pointerdown', touch);
+    page.runTimers();
+    const [rise] = page.animations;
+    assert.equal(rise.frames[0].opacity, 0);
+    assert.equal(rise.frames[0].transform, 'translateY(24px)');
+    assert.equal(rise.frames.at(-1).opacity, 1);
+  });
+
+  it('does nothing with a mouse or on desktop', () => {
+    const page = loadPage({ phone: true });
+    page.chip.dispatch('pointerdown', { ...touch, pointerType: 'mouse' });
+    page.runTimers();
+    const desktop = loadPage();
+    desktop.chip.dispatch('pointerdown', touch);
+    desktop.runTimers();
+    assert.deepEqual(page.switched, []);
+    assert.equal(desktop.context.RhymesPanel.isOpen(), true);
   });
 });
