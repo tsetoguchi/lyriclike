@@ -7064,6 +7064,12 @@ body.signed-in .sidebar-links {
     padding-top: calc(var(--space-3) * 2 + var(--tap-target));
     padding-left: var(--space-4);
   }
+
+  /* With no word picked the bar is hidden, so the hint clears the box
+     itself and sits where the picked word would. */
+  .main.show-rhymes .rhymes-panel:has(#selected-word:empty) #rhyme-results > .empty-state {
+    padding-top: calc(var(--space-3) * 2 + var(--tap-target));
+  }
 }
 
 /* ── Reduced motion ──
