@@ -52,7 +52,7 @@ function fakeEl(id, x, y, { shown = true } = {}) {
 }
 
 const TOKENS = {
-  '--duration-fast': 150, '--duration-base': 200, '--duration-bubble': 250, '--stagger-bubble': 120, '--bubble-total-max': 1000,
+  '--duration-fast': 150, '--duration-base': 200, '--duration-bubble': 250, '--stagger-bubble': 150, '--bubble-total-max': 1000,
 };
 
 function runQuiet({ text = '', currentUser, NativeShell, bubbles = [], surfaces = [], reduced = false } = {}) {
@@ -216,7 +216,7 @@ describe('quiet first visit: the buttons pop in', () => {
     }
   });
 
-  it('chip first, then outward along the bar, one at a time, 120ms apart', () => {
+  it('chip first, then outward along the bar, one at a time, 150ms apart', () => {
     const bubbles = phoneRow();
     const quiet = runQuiet({ bubbles });
     quiet.type('I left the porch light on');
@@ -226,13 +226,13 @@ describe('quiet first visit: the buttons pop in', () => {
     // the chip as each other: left goes first.
     assert.deepEqual(at, {
       'rhymes-chip': 0,
-      'internal-rhyme-toggle': 120,
-      'rhyme-scheme-toggle': 240,
-      'notebook-btn': 360,
-      'syllable-toggle': 480,
-      'create-btn': 600,
+      'internal-rhyme-toggle': 150,
+      'rhyme-scheme-toggle': 300,
+      'notebook-btn': 450,
+      'syllable-toggle': 600,
+      'create-btn': 750,
     });
-    assert.equal(Math.max(...Object.values(at)) + 250, 850);
+    assert.equal(Math.max(...Object.values(at)) + 250, 1000);
   });
 
   it('starts under the writing when there is no chip', () => {
@@ -246,7 +246,7 @@ describe('quiet first visit: the buttons pop in', () => {
     quiet.type('I left the porch light on');
     quiet.leave();
     // The lyrics' centre is 200,200.
-    assert.deepEqual(bubbles.map(startOf), [120, 0, 240, 360]);
+    assert.deepEqual(bubbles.map(startOf), [150, 0, 300, 450]);
   });
 
   it('squeezes the step so the last still lands by the 1000ms cap', () => {
