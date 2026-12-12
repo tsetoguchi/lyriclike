@@ -41,7 +41,14 @@
     finish({ pop: true });
   }
 
-  function waitForPause() {
+  function waitForPause(event) {
+    // Words the page put in itself (the example opening) aren't a writer
+    // mid-thought, so they show everything now. The tour starts right
+    // after and needs the switches and the rhymes on screen.
+    if (!event.isTrusted) {
+      finish();
+      return;
+    }
     clearTimeout(pauseTimer);
     pauseTimer = setTimeout(finishAfterWriting, PAUSE_MS);
   }

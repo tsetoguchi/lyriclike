@@ -8,6 +8,10 @@ DELETE FROM lyric_shares WHERE user_id IN ('smoke-ann', 'smoke-bo')
 DELETE FROM lyrics WHERE user_id IN ('smoke-ann', 'smoke-bo')
   OR id IN ('smoke-page', 'smoke-solo');
 DELETE FROM sessions WHERE user_id IN ('smoke-ann', 'smoke-bo');
+-- Signing in hands out an invite code, which would block deleting her too.
+DELETE FROM friend_invites WHERE friend_id IN ('smoke-ann', 'smoke-bo')
+  OR inviter_id IN ('smoke-ann', 'smoke-bo');
+DELETE FROM invite_codes WHERE user_id IN ('smoke-ann', 'smoke-bo');
 DELETE FROM users WHERE id IN ('smoke-ann', 'smoke-bo');
 INSERT INTO users (id, email, email_normalized, name, created_at) VALUES
   ('smoke-ann', 'ann@smoke.test', 'ann@smoke.test', 'Ann', 1),

@@ -64,7 +64,7 @@ function runQuiet({ text = '', currentUser, NativeShell, bubbles = [], surfaces 
     addEventListener: (type, fn) => { (listeners[type] ||= new Set()).add(fn); },
     removeEventListener: (type, fn) => { listeners[type]?.delete(fn); },
   };
-  const fire = (type) => [...(listeners[type] || [])].forEach(fn => fn());
+  const fire = (type, event = { isTrusted: true }) => [...(listeners[type] || [])].forEach(fn => fn(event));
   const docListeners = {};
   const window = { currentUser, NativeShell, CSS: { supports: () => true } };
   // A hand-wound clock: only `wait` moves time on.
@@ -90,11 +90,13 @@ function runQuiet({ text = '', currentUser, NativeShell, bubbles = [], surfaces 
     },
   });
   const type = value => { lyrics.value = value; fire('input'); };
+  // The page itself putting words in (the example opening), not a person.
+  const fill = value => { lyrics.value = value; fire('input', { isTrusted: false }); };
   const wait = ms => {
     if (timer && timer.ms <= ms) { const { fn } = timer; timer = null; fn(); }
   };
   const leave = () => fire('blur');
-  return { classes: body.set, type, wait, leave, body, docListeners, window };
+  return { classes: body.set, type, fill, wait, leave, body, docListeners, window };
 }
 
 describe('quiet first visit: boot', () => {
@@ -181,6 +183,20 @@ describe('quiet first visit: coming back', () => {
 
   it('the example fills five lines, so it all shows', () => {
     assert.deepEqual([...runQuiet({ text: 'a\nb\nc\nd\ne' }).classes], ['quiet-rail']);
+  });
+
+  // The tour starts the moment the example opens and looks for the switches
+  // and the rhymes. Waiting for a pause would hide them from it.
+  it('opening the example later shows it all at once, with no pause', () => {
+    const quiet = runQuiet();
+    quiet.fill('a\nb\nc\nd\ne');
+    assert.deepEqual([...quiet.classes], ['quiet-rail']);
+  });
+
+  it('the page wiping itself keeps it quiet', () => {
+    const quiet = runQuiet();
+    quiet.fill('');
+    assert.deepEqual([...quiet.classes].sort(), ['quiet-bar', 'quiet-rail', 'quiet-start']);
   });
 });
 
@@ -301,9 +317,11 @@ describe('quiet first visit: the buttons pop in', () => {
   it('not for the example or a signed-in writer', () => {
     const example = phoneRow();
     runQuiet({ text: 'a\nb\nc\nd\ne', bubbles: example });
+    const openedLater = phoneRow();
+    runQuiet({ bubbles: openedLater }).fill('a\nb\nc\nd\ne');
     const signedIn = phoneRow();
     runQuiet({ currentUser: { id: 'u' }, bubbles: signedIn });
-    assert.ok([...example, ...signedIn].every(el => el.played.length === 0));
+    assert.ok([...example, ...openedLater, ...signedIn].every(el => el.played.length === 0));
   });
 
   it('only once: nothing pops again later', () => {
