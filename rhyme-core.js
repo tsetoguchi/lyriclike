@@ -366,6 +366,17 @@
     return hasOwnKey(index.rhymeParts, word);
   }
 
+  // A word the dictionary lacks is read the way the rhyme letters read it
+  // ("sayin", "snitches", "firelight"), so the list never says it does not
+  // know a word the margin has already lettered.
+  function rhymePartsFor(index, word) {
+    if (hasRhymeEntry(index, word)) return index.rhymeParts[word];
+    const pronunciations = lookupPronunciations(index, word);
+    if (!pronunciations) return null;
+    const parts = listDistinctRhymeParts(word, pronunciations);
+    return parts.length > 0 ? parts : null;
+  }
+
   // ── Rhyme search ──
 
   function normalizeWord(text) {
@@ -433,8 +444,8 @@
     if (filters.blocklist.has(targetWord)) return null;
     // A half-built index would quietly leave rhymes out.
     completeRhymeIndex(index);
-    if (!hasRhymeEntry(index, targetWord)) return null;
-    const targets = index.rhymeParts[targetWord];
+    const targets = rhymePartsFor(index, targetWord);
+    if (!targets) return null;
     const results = Object.fromEntries(RHYME_TYPES.map(({ key }) => [key, []]));
     const seen = new Set([targetWord]);
 
@@ -715,8 +726,24 @@
       const trimmed = word.slice(0, -1);
       if (hasPronunciation(index, trimmed)) return index.dictionary[trimmed];
     }
+    const contraction = restoreApostrophe(index, word);
+    if (contraction) return index.dictionary[contraction];
     if (!word.startsWith("'")) return guessMissingPronunciations(index, word);
     return lookupPronunciations(index, word.replace(/^'+/, ''));
+  }
+
+  // Quick typing drops the apostrophe: "wasnt", "thats", "youre". Only a word
+  // the dictionary lacks gets here, so "ill" and "well" keep their own sounds.
+  const CONTRACTION_ENDINGS = ["n't", "'s", "'re", "'ve", "'ll", "'d", "'m"];
+
+  function restoreApostrophe(index, word) {
+    for (const ending of CONTRACTION_ENDINGS) {
+      const bare = ending.replace("'", '');
+      if (!word.endsWith(bare)) continue;
+      const spelled = word.slice(0, -bare.length) + ending;
+      if (hasPronunciation(index, spelled)) return spelled;
+    }
+    return null;
   }
 
   // A word the dictionary lacks may be two it has, run together: "firelight",
