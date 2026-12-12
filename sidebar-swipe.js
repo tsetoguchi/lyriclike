@@ -189,14 +189,17 @@
   }
 
   // Where the spring has carried it by now. On the compositor, its own clock
-  // says how far along it is; the inline style still holds the release spot.
+  // says how far along it is; the inline style already holds the end.
   function springOffsetNow() {
     if (!spring.slides) return offset;
     const elapsedMs = Number(spring.slides[0].currentTime) || 0;
     return springAt({ ...spring, elapsedMs }).offset;
   }
 
-  // Stops the spring where it is, held there by the inline style.
+  // Stops the spring where it is, held there by the inline style. Safari
+  // starts a CSS slide from the style it last worked out, not from where the
+  // compositor had the sidebar, so it is made to work out this spot now:
+  // else a scrim tap mid-spring slid it from the spring's end.
   function stopSpring() {
     if (!spring) return;
     cancelAnimationFrame(spring.frame);
@@ -204,6 +207,8 @@
       offset = springOffsetNow();
       paint(offset);
       for (const slide of spring.slides) slide.cancel();
+      getComputedStyle(sidebarEl).transform;
+      getComputedStyle(scrimEl).opacity;
     }
     spring = null;
   }
@@ -319,6 +324,10 @@
       sidebarEl.animate(shown.map(x => ({ transform: `translateX(${x}px)` })), timing),
       scrimEl.animate(shown.map(x => ({ opacity: scrimOpacityAt(x) })), timing),
     ];
+    // Underneath, its own style waits at the end. Safari starts sidebar.js's
+    // slide from that style, not from where the compositor had it, so left at
+    // the release spot it snapped back there as the spring ended.
+    paint(moving.to);
     moving.slides[0].finished.then(() => {
       if (spring === moving) finish(moving.isOpen);
     }, () => {});

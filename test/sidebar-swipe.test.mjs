@@ -129,12 +129,19 @@ function startSwipe(options = {}) {
   const cancelAnimationFrame = id => {
     clock.frames[id - 1] = null;
   };
+  // Each time the page works out the sidebar's style, the inline transform it
+  // saw: Safari starts a CSS slide from the last one.
+  const workedOut = [];
+  const getComputedStyle = element => {
+    if (element === sidebarEl) workedOut.push(sidebarEl.style.transform);
+    return {};
+  };
   vm.runInNewContext(SOURCE, {
-    window, document, requestAnimationFrame, cancelAnimationFrame,
+    window, document, requestAnimationFrame, cancelAnimationFrame, getComputedStyle,
     performance: { now: () => clock.now },
     isMotionReduced: () => isMotionReduced,
   });
-  return { window, document, handlers, calls, sidebarEl, rowEl, scrimEl, pageEl, clock, state };
+  return { window, document, handlers, calls, sidebarEl, rowEl, scrimEl, pageEl, clock, state, workedOut };
 }
 
 // Runs one frame at the clock's next tick and returns how many were waiting.
@@ -558,6 +565,16 @@ describe('the released spring on the compositor', () => {
     shown.forEach((x, i) => assert.ok(Math.abs(opacities[i] - (1 + x / VIDEO.width)) < 1e-9));
   });
 
+  // Safari starts sidebar.js's slide from the page's own style, not from
+  // where the compositor had it. Left at the release spot, the sidebar
+  // snapped back there as the spring ended and slid in a second time
+  // (2026-12-13 recording, every swipe).
+  it('keeps its own style at the end underneath, so nothing snaps back when it ends', () => {
+    const swipe = releaseVideoSwipe();
+    assert.equal(swipe.sidebarEl.style.transform, 'translateX(0px)');
+    assert.equal(swipe.scrimEl.style.opacity, '1');
+  });
+
   it('at its end tells sidebar.js and leaves no styles behind', async () => {
     const swipe = releaseVideoSwipe();
     await swipe.sidebarEl.slides[0].end();
@@ -585,8 +602,17 @@ describe('the released spring on the compositor', () => {
     const swipe = releaseVideoSwipe();
     const spring = swipe.sidebarEl.slides[0];
     swipe.clock.now += 60;
+    const spot = swipe.window.SidebarSwipe.springAt({
+      from: translateOf(spring.keyframes[0]), to: 0,
+      velocity: (translateOf(spring.keyframes[1]) - translateOf(spring.keyframes[0])) / (spring.timing.duration / (spring.keyframes.length - 1)),
+      elapsedMs: 60,
+    }).offset;
     swipe.handlers['sidebar-change']();
     assert.ok(spring.isCancelled);
+    // Worked out at the spot it had reached, so Safari's slide starts there
+    // and not from the spring's end, which its own style holds underneath.
+    const last = Number(/translateX\((-?[\d.e-]+)px\)/.exec(swipe.workedOut.at(-1))[1]);
+    assert.ok(Math.abs(last - spot) < 1, `worked out at ${last} vs ${spot}`);
     assert.equal(swipe.sidebarEl.style.transform, undefined);
     assert.equal(swipe.document.body.classList.contains('sidebar-dragging'), false);
   });
