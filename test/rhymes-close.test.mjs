@@ -71,12 +71,19 @@ class FakeElement {
   }
 }
 
-function loadPage({ stored = null, storageThrows = false } = {}) {
+function loadPage({ stored = null, storageThrows = false, phone = false } = {}) {
   const main = new FakeElement('main');
   const panel = new FakeElement('rhymes-panel', main);
   const closeBtn = new FakeElement('rhymes-close-btn', panel);
   const sort = new FakeElement('rhyme-sort', panel);
   const sortOption = new FakeElement('sort-option', sort);
+  const sortMenu = new FakeElement('rhyme-sort-menu', sort);
+  sortMenu.hidden = true;
+  sort.querySelector = () => (sortMenu.hidden ? null : sortMenu);
+  const results = new FakeElement('rhyme-results', panel);
+  const groupHeader = new FakeElement('rhyme-group-header', results);
+  const lookup = new FakeElement('rhyme-lookup', panel);
+  lookup.blur = () => { document.activeElement = null; };
   const lyrics = new FakeElement('lyrics', main);
   const chip = new FakeElement('rhymes-chip', main);
   const chipWord = new FakeElement('rhymes-chip-word', chip);
@@ -85,6 +92,8 @@ function loadPage({ stored = null, storageThrows = false } = {}) {
     'rhymes-panel': panel,
     'rhymes-close-btn': closeBtn,
     'rhyme-sort': sort,
+    'rhyme-results': results,
+    'rhyme-lookup': lookup,
     'rhymes-chip': chip,
     'rhymes-chip-word': chipWord,
     'rhymes-chip-note': chipNote,
@@ -110,6 +119,11 @@ function loadPage({ stored = null, storageThrows = false } = {}) {
     localStorage,
     trackEvent: (name, params) => tracked.push({ name, ...params }),
   };
+  const switched = [];
+  if (phone) {
+    context.matchMedia = () => ({ matches: true });
+    context.switchMobileTab = (tab, via) => switched.push({ tab, via });
+  }
   context.window = context;
   vm.createContext(context);
   vm.runInContext(readFile('rhymes-close.js'), context);
@@ -117,7 +131,7 @@ function loadPage({ stored = null, storageThrows = false } = {}) {
   const showWord = (detail) => document.dispatch(WORD_SHOWN_EVENT, { detail });
   return {
     context, main, panel, closeBtn, sortOption, lyrics, chip, chipWord, chipNote,
-    saved, tracked, pressKey, showWord,
+    saved, tracked, pressKey, showWord, results, groupHeader, lookup, sortMenu, switched, document,
   };
 }
 
@@ -303,5 +317,46 @@ describe('phone layout is untouched', () => {
     assert.match(html, /<button[^>]*id="rhymes-chip"/);
     assert.match(html, /id="rhymes-chip-word"/);
     assert.match(html, /id="rhymes-chip-note"/);
+  });
+});
+
+describe('tapping the blank space of the phone rhymes screen', () => {
+  it('goes back to the lyrics from the empty space under the list', () => {
+    const page = loadPage({ phone: true });
+    page.panel.dispatch('click', { target: page.results });
+    assert.deepEqual(page.switched, [{ tab: 'lyrics', via: 'blank' }]);
+  });
+
+  it('goes back from the bare panel too', () => {
+    const page = loadPage({ phone: true });
+    page.panel.dispatch('click');
+    assert.deepEqual(page.switched, [{ tab: 'lyrics', via: 'blank' }]);
+  });
+
+  it('leaves taps on rows alone', () => {
+    const page = loadPage({ phone: true });
+    page.panel.dispatch('click', { target: page.groupHeader });
+    assert.deepEqual(page.switched, []);
+  });
+
+  it('only puts the keyboard away when the lookup box is focused', () => {
+    const page = loadPage({ phone: true });
+    page.document.activeElement = page.lookup;
+    page.panel.dispatch('click', { target: page.results });
+    assert.deepEqual(page.switched, []);
+    assert.equal(page.document.activeElement, null);
+  });
+
+  it('lets an open sort menu take the tap', () => {
+    const page = loadPage({ phone: true });
+    page.sortMenu.hidden = false;
+    page.panel.dispatch('click', { target: page.results });
+    assert.deepEqual(page.switched, []);
+  });
+
+  it('does nothing on desktop', () => {
+    const page = loadPage();
+    page.panel.dispatch('click', { target: page.results });
+    assert.equal(page.main.classList.contains(CLOSED_CLASS), false);
   });
 });

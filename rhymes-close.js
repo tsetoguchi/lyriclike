@@ -6,6 +6,7 @@
 // device, like the sidebar. styles.css only acts on the closed state at
 // desktop widths. On a phone the same chip and X switch between the lyrics
 // and the rhymes, each full screen (app.js's switchMobileTab), and the desktop choice is left alone.
+// A tap on the blank space of the phone rhymes screen also goes back.
 (function exposeRhymesPanel(root) {
   'use strict';
 
@@ -42,6 +43,8 @@
   const chipWord = document.getElementById('rhymes-chip-word');
   const chipNote = document.getElementById('rhymes-chip-note');
   const sortEl = document.getElementById('rhyme-sort');
+  const resultsEl = document.getElementById('rhyme-results');
+  const lookupEl = document.getElementById('rhyme-lookup');
   if (!main || !panel || !closeBtn || !chip || !chipWord || !chipNote) return;
 
   // Storage that cannot be read leaves it open: the rhymes are the default.
@@ -132,7 +135,24 @@
     closeFromPanel('esc');
   }
 
+  // On a phone, a tap on the empty space of the rhymes screen (under the
+  // list, or the list's own padding) goes back to the lyrics. Only the bare
+  // panel and bare list count: rows, chips, words and buttons never do. With
+  // the keyboard up, the first tap only puts it away; with the sort menu
+  // open, that tap is the menu's to close.
+  function handleBlankTap(event) {
+    if (!isPhone()) return;
+    if (event.target !== panel && event.target !== resultsEl) return;
+    if (sortEl && sortEl.querySelector && sortEl.querySelector('[role="menu"]:not([hidden])')) return;
+    if (lookupEl && document.activeElement === lookupEl) {
+      lookupEl.blur();
+      return;
+    }
+    closeFromPanel('blank');
+  }
+
   closeBtn.addEventListener('click', () => closeFromPanel('x'));
+  panel.addEventListener('click', handleBlankTap);
   chip.addEventListener('click', openFromChip);
   document.addEventListener(WORD_SHOWN_EVENT, (event) => showInChip(event.detail));
   document.addEventListener('keydown', handleKey);
