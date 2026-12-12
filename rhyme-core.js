@@ -715,7 +715,7 @@
       const trimmed = word.slice(0, -1);
       if (hasPronunciation(index, trimmed)) return index.dictionary[trimmed];
     }
-    if (!word.startsWith("'")) return guessJoinedPronunciations(index, word);
+    if (!word.startsWith("'")) return guessMissingPronunciations(index, word);
     return lookupPronunciations(index, word.replace(/^'+/, ''));
   }
 
@@ -763,11 +763,79 @@
     return phoneme.endsWith('1') ? phoneme.slice(0, -1) + SECONDARY_MARK : phoneme;
   }
 
-  function guessJoinedPronunciations(index, word) {
+  // A known word with an ending added: "furled", "glooms", "ecstasies",
+  // "ghosted". Longer spellings are tried first so "-iness" beats "-ness".
+  // stemEnd is what the ending replaced: the y of "ecstasy" in "ecstasies".
+  const WORD_ENDINGS = [
+    { spelling: 'iness', stemEnd: 'y', sound: 'ness' },
+    { spelling: 'ness', stemEnd: '', sound: 'ness' },
+    { spelling: 'iest', stemEnd: 'y', sound: 'est' },
+    { spelling: 'est', stemEnd: '', sound: 'est' },
+    { spelling: 'ier', stemEnd: 'y', sound: 'er' },
+    { spelling: 'er', stemEnd: '', sound: 'er' },
+    { spelling: 'ies', stemEnd: 'y', sound: 's' },
+    { spelling: 'ied', stemEnd: 'y', sound: 'ed' },
+    { spelling: 'es', stemEnd: '', sound: 's' },
+    { spelling: 's', stemEnd: '', sound: 's' },
+    { spelling: 'ed', stemEnd: '', sound: 'ed' },
+    { spelling: 'ing', stemEnd: '', sound: 'ing' },
+    { spelling: 'ly', stemEnd: '', sound: 'ly' }
+  ];
+  const MIN_STEM_LETTERS = 3;
+  // -s is its own syllable after these ("lances"), and -ed after T and D
+  // ("ghosted"); after a voiceless sound both are voiceless ("stopped").
+  const HISSING_SOUNDS = new Set(['S', 'Z', 'SH', 'ZH', 'CH', 'JH']);
+  const VOICELESS_SOUNDS = new Set(['P', 'T', 'K', 'F', 'TH', 'S', 'SH', 'CH']);
+  const ED_SYLLABLE_SOUNDS = new Set(['T', 'D']);
+  const FIXED_ENDING_SOUNDS = {
+    ness: ['N', 'AH0', 'S'],
+    est: ['AH0', 'S', 'T'],
+    er: ['ER0'],
+    ing: ['IH0', 'NG'],
+    ly: ['L', 'IY0']
+  };
+
+  function endingSounds(sound, stemPhonemes) {
+    const last = stripStress(stemPhonemes[stemPhonemes.length - 1]);
+    if (sound === 's') {
+      if (HISSING_SOUNDS.has(last)) return ['IH0', 'Z'];
+      return VOICELESS_SOUNDS.has(last) ? ['S'] : ['Z'];
+    }
+    if (sound === 'ed') {
+      if (ED_SYLLABLE_SOUNDS.has(last)) return ['IH0', 'D'];
+      return VOICELESS_SOUNDS.has(last) ? ['T'] : ['D'];
+    }
+    return FIXED_ENDING_SOUNDS[sound];
+  }
+
+  // "vibing" drops the e of "vibe"; "stopped" doubles the p of "stop".
+  function stemSpellings(base, stemEnd) {
+    if (stemEnd) return [base + stemEnd];
+    const spellings = [base, base + 'e'];
+    const lastTwo = base.slice(-2);
+    if (lastTwo[0] === lastTwo[1]) spellings.push(base.slice(0, -1));
+    return spellings;
+  }
+
+  function guessFromWordEnding(index, word) {
+    for (const ending of WORD_ENDINGS) {
+      if (!word.endsWith(ending.spelling)) continue;
+      const base = word.slice(0, -ending.spelling.length);
+      if (base.length < MIN_STEM_LETTERS) continue;
+      const stem = stemSpellings(base, ending.stemEnd).find((s) => hasPronunciation(index, s));
+      if (!stem) continue;
+      return index.dictionary[stem].map((phonemes) => phonemes.concat(endingSounds(ending.sound, phonemes)));
+    }
+    return null;
+  }
+
+  function guessMissingPronunciations(index, word) {
     // "mornin" with no apostrophe is still "morning".
     if (DROPPED_G.test(word) && hasPronunciation(index, word + 'g')) {
       return index.dictionary[word + 'g'];
     }
+    const withEnding = guessFromWordEnding(index, word);
+    if (withEnding) return withEnding;
     const split = findJoinSplit(index, word);
     if (!split) return null;
     const first = getPronunciation(index, split.first).map(toWeakerBeat);
