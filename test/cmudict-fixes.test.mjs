@@ -20,12 +20,14 @@ async function readRepoJson(relativePath) {
 
 let dictionary;
 let fixes;
+let englishWords;
 let index;
 
 before(async () => {
-  [dictionary, fixes] = await Promise.all([
+  [dictionary, fixes, englishWords] = await Promise.all([
     readRepoJson('cmudict.json'),
-    readRepoJson('cmudict-fixes.json')
+    readRepoJson('cmudict-fixes.json'),
+    readRepoJson('english-words.json').then((words) => new Set(words))
   ]);
   index = buildRhymeIndex(dictionary);
 });
@@ -34,6 +36,12 @@ describe('cmudict fixes', () => {
   it('are all written into cmudict.json', () => {
     for (const [word, pronunciations] of Object.entries(fixes)) {
       assert.deepEqual(dictionary[word], pronunciations, `${word}: run tools/apply-cmudict-fixes.mjs`);
+    }
+  });
+
+  it('are all real words that rhyme lists can show', () => {
+    for (const word of Object.keys(fixes)) {
+      assert.ok(englishWords.has(word), `${word} is not in english-words.json`);
     }
   });
 
