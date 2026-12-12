@@ -39,8 +39,10 @@ function isFeedbackOpen() {
   return overlay.classList.contains('open');
 }
 
-// A draft that wasn't sent is kept for the next time the box opens.
+// A draft that wasn't sent is kept for the next time the box opens. On a
+// phone the box also opens from the account menu, which closes under it.
 function openFeedbackBox() {
+  if (window.closeAccountMenu) window.closeAccountMenu();
   showForm();
   overlay.hidden = false;
   overlay.classList.add('open');
@@ -105,7 +107,8 @@ function closeOnScrimOrEscape(event) {
   closeFeedbackBox();
 }
 
-// The envelope sits in the sidebar and on the folded sidebar's rail.
+// The envelope sits in the sidebar and on the folded sidebar's rail; on a
+// phone, words at the sidebar's foot and a row in the account menu open it.
 for (const button of document.querySelectorAll('[data-feedback-open]')) {
   button.addEventListener('click', openFeedbackBox);
 }
