@@ -83,6 +83,9 @@
   --stagger-step: 20ms;
   --stagger-spread: 100ms;
   --stagger-spread-exit: 50ms;
+  /* A full screen sent away by a tap on its blank space (the phone rhymes)
+     drops this far as it fades, so it reads as put down, not cut. */
+  --dismiss-drop: 24px;
 
   /* Stacking. Only two things ever lift off the page: the bar above the
      lyrics, and a panel over everything. */

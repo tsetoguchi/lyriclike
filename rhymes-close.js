@@ -6,7 +6,8 @@
 // device, like the sidebar. styles.css only acts on the closed state at
 // desktop widths. On a phone the same chip and X switch between the lyrics
 // and the rhymes, each full screen (app.js's switchMobileTab), and the desktop choice is left alone.
-// A tap on the blank space of the phone rhymes screen also goes back.
+// A tap on the blank space of the phone rhymes screen also goes back, and
+// pressing and holding the chip peeks at the rhymes until the finger lifts.
 (function exposeRhymesPanel(root) {
   'use strict';
 
@@ -148,12 +149,148 @@
       lookupEl.blur();
       return;
     }
-    closeFromPanel('blank');
+    dismissToLyrics('blank');
+  }
+
+  // How far a full screen drops as it is put away, or rises from as it
+  // is peeked at (tokens.css).
+  function readDrop() {
+    return getComputedStyle(document.documentElement).getPropertyValue('--dismiss-drop').trim();
+  }
+
+  // Reduced motion, or no motion helpers (an older bundle), swaps at once.
+  function canAnimate() {
+    return typeof panel.animate === 'function'
+      && typeof root.readMotionMs === 'function'
+      && !(typeof root.isMotionReduced === 'function' && root.isMotionReduced());
+  }
+
+  // The panel's own motion; a new one takes over from wherever the last
+  // one had got to, so letting go mid-rise turns straight back.
+  let motion = null;
+  function playOnPanel(toFrame, easeToken) {
+    const now = getComputedStyle(panel);
+    const fromFrame = { opacity: now.opacity, transform: now.transform };
+    if (motion) motion.cancel();
+    motion = panel.animate([fromFrame, toFrame], {
+      duration: root.readMotionMs('--duration-slow'),
+      easing: root.readMotionEase(easeToken),
+      fill: 'forwards',
+    });
+    return motion;
+  }
+
+  // The rhymes drop a little and fade, then the lyrics take the screen.
+  // The panel is set back after the swap, so it opens clean next time.
+  // Taps during the fade are ignored.
+  let isDismissing = false;
+  function dismissToLyrics(via) {
+    if (isDismissing) return;
+    if (!canAnimate()) {
+      closeFromPanel(via);
+      return;
+    }
+    isDismissing = true;
+    const fade = playOnPanel({ opacity: 0, transform: `translateY(${readDrop()})` }, '--ease-exit');
+    fade.finished.catch(() => {}).then(() => {
+      closeFromPanel(via);
+      fade.cancel();
+      if (motion === fade) motion = null;
+      isDismissing = false;
+    });
+  }
+
+  // Press and hold the chip on a phone to glance at the rhymes: they rise
+  // into view while the finger stays down, and drop back to the lyrics on
+  // letting go. A quick tap still opens them for good (openFromChip).
+  // The chip hides as the rhymes show, so the end of the press is heard on
+  // the window, by touch events that keep coming after their target hides.
+  // Longer than a tap, shorter than iOS's own long-press callout, like the
+  // bar switches' hold (switch-name-hold.js).
+  const PEEK_HOLD_MS = 350;
+  // A finger that wanders this far before the peek is scrolling.
+  const PEEK_SLOP_PX = 10;
+  // A click this soon after a peek ends is that press's, not a new tap.
+  const AFTER_PEEK_MS = 500;
+  let press = null;
+  let peekedUntil = 0;
+
+  function feel(moment) {
+    if (root.AppHaptics) root.AppHaptics[moment]();
+  }
+
+  function startPeek() {
+    press.isPeeking = true;
+    feel('snap');
+    root.switchMobileTab(RHYMES_TAB, 'peek');
+    if (!canAnimate()) return;
+    // Starts from below and clear, not from where the hidden panel sat.
+    if (motion) motion.cancel();
+    motion = panel.animate(
+      [{ opacity: 0, transform: `translateY(${readDrop()})` }, { opacity: 1, transform: 'none' }],
+      {
+        duration: root.readMotionMs('--duration-slow'),
+        easing: root.readMotionEase('--ease-enter'),
+      },
+    );
+  }
+
+  function onChipPointerDown(event) {
+    press = null;
+    if (event.pointerType !== 'touch' || !isPhone() || isDismissing) return;
+    press = { x: event.clientX, y: event.clientY, isPeeking: false };
+    press.timer = setTimeout(startPeek, PEEK_HOLD_MS);
+  }
+
+  function onChipPointerMove(event) {
+    if (!press || press.isPeeking) return;
+    if (Math.hypot(event.clientX - press.x, event.clientY - press.y) > PEEK_SLOP_PX) cancelPress();
+  }
+
+  // Before the peek, a cancelled press (a scroll) just stops the timer.
+  // Once peeking, the browser may cancel the pointer as the chip hides;
+  // only the finger lifting ends it.
+  function onChipPointerCancel() {
+    if (press && !press.isPeeking) cancelPress();
+  }
+
+  function cancelPress() {
+    if (!press) return;
+    clearTimeout(press.timer);
+    press = null;
+  }
+
+  function endPress(event) {
+    const ended = press;
+    press = null;
+    if (!ended) return;
+    clearTimeout(ended.timer);
+    if (!ended.isPeeking) return;
+    peekedUntil = event.timeStamp + AFTER_PEEK_MS;
+    dismissToLyrics('peek');
+  }
+
+  // Capture, so it runs before the chip's own click opens the rhymes.
+  function onChipClick(event) {
+    if (!peekedUntil || event.timeStamp > peekedUntil) return;
+    peekedUntil = 0;
+    event.stopImmediatePropagation();
   }
 
   closeBtn.addEventListener('click', () => closeFromPanel('x'));
   panel.addEventListener('click', handleBlankTap);
+  chip.addEventListener('click', onChipClick, true);
   chip.addEventListener('click', openFromChip);
+  chip.addEventListener('pointerdown', onChipPointerDown);
+  chip.addEventListener('pointermove', onChipPointerMove);
+  chip.addEventListener('pointercancel', onChipPointerCancel);
+  // A held press peeks here, not the system's menu.
+  chip.addEventListener('contextmenu', (event) => {
+    if (press) event.preventDefault();
+  });
+  root.addEventListener('pointerup', endPress);
+  root.addEventListener('touchend', endPress);
+  root.addEventListener('touchcancel', endPress);
   document.addEventListener(WORD_SHOWN_EVENT, (event) => showInChip(event.detail));
   document.addEventListener('keydown', handleKey);
   showInChip(null);
