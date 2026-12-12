@@ -343,6 +343,30 @@ describe('syllables', () => {
     assert.equal(countSyllablesForLine(INDEX, 'hmm'), 1);
   });
 
+  // Vowel letters miscount these: "furled" has two vowel runs, one beat.
+  describe('a word the dictionary lacks but can guess', () => {
+    const GUESS_INDEX = buildRhymeIndex({
+      furl: [['F', 'ER1', 'L']],
+      stop: [['S', 'T', 'AA1', 'P']],
+      resting: [['R', 'EH1', 'S', 'T', 'IH0', 'NG']],
+      place: [['P', 'L', 'EY1', 'S']],
+      "you're": [['Y', 'UH1', 'R']]
+    });
+
+    it('counts an added ending on the dictionary word', () => {
+      assert.equal(countSyllablesForLine(GUESS_INDEX, 'furled'), 1);
+      assert.equal(countSyllablesForLine(GUESS_INDEX, 'stopped'), 1);
+    });
+
+    it('counts a joined word as its two parts', () => {
+      assert.equal(countSyllablesForLine(GUESS_INDEX, 'restingplace'), 3);
+    });
+
+    it('counts a contraction typed without its apostrophe', () => {
+      assert.equal(countSyllablesForLine(GUESS_INDEX, 'youre'), 1);
+    });
+  });
+
   it('splits words joined by a dash or hyphen', () => {
     assert.equal(countSyllablesForLine(INDEX, 'cat—hat'), 2);
     assert.equal(countSyllablesForLine(INDEX, 'happy-cat'), 3);
