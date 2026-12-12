@@ -1,0 +1,55 @@
+// A finger on a button shows at once: the button gets .is-pressing while
+// the finger is down, and styles.css decides how it looks (it sinks, dims
+// or takes a wash; tokens.css says which and why). Apple: "Always include a
+// press state for a custom button. Without a press state, a button can feel
+// unresponsive." Touch only: a mouse already has hover.
+//
+// A finger that wanders off is scrolling, not pressing, so the press lets
+// go, the same distance the hold scripts use (rhymes-close.js,
+// switch-name-hold.js). The end of a press is heard on the window: a held
+// button can hide under the finger (the rhymes chip opens the rhymes), and
+// the touch events keep coming after their target hides.
+(function definePressState(root) {
+  'use strict';
+
+  const PRESSING_CLASS = 'is-pressing';
+  const PRESSABLE = [
+    '.rhymes-chip',
+    '.bar-switches > .toggle-btn',
+    '.bar-places > .toggle-btn',
+    '.rhymes-close-btn',
+    '.rhyme-word',
+    '.lyrics-list-item',
+    '.sidebar-item',
+  ].join(', ');
+  const SLOP_PX = 10;
+
+  let press = null;
+
+  function release() {
+    if (!press) return;
+    press.el.classList.remove(PRESSING_CLASS);
+    press = null;
+  }
+
+  function onPointerDown(event) {
+    release();
+    if (event.pointerType !== 'touch' || !event.target || !event.target.closest) return;
+    const el = event.target.closest(PRESSABLE);
+    if (!el || el.disabled || el.getAttribute('aria-disabled') === 'true') return;
+    el.classList.add(PRESSING_CLASS);
+    press = { el, id: event.pointerId, x: event.clientX, y: event.clientY };
+  }
+
+  function onPointerMove(event) {
+    if (!press || event.pointerId !== press.id) return;
+    if (Math.hypot(event.clientX - press.x, event.clientY - press.y) > SLOP_PX) release();
+  }
+
+  document.addEventListener('pointerdown', onPointerDown, true);
+  document.addEventListener('pointermove', onPointerMove, true);
+  document.addEventListener('scroll', release, true);
+  for (const type of ['pointerup', 'pointercancel', 'touchend', 'touchcancel']) {
+    root.addEventListener(type, release, true);
+  }
+})(this);
