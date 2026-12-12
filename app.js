@@ -85,6 +85,13 @@ let syllablesVisible = sessionStorage.getItem('syllablesVisible') !== '0';
 let rhymeSchemeVisible = sessionStorage.getItem('rhymeSchemeVisible') !== '0';
 let internalRhymesVisible = sessionStorage.getItem('internalRhymesVisible') === '1';
 let blocklist = null;
+// The word typed in the panel's lookup box, while it holds one, and its
+// timers. Up here because a page switch can empty the box before the
+// lookup code further down has run.
+let lookedUpWord = '';
+let lookupTimer = null;
+let lookupCountTimer = null;
+let lastCountedLookup = '';
 let debounceTimer = null;
 let lastTextValue = '';
 let lastMeasuredWidth = 0;
@@ -104,6 +111,8 @@ const highlightEl = document.getElementById('lyrics-highlight');
 const mobileTabsEl = document.getElementById('mobile-tabs');
 const mainEl = document.querySelector('.main');
 const selectedContextEl = document.getElementById('selected-context');
+const lookupFormEl = document.getElementById('rhyme-lookup-form');
+const lookupInputEl = document.getElementById('rhyme-lookup');
 const wordBarEl = document.querySelector('.selected-word-bar');
 const rhymeSchemeGutterEl = document.getElementById('rhyme-scheme-gutter');
 const rhymeSchemeToggleEl = document.getElementById('rhyme-scheme-toggle');
@@ -1152,6 +1161,7 @@ function lastWordOfLineAbove(text, caret) {
 }
 
 function showPickedRhymes(word, bounds, isPointerPick, isLineAbove = false) {
+  clearLookup();
   pickHighlightWord(word, bounds, isPointerPick);
   selectedContextEl.textContent = getWordContext(textareaEl.value, bounds ? bounds.start : 0);
   if (isPointerPick) {
@@ -1176,6 +1186,96 @@ function showPickedRhymes(word, bounds, isPointerPick, isLineAbove = false) {
   if (!trigger) return;
   trackRhymeLookup(word, results, trigger);
 }
+
+// ── Looking up a word that isn't in the lyrics ──
+
+// The rhymes follow the box while it holds a word, and go back to the picked
+// lyric word when it is emptied. The lyric is never changed. Going back to
+// the lyrics (a tap, a keystroke) empties the box, so the panel always shows
+// what the writer last reached for.
+const LOOKUP_WAIT_MS = 350;
+// Half-typed words ("pro", "prof") are not lookups anyone asked for, so one
+// is counted only once the box has been still this long, or on Enter.
+const LOOKUP_COUNT_WAIT_MS = 1500;
+const LOOKUP_TRIGGER = 'typed';
+
+// The word the panel is showing: the looked-up one, else the picked one.
+function shownRhymeWord() {
+  return lookedUpWord || currentHighlightWord;
+}
+
+function countLookup(word, results) {
+  clearTimeout(lookupCountTimer);
+  if (!word || word === lastCountedLookup) return;
+  lastCountedLookup = word;
+  trackRhymeLookup(word, results, LOOKUP_TRIGGER);
+}
+
+function showLookedUpRhymes(word) {
+  lookedUpWord = word;
+  selectedContextEl.textContent = '';
+  if (!canSearchRhymes()) {
+    showPendingRhymes(word);
+    ensureRhymeData();
+    return null;
+  }
+  const results = findRhymes(word);
+  renderResults(word, results);
+  return results;
+}
+
+// Back to the picked lyric word, or to the first-visit pointer if none.
+function showPickedAgain() {
+  lookedUpWord = '';
+  if (!currentHighlightWord) {
+    resetRhymesPanel();
+    return;
+  }
+  selectedContextEl.textContent = pickedBounds ? getWordContext(textareaEl.value, pickedBounds.start) : '';
+  if (canSearchRhymes()) renderResults(currentHighlightWord, findRhymes(currentHighlightWord));
+  else showPendingRhymes(currentHighlightWord);
+}
+
+function runLookup(isFinal) {
+  clearTimeout(lookupTimer);
+  clearTimeout(lookupCountTimer);
+  const word = RhymeCore.normalizeWord(lookupInputEl.value.trim().split(/\s+/).pop() || '');
+  if (!word) {
+    if (lookedUpWord) showPickedAgain();
+    return;
+  }
+  const results = showLookedUpRhymes(word);
+  if (isFinal) countLookup(word, results);
+  else lookupCountTimer = setTimeout(() => countLookup(word, results), LOOKUP_COUNT_WAIT_MS);
+}
+
+function clearLookup() {
+  clearTimeout(lookupTimer);
+  clearTimeout(lookupCountTimer);
+  lookedUpWord = '';
+  lookupInputEl.value = '';
+}
+
+lookupInputEl.addEventListener('input', function handleLookupInput() {
+  clearTimeout(lookupTimer);
+  lookupTimer = setTimeout(() => runLookup(false), LOOKUP_WAIT_MS);
+});
+
+// Enter shows the rhymes at once and, on a phone, lowers the keyboard so
+// they can be seen.
+lookupFormEl.addEventListener('submit', function handleLookupSubmit(event) {
+  event.preventDefault();
+  runLookup(true);
+  if (isTouchPrimary()) lookupInputEl.blur();
+});
+
+lookupInputEl.addEventListener('keydown', function handleLookupEscape(event) {
+  if (event.key !== 'Escape' || !lookupInputEl.value) return;
+  // The panel's own Escape (closing it) waits for the next press.
+  event.stopPropagation();
+  lookupInputEl.value = '';
+  runLookup(true);
+});
 
 // ── Syllable counting ──
 
@@ -1575,12 +1675,13 @@ function handleResizeEnd() {
 // ── English-only filtering ──
 
 function refreshCurrentResults() {
-  if (!currentHighlightWord) return;
+  const word = shownRhymeWord();
+  if (!word) return;
   // The English word list can land before the index is built. Rendering now
   // would replace the pending message with a false "not found"; the rhymes go
   // in when indexRhymesInSlices() calls this again with an index to search.
   if (!canSearchRhymes()) return;
-  renderResults(currentHighlightWord, findRhymes(currentHighlightWord));
+  renderResults(word, findRhymes(word));
 }
 
 // No control exposes this yet. It stays so a settings page can turn the filter
@@ -2279,6 +2380,7 @@ showFirstRunGuidance();
 // Back to what a new visitor sees: no picked word, no quoted lyric line, and
 // the pointer to click a word.
 function resetRhymesPanel() {
+  clearLookup();
   currentHighlightWord = '';
   pickedBounds = null;
   insertCaret = null;
@@ -2303,6 +2405,7 @@ window.resetRhymesPanel = resetRhymesPanel;
 // alone: nothing should jump or raise a keyboard on first load. A word linked
 // from a rhyme page is in no line, so it comes with no bounds and no context.
 function showRhymesForWord(word, bounds) {
+  clearLookup();
   insertCaret = null;
   pickHighlightWord(word, bounds, false);
   selectedContextEl.textContent = bounds ? getWordContext(textareaEl.value, bounds.start) : '';

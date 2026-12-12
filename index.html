@@ -269,6 +269,11 @@
       <div class="panel-tabs" id="panel-tabs" role="tablist" hidden></div>
       <button type="button" id="rhymes-close-btn" class="rhymes-close-btn" aria-label="Close rhymes"
               title="Close rhymes" aria-controls="rhymes-panel"><svg viewBox="0 0 24 24" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg></button>
+      <form class="rhyme-lookup" id="rhyme-lookup-form" role="search">
+        <input id="rhyme-lookup" class="panel-field" type="search" placeholder="Look up any word"
+               aria-label="Look up any word" enterkeyhint="search" autocomplete="off"
+               autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="40">
+      </form>
       <div class="selected-word-bar">
         <span class="word" id="selected-word"></span>
         <div class="rhyme-sort" id="rhyme-sort">
