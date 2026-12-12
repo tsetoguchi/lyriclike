@@ -1,10 +1,9 @@
 // A first visit starts quiet (sidebar-boot.js sets the classes before the
 // first paint). The rhymes and the bar under the lyrics (on a phone, the
-// Lyrics / Rhymes tabs and the bottom bar) stay away while the words are
-// coming, and come back together once the writer stops: at the first pause,
-// or when they leave the page. The rail's shortcuts come back when the
-// sidebar is opened. A signed-in writer, or one who opens the example, gets
-// everything at once.
+// rhymes chip and the bottom bar) stay away while the words are coming, and
+// come back once the writer stops: at the first pause, or when they leave
+// the page. The rail's shortcuts come back when the sidebar is opened. A
+// signed-in writer, or one who opens the example, gets everything at once.
 (function startQuiet() {
   'use strict';
 
@@ -25,19 +24,26 @@
   function stopListening() {
     clearTimeout(pauseTimer);
     lyrics.removeEventListener('input', waitForPause);
-    lyrics.removeEventListener('blur', finish);
+    lyrics.removeEventListener('blur', finishAfterWriting);
   }
 
-  function finish() {
+  function finish({ pop = false } = {}) {
     clearTimeout(pauseTimer);
     if (!hasWords()) return;
     body.classList.remove('quiet-start', 'quiet-bar');
     stopListening();
+    if (pop) popIn();
+  }
+
+  // Only the writer stopping earns the bubbles. The example and a signed-in
+  // writer get the page as it is.
+  function finishAfterWriting() {
+    finish({ pop: true });
   }
 
   function waitForPause() {
     clearTimeout(pauseTimer);
-    pauseTimer = setTimeout(finish, PAUSE_MS);
+    pauseTimer = setTimeout(finishAfterWriting, PAUSE_MS);
   }
 
   function endAll() {
@@ -45,8 +51,116 @@
     stopListening();
   }
 
+  // ── The bubbles ──
+  //
+  // The buttons pop in one after another, a ripple out from where the eye
+  // already is. On a phone that is the rhymes chip: it sits just under the
+  // words being written and opens what the app is for, so it goes first,
+  // and the bar's buttons follow nearest-first, outward along the thumb's
+  // row. On a computer, with no chip yet, the ripple starts under the
+  // writing and runs out along the bar beneath it. Order by distance, not
+  // by the page's order, so it holds wherever a button has been moved.
+  // Panels and bars are surfaces, not bubbles: they fade in under the
+  // buttons, since a whole panel growing from 0.6 would lurch.
+  const BUBBLE_SELECTOR = '#rhymes-chip, .mobile-tab, #syllable-toggle, #rhyme-scheme-toggle, '
+    + '#internal-rhyme-toggle, #bar-places > *, #lyric-bar-actions > *';
+  const SURFACE_SELECTOR = '#rhymes-panel, #resize-handle, #lyric-bar, #bar-switches';
+  // Steps on the stagger past the first, so the last bubble lands inside
+  // 450ms: 3 x 55ms + 250ms = 415ms.
+  const BUBBLE_STEPS_MAX = 3;
+  // A bar tucked under the keyboard or away for scrolling shows its
+  // buttons with its own slide later; popping them unseen would waste it.
+  const HIDDEN_BAR = '.bottom-nav.keyboard-up, .bottom-nav.ducked, .bottom-nav.off-screen';
+
+  function isShown(el) {
+    if (el.closest(HIDDEN_BAR) || el.closest('[hidden]')) return false;
+    return el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
+  }
+
+  function centerOf(el) {
+    const box = el.getBoundingClientRect();
+    return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+  }
+
+  function distancesFrom(bubbles) {
+    const chip = bubbles.find(el => el.id === 'rhymes-chip');
+    const origin = centerOf(chip || lyrics);
+    return bubbles
+      .map(el => {
+        const { x, y } = centerOf(el);
+        return { el, distance: Math.hypot(x - origin.x, y - origin.y) };
+      })
+      .sort((a, b) => a.distance - b.distance);
+  }
+
+  // Four or fewer: one at a time, nearest first. More: rings by distance,
+  // so two buttons as far from the start pop together, with no empty step.
+  function stepsFor(bubbles) {
+    const ranked = distancesFrom(bubbles);
+    if (ranked.length - 1 <= BUBBLE_STEPS_MAX) return ranked.map(({ el }, rank) => ({ el, step: rank }));
+    const near = ranked[0].distance;
+    const span = ranked[ranked.length - 1].distance - near || 1;
+    const rings = ranked.map(({ distance }) => Math.round((distance - near) / span * BUBBLE_STEPS_MAX));
+    const used = [...new Set(rings)];
+    return ranked.map(({ el }, i) => ({ el, step: used.indexOf(rings[i]) }));
+  }
+
+  function popIn() {
+    const bubbles = [...document.querySelectorAll(BUBBLE_SELECTOR)].filter(isShown);
+    const surfaces = [...document.querySelectorAll(SURFACE_SELECTOR)].filter(isShown);
+    if (!bubbles.length && !surfaces.length) return;
+
+    const fadeMs = readMotionMs('--duration-fast');
+    const fadeEase = readMotionEase('--ease-enter');
+    const animations = [];
+    const fade = (el, duration, delay = 0) => animations.push(el.animate(
+      { opacity: [0, 1] },
+      { duration, delay, easing: fadeEase, fill: 'backwards' },
+    ));
+
+    // Reduce Motion: no growing, everything fades in together.
+    if (isMotionReduced()) {
+      [...surfaces, ...bubbles].forEach(el => fade(el, readMotionMs('--duration-base')));
+    } else {
+      const popMs = readMotionMs('--duration-bubble');
+      const stepMs = readMotionMs('--stagger-bubble');
+      const from = readMotionToken('--bubble-from');
+      // Safari before 17.2 can't read linear() and would throw. The pop
+      // curve races out and settles the same way, without the bounce.
+      const spring = readMotionEase('--ease-bubble');
+      const popEase = window.CSS?.supports('animation-timing-function', spring)
+        ? spring : readMotionEase('--ease-pop');
+      surfaces.forEach(el => fade(el, readMotionMs('--duration-base')));
+      stepsFor(bubbles).forEach(({ el, step }) => {
+        const delay = step * stepMs;
+        // Scale grows from the button's own centre (the default origin).
+        // The chip's centring rides on `translate`, so it stays put.
+        animations.push(el.animate(
+          { transform: [`scale(${from})`, 'none'] },
+          { duration: popMs, delay, easing: popEase, fill: 'backwards' },
+        ));
+        fade(el, fadeMs, delay);
+      });
+    }
+
+    // Typing or tapping mid-pop puts every button in place at once.
+    const settle = () => {
+      animations.forEach(animation => animation.finish());
+      stopSettling();
+    };
+    const stopSettling = () => {
+      document.removeEventListener('pointerdown', settle, true);
+      document.removeEventListener('keydown', settle, true);
+      lyrics.removeEventListener('input', settle);
+    };
+    document.addEventListener('pointerdown', settle, true);
+    document.addEventListener('keydown', settle, true);
+    lyrics.addEventListener('input', settle);
+    Promise.all(animations.map(animation => animation.finished)).then(stopSettling, stopSettling);
+  }
+
   lyrics.addEventListener('input', waitForPause);
-  lyrics.addEventListener('blur', finish);
+  lyrics.addEventListener('blur', finishAfterWriting);
   document.addEventListener('sidebar-change', () => {
     if (body.classList.contains('sidebar-open')) body.classList.remove('quiet-rail');
   });

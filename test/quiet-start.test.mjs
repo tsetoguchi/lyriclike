@@ -33,16 +33,40 @@ function runBoot({ wide = true, stored = {} } = {}) {
   return body.set;
 }
 
-function runQuiet({ text = '', currentUser } = {}) {
+// A button on the fake page: where it sits, and the animations played on it.
+function fakeEl(id, x, y, { shown = true } = {}) {
+  const el = {
+    id,
+    played: [],
+    getClientRects: () => (shown ? [{}] : []),
+    getBoundingClientRect: () => ({ left: x - 10, top: y - 10, width: 20, height: 20 }),
+    closest: () => null,
+    animate(keyframes, timing) {
+      const animation = { keyframes: JSON.parse(JSON.stringify(keyframes)), timing: { ...timing }, done: false, finish() { this.done = true; } };
+      animation.finished = new Promise(() => {});
+      el.played.push(animation);
+      return animation;
+    },
+  };
+  return el;
+}
+
+const TOKENS = {
+  '--duration-fast': 150, '--duration-base': 200, '--duration-bubble': 250, '--stagger-bubble': 55,
+};
+
+function runQuiet({ text = '', currentUser, bubbles = [], surfaces = [], reduced = false } = {}) {
   const body = fakeBody(['quiet-start', 'quiet-bar', 'quiet-rail']);
   const listeners = {};
   const lyrics = {
     value: text,
-    addEventListener: (type, fn) => { listeners[type] = fn; },
-    removeEventListener: type => { delete listeners[type]; },
+    getBoundingClientRect: () => ({ left: 0, top: 0, width: 400, height: 400 }),
+    addEventListener: (type, fn) => { (listeners[type] ||= new Set()).add(fn); },
+    removeEventListener: (type, fn) => { listeners[type]?.delete(fn); },
   };
+  const fire = (type) => [...(listeners[type] || [])].forEach(fn => fn());
   const docListeners = {};
-  const window = { currentUser };
+  const window = { currentUser, CSS: { supports: () => true } };
   // A hand-wound clock: only `wait` moves time on.
   let timer = null;
   const setTimeout = (fn, ms) => { timer = { fn, ms }; return timer; };
@@ -51,17 +75,25 @@ function runQuiet({ text = '', currentUser } = {}) {
     window,
     setTimeout,
     clearTimeout,
+    Promise,
+    getComputedStyle: () => ({ visibility: 'visible' }),
+    readMotionMs: token => TOKENS[token],
+    readMotionEase: token => token,
+    readMotionToken: () => '0.6',
+    isMotionReduced: () => reduced,
     document: {
       body,
       getElementById: () => lyrics,
+      querySelectorAll: selector => (selector.includes('#rhymes-panel') ? surfaces : bubbles),
       addEventListener: (type, fn) => { docListeners[type] = fn; },
+      removeEventListener: (type, fn) => { if (docListeners[type] === fn) delete docListeners[type]; },
     },
   });
-  const type = value => { lyrics.value = value; if (listeners.input) listeners.input(); };
+  const type = value => { lyrics.value = value; fire('input'); };
   const wait = ms => {
     if (timer && timer.ms <= ms) { const { fn } = timer; timer = null; fn(); }
   };
-  const leave = () => { if (listeners.blur) listeners.blur(); };
+  const leave = () => fire('blur');
   return { classes: body.set, type, wait, leave, body, docListeners, window };
 }
 
@@ -131,6 +163,129 @@ describe('quiet first visit: coming back', () => {
 
   it('the example fills five lines, so it all shows', () => {
     assert.deepEqual([...runQuiet({ text: 'a\nb\nc\nd\ne' }).classes], ['quiet-rail']);
+  });
+});
+
+// A phone's bottom row: the chip over the middle of the bar, the three
+// switches on the left, the two places on the right.
+function phoneRow() {
+  return [
+    fakeEl('syllable-toggle', 40, 800),
+    fakeEl('rhyme-scheme-toggle', 90, 800),
+    fakeEl('internal-rhyme-toggle', 140, 800),
+    fakeEl('notebook-btn', 300, 800),
+    fakeEl('create-btn', 350, 800),
+    fakeEl('rhymes-chip', 195, 740),
+  ];
+}
+
+const startOf = el => el.played.find(a => a.keyframes.transform)?.timing.delay;
+
+describe('quiet first visit: the buttons pop in', () => {
+  it('as bubbles from 0.6 on the spring, fading in over the fast step', () => {
+    const bubbles = phoneRow();
+    const quiet = runQuiet({ bubbles });
+    quiet.type('I left the porch light on');
+    quiet.wait(1500);
+    for (const el of bubbles) {
+      const [pop, fade] = el.played;
+      assert.deepEqual(pop.keyframes, { transform: ['scale(0.6)', 'none'] });
+      assert.equal(pop.timing.duration, 250);
+      assert.equal(pop.timing.easing, '--ease-bubble');
+      assert.deepEqual(fade.keyframes, { opacity: [0, 1] });
+      assert.equal(fade.timing.duration, 150);
+      assert.equal(fade.timing.delay, pop.timing.delay);
+    }
+  });
+
+  it('chip first, then outward along the bar, 55ms apart, done by 450ms', () => {
+    const bubbles = phoneRow();
+    const quiet = runQuiet({ bubbles });
+    quiet.type('I left the porch light on');
+    quiet.wait(1500);
+    const at = Object.fromEntries(bubbles.map(el => [el.id, startOf(el)]));
+    assert.deepEqual(at, {
+      'rhymes-chip': 0,
+      'internal-rhyme-toggle': 55,
+      'rhyme-scheme-toggle': 110,
+      'notebook-btn': 110,
+      'syllable-toggle': 165,
+      'create-btn': 165,
+    });
+    assert.ok(Math.max(...Object.values(at)) + 250 <= 450);
+  });
+
+  it('one at a time when there are four or fewer', () => {
+    const bubbles = [
+      fakeEl('syllable-toggle', 100, 600),
+      fakeEl('rhyme-scheme-toggle', 220, 600),
+      fakeEl('internal-rhyme-toggle', 330, 600),
+      fakeEl('share-btn', 700, 600),
+    ];
+    const quiet = runQuiet({ bubbles });
+    quiet.type('I left the porch light on');
+    quiet.leave();
+    // No chip: the ripple starts under the writing (the lyrics' centre, 200,200).
+    assert.deepEqual(bubbles.map(startOf), [55, 0, 110, 165]);
+  });
+
+  it('skips a button that is not on screen', () => {
+    const hidden = fakeEl('create-btn', 350, 800, { shown: false });
+    const quiet = runQuiet({ bubbles: [hidden] });
+    quiet.type('I left the porch light on');
+    quiet.wait(1500);
+    assert.equal(hidden.played.length, 0);
+  });
+
+  it('surfaces fade in without growing', () => {
+    const panel = fakeEl('rhymes-panel', 900, 400);
+    const quiet = runQuiet({ surfaces: [panel] });
+    quiet.type('I left the porch light on');
+    quiet.wait(1500);
+    assert.deepEqual(panel.played.map(a => a.keyframes), [{ opacity: [0, 1] }]);
+  });
+
+  it('typing or tapping mid-pop puts them all in place at once', () => {
+    for (const how of ['type', 'pointerdown', 'keydown']) {
+      const bubbles = phoneRow();
+      const quiet = runQuiet({ bubbles });
+      quiet.type('I left the porch light on');
+      quiet.wait(1500);
+      if (how === 'type') quiet.type('I left the porch light on\n');
+      else quiet.docListeners[how]();
+      assert.ok(bubbles.every(el => el.played.every(a => a.done)), how);
+    }
+  });
+
+  it('Reduce Motion: one fade for all, together, no growing', () => {
+    const bubbles = phoneRow();
+    const quiet = runQuiet({ bubbles, reduced: true });
+    quiet.type('I left the porch light on');
+    quiet.wait(1500);
+    for (const el of bubbles) {
+      assert.deepEqual(el.played.map(a => a.keyframes), [{ opacity: [0, 1] }]);
+      assert.equal(el.played[0].timing.delay, 0);
+    }
+  });
+
+  it('not for the example or a signed-in writer', () => {
+    const example = phoneRow();
+    runQuiet({ text: 'a\nb\nc\nd\ne', bubbles: example });
+    const signedIn = phoneRow();
+    runQuiet({ currentUser: { id: 'u' }, bubbles: signedIn });
+    assert.ok([...example, ...signedIn].every(el => el.played.length === 0));
+  });
+
+  it('only once: nothing pops again later', () => {
+    const bubbles = phoneRow();
+    const quiet = runQuiet({ bubbles });
+    quiet.type('I left the porch light on');
+    quiet.wait(1500);
+    const first = bubbles.map(el => el.played.length);
+    quiet.type('I left the porch light on\nagain');
+    quiet.wait(1500);
+    quiet.leave();
+    assert.deepEqual(bubbles.map(el => el.played.length), first);
   });
 });
 
