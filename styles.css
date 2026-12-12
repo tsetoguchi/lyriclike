@@ -1367,6 +1367,8 @@ header .nav-icon circle {
   font: inherit;
   color: inherit;
   cursor: pointer;
+  /* No grey flash on iOS, as on the rhyme group headers. */
+  -webkit-tap-highlight-color: transparent;
 }
 
 .list-group-toggle:hover,
@@ -2727,6 +2729,10 @@ header .nav-icon circle {
   user-select: none;
   background-color: var(--paper-panel);
   transition: background var(--duration-fast) var(--ease-standard);
+  /* iOS lays a grey box over a tapped button for a moment, which on the
+     dark panel reads as the group's name blinking. The fold itself is the
+     answer to the tap. */
+  -webkit-tap-highlight-color: transparent;
 }
 
 /* The wash goes on as an image over the solid panel, so a hovered header
