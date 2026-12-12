@@ -33,7 +33,7 @@ function runBoot({ wide = true, stored = {} } = {}) {
   return body.set;
 }
 
-function runQuiet({ text = '', currentUser } = {}) {
+function runQuiet({ text = '', currentUser, NativeShell } = {}) {
   const body = fakeBody(['quiet-start', 'quiet-bar', 'quiet-rail']);
   const listeners = {};
   const lyrics = {
@@ -42,7 +42,7 @@ function runQuiet({ text = '', currentUser } = {}) {
     removeEventListener: type => { delete listeners[type]; },
   };
   const docListeners = {};
-  const window = { currentUser };
+  const window = { currentUser, NativeShell };
   // A hand-wound clock: only `wait` moves time on.
   let timer = null;
   const setTimeout = (fn, ms) => { timer = { fn, ms }; return timer; };
@@ -74,7 +74,10 @@ describe('quiet first visit: boot', () => {
     assert.deepEqual([...runBoot({ wide: false })].sort(), ['quiet-bar', 'quiet-rail', 'quiet-start']);
   });
 
-  for (const key of ['swag_draft', 'sample_seen', 'first_write_tracked', 'sidebar_open']) {
+  // The last three outlast a wipe of the others less often, and any of them
+  // means someone has signed in or saved here.
+  for (const key of ['swag_draft', 'sample_seen', 'first_write_tracked', 'sidebar_open',
+    'signed_in_hint', 'first_sign_in_tracked', 'first_save_tracked']) {
     it(`not once ${key} is stored`, () => {
       const set = runBoot({ stored: { [key]: '1' } });
       assert.ok(![...set].some(name => name.startsWith('quiet')));
@@ -127,6 +130,21 @@ describe('quiet first visit: coming back', () => {
     later.window.currentUser = { id: 'u' };
     later.docListeners['auth-checked']();
     assert.equal(later.classes.size, 0);
+  });
+
+  // iOS can clear the webview's storage, and with it every first-visit
+  // mark, while the app's saved sign-in survives. That person is back,
+  // not new, and the launch logo is still up when the phone answers.
+  it('a sign-in saved in the app ends it, even with the marks wiped', async () => {
+    const quiet = runQuiet({ NativeShell: { hasSavedSession: Promise.resolve(true) } });
+    await Promise.resolve();
+    assert.equal(quiet.classes.size, 0);
+  });
+
+  it('the app with no saved sign-in stays quiet', async () => {
+    const quiet = runQuiet({ NativeShell: { hasSavedSession: Promise.resolve(false) } });
+    await Promise.resolve();
+    assert.deepEqual([...quiet.classes].sort(), ['quiet-bar', 'quiet-rail', 'quiet-start']);
   });
 
   it('the example fills five lines, so it all shows', () => {
