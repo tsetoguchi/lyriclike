@@ -2437,8 +2437,10 @@ header .nav-icon circle {
   transition: background var(--duration-fast) var(--ease-standard);
 }
 
-.word-chip:hover {
-  background: var(--ink-wash-strong);
+@media (hover: hover) {
+  .word-chip:hover {
+    background: var(--ink-wash-strong);
+  }
 }
 
 /* The preview: an extension's text, read-only, in the editor's place. Its
@@ -2735,9 +2737,16 @@ header .nav-icon circle {
 }
 
 /* The wash goes on as an image over the solid panel, so a hovered header
-   that is stuck still hides the chips beneath it. */
-.rhyme-group-header:hover {
-  background-image: linear-gradient(var(--ink-wash), var(--ink-wash));
+   that is stuck still hides the chips beneath it. Only for a real mouse:
+   iOS turns a lifted finger into a hover on whatever is under it and keeps
+   it there, so a peek at the rhymes (hold the chip, let go) left the group
+   under the finger lit, and lit again on the next peek. The rhyme words,
+   word chips, Show all and the sidebar and notebook rows take the same
+   guard. */
+@media (hover: hover) {
+  .rhyme-group-header:hover {
+    background-image: linear-gradient(var(--ink-wash), var(--ink-wash));
+  }
 }
 
 .rhyme-group-header .name {
@@ -2843,8 +2852,10 @@ header .nav-icon circle {
 }
 
 /* A chip swaps itself into the lyric, so it answers the pointer like a button. */
-.rhyme-word:hover {
-  background: var(--ink-wash-strong);
+@media (hover: hover) {
+  .rhyme-word:hover {
+    background: var(--ink-wash-strong);
+  }
 }
 
 /* ── Definition popup (desktop) ── */
@@ -3059,8 +3070,10 @@ body:has(.coach-tour:not([hidden])) .def-popup {
   transition: background var(--duration-fast) var(--ease-standard);
 }
 
-.show-more-btn:hover {
-  background: var(--ink-wash);
+@media (hover: hover) {
+  .show-more-btn:hover {
+    background: var(--ink-wash);
+  }
 }
 
 /* Full width so the folded words start on a line of their own. */
@@ -4985,8 +4998,10 @@ body.sidebar-open #sidebar-scrim {
   transition: background var(--duration-fast) var(--ease-standard);
 }
 
-.sidebar-item:hover {
-  background: var(--ink-wash);
+@media (hover: hover) {
+  .sidebar-item:hover {
+    background: var(--ink-wash);
+  }
 }
 
 /* Until the sign-in check answers, Create page cannot tell whether to make a
@@ -5164,8 +5179,10 @@ body.sidebar-open #sidebar-scrim {
   transition: background var(--duration-fast) var(--ease-standard);
 }
 
-.lyrics-list-item:hover {
-  background: var(--ink-wash);
+@media (hover: hover) {
+  .lyrics-list-item:hover {
+    background: var(--ink-wash);
+  }
 }
 
 /* The open page takes the stronger ink wash, as a switch that is on does. */
