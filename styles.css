@@ -4686,11 +4686,23 @@ body.sidebar-animate #app-content {
   transition: margin-left var(--duration-slow) var(--ease-standard);
 }
 
-/* While a finger drags it (sidebar-swipe.js) the sidebar follows at once;
-   the transitions come back to carry it the rest of the way. */
+/* While a finger drags it, and while its spring settles it (sidebar-swipe.js),
+   script moves it every frame, so the transitions stay off. The open
+   state's own transitions, phone ones included, are named too: as the more
+   specific rules they would win, and each move would restart a slide that
+   trails the finger. */
 body.sidebar-dragging #sidebar,
-body.sidebar-dragging #sidebar-scrim {
+body.sidebar-dragging.sidebar-animate.sidebar-open #sidebar,
+body.sidebar-dragging #sidebar-scrim,
+body.sidebar-dragging.sidebar-open #sidebar-scrim {
   transition: none;
+}
+
+/* Pulled past fully open it stretches off the left edge; a flat copy of its
+   paper behind it fills the gap it leaves. No pull a hand can make stretches
+   it this far, and it is never narrower than this. */
+body.sidebar-dragging #sidebar {
+  box-shadow: calc(var(--sidebar-width) * -0.9) 0 0 var(--paper);
 }
 
 #sidebar-scrim {
