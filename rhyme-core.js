@@ -984,9 +984,12 @@
     return vowelRuns ? vowelRuns.length : 1;
   }
 
+  // A word the dictionary lacks is counted from the same guess the rhymes
+  // use ("furled" is "furl" + d, one beat), and only then from vowel letters.
   function countWordSyllables(index, word) {
-    const dictCount = index && hasPronunciation(index, word) ? countSyllables(index, word) : 0;
-    return dictCount > 0 ? dictCount : guessSyllables(word);
+    const pronunciations = index ? lookupPronunciations(index, word) : null;
+    const count = pronunciations ? pronunciations[0].filter(isVowel).length : 0;
+    return count > 0 ? count : guessSyllables(word);
   }
 
   // index may be null while the dictionary loads; every word is guessed then.
