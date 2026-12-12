@@ -2,16 +2,18 @@
 
 A signed-in writer who leaves a saved page and comes back finds it where
 they left it: the same scroll, the same picked word and, on a phone, the
-same tab.
+rhymes still open if they were.
 
 ## Sub-features
 
 - `spot-keep` leaving the page (`pagehide`, or the tab going hidden)
-  writes `localStorage.reopen_spot`: `pageId`, `scrollTop`, `tab` and
-  `word`. Only for a page already in the notebook.
+  writes `localStorage.reopen_spot`: `pageId`, `scrollTop`, `tab`
+  (`'lyrics'` or `'rhymes'`), `word` and `at`, the time it was kept. Only
+  for a page already in the notebook; a spot 6 hours old is dropped.
 - `spot-scroll` the next load scrolls `.lyrics-area` back.
 - `spot-word` the word's rhymes show again.
-- `spot-tab` on a phone, a spot left on Rhymes opens on Rhymes.
+- `spot-tab` on a phone, a spot left with the rhymes open opens with the
+  rhymes open.
 
 ## How to get to it (user POV)
 
@@ -27,14 +29,17 @@ Preconditions:
 - Open Solo from the sidebar and fill it with 60 lines
   (`'Line ' + n`), firing `input`.
 
-- **Phone.** At 393×852, pick a word with `touchend` and click
-  `#tab-rhyme-word`. `page.goto('about:blank')`, then load `/` again.
-  The page is Solo, `.main` has `show-rhymes`, and `#tab-rhyme-word`
-  holds the word. `JSON.parse(localStorage.reopen_spot)` has
-  `pageId: 'smoke-solo'` and `tab: 'rhymes'`.
+- **Phone.** At 393×852, pick a word with `touchend`, blur the pad and
+  click `#rhymes-chip`. `page.goto('about:blank')`, then load `/` again.
+  The page is Solo, `.main` has `show-rhymes`, and `#rhymes-chip-word`
+  (and the hidden `#tab-rhyme-word`) holds the word.
+  `JSON.parse(localStorage.reopen_spot)` has `pageId: 'smoke-solo'`,
+  `tab: 'rhymes'` and a number in `at`.
 - **Desktop.** At 1440×900, set `.lyrics-area` `scrollTop = 400`, leave
   through `about:blank` and load `/`. `scrollTop` is 400 and
   `#selected-word` is the word picked before.
+- **Linked word.** Leave again and load `/?rhymes=ocean`. The linked word
+  wins: `#selected-word` is `ocean`, and only the scroll (400) comes back.
 - **Proof.** Screenshot after the reload to
   `.playwright-mcp/reopen-spot/`.
 
@@ -44,6 +49,5 @@ Preconditions:
   navigating brings it straight back. Start from a new browser context
   to test without one.
 - Signed out, nothing is kept: the page isn't in a notebook.
-- A saved spot beats a linked word: `/?rhymes=ocean` shows the spot's
-  word, not "ocean". Reported as a bug; don't write it into a recipe as
-  expected.
+- A linked word beats a saved spot's word (`window.cameForLinkedWord`):
+  the spot then gives back only its scroll.

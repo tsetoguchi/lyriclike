@@ -14,7 +14,7 @@ Internal Rhymes) sit in the bar under the lyrics (`#lyric-bar`), a rounded
 bar as wide as the lyrics (720px at most). An on switch has a lighter chip
 behind it and light text; an off one has no chip and grey text. The bar
 shows words only: the icons are hidden there. It also holds Share and the
-page's own buttons (`#page-actions`) on the right, signed in. Invite stays
+page's own buttons (`#page-actions`) on the right, signed in or out. Invite stays
 in the lyrics' top corner. Text is 14px (`--bar-text`). Signed in, there
 is no header on desktop; signed out, the header keeps only the wordmark,
 Log in and Sign up.
@@ -26,8 +26,8 @@ Log in and Sign up.
   `--bar-switch-on-fill` chip.
 - `switch-icons` the three switches are 52×44, icons only; their
   `.nav-label`s are 1×1px.
-- `places-plain` Create's icon is always white. Notebook's icon is white,
-  and grey while the sidebar is open.
+- `places-plain` Create's icon is always near-white (`--ink`). Notebook's
+  icon is near-white, and grey while the sidebar is open.
 - `desktop-chips` in the bar an on switch has the chip fill
   (`--bar-chip`, `rgb(44, 52, 65)`) and an off one none.
 - `desktop-bar` the bar sits under the scrolling words, never over them,
@@ -77,9 +77,9 @@ Dark ink on amber is `rgb(20, 25, 34)` on `rgb(233, 180, 95)`; grey is
   word boxes appear on the lyrics.
 - **Light.** Signed in with `localStorage.theme = 'light'`: an on switch's
   `bg` is `oklch(0.27 0.02 255)`.
-- **Places.** `#create-btn`'s `icon` is white. `#notebook-btn`'s is
-  white too; click it: the sidebar opens and its `icon` turns grey.
-  `window.Sidebar.hide()`: white again.
+- **Places.** `#create-btn`'s `icon` is near-white, `rgb(226, 231, 239)`.
+  `#notebook-btn`'s is the same; click it: the sidebar opens and its
+  `icon` turns grey. `window.Sidebar.hide()`: near-white again.
 - **Proof.** A screenshot of the bar (`clip` the bottom 92px) with one
   switch on and one off, to `.playwright-mcp/bar-switches/`.
 
@@ -121,7 +121,8 @@ const bar = () => page.evaluate(() => {
   light and an on chip's fill is `oklch(0.995 0.003 85)`. `header` is
   `none`, and `actions` is `share-btn, page-actions`. `#invite-btn-panel`
   is in the lyrics' top-right corner. Signed out, `header` is `flex` and
-  holds Log in and Sign up.
+  holds Log in and Sign up, and `actions` is still `share-btn,
+  page-actions`.
 - **Phone and back.** Resize to 393: `#lyric-bar` is `display: none`, the
   switches are in `#bar-switches`, `#share-btn` is
   back in `.panel-header`. Resize to 1440: all back in the bar.

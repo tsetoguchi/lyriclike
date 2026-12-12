@@ -19,7 +19,8 @@ Preconditions:
 
 - **Load.** `page.goto('/rhymes/zzqqx/')` answers 404.
 - **Page.** Title "Page not found | LyricLike", h1 "Page not found". The
-  editor does not load: the only scripts are analytics. The search box is
+  editor does not load: the only scripts are `/theme-boot.js` and
+  `/analytics.js` (which adds Google's tag). The search box is
   there (see [word search](./word-search.md)).
 - **Left out on purpose.** `/rhymes/sex/` gives the same 404: the word is
   in `tools/rhymes/page-excluded-words.json`.

@@ -58,7 +58,6 @@ Preconditions:
 - Look Bo's page up again in every run-code call. Variables don't survive.
 - Up to about a dozen `WebSocket ... failed` errors on a cold room are
   normal locally.
-- After a cold start, "Offline, changes will sync" can stay up while
-  typing already syncs. It clears when that person types. Don't read it
-  as a failure.
+- A live page shows no offline notice at all: "Offline, changes will
+  sync" was dropped.
 - Close codes never arrive locally. Check those on the preview site.

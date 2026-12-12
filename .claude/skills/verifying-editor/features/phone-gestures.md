@@ -1,17 +1,22 @@
 # Phone gestures
 
-On a phone, swipes move between the sidebar, Lyrics and Rhymes. Holding
-a switch in the bottom bar shows its name, and holding a page in the
+On a phone, swipes move between the sidebar, the lyrics and the
+full-screen rhymes. Holding a switch in the bottom bar shows its name,
+holding the rhymes chip peeks at the rhymes, and holding a page in the
 sidebar opens that page's menu under the finger so one slide picks.
 
 ## Sub-features
 
-- `swipe-sidebar` a swipe right anywhere on Lyrics opens the sidebar.
+- `swipe-sidebar` a swipe right anywhere on the lyrics opens the sidebar.
 - `swipe-edge` a swipe right from the screen's left 20px opens the sidebar
-  on any tab.
-- `swipe-rhymes` a swipe left on Lyrics opens Rhymes, sidebar stays shut.
-- `swipe-back` a swipe right on Rhymes goes back to Lyrics, sidebar stays
-  shut.
+  on the lyrics. On the rhymes it goes back to the lyrics instead.
+- `swipe-rhymes` a swipe left on the lyrics opens the rhymes, sidebar
+  stays shut.
+- `swipe-back` a swipe right on the rhymes goes back to the lyrics,
+  sidebar stays shut.
+- `blank-tap` a tap on blank space in the rhymes goes back to the lyrics.
+- `chip-peek` holding `#rhymes-chip` for 350ms shows the rhymes; lifting
+  the finger goes back, and the click after it is eaten.
 - `hold-name` holding a bar switch for 350ms shows its name above it.
 - `hold-keep` letting go hides the name and leaves the switch as it was.
 - `tap-switch` a quick tap still flips the switch.
@@ -38,7 +43,7 @@ Preconditions:
 - Phone width per `phone-layout.md`. Close the welcome tour first:
   `page.keyboard.press('Escape')`, then `window.isCoachTourOpen()` is
   `false`.
-- The test browser has no touch screen, so build the events by hand. Both
+- The test browser can't send real touches, so build the events by hand. Both
   helpers go inside `browser_run_code_unsafe`:
 
 ```js
@@ -60,17 +65,28 @@ const press = (type, x, y) => page.evaluate(([type, x, y]) => {
 }, [type, x, y]);
 ```
 
-Read the tab with
+Read where the writer is with
 `document.querySelector('.main').classList.contains('show-rhymes')` and the
 sidebar with `window.Sidebar.isOpen()`. Wait 600ms after each swipe.
 
-- **Swipe sidebar.** On Lyrics, `swipe(150, 330)`. `Sidebar.isOpen()` is
-  `true`. Shut it with `window.Sidebar.hide()`.
-- **Swipe edge.** On Rhymes, `swipe(5, 200)`. The sidebar opens.
-- **Swipe rhymes.** On Lyrics, `swipe(300, 120)`. The tab is Rhymes and the
-  sidebar is shut.
-- **Swipe back.** On Rhymes, `swipe(150, 330)`. The tab is Lyrics and the
-  sidebar is shut.
+- **Swipe sidebar.** On the lyrics, `swipe(150, 330)`. `Sidebar.isOpen()`
+  is `true`. Shut it with `window.Sidebar.hide()` and wait a full second
+  before the next swipe.
+- **Swipe edge.** On the lyrics, `swipe(5, 200)`. The sidebar opens. Shut
+  it again.
+- **Swipe rhymes.** On the lyrics, `swipe(300, 120)`. `.main` has
+  `show-rhymes` and the sidebar is shut.
+- **Edge on the rhymes.** Fire `swipe(5, 200)` on `#rhymes-panel` (change
+  the helper's target). Back on the lyrics, sidebar shut.
+- **Swipe back.** Open the rhymes again (`#rhymes-chip`), `swipe(150, 330)`
+  on `#rhymes-panel`. Back on the lyrics, sidebar shut.
+- **Blank tap.** Open the rhymes, find a point where
+  `document.elementFromPoint` returns `#rhyme-results` or `#rhymes-panel`,
+  and `page.mouse.click` it. Back on the lyrics.
+- **Peek.** On the lyrics, send a touch `pointerdown` to `#rhymes-chip`
+  at its centre and wait 450ms: `show-rhymes`. Send `pointerup` to
+  `window`, then `#rhymes-chip.click()` to stand in for the phone's click:
+  back on the lyrics.
 - **Hold name.** Note `aria-pressed` on `#rhyme-scheme-toggle`.
   `press('pointerdown', cx, cy)` at its centre, wait 450ms. `#switch-name`
   is not `hidden`, reads "Rhyme Scheme", and its centre is over the
@@ -81,7 +97,7 @@ sidebar with `window.Sidebar.isOpen()`. Wait 600ms after each swipe.
   `aria-pressed` hasn't changed.
 - **Tap switch.** Wait 600ms, `page.click('#rhyme-scheme-toggle')`:
   `aria-pressed` flips.
-- **Sheet drag.** On Rhymes, click a `#rhyme-results .rhyme-word`, wait
+- **Sheet drag.** On the rhymes, click a `#rhyme-results .rhyme-word`, wait
   700ms. Drag `.def-popup` itself straight down from 10px under its top
   with `dragSheet` below. The sheet's height follows its meaning (258 to
   337px at 852 tall, capped at half the screen), so read
@@ -128,7 +144,8 @@ const dragSheet = (dy, ms) => page.evaluate(async ([dy, ms]) => {
   `#page-menu [data-action=rename]`: it gains `.is-picking`; move to
   Delete and the class moves with it. Back to Rename and `pointerup`
   there: the menu closes and the "Rename page" box opens. Press
-  `Escape`.
+  `Escape`. It shuts the sidebar too, so click `#notebook-btn` again
+  before the next hold.
 - **Page hold miss.** Hold again, `pointerup` 300px below the row: the
   menu stays open. `Escape` shuts it.
 - **Page hold cancel.** `pointerdown`, then after 100ms a `pointermove`
@@ -152,9 +169,11 @@ const dragSheet = (dy, ms) => page.evaluate(async ([dy, ms]) => {
 - Space the sheet's moves with `setTimeout`. Paced by
   `requestAnimationFrame` the flick comes out too slow and the sheet stays
   open.
-- Swipes do nothing while the welcome tour is open, and tab swipes do
-  nothing while the sidebar is open. A swipe under 60px doesn't change
-  tabs.
+- Swipes do nothing while the welcome tour is open, and lyrics/rhymes
+  swipes do nothing while the sidebar is open. A swipe under 60px
+  doesn't switch.
+- `Sidebar.hide()` slides for a while. A swipe sent 700ms later can do
+  nothing; wait a full second.
 - Real iPhone touch can differ: the long-press callout, scroll stealing the
   drag. Ask the user to check the hold and the mid-screen swipe on an
   iPhone.

@@ -11,10 +11,14 @@ mistakes live in `../SKILL.md`.
   and `rhymes_panel_open` are unset. The toggles live in `sessionStorage`.
 - On a desktop that cleared state is a first visit, which starts quiet:
   no rhymes panel, no bar under the lyrics, sidebar folded, until the
-  first and second lines are typed (`sample-verse.md`). Set
+  writer pauses typing for 1.5s or leaves the pad (`sample-verse.md`).
+  A phone starts quiet too: no rhymes chip and no bottom bar. Set
   `localStorage.sample_seen = '1'` to skip it when a recipe needs the
   bar at once.
 - Desktop 1440×900 unless the file says phone.
+- The test browser reports a touch screen (`pointer: coarse`, `hover:
+  none`) even at 1440, so it gets the touch wording ("Tap a word…") and a
+  first visit does not focus `#lyrics` by itself.
 - Signed in, the test browser comes up in light mode. Every colour in
   these files is the dark theme, so set `localStorage.theme = 'dark'`
   before a signed-in load (`running-lyriclike-locally`).
@@ -33,12 +37,14 @@ mistakes live in `../SKILL.md`.
 - [Pick a word](./pick-a-word.md): picking, rhyme chips, sort menu,
   a rhyme's meaning, closing and reopening the rhymes panel.
 - [Draft saving](./draft-saving.md): signed-out text survives a reload.
-- [Phone layout](./phone-layout.md): Lyrics and Rhymes tabs at 393px.
+- [Phone layout](./phone-layout.md): lyrics full screen at 393px, a
+  rhymes chip that opens the rhymes full screen.
 - [Phone page head](./phone-page-head.md): title and buttons scroll away,
   one Invite stays in the corner.
 - [Phone gestures](./phone-gestures.md): swipes to the sidebar and between
-  tabs, hold a bar switch to see its name, hold a sidebar page to pick
-  from its menu.
+  lyrics and rhymes, tap blank rhymes to go back, hold the chip to peek,
+  hold a bar switch to see its name, hold a sidebar page to pick from its
+  menu.
 - [Bar switches](./bar-switches.md): three icon switches in the phone's
   bottom bar, a solid chip behind the on ones; word switches with a chip behind the on
   ones in the desktop bar under the lyrics.

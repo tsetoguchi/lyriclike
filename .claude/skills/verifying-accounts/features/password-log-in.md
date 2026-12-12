@@ -15,7 +15,7 @@ message on a wrong password, and can sign out.
 
 - Click "Log in" in the top bar.
 - Sign out: the account row at the sidebar's foot (or the bottom of the
-  rail when the sidebar is folded), then Account, then Sign out.
+  rail when the sidebar is folded), then Account, then "Log out".
 
 ## Driving it with Playwright MCP
 
