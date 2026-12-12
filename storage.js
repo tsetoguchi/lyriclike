@@ -155,9 +155,6 @@ let isEditorLocked = false;
 // Set while the live room holds the page read-only (a full room, too many
 // tabs), so the end of a replace does not unlock it.
 let isRoomReadOnly = false;
-// Phones hide the title row and the save indicator in it, so being offline
-// is shown in the notice strip, which every screen size shows.
-let isOfflineNoticeShown = false;
 // The savedAt of the local copy the stored draft's words come from, so a
 // reload can tell which of the two is newer, and that copy's words. Typing
 // before the first sync moves the draft's body on but leaves these, so a
@@ -1135,10 +1132,8 @@ function keepDraftOnLeaving({ id, stamp, text, confirmed, delta }) {
   writeDraft();
 }
 
-// A notice is about the page it was shown on, so another page drops it. The
-// offline flag goes too, or its later clear would hide the next page's notice.
+// A notice is about the page it was shown on, so another page drops it.
 function clearPageNotice() {
-  isOfflineNoticeShown = false;
   PageNotice.hide();
 }
 
@@ -1542,21 +1537,11 @@ function replaceWholePage(words) {
   }, words);
 }
 
+// Being offline in a live page gets no words: what is typed stays on the
+// device and syncs on its own once back online.
 function showLiveIndicator(text) {
   const isOffline = Boolean(window.Live) && text === window.Live.TEXT.offline;
   setSaveIndicator(isOffline ? '' : text);
-  if (isOffline) {
-    PageNotice.show(text);
-    isOfflineNoticeShown = true;
-  } else {
-    clearOfflineNotice();
-  }
-}
-
-function clearOfflineNotice() {
-  if (!isOfflineNoticeShown) return;
-  isOfflineNoticeShown = false;
-  PageNotice.hide();
 }
 
 // What the live session shows on the page (live.js). titleEl is declared
@@ -1565,10 +1550,7 @@ window.livePage = {
   setIndicator: showLiveIndicator,
   onLocalCopySaved: followLocalCopy,
   onLeaving: keepDraftOnLeaving,
-  showSaved() {
-    clearOfflineNotice();
-    showSaved();
-  },
+  showSaved,
   onTitle: takeRemoteTitle,
   isTitleFocused: () => document.activeElement === titleEl,
   // Unsaved words become a page of the writer's own, as with a REST save.
