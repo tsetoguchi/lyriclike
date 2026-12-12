@@ -1,0 +1,39 @@
+{
+ "name": "fast-then-stop-open-short",
+ "source": "synthetic",
+ "width": 317,
+ "wasOpen": false,
+ "startX": 5,
+ "y": 400,
+ "expectOpen": false,
+ "moves": [
+  {
+   "x": 30,
+   "t": 16.67
+  },
+  {
+   "x": 55,
+   "t": 33.33
+  },
+  {
+   "x": 80,
+   "t": 50
+  },
+  {
+   "x": 105,
+   "t": 66.67
+  },
+  {
+   "x": 130,
+   "t": 83.33
+  },
+  {
+   "x": 155,
+   "t": 100
+  }
+ ],
+ "end": {
+  "x": 155,
+  "t": 308
+ }
+}

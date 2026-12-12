@@ -200,23 +200,29 @@ function loadSidebar({ isOpen = false, withHaptics = true } = {}) {
     getElementById: id => ({ sidebar: sidebarEl, 'sidebar-scrim': scrimEl })[id],
     addEventListener: (type, handler) => { handlers[type] = handler; },
   };
-  vm.runInNewContext(SIDEBAR_SOURCE, { window, document });
+  // The settling spring's frames are never run: the ticks all come before it.
+  vm.runInNewContext(SIDEBAR_SOURCE, {
+    window, document, requestAnimationFrame: () => 1, cancelAnimationFrame: () => {},
+    performance: { now: () => SLOW_MS },
+  });
 
   // Starts on the edge (or on the open sidebar) and moves through each x.
   function drag(xs, ms = SLOW_MS) {
     const target = isOpen ? sidebarEl : {};
     const startX = isOpen ? SIDEBAR_WIDTH : 5;
     handlers.touchstart({ touches: [{ clientX: startX, clientY: 100 }], target, timeStamp: 0 });
-    for (const x of xs) {
-      handlers.touchmove({ touches: [{ clientX: x, clientY: 100 }], preventDefault: () => {} });
-    }
-    handlers.touchend({ timeStamp: ms });
+    xs.forEach((x, index) => {
+      handlers.touchmove({ touches: [{ clientX: x, clientY: 100 }], timeStamp: (index + 1) * 10, preventDefault: () => {} });
+    });
+    const lastX = xs.length ? xs.at(-1) : startX;
+    handlers.touchend({ changedTouches: [{ clientX: lastX, clientY: 100 }], timeStamp: ms });
   }
   return { ...counter, drag };
 }
 
 describe('sidebar swipe haptics', () => {
-  // The line is 40% of 300 = 120px of travel; the drag starts at x = 5.
+  // The line is the middle, 150px of travel from where the drag begins, the
+  // first move past the slop (x = 30 opening, 280 closing).
   it('ticks once as an opening drag crosses the line', () => {
     const sidebar = loadSidebar();
     sidebar.drag([30, 80, 130, 200, 250]);

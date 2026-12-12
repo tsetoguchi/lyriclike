@@ -20,8 +20,14 @@
   // the rhymes and the bar under the lyrics put away until there are words
   // for them (quiet-start.js). On a phone that is the Lyrics / Rhymes tabs
   // and the bottom bar. "First" means this device has
-  // no draft, no example seen, no word written and no sidebar choice made.
-  const FIRST_VISIT_UNSET_KEYS = ['swag_draft', 'sample_seen', 'first_write_tracked', SIDEBAR_STORAGE_KEY];
+  // no draft, no example seen, no word written and no sidebar choice made,
+  // and nobody has signed in or saved here. Safari and the phone app's
+  // webview can clear all of these while the sign-in lives on, so a
+  // signed-in writer is caught later too (quiet-start.js).
+  const FIRST_VISIT_UNSET_KEYS = [
+    'swag_draft', 'sample_seen', 'first_write_tracked', SIDEBAR_STORAGE_KEY,
+    'signed_in_hint', 'first_sign_in_tracked', 'first_save_tracked',
+  ];
   const QUIET_CLASSES = ['quiet-start', 'quiet-bar', 'quiet-rail'];
 
   function isFirstVisit() {

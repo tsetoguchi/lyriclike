@@ -1,0 +1,27 @@
+{
+ "name": "fast-open",
+ "source": "synthetic",
+ "width": 317,
+ "wasOpen": false,
+ "startX": 5,
+ "y": 400,
+ "expectOpen": true,
+ "moves": [
+  {
+   "x": 30,
+   "t": 16.67
+  },
+  {
+   "x": 55,
+   "t": 33.33
+  },
+  {
+   "x": 80,
+   "t": 50
+  }
+ ],
+ "end": {
+  "x": 80,
+  "t": 58
+ }
+}

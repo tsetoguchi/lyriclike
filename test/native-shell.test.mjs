@@ -585,6 +585,15 @@ describe('the shell a page is given', () => {
     assert.deepEqual(errors, []);
   });
 
+  it('says whether a sign-in is saved on the phone', async () => {
+    const signedIn = allPlugins();
+    signedIn.Preferences = fakePreferences({ [TOKEN_KEY]: 'saved' });
+    const withToken = runPage({ href: IOS_PAGE.href, Capacitor: fakeCapacitor('ios', signedIn) });
+    assert.equal(await withToken.page.NativeShell.hasSavedSession, true);
+    const without = runPage({ href: IOS_PAGE.href, Capacitor: fakeCapacitor('ios', allPlugins()) });
+    assert.equal(await without.page.NativeShell.hasSavedSession, false);
+  });
+
   it('still says it is the app when a plugin is missing', () => {
     const plugins = allPlugins();
     delete plugins.App;

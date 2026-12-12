@@ -164,6 +164,15 @@
   document.addEventListener('auth-checked', () => {
     if (window.currentUser) endAll();
   });
+  // In the phone app the system may have cleared every first-visit mark
+  // while the sign-in survived. The phone says so long before the server
+  // does, while the launch logo is still up.
+  const savedSession = window.NativeShell && window.NativeShell.hasSavedSession;
+  if (savedSession) {
+    savedSession.then((signedIn) => {
+      if (signedIn) endAll();
+    });
+  }
   if (window.currentUser) endAll();
   // Words already on the page at load (the example) show everything now.
   else finish();
