@@ -5597,7 +5597,7 @@ body.sidebar-open #sidebar-scrim {
 /* The foot's feedback envelope names itself the way the header switches do,
    not with the browser's own tooltip. It sits at the screen's bottom left,
    so the name opens above and runs right. */
-.sidebar-foot [data-feedback-open] {
+.sidebar-foot > [data-feedback-open] {
   position: relative;
 }
 
@@ -5623,8 +5623,8 @@ body.sidebar-open #sidebar-scrim {
   pointer-events: none;
 }
 
-.sidebar-foot [data-feedback-open]:hover .hover-tip,
-.sidebar-foot [data-feedback-open]:focus-visible .hover-tip {
+.sidebar-foot > [data-feedback-open]:hover .hover-tip,
+.sidebar-foot > [data-feedback-open]:focus-visible .hover-tip {
   opacity: 1;
   transform: none;
 }
@@ -5697,14 +5697,106 @@ body.sidebar-open #sidebar-scrim {
   display: none;
 }
 
-/* On phones the foot holds the envelope and the account, so both step in
-   from the sidebar's edges to sit with the rows above. Its top line meets
-   the bottom bar's beside it, and it clears the home indicator the same way. */
+/* Off phones the capsule is no box at all: its buttons sit in the foot's
+   row as they always have. The words for feedback are the phone's. */
+.sidebar-capsule {
+  display: contents;
+}
+
+.sidebar-feedback-text {
+  display: none;
+}
+
+@media (min-width: 769px) {
+  .account-menu-feedback {
+    display: none;
+  }
+}
+
+/* On phones the foot rests on the bottom bar's line beside it. The bar is a
+   capsule on the home indicator's inset with no line above it, so the foot
+   drops its top line and holds the account in a capsule of the same size at
+   the same spot: opening the notebook seems to keep the bar's capsule where
+   it was and change only what's inside. Signed out, the words for feedback
+   and the fine print take the room the bar's fade takes above it. The
+   envelope's job moves to those words and to the account menu. */
 @media (max-width: 768px) {
   .sidebar-foot {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-content: end;
+    align-items: center;
+    gap: 0;
     min-height: var(--bottom-nav-height);
     padding-inline: var(--space-4);
-    padding-bottom: max(var(--space-1), env(safe-area-inset-bottom));
+    padding-bottom: max(var(--space-2), env(safe-area-inset-bottom));
+    border-top: 0;
+  }
+
+  .sidebar-feedback-icon {
+    display: none;
+  }
+
+  .sidebar-feedback-text {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tap-target);
+    padding: 0;
+    background: none;
+    border: 0;
+    color: var(--ink-faded);
+    font-family: var(--font-ui);
+    font-size: var(--text-footnote);
+    cursor: pointer;
+  }
+
+  .sidebar-feedback-text::after {
+    content: "\00B7";
+    padding-inline: var(--space-2);
+  }
+
+  body.signed-in .sidebar-feedback-text {
+    display: none;
+  }
+
+  .sidebar-foot .sidebar-links {
+    font-size: var(--text-footnote);
+  }
+
+  /* The bar capsule's measure: a 44pt button, 4pt in from a hairline. */
+  .sidebar-capsule {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-height: calc(var(--tap-target) + 2 * (var(--space-1) + var(--hairline)));
+    padding: var(--space-1);
+    border: var(--hairline) solid var(--rule);
+    border-radius: var(--radius-pill);
+  }
+
+  /* Signed out the account waits hidden in its slot, so only Log in shows,
+     and until the sign-in check answers there is nothing to hold. */
+  body:not(.signed-in) .sidebar-capsule .sidebar-account-slot {
+    display: none;
+  }
+
+  body:not(.signed-in) .sidebar-capsule:has(> .sidebar-sign-in[hidden]) {
+    display: none;
+  }
+
+  /* The 44pt initial sits 4pt in, so its curve follows the capsule's, and
+     the name starts 12pt after it. The hover wash takes the capsule's shape. */
+  .sidebar-capsule .sidebar-account-slot .account-avatar {
+    gap: var(--space-3);
+    min-height: var(--tap-target);
+    padding: 0 var(--space-1) 0 0;
+    border-radius: var(--radius-pill);
+  }
+
+  .sidebar-capsule .sidebar-account-slot .account-initial {
+    width: var(--tap-target);
+    height: var(--tap-target);
   }
 }
 
@@ -5781,11 +5873,11 @@ body.sidebar-open #sidebar-scrim {
 /* Signed in, the envelope sits at the far right of the foot, after the
    account and the script's button. Its tip opens leftward to stay inside
    the sidebar. */
-body.signed-in .sidebar-foot [data-feedback-open] {
+body.signed-in .sidebar-foot > [data-feedback-open] {
   order: 2;
 }
 
-body.signed-in .sidebar-foot [data-feedback-open] .hover-tip {
+body.signed-in .sidebar-foot > [data-feedback-open] .hover-tip {
   left: auto;
   right: 0;
 }
@@ -6901,19 +6993,15 @@ body.signed-in .sidebar-links {
     font-weight: var(--weight-bold);
   }
 
-  .sidebar-foot:has(> .sidebar-sign-in:not([hidden])) {
-    flex-wrap: wrap;
-    padding-top: var(--space-3);
-  }
-
+  /* Log in fills the foot's capsule, 4pt in, as an amber chip. */
   .sidebar-sign-in:not([hidden]) {
     display: flex;
-    flex-basis: 100%;
+    flex: 1;
     align-items: center;
     justify-content: center;
     min-height: var(--tap-target);
-    background: transparent;
-    border: var(--hairline) solid var(--accent-border);
+    background: var(--accent-wash);
+    border: 0;
     border-radius: var(--radius-pill);
     color: var(--accent);
     font-size: var(--text-callout);
