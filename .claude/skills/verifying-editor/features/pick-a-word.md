@@ -37,11 +37,11 @@ Preconditions:
 - **Pick.** `pickWord(page, 'night')` (helper in `../SKILL.md`).
   `#selected-word` = `night`, `#selected-context` = the whole line.
 - **Chips.** Six groups, Perfect to Ending only. Perfect is open with 30
-  chips starting `right, might, quite, fight, light`, then "Show all 72".
+  chips starting `right, might, quite, fight, light`, then "Show all 206".
   "night" is amber (`#lyrics-highlight .highlight-word`).
 - **Sort.** Click `#rhyme-sort-btn`, then
   `#rhyme-sort-menu [data-order="alphabetical"]`. Chips start
-  `alight, alright, bite`, and the menu closes.
+  `airtight, albright, alight, alright`, and the menu closes.
 - **Meaning.** Click a chip. `.def-popup` opens with a meaning, and the
   line still says "night". Close it by clicking outside it.
 - **Escape over a meaning.** Open a meaning with a mouse click and press
@@ -54,7 +54,7 @@ Preconditions:
   `#rhymes-panel` and `#resize-handle` are `display: none`,
   `localStorage.rhymes_panel_open` is `'0'`, and focus is on `#lyrics`.
   `#rhymes-chip` shows, centred over the lyrics panel, with
-  `#rhymes-chip-word` = `night`, `#rhymes-chip-note` = `72 perfect
+  `#rhymes-chip-word` = `night`, `#rhymes-chip-note` = `206 perfect
   rhymes` and `aria-label` "Open rhymes for night".
 - **Pick while closed.** `pickWord(page, 'light')`. The panel stays closed
   and the chip word turns to `light`.
@@ -78,8 +78,9 @@ Preconditions:
 - Words under 2 letters don't pick.
 - The sort choice is saved in `localStorage.rhymeSort` and leaks into the
   next run. So does a closed panel (`localStorage.rhymes_panel_open`).
-- The ✕ and the chip exist only above 768px. On a phone they are
-  `display: none` and the tabs do the job.
+- This ✕ and chip are the desktop ones. A phone has no tabs: its own
+  `#rhymes-chip` sits under the lyrics and opens rhymes full screen
+  (`phone-layout.md`).
 - An open meaning's `.def-overlay` blocks every later click. Close it
   first, by clicking outside the sheet or with `Escape`. `Escape` takes
   only the meaning, even when a mouse click left focus on the chip; a

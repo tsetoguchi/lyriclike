@@ -56,16 +56,19 @@ Start signed out with `localStorage` and `sessionStorage` cleared.
    The city burns a silver light
    My heart is slow, my head is clear
    ```
-   Expect the `#syllable-gutter .syl-line` rows to read `8, 8, 8` and the
+   Wait 2s: a first visit keeps the rhymes panel and the bar away until a
+   1.5s typing pause (`features/sample-verse.md`). Expect the
+   `#syllable-gutter .syl-line` rows to read `8, 8, 8` and the
    `#rhyme-scheme-gutter .scheme-line` rows `A, A, B`. Read the rows: the
    gutter's own `textContent` runs them together as `888`.
 4. **Pick "night".** Expect `#selected-word` = `night`,
    `#selected-context` = the whole line, the Perfect group open with 30
-   chips starting `right, might, quite, fight, light`, and "night" in amber
+   chips starting `right, might, quite, fight, light`, then "Show all 206",
+   and "night" in amber
    (`#lyrics-highlight .highlight-word`).
 5. **Sort menu.** `#rhyme-sort-btn` opens Closest, Popular, A–Z, Random
    (`#rhyme-sort-menu [data-order=...]`). A–Z reorders the chips to
-   `alight, alright, bite...` and closes the menu. The choice is saved in
+   `airtight, albright, alight, alright...` and closes the menu. The choice is saved in
    `localStorage.rhymeSort`, so set it back to Closest afterwards.
 6. **Rhyme meaning.** Click a chip. A `.def-popup` opens with the word's
    meaning, and the lyric does not change. Close it by clicking outside it
@@ -81,15 +84,19 @@ Start signed out with `localStorage` and `sessionStorage` cleared.
 
 ## Run through (phone, 393×852)
 
-1. `#mobile-tabs` shows Lyrics and Rhymes. `#rhymes-panel` is hidden.
-2. `#bottom-nav` shows at the top of the Lyrics tab. Check it here: it
-   slides off screen on the Rhymes tab and once the lyric scrolls.
-3. Pick a word with `'touchend'`. The Rhymes tab label (`#tab-rhyme-word`)
-   changes to that word, but the view stays on Lyrics. That is on purpose.
-4. Click `#tab-rhyme-word`. The rhymes panel shows the first group open
-   with 30 chips.
-5. Swipes, the switch-name hold, the bar switches and the edge fades each
-   have a recipe in `features/`. The test browser has no touch screen;
+Set `localStorage.sample_seen = '1'` first, or the quiet first visit
+hides the chip and the bar.
+
+1. No tabs: `#mobile-tabs` is `display: none` and `#rhymes-panel` is
+   hidden. `#rhymes-chip` floats above the bar and reads "Rhymes".
+2. `#bottom-nav` shows over the lyrics. Check it here: it slides off
+   screen while the rhymes are open and once the lyric scrolls.
+3. Pick a word with `'touchend'`. The chip (`#rhymes-chip-word`) changes
+   to that word, but the view stays on the lyrics. That is on purpose.
+4. Click `#rhymes-chip`. The rhymes open full screen with the first group
+   open and 30 chips. `#rhymes-close-btn` goes back.
+5. Swipes, the chip hold, the switch-name hold, the bar switches and the
+   edge fades each have a recipe in `features/`. The test browser can't send real touches;
    `features/phone-gestures.md` has the helpers that fake one.
 
 ## Doubled buttons
@@ -112,7 +119,7 @@ reporting. Put the ones that show the change in the PR.
 | Pick does nothing | Event fired before focus, or the word is under 2 letters |
 | Hover tint never shows | The test browser has no hover. Not a bug by itself |
 | Click hangs for 30s | A dialog (`.modal-overlay.open`) or a rhyme's meaning (`.def-overlay`) is covering the editor. Press `Escape` or click outside it |
-| No bar under the lyrics, no rhymes panel, sidebar folded on desktop | A first visit starts quiet until two lines are typed. Set `localStorage.sample_seen = '1'` to skip it |
+| No bar under the lyrics, no rhymes panel, sidebar folded on desktop | A first visit starts quiet until the writer pauses typing for 1.5s or leaves the pad. Set `localStorage.sample_seen = '1'` to skip it |
 | Toggles start in the wrong state | An earlier run left them in `sessionStorage`. Clear it too |
 | Chips in an odd order | An earlier run left `rhymeSort` set |
 | No rhymes panel on desktop, a word chip over the lyrics instead | An earlier run closed it: `localStorage.rhymes_panel_open` is `'0'`. Click `#rhymes-chip` or clear `localStorage` |

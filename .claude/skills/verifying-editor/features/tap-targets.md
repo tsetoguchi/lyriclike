@@ -31,8 +31,9 @@ On a wider desktop window with a mouse the sidebar strips are off; the
 
 Preconditions:
 
-- 393×852 with `isMobile` and `hasTouch`, `localStorage.tour_seen = '1'`,
-  reload, then `page.click('#notebook-btn')` and wait about a second for
+- 393×852 with `isMobile` and `hasTouch`, `localStorage.tour_seen = '1'`
+  and `localStorage.sample_seen = '1'` (without it the quiet first visit
+  hides `#notebook-btn`), reload, then `page.click('#notebook-btn')` and wait about a second for
   the sidebar to slide in.
 - Signed out, the foot slot holds only Privacy. An extension can add more,
   so stand some in: set `#sidebar-foot-slot`'s HTML to three short links
@@ -61,7 +62,8 @@ const tapZone = sel => page.evaluate(sel => [...document.querySelectorAll(sel)]
   `<button class="sidebar-item">Test item</button>`. Its `::after` height
   is `44px` and `tapZone('#sidebar-slot .sidebar-item')` misses nothing.
   Empty the slot after.
-- **Show all.** Pick a word, open the Rhymes tab. `.show-more-btn`'s
+- **Show all.** Pick a word, open the rhymes with `#rhymes-chip`, scroll
+  the button into view. `.show-more-btn`'s
   `::after` height is `44px` and `tapZone('.show-more-btn')` misses
   nothing.
 - **Neighbours.** Every other `button` and `a[href]` in the sidebar with a

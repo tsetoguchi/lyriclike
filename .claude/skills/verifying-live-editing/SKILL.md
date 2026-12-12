@@ -123,10 +123,10 @@ talks to the site on 8788, so it only works when your site has that port.
 | Typing never reaches the other window | Site started before the room, or `LIVE_EDITING` not set. Page falls back to polling |
 | Old text after a reset | The room kept its copy, Ann's IndexedDB kept one, or an open tab pushed it back. Follow "Reset between runs" |
 | Console shows `WebSocket ... failed` up to about a dozen times, then works | Cold room start, up to a minute. Normal locally. The site log shows `500 ... Network connection lost`, then `101` and the room log shows `join` |
-| "Offline, changes will sync" stays up while typing still reaches the other window | After a cold start the notice stays until that person types. Trust the room's `join` lines and the typing, not the notice |
 | Clicks on the page list time out on a fresh browser | First visit: the sidebar starts folded. Set the first-visit keys (Set up, step 5) |
 | Paused notice never shows | `.dev.vars` turned live editing back on. Restart with `--binding LIVE_EDITING=off` |
 | `bo` is undefined | Variables don't survive between run-code calls. Look it up again |
+| Seed fails with `FOREIGN KEY constraint failed` | A run signed in as Ann can leave her an invite code (`invite_codes`), and the seed doesn't clear that table. Run `npx --yes wrangler@4.131.2 d1 execute lyricalmiracle_db --local --command "DELETE FROM invite_codes WHERE user_id IN ('smoke-ann','smoke-bo')"`, then the seed again |
 | Close codes (4001, 4004...) never arrive locally | Known: the local two-process proxy drops them. Check on the preview site |
 
 ## Hand to the user
