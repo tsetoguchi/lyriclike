@@ -49,7 +49,7 @@ const DATA_URLS = {
   englishWords: 'english-words.json?v=3',
   nameWords: 'name-words.json?v=1',
   crudeWords: 'crude-words.json?v=1',
-  blocklist: 'blocklist.json?v=1'
+  blocklist: 'blocklist.json?v=2'
 };
 
 const RHYME_TYPES = RhymeCore.RHYME_TYPES;
