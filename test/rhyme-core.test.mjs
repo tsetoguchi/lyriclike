@@ -467,6 +467,70 @@ describe('computeRhymeScheme', () => {
     });
   });
 
+  // Writers join words the dictionary only has apart ("firelight") and drop
+  // the g of "-ing" without an apostrophe ("mornin").
+  describe('a word the dictionary lacks', () => {
+    const JOINED_INDEX = buildRhymeIndex({
+      fire: [['F', 'AY1', 'ER0']],
+      light: [['L', 'AY1', 'T']],
+      night: [['N', 'AY1', 'T']],
+      resting: [['R', 'EH1', 'S', 'T', 'IH0', 'NG']],
+      place: [['P', 'L', 'EY1', 'S']],
+      face: [['F', 'EY1', 'S']],
+      un: [['AH1', 'N']],
+      returning: [['R', 'IH0', 'T', 'ER1', 'N', 'IH0', 'NG']],
+      burning: [['B', 'ER1', 'N', 'IH0', 'NG']],
+      morning: [['M', 'AO1', 'R', 'N', 'IH0', 'NG']],
+      warning: [['W', 'AO1', 'R', 'N', 'IH0', 'NG']],
+      for: [['F', 'AO1', 'R']],
+      eland: [['IY1', 'L', 'AH0', 'N', 'D']],
+      fore: [['F', 'AO1', 'R']],
+      land: [['L', 'AE1', 'N', 'D']],
+      hand: [['HH', 'AE1', 'N', 'D']],
+      comrade: [['K', 'AA1', 'M', 'R', 'AE2', 'D']],
+      less: [['L', 'EH1', 'S']],
+      guess: [['G', 'EH1', 'S']],
+      river: [['R', 'IH1', 'V', 'ER0']],
+      hut: [['HH', 'AH1', 'T']],
+      but: [['B', 'AH1', 'T']],
+      fur: [['F', 'ER1']],
+      led: [['L', 'EH1', 'D']],
+      bed: [['B', 'EH1', 'D']]
+    });
+
+    it('hears a joined word on its last part: firelight / night', () => {
+      assert.deepEqual(computeRhymeScheme(JOINED_INDEX, ['firelight', 'night']), ['A', 'A']);
+    });
+
+    it('rhymes restingplace with face', () => {
+      assert.deepEqual(computeRhymeScheme(JOINED_INDEX, ['restingplace', 'face']), ['A', 'A']);
+    });
+
+    it('reads a prefix in front of a known word: unreturning / burning', () => {
+      assert.deepEqual(computeRhymeScheme(JOINED_INDEX, ['unreturning', 'burning']), ['A', 'A']);
+    });
+
+    it('reads mornin as morning', () => {
+      assert.deepEqual(computeRhymeScheme(JOINED_INDEX, ['mornin', 'warning']), ['A', 'A']);
+    });
+
+    it('picks the even split, fore + land, over for + eland', () => {
+      assert.deepEqual(computeRhymeScheme(JOINED_INDEX, ['foreland', 'hand']), ['A', 'A']);
+    });
+
+    it('takes a short last part after a long first one: riverhut / but', () => {
+      assert.deepEqual(computeRhymeScheme(JOINED_INDEX, ['riverhut', 'but']), ['A', 'A']);
+    });
+
+    it('does not read furled as fur + led', () => {
+      assert.deepEqual(computeRhymeScheme(JOINED_INDEX, ['furled', 'bed']), ['A', 'B']);
+    });
+
+    it('does not split off a weak suffix like -less', () => {
+      assert.deepEqual(computeRhymeScheme(JOINED_INDEX, ['comradeless', 'guess']), ['A', 'B']);
+    });
+  });
+
   it('pairs a repeated word with itself', () => {
     assert.deepEqual(computeRhymeScheme(INDEX, ['cat', 'cat']), ['A', 'A']);
   });
