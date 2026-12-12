@@ -9385,7 +9385,6 @@
  },
  "czar": null,
  "czech": null,
- "da": null,
  "dad": {
   "senses": [
    {
@@ -9666,7 +9665,6 @@
    }
   ]
  },
- "de": null,
  "dead": {
   "senses": [
    {
@@ -10376,6 +10374,14 @@
  },
  "diana": null,
  "diane": null,
+ "diary": {
+  "senses": [
+   {
+    "pos": "noun",
+    "definition": "a daily written record of (usually personal) experiences and observations"
+   }
+  ]
+ },
  "did": {
   "base": "do",
   "senses": [
@@ -24290,6 +24296,15 @@
    }
   ]
  },
+ "menu": {
+  "senses": [
+   {
+    "pos": "noun",
+    "definition": "a list of dishes available at a restaurant",
+    "example": "the menu was in French"
+   }
+  ]
+ },
  "mercedes": null,
  "mercy": {
   "senses": [
@@ -31152,6 +31167,20 @@
    }
   ]
  },
+ "raising": {
+  "senses": [
+   {
+    "pos": "verb",
+    "definition": "raise the level or amount of something",
+    "example": "raise my salary"
+   },
+   {
+    "pos": "noun",
+    "definition": "the event of something being raised upward",
+    "example": "a raising of the land resulting from volcanic activity"
+   }
+  ]
+ },
  "ralph": null,
  "ran": {
   "base": "run",
@@ -31287,7 +31316,6 @@
   ]
  },
  "raymond": null,
- "re": null,
  "reach": {
   "senses": [
    {
