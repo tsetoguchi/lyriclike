@@ -303,7 +303,7 @@
   --bar-fill: #1b212c;
   --bar-chip: #2c3441;
   --bar-chip-hover: #242b38;
-  --bar-ink-off: #7d8899;
+  --bar-ink-off: #8b96a6;
   --bar-ink-on: #eef1f6;
   /* A step under --text-subhead: the bar's words sit quieter than the lyrics. */
   --bar-text: calc(14 * var(--type-unit));
@@ -479,13 +479,14 @@
   --bar-ink-on: var(--ink);
 
   /* Rhyme words and scheme letters: the same hues, deepened until each
-     reads as a letter on the paper. The dots keep the dark hues. */
-  --rhyme-perfect: oklch(52% 0.13 158);
-  --rhyme-family: oklch(52% 0.15 255);
-  --rhyme-additive: oklch(51% 0.1 100);
-  --rhyme-subtractive: oklch(54% 0.16 45);
-  --rhyme-assonance: oklch(53% 0.18 355);
-  --rhyme-consonance: oklch(52% 0.16 292);
+     reads as a letter on a rhyme chip, hovered too (4.5:1 on the hover
+     tint, test/light-contrast.test.mjs). The dots keep the dark hues. */
+  --rhyme-perfect: oklch(48% 0.13 158);
+  --rhyme-family: oklch(50% 0.15 255);
+  --rhyme-additive: oklch(50% 0.1 100);
+  --rhyme-subtractive: oklch(51% 0.16 45);
+  --rhyme-assonance: oklch(52% 0.18 355);
+  --rhyme-consonance: oklch(51% 0.16 292);
   --scheme-0: var(--rhyme-perfect);
   --scheme-1: var(--rhyme-family);
   --scheme-2: var(--rhyme-additive);
