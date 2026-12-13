@@ -2159,9 +2159,13 @@ function switchMobileTab(tab, via) {
   mainEl.classList.add('show-' + tab);
   var lyricsPanel = document.querySelector('.lyrics-panel');
   var incoming = tab === LYRICS_TAB ? lyricsPanel : rhymesPanelEl;
-  incoming.style.opacity = '0';
-  void incoming.offsetWidth;
-  incoming.style.opacity = '1';
+  // A swipe already slid the panel in under the finger (tab-swipe.js);
+  // fading it from nothing after that reads as a blink.
+  if (via !== 'swipe') {
+    incoming.style.opacity = '0';
+    void incoming.offsetWidth;
+    incoming.style.opacity = '1';
+  }
   // A rhyme swapped in from the rhymes changed the text while the editor
   // had no layout, so its margins could not be measured until now.
   if (!isOpening) updateGutters();

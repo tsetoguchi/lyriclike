@@ -10,7 +10,9 @@
 //   - grabbed mid-spring, they move more than 1px under a still finger
 //   - a drag left right after the sidebar is swiped shut doesn't take the
 //     rhymes at once (the shutting sidebar's scrim used to catch it)
-//   - the arrival fade plays again after the slide, or a class or inline
+//   - any frame of the shown screen dims as the slide comes to rest (the
+//     tab switch used to fade it in from nothing: a blink), the arrival
+//     fade plays again, or a class or inline
 //     style is left behind
 //
 //   node tools/tab-swipe-check.mjs [--url http://localhost:8788/] [--engine webkit|chromium]
@@ -58,6 +60,10 @@ function play(steps) {
   const Y = 420;
   const leftNow = () => (getComputedStyle(rhymes).display === 'none'
     ? null : Math.round(rhymes.getBoundingClientRect().left * 10) / 10);
+  const shownOpacity = () => {
+    const shown = main.classList.contains('show-rhymes') ? rhymes : document.querySelector('.lyrics-panel');
+    return Number(getComputedStyle(shown).opacity);
+  };
   const tabNow = () => (main.classList.contains('show-rhymes') ? 'rhymes' : 'lyrics');
   let target = null;
   let x = 0;
@@ -80,6 +86,7 @@ function play(steps) {
     const out = [];
     for (const step of steps) {
       const lefts = [];
+      const fades = [];
       let landedOn = null;
       if (step.wait) await wait(step.wait);
       if (step.to !== undefined) {
@@ -103,9 +110,10 @@ function play(steps) {
         for (let i = 0; i < (step.frames || 50); i++) {
           await frame();
           lefts.push(leftNow());
+          fades.push(shownOpacity());
         }
       }
-      out.push({ lefts, landedOn, sidebarX: Math.round(sidebar.getBoundingClientRect().left) });
+      out.push({ lefts, fades, landedOn, sidebarX: Math.round(sidebar.getBoundingClientRect().left) });
     }
     await wait(150);
     const shown = tabNow() === 'rhymes' ? rhymes : document.querySelector('.lyrics-panel');
@@ -167,7 +175,8 @@ const allLefts = result => result.steps.flatMap(step => step.lefts);
   check(drag[0] !== null && stillFrames(drag) === 0, `they move on every finger frame (${drag.join(' ')})`);
   check(backwardSteps(allLefts(r), -1).length === 0, 'no frame steps back, through the spring');
   check(r.steps[1].lefts.at(-1) === 0, `they settle fully open (left ${r.steps[1].lefts.at(-1)})`);
-  check(r.opacity === 1, `no fade plays after the slide (opacity ${r.opacity})`);
+  const dips = r.steps[1].fades.filter(o => o < 1);
+  check(dips.length === 0, `the rhymes never blink or fade as they come to rest (${dips.map(o => o.toFixed(2)).join(' ') || 'all 1'})`);
   check(r.leftover.length === 0 && r.inline === '', `nothing left behind (${r.leftover.join(',')}${r.inline})`);
 }
 {
@@ -175,7 +184,8 @@ const allLefts = result => result.steps.flatMap(step => step.lefts);
   check(r.tab === 'lyrics', `a slow swipe right goes back to the lyrics (on ${r.tab})`);
   check(stillFrames(r.steps[0].lefts) === 0, `the rhymes follow the finger off (${r.steps[0].lefts.join(' ')})`);
   check(backwardSteps(allLefts(r), 1).length === 0, 'no frame steps back going off');
-  check(r.opacity === 1, `the lyrics show at once, no fade (opacity ${r.opacity})`);
+  const dips = r.steps[1].fades.filter(o => o < 1);
+  check(dips.length === 0, `the lyrics never blink or fade as they come back (${dips.map(o => o.toFixed(2)).join(' ') || 'all 1'})`);
 }
 await reset();
 {
