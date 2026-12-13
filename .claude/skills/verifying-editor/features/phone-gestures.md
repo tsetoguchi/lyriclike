@@ -174,6 +174,10 @@ const dragSheet = (dy, ms) => page.evaluate(async ([dy, ms]) => {
   doesn't switch.
 - `Sidebar.hide()` slides for a while. A swipe sent 700ms later can do
   nothing; wait a full second.
+- The test browser can stop its animation clock for a few seconds. Then
+  springs and fades stall: a made-up swipe does nothing, or the peek takes
+  3s to drop back. For swipes, trust `tools/sidebar-swipe-check.mjs` and
+  `tools/tab-swipe-check.mjs`, which run in WebKit.
 - Real iPhone touch can differ: the long-press callout, scroll stealing the
   drag. Ask the user to check the hold and the mid-screen swipe on an
   iPhone.
