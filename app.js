@@ -730,7 +730,7 @@ function pickHighlightWord(word, bounds, isPointerPick) {
 }
 
 // { family, stanza } of the traced family, or null. Kept apart from the DOM
-// because renderHighlight() rebuilds every span on each edit.
+// because renderHighlight() redraws the spans of every line an edit touches.
 let focusedMark = null;
 
 // Picking a word with no family clears the focus, so clicking plain text is
@@ -812,37 +812,110 @@ function endMarkArrival(event) {
 // The textarea's own letters are transparent, so this layer draws every one of
 // them. It is rebuilt only when the text changes (or the marks need it);
 // hovering and picking toggle classes on the word elements it holds.
+//
+// Each line is its own element, so an edit redraws only the lines it
+// touched: on a long song, rebuilding every word on every key was most of
+// what a key cost. The lines after the edit keep their elements and only
+// have their offsets moved. Internal rhyme marks can change on any line
+// when one line changes, so with marks on, or just turned off, it is all
+// redrawn.
+let drawnLines = [];
+let drewMarks = false;
+
 function renderHighlight() {
   const text = textareaEl.value;
   if (text === highlightedText && highlightEl.firstChild && !internalRhymeMarksDirty) return;
+  const wasDirty = internalRhymeMarksDirty;
   internalRhymeMarksDirty = false;
   followTextEdit(text);
   const marks = buildInternalRhymeMarkMap(text);
   fadeInArrivingMarks(marks);
-  highlightEl.innerHTML = wordsToHtml(text, marks) + '\n';
+  const lines = text.split('\n');
+  const canPatch = !marks && !drewMarks && !wasDirty && highlightEl.firstChild !== null
+    && highlightEl.children.length === drawnLines.length;
+  if (canPatch) redrawChangedLines(lines);
+  else highlightEl.innerHTML = linesToHtml(lines, marks);
+  drawnLines = lines;
+  drewMarks = Boolean(marks);
   hoveredWordEl = null;
   markPickedWord();
   applyRhymeFocus();
 }
 
+// The lines the old and new text share at the top and at the bottom stay;
+// only those between are swapped.
+function redrawChangedLines(lines) {
+  const old = drawnLines;
+  let top = 0;
+  const shared = Math.min(old.length, lines.length);
+  while (top < shared && old[top] === lines[top]) top++;
+  let bottom = 0;
+  while (bottom < shared - top
+    && old[old.length - 1 - bottom] === lines[lines.length - 1 - bottom]) bottom++;
+  const rows = highlightEl.children;
+  const after = rows[old.length - bottom] || null;
+  for (let i = old.length - bottom - 1; i >= top; i--) rows[i].remove();
+  let offset = lineStartOffset(lines, top);
+  let html = '';
+  for (let i = top; i < lines.length - bottom; i++) {
+    html += lineToHtml(lines[i], offset, null);
+    offset += lines[i].length + 1;
+  }
+  if (html) {
+    if (after) after.insertAdjacentHTML('beforebegin', html);
+    else highlightEl.insertAdjacentHTML('beforeend', html);
+  }
+  const shift = lines.join('\n').length - old.join('\n').length;
+  if (shift === 0 || bottom === 0) return;
+  for (let i = lines.length - bottom; i < lines.length; i++) {
+    for (const word of rows[i].querySelectorAll('.lyric-word')) {
+      word.dataset.start = String(Number(word.dataset.start) + shift);
+    }
+  }
+}
+
+function lineStartOffset(lines, index) {
+  let offset = 0;
+  for (let i = 0; i < index; i++) offset += lines[i].length + 1;
+  return offset;
+}
+
+function linesToHtml(lines, marks) {
+  let html = '';
+  let offset = 0;
+  for (let i = 0; i < lines.length; i++) {
+    html += lineToHtml(lines[i], offset, marks);
+    offset += lines[i].length + 1;
+  }
+  return html;
+}
+
+// One line and the line break after it. The last line ends in one too: the
+// layer needs it to be as tall as the textarea, whose last row it ends.
+function lineToHtml(line, offset, marks) {
+  return '<span class="lyric-line">' + wordsToHtml(line, marks, offset) + '\n</span>';
+}
+
 // Each word long enough to rhyme becomes its own element, found again by the
-// offset it starts at. `marks`, when given, maps that same offset to the
+// offset it starts at in the whole text (`offset` is where this piece
+// starts). `marks`, when given, maps that same offset to the
 // { family, stanza, isSlant } internal-rhyme underlines should draw it in.
-function wordsToHtml(text, marks) {
+function wordsToHtml(text, marks, offset = 0) {
   const pattern = new RegExp(WORD_CHAR.source + '+', 'g');
   let html = '';
   let lastIndex = 0;
   let match = pattern.exec(text);
   while (match !== null) {
     if (match[0].length >= MIN_WORD_LENGTH) {
+      const start = offset + match.index;
       const word = escapeHtml(match[0]);
       html += escapeHtml(text.slice(lastIndex, match.index));
-      const mark = marks ? marks.get(match.index) : undefined;
+      const mark = marks ? marks.get(start) : undefined;
       const markClass = mark === undefined ? '' : markClassFor(mark.family, mark.isSlant);
       const markAttrs = mark === undefined ? ''
         : ' data-stanza="' + mark.stanza + '" data-family="' + mark.family + '"';
       html += '<span class="lyric-word' + markClass + '"' + markAttrs +
-        ' data-start="' + match.index + '">' + word + '</span>';
+        ' data-start="' + start + '">' + word + '</span>';
       lastIndex = match.index + match[0].length;
     }
     match = pattern.exec(text);
@@ -1259,7 +1332,33 @@ function buildSyllableLine(line, height) {
 
 function updateSyllableGutter(shownLines, heights) {
   const parts = shownLines.map((line, i) => buildSyllableLine(line, heights[i]));
-  gutterEl.innerHTML = '<div class="gutter-inner">' + parts.join('') + '</div>';
+  drawGutterRows(gutterEl, parts);
+}
+
+// A margin redraws only the rows that differ from what it drew last time,
+// matched from the top and from the bottom, as the lyric layer does.
+const drawnGutterRows = new WeakMap();
+
+function drawGutterRows(gutter, parts) {
+  const old = drawnGutterRows.get(gutter);
+  const inner = gutter.firstElementChild;
+  drawnGutterRows.set(gutter, parts);
+  if (!old || !inner || !inner.classList.contains('gutter-inner') || inner.children.length !== old.length) {
+    gutter.innerHTML = '<div class="gutter-inner">' + parts.join('') + '</div>';
+    return;
+  }
+  const shared = Math.min(old.length, parts.length);
+  let top = 0;
+  while (top < shared && old[top] === parts[top]) top++;
+  let bottom = 0;
+  while (bottom < shared - top && old[old.length - 1 - bottom] === parts[parts.length - 1 - bottom]) bottom++;
+  const rows = inner.children;
+  const after = rows[old.length - bottom] || null;
+  for (let i = old.length - bottom - 1; i >= top; i--) rows[i].remove();
+  const html = parts.slice(top, parts.length - bottom).join('');
+  if (!html) return;
+  if (after) after.insertAdjacentHTML('beforebegin', html);
+  else inner.insertAdjacentHTML('beforeend', html);
 }
 
 const lineMeasureEl = document.getElementById('line-measure');
@@ -1268,6 +1367,37 @@ let cachedLineHeights = null;
 let cachedLineHeightsText = null;
 let cachedLineHeightsWidth = null;
 let cachedLineEnds = null;
+let cachedLines = null;
+
+// Typing inside one line rarely changes how many rows it wraps to. Then only
+// that line is measured, for where its last row ends, and every height is
+// kept as the last full measure left it, so nothing drifts. A line that
+// wraps to a new row, or any other edit, is measured in full.
+function remeasureOneLine(lines, textKey, width) {
+  if (!cachedLineHeights || !cachedLines || cachedLineHeightsWidth !== width) return false;
+  if (cachedLines.length !== lines.length) return false;
+  let changed = -1;
+  for (let i = 0; i < lines.length; i++) {
+    if (lines[i] === cachedLines[i]) continue;
+    if (changed !== -1) return false;
+    changed = i;
+  }
+  if (changed === -1) return false;
+  lineMeasureEl.innerHTML = '<span data-ln>\u200b</span>' + (escapeHtml(lines[changed]) || '\u200b') +
+    '<span data-end>\u200b</span>\n<span data-ln>\u200b</span>';
+  const [start, next] = lineMeasureEl.querySelectorAll('span[data-ln]');
+  const end = lineMeasureEl.querySelector('span[data-end]');
+  const pitch = parseFloat(getComputedStyle(lineMeasureEl).lineHeight);
+  const rows = (height) => Math.round(height / pitch);
+  const isSameRows = pitch > 0 && rows(next.offsetTop - start.offsetTop) === rows(cachedLineHeights[changed]);
+  const endLeft = end.offsetLeft - start.offsetLeft;
+  lineMeasureEl.innerHTML = '';
+  if (!isSameRows) return false;
+  cachedLineEnds[changed] = endLeft;
+  cachedLines[changed] = lines[changed];
+  cachedLineHeightsText = textKey;
+  return true;
+}
 
 function measureLineHeights(lines) {
   console.assert(Array.isArray(lines), 'measureLineHeights: lines must be an array');
@@ -1277,6 +1407,7 @@ function measureLineHeights(lines) {
     return cachedLineHeights;
   }
   lineMeasureEl.style.width = currentWidth + 'px';
+  if (remeasureOneLine(lines, textKey, currentWidth)) return cachedLineHeights;
   // Render all lines at once with span markers to avoid rounding drift. A
   // trailing marker closes the last line: measuring it against scrollHeight
   // instead reports a short final row, because scrollHeight stops at the
@@ -1302,6 +1433,7 @@ function measureLineHeights(lines) {
   cachedLineHeights = heights;
   cachedLineHeightsText = textKey;
   cachedLineHeightsWidth = currentWidth;
+  cachedLines = lines.slice();
   return heights;
 }
 
@@ -1507,7 +1639,7 @@ function updateRhymeSchemeGutter(allLines, lineCount, heights, textWidth) {
       parts.push('<div class="scheme-line" style="height:' + lineHeight + 'px;transform:translateX(-' + pullBack + 'px);color:' + (labelColors[i] || 'var(--ink-faded)') + '">' + (labels[i] || '&ndash;') + '</div>');
     }
   }
-  rhymeSchemeGutterEl.innerHTML = '<div class="gutter-inner">' + parts.join('') + '</div>';
+  drawGutterRows(rhymeSchemeGutterEl, parts);
 }
 
 // The marks the editor would give these lines, for the read-only preview
@@ -1543,6 +1675,7 @@ function buildInternalRhymeMarkMap(text) {
 }
 
 function invalidateLineHeightCache() {
+  cachedLines = null;
   cachedLineHeights = null;
   cachedLineHeightsText = null;
   cachedLineHeightsWidth = null;
