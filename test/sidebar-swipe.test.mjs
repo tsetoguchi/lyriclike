@@ -760,3 +760,40 @@ describe('opening and shutting by tap', () => {
     assert.equal(swipe.sidebarEl.style.transform, undefined);
   });
 });
+
+// Quick taps on the notebook button: open, the scrim lies over the button,
+// so every other tap lands on the scrim while the sidebar still moves.
+describe('a touch on the scrim while it moves', () => {
+  function openingSwipe() {
+    const swipe = startSwipe();
+    swipe.document.body.classList.add('sidebar-animate');
+    swipe.window.Sidebar.show();
+    swipe.handlers['sidebar-change']();
+    for (let i = 0; i < 4; i++) runFrame(swipe);
+    return swipe;
+  }
+
+  it('does not freeze it: a tap leaves the spring running', () => {
+    const swipe = openingSwipe();
+    const before = offsetOf(swipe);
+    const t = swipe.clock.now;
+    swipe.handlers.touchstart(at(swipe, t, touchEvent(300, 600, t, swipe.scrimEl)));
+    runFrame(swipe);
+    assert.ok(offsetOf(swipe) > before, 'still opening under the finger');
+    swipe.handlers.touchend(at(swipe, t + 80, touchEvent(300, 600, t + 80, swipe.scrimEl)));
+    runToRest(swipe);
+    assert.equal(swipe.state.isOpen, true);
+  });
+
+  it('grabs it once it drags, from where it had got to', () => {
+    const swipe = openingSwipe();
+    const t = swipe.clock.now;
+    swipe.handlers.touchstart(at(swipe, t, touchEvent(300, 600, t, swipe.scrimEl)));
+    runFrame(swipe);
+    swipe.handlers.touchmove(at(swipe, t + 20, touchEvent(285, 600, t + 20, swipe.scrimEl)));
+    const grabbed = offsetOf(swipe);
+    swipe.handlers.touchmove(at(swipe, t + 40, touchEvent(275, 600, t + 40, swipe.scrimEl)));
+    assert.ok(Math.abs(offsetOf(swipe) - (grabbed - 10)) < 1, `follows the finger from ${grabbed}`);
+    assert.equal(runFrame(swipe), 0, 'the spring let go');
+  });
+});

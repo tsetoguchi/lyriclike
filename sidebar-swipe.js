@@ -158,14 +158,23 @@
     const touch = event.touches[0];
     if (!canStartAt(touch, event.target)) return;
     const isCaught = Boolean(spring);
-    stopSpring();
-    if (isCaught) scrimEl.style.pointerEvents = 'auto';
+    // Off the sidebar and the edge (on the scrim), a touch while it moves is
+    // most often a tap sending it back, which sidebar.js turns into a spring
+    // (springToTap). It grabs the sidebar only once it drags: held at the
+    // touch, each quick tap froze it until the finger lifted.
+    const isCatchPending = isCaught && !sidebarEl.contains(event.target) && touch.clientX > EDGE_PX;
+    if (isCaught && !isCatchPending) {
+      stopSpring();
+      scrimEl.style.pointerEvents = 'auto';
+    }
+    if (isCatchPending) offset = spring.offsetNow();
     if (!isCaught) {
       width = sidebarEl.offsetWidth;
       offset = window.Sidebar.isOpen() ? 0 : -width;
     }
     drag = {
-      wasOpen: offset > -width / 2, isCaught, startX: touch.clientX, startY: touch.clientY,
+      wasOpen: offset > -width / 2, isCaught, isCatchPending,
+      startX: touch.clientX, startY: touch.clientY,
       startOffset: offset, anchorX: 0, isDragging: false, isPast: false, samples: [],
     };
   }
@@ -201,8 +210,16 @@
       if (!isSideways || (!drag.isCaught && !drag.wasOpen && dx < 0)) {
         const dropped = drag;
         drag = null;
-        if (dropped.isCaught) settle(isOpenAfterRelease({ offset, velocity: 0, width }), 0);
+        if (dropped.isCaught && !dropped.isCatchPending) {
+          settle(isOpenAfterRelease({ offset, velocity: 0, width }), 0);
+        }
         return;
+      }
+      if (drag.isCatchPending) {
+        stopSpring();
+        scrimEl.style.pointerEvents = 'auto';
+        drag.startOffset = offset;
+        drag.isCatchPending = false;
       }
       beginDrag(touch.clientX);
     }
@@ -292,7 +309,9 @@
     if (!ended) return;
     // A tap on a sidebar caught in motion lets it settle from there.
     if (!ended.isDragging) {
-      if (ended.isCaught) settle(isOpenAfterRelease({ offset, velocity: 0, width }), 0);
+      if (ended.isCaught && !ended.isCatchPending) {
+        settle(isOpenAfterRelease({ offset, velocity: 0, width }), 0);
+      }
       return;
     }
     const touch = event.changedTouches[0];
@@ -306,7 +325,9 @@
   function onTouchCancel() {
     const ended = drag;
     drag = null;
-    if (ended && (ended.isDragging || ended.isCaught)) settle(ended.wasOpen, 0);
+    if (ended && (ended.isDragging || (ended.isCaught && !ended.isCatchPending))) {
+      settle(ended.wasOpen, 0);
+    }
   }
 
   document.addEventListener('touchstart', onTouchStart, { passive: true });
