@@ -289,9 +289,11 @@ function loadSheet() {
     AppHaptics: counter.haptics,
   };
   const document = {
-    addEventListener: (type, handler) => { handlers[type] = handler; },
+    // Every listener for a touch: the drag's and the typing rise's.
+    addEventListener: (type, handler) => { (handlers[type] ||= []).push(handler); },
     querySelector: () => null,
   };
+  const fire = (type, event) => handlers[type].forEach(handler => handler(event));
   // The settling spring's frames are never run: the ticks all come before it.
   const sheetContext = vm.createContext({
     window, document, setTimeout, String, Math, ...motionGlobals,
@@ -302,11 +304,11 @@ function loadSheet() {
   vm.runInContext(SHEET_SOURCE, sheetContext);
 
   function drag(ys, ms = SLOW_MS) {
-    handlers.touchstart({ touches: [{ clientX: 0, clientY: 0 }], target: inside, timeStamp: 0 });
+    fire('touchstart', { touches: [{ clientX: 0, clientY: 0 }], target: inside, timeStamp: 0 });
     for (const y of ys) {
-      handlers.touchmove({ touches: [{ clientX: 0, clientY: y }], preventDefault: () => {} });
+      fire('touchmove', { touches: [{ clientX: 0, clientY: y }], preventDefault: () => {} });
     }
-    handlers.touchend({ timeStamp: ms });
+    fire('touchend', { timeStamp: ms });
   }
   return { ...counter, drag };
 }

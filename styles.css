@@ -3028,8 +3028,9 @@ body:has(.coach-tour:not([hidden])) .def-popup {
 
 /* ── Definition bottom sheet (mobile) ── */
 
-/* The sheet slides up from the bottom edge while its scrim fades in. */
-@keyframes def-sheet-up {
+/* A sheet slides up from the bottom edge while its scrim fades in: a word's
+   meaning, and Share and Invite (.sheet-overlay). */
+@keyframes sheet-up {
   from { transform: translateY(100%); }
   to { transform: none; }
 }
@@ -3052,10 +3053,11 @@ body:has(.coach-tour:not([hidden])) .def-popup {
     border-top: var(--hairline) solid var(--panel-rim);
     padding: var(--space-5) var(--space-4);
     padding-bottom: calc(var(--space-5) + env(safe-area-inset-bottom));
-    animation: def-sheet-up var(--duration-flash) var(--ease-pop);
+    animation: sheet-up var(--duration-flash) var(--ease-pop);
   }
 
-  .def-popup::before {
+  .def-popup::before,
+  .sheet-overlay > .modal-panel::before {
     content: '';
     display: block;
     width: var(--sheet-handle-width);
@@ -3067,7 +3069,7 @@ body:has(.coach-tour:not([hidden])) .def-popup {
 
   /* sheet-drag.js moves the sheet with a finger, fades the dim to match,
      and lets go on the shared spring (spring.js). Once moved, the opening
-     slide must not hold it in place, nor play again after. */
+     slide must not hold it in place meanwhile. */
   .def-overlay.is-moved,
   .def-popup.is-moved {
     animation: none;
@@ -3990,8 +3992,11 @@ a.account-menu-item {
   flex-direction: column;
 }
 
+/* Opening, the keyframes below grow it; the transition is only for closing,
+   or the two would run at once. */
 .modal-overlay.open .modal-panel {
   transform: none;
+  transition: none;
 }
 
 /* The ringed X. Panels and the tour card restyle it below. */
@@ -4084,6 +4089,60 @@ a.account-menu-item {
 
   .modal-overlay.open .modal-panel,
   #password-overlay.open #password-panel {
+    animation: none;
+  }
+}
+
+/* On a phone, Share and Invite open as sheets from the bottom, as every app
+   the owner uses opens sharing (popup teardown, 2026-12-13), in about the
+   same time. A drag down closes them (sheet-drag.js). The sheet runs on
+   down behind the keyboard, as iOS sheets do, so its see-through bars show
+   the sheet and not the page under it, and its padding keeps the form above
+   the keyboard. A drag fades its dim's colour, not its opacity, so the
+   sheet inside stays solid. */
+@media (max-width: 768px) {
+  .sheet-overlay {
+    bottom: 0;
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .sheet-overlay > .modal-panel {
+    width: 100%;
+    max-width: none;
+    max-height: 92%;
+    overflow-y: auto;
+    border: none;
+    border-top: var(--hairline) solid var(--panel-rim);
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+    box-shadow: none;
+    padding-top: var(--space-4);
+    padding-bottom: calc(var(--space-6) + max(env(safe-area-inset-bottom), var(--keyboard-inset, 0px)));
+    transform: none;
+    transition: none;
+  }
+
+  .sheet-overlay.open > .modal-panel {
+    animation: sheet-up var(--duration-slow) var(--ease-pop);
+  }
+
+  /* Typing: full height, up to just under the status bar as iOS raises a
+     sheet, so the form fits above the keyboard and the keyboard coming and
+     going doesn't move it (sheet-drag.js). */
+  .sheet-overlay.is-typing > .modal-panel {
+    min-height: calc(100% - max(env(safe-area-inset-top), var(--space-6)));
+  }
+
+  /* Moved by a finger, then on the shared spring (sheet-drag.js), as the
+     meaning's sheet is: the opening slide must not hold it meanwhile. */
+  .sheet-overlay.is-moved,
+  .sheet-overlay > .modal-panel.is-moved {
+    animation: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet-overlay.open > .modal-panel {
     animation: none;
   }
 }

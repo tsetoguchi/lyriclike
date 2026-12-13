@@ -23,7 +23,9 @@ describe('one spring for every swipe', () => {
   });
 
   it('each swipe hears touches and picks a direction through swipe.js', () => {
-    const copied = /addEventListener\('touch|AppHaptics|--touch-slop/;
+    // A drag's own touchmove is swipe.js's. sheet-drag.js still hears a
+    // touch's start and end itself, for the Share sheet's rise on a tap.
+    const copied = /addEventListener\('touchmove'|AppHaptics|--touch-slop/;
     for (const path of FINGER_SWIPES) {
       const source = read(path);
       assert.match(source, /window\.Swipe\.listen\(/, `${path} listens with swipe.js`);
