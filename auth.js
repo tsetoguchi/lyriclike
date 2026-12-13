@@ -2,6 +2,9 @@ const GOOGLE_SIGN_IN_URL = '/api/auth/google/start';
 const APPLE_SIGN_IN_URL = '/api/auth/apple/start';
 // Set once this device has reported a signed-in visit to analytics.
 const FIRST_SIGN_IN_KEY = 'first_sign_in_tracked';
+// The server counts a visit once per person per UTC day, when the page asks
+// /api/me who is signed in (functions/api/me.js).
+const DAY_MS = 24 * 60 * 60 * 1000;
 // How long the account menu waits for its password item before showing
 // anyway, so a slow connection still answers the click.
 const ACCOUNT_OPEN_WAIT_MS = 600;
@@ -45,10 +48,22 @@ PHONE_QUERY.addEventListener('change', placeAccountMenu);
 document.addEventListener('sidebar-change', placeAccountMenu);
 placeAccountMenu();
 
+// The UTC day the server last answered for a signed-in person, or null.
+let lastCountedDay = null;
+
+function utcDay(ms) {
+  return Math.floor(ms / DAY_MS);
+}
+
+function noteCounted() {
+  lastCountedDay = utcDay(Date.now());
+}
+
 async function initAuth() {
   try {
     const res = await fetch('/api/me');
     if (res.ok) {
+      noteCounted();
       const user = await res.json();
       showUser(user);
     } else {
@@ -73,6 +88,7 @@ async function refreshCurrentUser() {
   try {
     const res = await fetch('/api/me');
     if (!res.ok) return;
+    noteCounted();
     const fresh = await res.json();
     if (window.currentUser !== user || fresh.email !== user.email) return;
     Object.assign(user, fresh);
@@ -80,6 +96,15 @@ async function refreshCurrentUser() {
   } catch {
     // Offline: the next sign-in check catches up.
   }
+}
+
+// The page asks only as it loads, but the iPhone app, or a tab left open,
+// can sit in the background across days. Coming back on a new UTC day asks
+// again, so that return is counted like a fresh open.
+function refreshIfNewDay() {
+  if (document.visibilityState !== 'visible' || !window.currentUser) return;
+  if (lastCountedDay !== null && utcDay(Date.now()) <= lastCountedDay) return;
+  refreshCurrentUser();
 }
 
 // The phone's extra Log in buttons wait, hidden, until the sign-in check
@@ -319,6 +344,7 @@ accountButton.addEventListener('click', toggleAccountMenu);
 // to the body, and Escape still has to close the menu.
 document.addEventListener('keydown', closeAccountMenuOnEscape);
 document.addEventListener('click', closeAccountMenuOnOutsideClick);
+document.addEventListener('visibilitychange', refreshIfNewDay);
 
 window.handleSessionExpired = showSignIn;
 window.closeAccountMenu = closeAccountMenu;
