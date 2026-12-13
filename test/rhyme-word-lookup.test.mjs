@@ -56,3 +56,48 @@ describe('rhyme word lookup', () => {
     assert.match(css, /\.main\.show-rhymes \.rhyme-lookup \.panel-field[^{]*\{[^}]*font-size: var\(--text-callout\)/);
   });
 });
+
+describe('picked word while looking up', () => {
+  it('dims the lyric highlighter while the panel shows a looked-up word', () => {
+    assert.match(functionBody(app, 'setLookedUpWord'), /classList\.toggle\('is-looking-up', word !== ''\)/);
+    for (const name of ['showLookedUpRhymes', 'showPickedAgain', 'clearLookup']) {
+      assert.match(functionBody(app, name), /setLookedUpWord\(/, `${name} should go through setLookedUpWord`);
+    }
+    const assignments = app.match(/(?<!let )\blookedUpWord = /g) || [];
+    assert.equal(assignments.length, 1, 'only setLookedUpWord sets the word');
+    assert.match(css, /#lyrics-highlight\.is-looking-up \.lyric-word\.highlight-word::before \{\s*opacity: 0\.35;/);
+  });
+});
+
+describe('a selection inside one word', () => {
+  const source = functionBody(app, 'wholeWordAround');
+  const extract = functionBody(app, 'extractWordAtCursor');
+  // eslint-disable-next-line no-new-func
+  const make = new Function('WORD_CHAR', `
+    function wholeWordAround(text, start, end) ${source}
+    function extractWordAtCursor(text, start, end) ${extract}
+    return extractWordAtCursor;`);
+  const extractWordAtCursor = make(/[a-zA-Z'‘’]/);
+  const text = 'I walk alone into the night,\nthe city burns';
+
+  it('grows to the whole word', () => {
+    const at = text.indexOf('night');
+    assert.equal(extractWordAtCursor(text, at, at + 3), 'night');
+    assert.equal(extractWordAtCursor(text, at + 2, at + 4), 'night');
+  });
+
+  it('drops punctuation and space caught at the edges', () => {
+    const at = text.indexOf('night');
+    assert.equal(extractWordAtCursor(text, at - 1, at + 6), 'night');
+  });
+
+  it('leaves a selection across words as it was', () => {
+    const at = text.indexOf('the night');
+    assert.equal(extractWordAtCursor(text, at, at + 9), 'the night');
+  });
+
+  it('a caret still takes the word it sits in', () => {
+    const at = text.indexOf('city') + 2;
+    assert.equal(extractWordAtCursor(text, at, at), 'city');
+  });
+});
