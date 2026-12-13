@@ -241,7 +241,8 @@
 
   // Opened or shut by a tap, sidebar.js has already flipped its state; the
   // spring carries it there from where it is, mid-spring or at the other
-  // end. Calmed motion keeps sidebar.js's plain slide, and so does the
+  // end. Turned around mid-spring it keeps the speed it had, as iOS does:
+  // starting again from still, quick taps jerked it to a stop each time. Calmed motion keeps sidebar.js's plain slide, and so does the
   // first placing as the page loads, before it may animate at all.
   function springToTap() {
     if (isFinishing || drag || window.Sidebar.isDocked()) return;
@@ -254,7 +255,9 @@
       return;
     }
     const isOpen = window.Sidebar.isOpen();
+    let velocity = 0;
     if (isMoving) {
+      velocity = spring.velocityNow();
       stopSpring();
     } else {
       width = sidebarEl.offsetWidth;
@@ -264,7 +267,7 @@
     sidebarEl.style.visibility = 'visible';
     scrimEl.style.visibility = 'visible';
     paint(offset);
-    settle(isOpen, 0, true);
+    settle(isOpen, velocity, true);
   }
 
   // spring.js carries it on from the finger, at the finger's speed.

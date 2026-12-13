@@ -722,16 +722,25 @@ describe('opening and shutting by tap', () => {
     assert.deepEqual(swipe.calls, ['hide']);
   });
 
-  it('a tap while it springs turns it around from where it is', () => {
+  it('a tap while it springs turns it around from where it is, at the speed it had', () => {
     const swipe = startSwipe();
     swipe.document.body.classList.add('sidebar-animate');
     tapTo(swipe, true);
     for (let i = 0; i < 6; i++) runFrame(swipe);
     const where = offsetOf(swipe);
+    const speed = swipe.window.Spring.springAt({
+      from: -SIDEBAR_WIDTH, to: 0, velocity: 0, elapsedMs: 6 * FRAME_MS,
+    }).velocity;
     tapTo(swipe, false);
     assert.ok(Math.abs(offsetOf(swipe) - where) < 1, `held at ${offsetOf(swipe)} vs ${where}`);
     const offsets = runToRest(swipe);
-    assert.ok(offsets[0] < where, 'heads back shut');
+    const expected = swipe.window.Spring.springAt({
+      from: where, to: -SIDEBAR_WIDTH, velocity: speed, elapsedMs: FRAME_MS,
+    }).offset;
+    assert.ok(Math.abs(offsets[0] - expected) < 1, `first frame ${offsets[0]} vs ${expected}`);
+    // Still moving out a moment, then back: no dead stop at the tap.
+    assert.ok(offsets[0] > where, 'carries on the way it was going');
+    assert.ok(Math.min(...offsets) < where, 'then heads back shut');
     assert.equal(swipe.state.isOpen, false);
   });
 
