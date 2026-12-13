@@ -100,6 +100,24 @@ describe('motion tokens in scripts', () => {
 });
 
 describe('motion token ranges', () => {
+  // A popup that grows from 88% over 400ms reads as a zoom, not an opening.
+  it('opens popups quickly from just under full size', () => {
+    const ms = readMotionMs('--duration-pop');
+    assert.ok(ms >= 150 && ms <= 250, `--duration-pop is ${ms}ms`);
+    const tokens = readFileSync(new URL('tokens.css', ROOT), 'utf8');
+    const scale = Number(tokens.match(/--pop-from-scale:\s*([\d.]+);/)[1]);
+    assert.ok(scale >= 0.94 && scale < 1, `popups grow from ${scale}`);
+    const styles = readFileSync(new URL('styles.css', ROOT), 'utf8');
+    assert.doesNotMatch(styles, /scale\(0\.8\d\)/);
+    assert.doesNotMatch(styles, /modal-blow-up var\(--duration-flash\)/);
+  });
+
+  it('moves the tour light at the slow step', () => {
+    const styles = readFileSync(new URL('styles.css', ROOT), 'utf8');
+    const rule = styles.slice(styles.indexOf('.coach-spot,\n.coach-card {'));
+    assert.match(rule.slice(0, 300), /left var\(--duration-slow\)/);
+  });
+
   it('keeps each length inside the range apps use', () => {
     const ranges = {
       '--duration-fast': [100, 200],
