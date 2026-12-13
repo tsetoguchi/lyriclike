@@ -1169,8 +1169,30 @@
   // One letter per line ("A", "B", ...) grouping lines whose last words rhyme;
   // lines with no word get ''. A word the dictionary lacks starts a new group,
   // unless it ended an earlier line too.
+  //
+  // Only each line's last word counts, so the letters are kept per
+  // dictionary by the stanza's last words: typing inside a line, or in
+  // another stanza, finds them already worked out.
+  const schemeCache = new WeakMap();
+  const SCHEME_CACHE_SIZE = 64;
+
   function computeRhymeScheme(index, lines) {
-    return computeRhymeLabels(index, lines).map(toLabelLetter);
+    if (!index || typeof index !== 'object') {
+      return computeRhymeLabels(index, lines).map(toLabelLetter);
+    }
+    let cache = schemeCache.get(index);
+    if (!cache) {
+      cache = new Map();
+      schemeCache.set(index, cache);
+    }
+    const key = lines.map(getLastWord).join('\n');
+    let scheme = cache.get(key);
+    if (!scheme) {
+      scheme = computeRhymeLabels(index, lines).map(toLabelLetter);
+      if (cache.size >= SCHEME_CACHE_SIZE) cache.delete(cache.keys().next().value);
+      cache.set(key, scheme);
+    }
+    return scheme.slice();
   }
 
   // A word the dictionary lacks has no sound to compare, but the same made-up

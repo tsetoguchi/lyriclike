@@ -76,6 +76,28 @@ html {
   outline-offset: var(--focus-ring-offset);
 }
 
+/* The first stop for a keyboard: past the sidebar, straight to the lyrics.
+   Out of sight until it has focus. */
+.skip-link {
+  position: fixed;
+  top: var(--space-3);
+  left: var(--space-3);
+  z-index: var(--z-splash);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-family: var(--font-ui);
+  font-size: var(--text-subhead);
+  font-weight: var(--weight-bold);
+  text-decoration: none;
+  transform: translateY(calc(-100% - var(--space-6)));
+}
+
+.skip-link:focus {
+  transform: none;
+}
+
 body {
   /* Text that sets no size of its own: the browser's 16px default, as it
      was before the root became 17px, growing with the reader's size. */
@@ -732,10 +754,10 @@ header .nav-icon circle {
    just jump. */
 .coach-spot,
 .coach-card {
-  transition: left var(--duration-glide) var(--ease-glide),
-    top var(--duration-glide) var(--ease-glide),
-    width var(--duration-glide) var(--ease-glide),
-    height var(--duration-glide) var(--ease-glide);
+  transition: left var(--duration-slow) var(--ease-glide),
+    top var(--duration-slow) var(--ease-glide),
+    width var(--duration-slow) var(--ease-glide),
+    height var(--duration-slow) var(--ease-glide);
 }
 
 /* The first place is taken where it stands, not glided to from the corner. */
@@ -749,7 +771,7 @@ header .nav-icon circle {
 }
 
 .coach-tour.is-open .coach-card {
-  animation: modal-blow-up var(--duration-flash) var(--ease-pop);
+  animation: modal-blow-up var(--duration-pop) var(--ease-pop);
 }
 
 @keyframes coach-fade-out {
@@ -768,7 +790,7 @@ header .nav-icon circle {
    blink. */
 .coach-card.is-new-step .coach-title,
 .coach-card.is-new-step .coach-text {
-  animation: coach-words-in var(--duration-glide) var(--ease-glide);
+  animation: coach-words-in var(--duration-slow) var(--ease-glide);
 }
 
 /* The panels' slate card, a radius step smaller to suit its size. The edge
@@ -1247,9 +1269,25 @@ header .nav-icon circle {
 
   /* Signed in, nothing is left over the lyrics: the account is in the
      sidebar and the switches are in the bar, so the header goes. Signed out,
-     it stays for the wordmark and Log in and Sign up. */
+     it stays for the wordmark and Log in and Sign up. It goes off screen
+     rather than away, so its title stays the page's heading for screen
+     readers; the link in it is hidden, so Tab never lands on it unseen. */
   body.signed-in header {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  body.signed-in header > :not(.header-left),
+  body.signed-in .header-left > :not(h1) {
     display: none;
+  }
+
+  body.signed-in header h1 a {
+    visibility: hidden;
   }
 }
 
@@ -1753,6 +1791,16 @@ header .nav-icon circle {
   transition: none;
 }
 
+/* The panel is showing a looked-up word, so the picked word steps back:
+   plain letters on a faint wash, until the panel returns to it. */
+#lyrics-highlight.is-looking-up .lyric-word.highlight-word {
+  color: inherit;
+}
+
+#lyrics-highlight.is-looking-up .lyric-word.highlight-word::before {
+  opacity: 0.35;
+}
+
 /* Desktop only: the word under the pointer. */
 #lyrics-highlight .lyric-word.is-hovered {
   color: var(--accent);
@@ -2020,7 +2068,7 @@ header .nav-icon circle {
   margin-top: var(--space-2);
   font-size: var(--text-subhead);
   line-height: var(--line-pitch);
-  opacity: 0.8;
+  opacity: 0.9;
 }
 
 /* A first visit's way into the sample, under the greeting, kept quiet. It is the one
@@ -2694,6 +2742,16 @@ header .nav-icon circle {
   font-size: var(--text-body);
   font-weight: var(--weight-bold);
   color: var(--accent);
+}
+
+/* Amber letters vanish on the light paper (1.75:1), so there the word wears
+   the same highlighter as the picked word in the lyric: dark letters on
+   solid amber. */
+:root[data-theme="light"] .selected-word-bar .word {
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
+  background: var(--picked-fill);
+  color: var(--picked-ink);
 }
 
 #rhyme-results {
@@ -3533,11 +3591,11 @@ body:not(.signed-in) .invite-btn {
   /* The header keeps its buttons on one line; the menu's text may wrap. */
   white-space: normal;
   /* Blows up like the dialogs, from the corner under the account button:
-     the same start size and curve, quick out, then a long settle. */
+     the same start size, curve and length. */
   transform-origin: top right;
   transition:
     opacity var(--duration-base) var(--ease-enter),
-    transform var(--duration-flash) var(--ease-pop),
+    transform var(--duration-pop) var(--ease-pop),
     visibility 0s;
 }
 
@@ -3548,7 +3606,7 @@ body:not(.signed-in) .invite-btn {
   display: flex;
   opacity: 0;
   visibility: hidden;
-  transform: scale(0.88);
+  transform: scale(var(--pop-from-scale));
   transition:
     opacity var(--duration-base) var(--ease-exit),
     transform var(--duration-base) var(--ease-exit),
@@ -3935,9 +3993,9 @@ a.account-menu-item {
   background: var(--panel-card);
   border: var(--hairline) solid var(--panel-rim);
   border-radius: var(--panel-radius);
-  box-shadow: var(--panel-shadow);
-  transform: scale(0.88);
-  transition: transform var(--duration-flash) var(--ease-enter);
+  box-shadow: var(--dialog-shadow);
+  transform: scale(var(--pop-from-scale));
+  transition: transform var(--duration-pop) var(--ease-enter);
   display: flex;
   flex-direction: column;
 }
@@ -4016,7 +4074,7 @@ a.account-menu-item {
 }
 
 @keyframes modal-blow-up {
-  from { opacity: 0; transform: scale(0.88); }
+  from { opacity: 0; transform: scale(var(--pop-from-scale)); }
   to { opacity: 1; transform: none; }
 }
 
@@ -4026,7 +4084,7 @@ a.account-menu-item {
 
 .modal-overlay.open .modal-panel,
 #password-overlay.open #password-panel {
-  animation: modal-blow-up var(--duration-flash) var(--ease-pop);
+  animation: modal-blow-up var(--duration-pop) var(--ease-pop);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -4133,7 +4191,7 @@ a.account-menu-item {
   font-family: var(--font-ui);
   font-size: var(--text-subhead);
   outline: none;
-  transition: background var(--duration-base) var(--ease-standard), box-shadow var(--duration-base) var(--ease-standard);
+  transition: background var(--duration-base) var(--ease-standard);
 }
 
 /* Callout size on touch screens, because a smaller field makes iOS zoom the
@@ -4148,17 +4206,22 @@ a.account-menu-item {
   background: var(--panel-field-hover);
 }
 
+/* The ring is an outline, not a box-shadow: the email field takes focus as
+   the log in popup grows open, and a shadow ring there held that frame for
+   about 120ms in Chrome. An outline draws the same 2px ring for almost
+   nothing. */
 .modal-input:focus {
   background: var(--panel-field);
-  box-shadow: 0 0 0 2px var(--accent-border);
+  outline: 2px solid var(--accent-border);
+  outline-offset: 0;
 }
 
 .modal-input::placeholder {
   color: var(--ink-faded);
 }
 
-/* Forced colours drop the focus glow, so a field shows the outline the
-   rest of the page uses. */
+/* Forced colours draw the ring in the system colour, offset like the
+   outline the rest of the page uses. */
 @media (forced-colors: active) {
   .modal-input:focus,
   .field-with-action:has(> .modal-input:focus) {
@@ -4190,7 +4253,8 @@ a.account-menu-item {
 
 .field-with-action:has(> .modal-input:focus) {
   background: var(--panel-field);
-  box-shadow: 0 0 0 2px var(--accent-border);
+  outline: 2px solid var(--accent-border);
+  outline-offset: 0;
 }
 
 .field-with-action > .modal-input,
@@ -4201,6 +4265,7 @@ a.account-menu-item {
   background: transparent;
   border: none;
   box-shadow: none;
+  outline: none;
   text-overflow: ellipsis;
 }
 
@@ -4821,6 +4886,13 @@ body.sidebar-open #sidebar-scrim {
   body.sidebar-animate.sidebar-open #sidebar,
   body.sidebar-animate #app-content {
     transition: none;
+  }
+
+  /* While it slides left it passes under the rhymes panel, never over. */
+  .resize-handle,
+  .rhymes-panel {
+    position: relative;
+    z-index: 1;
   }
 }
 
@@ -7292,5 +7364,81 @@ body.signed-in .sidebar-links {
   *, *::before, *::after {
     transition-duration: 0.01ms !important;
     transition-delay: 0s !important;
+  }
+}
+
+/* The sheet stays put. On a desktop the title, the words and the bar start
+   at one spot, worked out from the window's width alone, so opening or
+   closing the rhymes panel, the first pause of a first visit, or a gutter
+   switch never moves the words. The spot is where the sheet sits with the
+   sidebar and the rhymes panel both open, when the window has room for
+   all three; narrower, the sidebar has to push it, and only then does it
+   move. --sheet-pin-gap is the room left over beside the sheet, the
+   sidebar folded and the rhymes panel open. */
+@media (min-width: 769px) {
+  .lyrics-panel {
+    --sheet-pin-width: calc(var(--gutter-syllables) + var(--sheet-text-pinned)
+      + var(--editor-pad) * 2 + var(--gutter-scheme));
+    --sheet-pin-gap: calc(100vw - var(--rail-width) - var(--rhymes-panel-width)
+      - var(--resize-handle-width) - var(--sheet-pin-width));
+    --sheet-pin-left: calc(var(--rail-width) + max(0px, var(--sheet-pin-gap)) / 2
+      + clamp(0px, var(--sheet-pin-gap), var(--sidebar-width) - var(--rail-width)) / 2);
+    --sheet-panel-left: var(--rail-width);
+    /* A hidden syllable gutter hands its width to the margin, so the words
+       stay where they were and only the counts go. */
+    padding-left: calc(max(0px, var(--sheet-pin-left) - var(--sheet-panel-left))
+      + var(--gutter-syllables) - var(--sheet-syllables));
+    /* The margins swap at once: the words no longer move, so there is
+       nothing to ease, and easing a width lays the page out every frame. */
+    transition: none;
+  }
+
+  .page-notice,
+  .page-sharing,
+  .panel-header,
+  .preview-sheet {
+    margin-left: 0;
+  }
+
+  .lyrics-area {
+    justify-content: flex-start;
+  }
+
+  /* The bar starts under the words, not centred under the panel. */
+  .lyric-bar {
+    margin-left: calc(var(--sheet-syllables) + var(--editor-pad) - var(--space-2));
+    width: calc(100% - var(--sheet-syllables) - var(--editor-pad) - var(--space-6));
+  }
+
+}
+
+/* With nothing on its right (signed out, no Share), the bar hugs the
+   switches instead of trailing an empty half. It stops being a size
+   container to do so, which only the narrow icon-only bar needs. */
+@media (min-width: 1200px) {
+  .lyric-bar:not(:has(.lyric-bar-actions > :not([hidden]))) {
+    container-type: normal;
+    width: fit-content;
+  }
+}
+
+@media (min-width: 1200px) {
+  body.sidebar-open .lyrics-panel {
+    --sheet-panel-left: var(--sidebar-width);
+  }
+
+  /* The sidebar slides on the compositor; the page beside it takes its new
+     margin at once instead of re-laying out every frame. Where the window is
+     too narrow for the sheet to stay put, sidebar.js slides the sheet the
+     same way. */
+  body.sidebar-animate #app-content {
+    transition: none;
+  }
+
+  /* While it slides left it passes under the rhymes panel, never over. */
+  .resize-handle,
+  .rhymes-panel {
+    position: relative;
+    z-index: 1;
   }
 }
