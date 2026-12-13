@@ -400,8 +400,23 @@ a.rhyme-word:focus-visible {
 .letter-jump {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2) var(--space-3);
+  gap: var(--space-1);
   margin-bottom: var(--space-4);
+}
+
+/* Each letter is 24px wide and 32px tall to hit, at least the 24px a
+   pointer target needs; the gap shrinks so all 26 still fit on one row. */
+.letter-jump a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--space-6);
+  min-height: var(--space-8);
+  border-radius: var(--radius-sm);
+}
+
+.letter-jump a:hover {
+  background: var(--ink-wash-strong);
 }
 
 .site-footer {

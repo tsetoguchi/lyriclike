@@ -53,9 +53,16 @@
   /* A word under the pointer warms to amber and cools back at one pace:
      the base step, inside the 100-200ms that apps give a hover. */
   --duration-hover: var(--duration-base);
-  /* Something travelling across the page, like the tour's light: long
-     enough to follow, eased at both ends so it neither leaps nor crawls. */
+  /* Something travelling across the page: long enough to follow, eased at
+     both ends so it neither leaps nor crawls. The tour's light moves at
+     the slow step instead: it is followed once per step, and a long glide
+     made each step wait. */
   --duration-glide: 0.45s;
+  /* A popup or menu opening: a short grow from just under full size, about
+     the 200ms system menus and sheets take. From much smaller, or for
+     longer, it reads as a zoom. */
+  --duration-pop: var(--duration-base);
+  --pop-from-scale: 0.96;
   /* How long a wait goes before loading bars show, so a quick answer never
      flashes grey. Scripts that show loading read it too. */
   --delay-loading-show: 250ms;
@@ -151,6 +158,10 @@
   --gutter-syllables: 56px;
   --gutter-scheme: 44px;
   --sheet-text: 720px;          /* longest lyric line before it wraps */
+  /* The line width the desktop sheet keeps room for when it picks its one
+     spot (styles.css, "The sheet stays put"). Longer lines still fit when
+     there is room; they just never decide where the words start. */
+  --sheet-text-pinned: 600px;
   --rhymes-panel-width: 380px;
   --drawer-width: 320px;
   --sidebar-width: 260px;
@@ -285,6 +296,10 @@
   --panel-fill-strong-hover: #343d4b;
   --panel-button-ink: #c9d0da;
   --panel-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+  /* Dialogs open over the dark scrim, where a black shadow cannot be seen,
+     and drawing it cost the first open a 55ms frame (60ms against 7ms
+     without it, Chrome, desktop). The rim marks the edge instead. */
+  --dialog-shadow: none;
   /* The closed rhymes panel's chip: lifted off the page, far less than a
      panel, and its arrow's round button. */
   --chip-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
@@ -299,7 +314,7 @@
   --bar-fill: #1b212c;
   --bar-chip: #2c3441;
   --bar-chip-hover: #242b38;
-  --bar-ink-off: #7d8899;
+  --bar-ink-off: #8b96a6;
   --bar-ink-on: #eef1f6;
   /* A step under --text-subhead: the bar's words sit quieter than the lyrics. */
   --bar-text: calc(14 * var(--type-unit));
@@ -460,6 +475,8 @@
   --panel-fill-strong-hover: oklch(89% 0.01 85);
   --panel-button-ink: oklch(33% 0.02 255);
   --panel-shadow: 0 1px 2px oklch(30% 0.02 70 / 0.06), 0 16px 40px oklch(30% 0.02 70 / 0.14);
+  /* On the light scrim the shadow is what lifts a dialog, so it stays. */
+  --dialog-shadow: var(--panel-shadow);
   --chip-shadow: 0 1px 2px oklch(30% 0.02 70 / 0.06), 0 4px 14px oklch(30% 0.02 70 / 0.1);
   --shadow-popup: 0 1px 2px oklch(30% 0.02 70 / 0.08), 0 10px 28px oklch(30% 0.02 70 / 0.16);
 
@@ -475,13 +492,14 @@
   --bar-ink-on: var(--ink);
 
   /* Rhyme words and scheme letters: the same hues, deepened until each
-     reads as a letter on the paper. The dots keep the dark hues. */
-  --rhyme-perfect: oklch(52% 0.13 158);
-  --rhyme-family: oklch(52% 0.15 255);
-  --rhyme-additive: oklch(51% 0.1 100);
-  --rhyme-subtractive: oklch(54% 0.16 45);
-  --rhyme-assonance: oklch(53% 0.18 355);
-  --rhyme-consonance: oklch(52% 0.16 292);
+     reads as a letter on a rhyme chip, hovered too (4.5:1 on the hover
+     tint, test/light-contrast.test.mjs). The dots keep the dark hues. */
+  --rhyme-perfect: oklch(48% 0.13 158);
+  --rhyme-family: oklch(50% 0.15 255);
+  --rhyme-additive: oklch(50% 0.1 100);
+  --rhyme-subtractive: oklch(51% 0.16 45);
+  --rhyme-assonance: oklch(52% 0.18 355);
+  --rhyme-consonance: oklch(51% 0.16 292);
   --scheme-0: var(--rhyme-perfect);
   --scheme-1: var(--rhyme-family);
   --scheme-2: var(--rhyme-additive);
