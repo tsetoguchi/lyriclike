@@ -10,13 +10,12 @@
 (function definePreviewSwipe() {
   'use strict';
 
-  // Let go past this share of the width, the preview closes.
-  const CLOSE_SHARE = 0.5;
-  // A flick this fast closes it however far it went.
-  const FLICK_PX_PER_MS = 0.5;
-  // Movement before the drag picks a direction; a mostly vertical one is a
-  // scroll and is left alone.
-  const SLOP_PX = 10;
+  // Let go past the close share of the width, or flicked at the dismiss
+  // speed, the preview closes. Movement within the slop picks no direction
+  // yet; a mostly vertical one is a scroll and is left alone. In tokens.css.
+  const CLOSE_TOKEN = '--preview-close-share';
+  const FLICK_TOKEN = '--dismiss-flick';
+  const SLOP_TOKEN = '--touch-slop';
   const PANEL_SELECTOR = '.lyrics-panel';
   // The bar an extension gave the preview: whatever in it isn't the words.
   const BAR_SELECTOR = '#page-preview > :not(.preview-sheet)';
@@ -35,15 +34,16 @@
 
   // Pure: whether a drag has gone far enough right that letting go closes.
   function isPastShare({ dx, width }) {
-    return dx > width * CLOSE_SHARE;
+    return dx > width * readMotionNumber(CLOSE_TOKEN);
   }
 
   // Pure: whether a drag let go here closes the preview. A flick back left
   // keeps it however far it went.
   function isClosedAfterRelease({ dx, elapsedMs, width }) {
     const speed = elapsedMs > 0 ? dx / elapsedMs : 0;
-    if (speed >= FLICK_PX_PER_MS) return true;
-    if (speed <= -FLICK_PX_PER_MS) return false;
+    const flick = readMotionNumber(FLICK_TOKEN);
+    if (speed >= flick) return true;
+    if (speed <= -flick) return false;
     return isPastShare({ dx, width });
   }
 
@@ -99,7 +99,8 @@
   // The first moves past the slop decide: rightward is this drag; a scroll,
   // or a swipe left, is left alone.
   function isDragRight(dx, dy) {
-    if (Math.abs(dx) < SLOP_PX && Math.abs(dy) < SLOP_PX) return null;
+    const slop = readMotionNumber(SLOP_TOKEN);
+    if (Math.abs(dx) < slop && Math.abs(dy) < slop) return null;
     return dx > Math.abs(dy);
   }
 

@@ -14,16 +14,13 @@
   const LYRICS_TAB = 'lyrics';
   const RHYMES_TAB = 'rhymes';
   const PHONE_QUERY = '(max-width: 768px)';
-  // Matches sidebar-swipe.js's edge strip.
-  const EDGE_PX = 20;
-  // Movement before the drag picks a direction; a mostly vertical one is a
-  // scroll and is left alone. Matches sidebar-swipe.js.
-  const SLOP_PX = 10;
-  // Clearly sideways: this many times more across than down.
-  const SIDEWAYS_RATIO = 1.5;
-  // How far the screen underneath moves, as a share of the width, when the
-  // rhymes fully cover it. iOS moves the screen under a push about this much.
-  const UNDER_SHIFT = 0.3;
+  // The same edge strip and slop as sidebar-swipe.js. A drag is sideways
+  // past the sideways ratio, and the screen under the rhymes shifts by the
+  // under shift (tokens.css).
+  const EDGE_TOKEN = '--touch-edge';
+  const SLOP_TOKEN = '--touch-slop';
+  const SIDEWAYS_TOKEN = '--swipe-sideways';
+  const UNDER_SHIFT_TOKEN = '--rhymes-under-shift';
   // On .main and <body> while a finger drags or the spring runs: both
   // screens show, stacked.
   const SWIPING_CLASS = 'is-tab-swiping';
@@ -60,8 +57,9 @@
   // Pure: whether the first moves are this tab's swipe. True, false (a scroll
   // or the other way, left alone), or null while too small to tell.
   function isTabDrag({ tab, dx, dy }) {
-    if (Math.abs(dx) < SLOP_PX && Math.abs(dy) < SLOP_PX) return null;
-    if (Math.abs(dx) < Math.abs(dy) * SIDEWAYS_RATIO) return false;
+    const slop = readMotionNumber(SLOP_TOKEN);
+    if (Math.abs(dx) < slop && Math.abs(dy) < slop) return null;
+    if (Math.abs(dx) < Math.abs(dy) * readMotionNumber(SIDEWAYS_TOKEN)) return false;
     return dx * towardOther(tab) > 0;
   }
 
@@ -115,7 +113,7 @@
   function canStartAt(touch, target) {
     if (spring) return mainEl.contains(target);
     if (isBusy()) return false;
-    if (touch.clientX <= EDGE_PX && currentTab() !== RHYMES_TAB) return false;
+    if (touch.clientX <= readMotionNumber(EDGE_TOKEN) && currentTab() !== RHYMES_TAB) return false;
     return canSwipeFrom(target);
   }
 
@@ -133,7 +131,7 @@
       { el: document.querySelector('.rhymes-panel'), frameAt: at => ({ transform: `translateX(${at}px)` }) },
       {
         el: document.querySelector('.lyrics-panel'),
-        frameAt: at => ({ transform: `translateX(${-UNDER_SHIFT * width * coverAt(at)}px)` }),
+        frameAt: at => ({ transform: `translateX(${-readMotionNumber(UNDER_SHIFT_TOKEN) * width * coverAt(at)}px)` }),
       },
     ];
     for (const selector of ['.rhymes-chip', '.bottom-nav']) {
@@ -202,7 +200,7 @@
       const dy = touch.clientY - drag.startY;
       // Caught in motion, either way is a drag; dropped, they settle.
       const isMine = drag.isCaught
-        ? (Math.abs(dx) < SLOP_PX && Math.abs(dy) < SLOP_PX ? null : Math.abs(dx) > Math.abs(dy))
+        ? (Math.abs(dx) < readMotionNumber(SLOP_TOKEN) && Math.abs(dy) < readMotionNumber(SLOP_TOKEN) ? null : Math.abs(dx) > Math.abs(dy))
         : isTabDrag({ tab: drag.tab, dx, dy });
       if (isMine === null) return;
       if (!isMine) {

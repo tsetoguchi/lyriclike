@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it, mock } from 'node:test';
 import vm from 'node:vm';
+import { motionGlobals } from './support/motion.mjs';
 
 const SOURCE = readFileSync(new URL('../switch-name-hold.js', import.meta.url), 'utf8');
 const HOLD_MS = 350;
@@ -37,7 +38,7 @@ function startHold({ inBar = true } = {}) {
   const document = {
     getElementById: id => ({ ...buttons, 'bar-switches': barEl, 'switch-name': nameEl })[id],
   };
-  vm.runInNewContext(SOURCE, { window, document, setTimeout, clearTimeout, Math });
+  vm.runInNewContext(SOURCE, { window, document, setTimeout, clearTimeout, Math, ...motionGlobals });
   return { buttons, nameEl, moments };
 }
 

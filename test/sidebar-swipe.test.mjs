@@ -10,6 +10,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import vm from 'node:vm';
+import { motionGlobals } from './support/motion.mjs';
 
 const SOURCE = readFileSync(new URL('../sidebar-swipe.js', import.meta.url), 'utf8');
 // spring.js runs first, as in index.html: the sidebar's spring is shared.
@@ -144,6 +145,7 @@ function startSwipe(options = {}) {
   const context = vm.createContext({
     window, document, requestAnimationFrame, cancelAnimationFrame, getComputedStyle,
     performance: { now: () => clock.now },
+    readMotionNumber: motionGlobals.readMotionNumber,
     isMotionReduced: () => isMotionReduced,
   });
   vm.runInContext(SPRING_SOURCE, context);

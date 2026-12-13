@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it, mock } from 'node:test';
 import vm from 'node:vm';
+import { motionGlobals } from './support/motion.mjs';
 
 const SOURCE = readFileSync(new URL('../page-menu.js', import.meta.url), 'utf8');
 const HOLD_MS = 500;
@@ -61,7 +62,10 @@ function setUp() {
   };
   vm.runInNewContext(SOURCE, {
     window, document, setTimeout, clearTimeout, Math, Object, Number, String,
-    innerHeight: 800, readMotionMs: () => 0,
+    innerHeight: 800,
+    // The hold stays real; every slide is instant.
+    readMotionMs: token => (token === '--duration-hold-menu' ? motionGlobals.readMotionMs(token) : 0),
+    readMotionNumber: motionGlobals.readMotionNumber,
   });
   const ran = [];
   const row = makeElement();
