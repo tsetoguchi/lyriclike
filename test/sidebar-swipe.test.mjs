@@ -410,7 +410,7 @@ describe('swiping the sidebar', () => {
     assert.deepEqual(swipe.calls, ['show']);
   });
 
-  it('a tap on the scrim or a button while it springs is sidebar.js\'s to finish', () => {
+  it('before the page may animate, a tap while it springs is sidebar.js\'s to finish', () => {
     const swipe = startSwipe();
     swipe.handlers.touchstart(at(swipe, 0, touchEvent(5, 200, 0, swipe.pageEl)));
     swipe.handlers.touchmove(at(swipe, 10, touchEvent(25, 200, 10, swipe.pageEl)));
@@ -654,7 +654,7 @@ describe('the released spring on the compositor', () => {
     assert.ok(Math.abs(offsetOf(swipe) - expected) < 1, `held at ${offsetOf(swipe)} vs ${expected}`);
   });
 
-  it('a tap on the scrim or a button while it springs hands it to sidebar.js from where it is', () => {
+  it('before the page may animate, a tap while it springs hands it to sidebar.js from where it is', () => {
     const swipe = releaseVideoSwipe();
     const spring = swipe.sidebarEl.slides[0];
     swipe.clock.now += 60;
@@ -685,4 +685,69 @@ describe('recorded swipes', () => {
       assert.deepEqual(swipe.calls, [fixture.expectOpen ? 'show' : 'hide']);
     });
   }
+});
+
+// A tap on a button, the scrim or a page: sidebar.js flips its state, and
+// the sidebar moves there on the swipe's spring.
+describe('opening and shutting by tap', () => {
+  function tapTo(swipe, isOpen) {
+    if (isOpen) swipe.window.Sidebar.show();
+    else swipe.window.Sidebar.hide();
+    swipe.handlers['sidebar-change']();
+  }
+
+  it('springs open from shut, on the same curve as a release', () => {
+    const swipe = startSwipe();
+    swipe.document.body.classList.add('sidebar-animate');
+    tapTo(swipe, true);
+    assert.equal(offsetOf(swipe), -SIDEBAR_WIDTH);
+    assert.ok(swipe.document.body.classList.contains('sidebar-dragging'));
+    const offsets = runToRest(swipe);
+    const expected = swipe.window.Spring.springAt({ from: -SIDEBAR_WIDTH, to: 0, velocity: 0, elapsedMs: FRAME_MS }).offset;
+    assert.ok(Math.abs(offsets[0] - expected) < 1, `first frame ${offsets[0]} vs ${expected}`);
+    assert.equal(swipe.sidebarEl.style.transform, undefined);
+    assert.equal(swipe.document.body.classList.contains('sidebar-dragging'), false);
+    // sidebar.js was told once, by the tap, not again at rest.
+    assert.deepEqual(swipe.calls, ['show']);
+  });
+
+  it('springs shut from open, and lets touches through on the way', () => {
+    const swipe = startSwipe({ isOpen: true });
+    swipe.document.body.classList.add('sidebar-animate');
+    tapTo(swipe, false);
+    assert.equal(swipe.scrimEl.style.pointerEvents, 'none');
+    assert.ok(swipe.window.SidebarSwipe.isShutting());
+    runToRest(swipe);
+    assert.equal(swipe.sidebarEl.style.transform, undefined);
+    assert.deepEqual(swipe.calls, ['hide']);
+  });
+
+  it('a tap while it springs turns it around from where it is', () => {
+    const swipe = startSwipe();
+    swipe.document.body.classList.add('sidebar-animate');
+    tapTo(swipe, true);
+    for (let i = 0; i < 6; i++) runFrame(swipe);
+    const where = offsetOf(swipe);
+    tapTo(swipe, false);
+    assert.ok(Math.abs(offsetOf(swipe) - where) < 1, `held at ${offsetOf(swipe)} vs ${where}`);
+    const offsets = runToRest(swipe);
+    assert.ok(offsets[0] < where, 'heads back shut');
+    assert.equal(swipe.state.isOpen, false);
+  });
+
+  it('calmed motion keeps the plain slide', () => {
+    const swipe = startSwipe({ isMotionReduced: true });
+    swipe.document.body.classList.add('sidebar-animate');
+    tapTo(swipe, true);
+    assert.equal(runFrame(swipe), 0);
+    assert.equal(swipe.sidebarEl.style.transform, undefined);
+  });
+
+  it('a docked sidebar takes no spring', () => {
+    const swipe = startSwipe({ isDocked: true });
+    swipe.document.body.classList.add('sidebar-animate');
+    tapTo(swipe, true);
+    assert.equal(runFrame(swipe), 0);
+    assert.equal(swipe.sidebarEl.style.transform, undefined);
+  });
 });
