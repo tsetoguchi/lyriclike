@@ -98,16 +98,20 @@
   }
 
   // The chip disappears as the panel comes back, so focus lands on its X.
-  function openFromChip() {
+  // A tap or click (detail 1+) gets no ring: an iPhone tap doesn't focus the
+  // chip, so WebKit would read the move as keyboard use and draw one. Enter,
+  // Space and the shortcut (no event) keep it.
+  function openFromChip(event) {
+    const focusOptions = event && event.detail > 0 ? { focusVisible: false } : undefined;
     if (isPhone()) {
       root.switchMobileTab(RHYMES_TAB, 'chip');
-      closeBtn.focus();
+      closeBtn.focus(focusOptions);
       return;
     }
     main.classList.add(OPENING_CLASS);
     setOpen(true);
     track(OPEN_EVENT, 'chip');
-    closeBtn.focus();
+    closeBtn.focus(focusOptions);
   }
 
   function noteFor({ status, perfectCount }) {
