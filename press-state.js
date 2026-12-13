@@ -22,7 +22,7 @@
     '.lyrics-list-item',
     '.sidebar-item',
   ].join(', ');
-  const SLOP_PX = 10;
+  const SLOP_TOKEN = '--touch-slop';
 
   let press = null;
 
@@ -43,7 +43,7 @@
 
   function onPointerMove(event) {
     if (!press || event.pointerId !== press.id) return;
-    if (Math.hypot(event.clientX - press.x, event.clientY - press.y) > SLOP_PX) release();
+    if (Math.hypot(event.clientX - press.x, event.clientY - press.y) > readMotionNumber(SLOP_TOKEN)) release();
   }
 
   document.addEventListener('pointerdown', onPointerDown, true);

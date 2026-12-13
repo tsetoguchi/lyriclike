@@ -109,7 +109,7 @@
      rhymes chip, the bar switches) sink to --press-scale over the hold, so
      they reach the bottom just as the hold lands and the haptic plays; the
      curve does most of it in the first 100ms, so even a quick tap shows.
-     The hold is the same 350ms the scripts wait (a test checks they match).
+     The hold is the one the scripts wait (they read --duration-hold).
      Letting go springs back on Apple's Spring(duration: 0.3, bounce: 0.15):
      0.6% over, at rest by 320ms. Icon buttons dim instead of sinking, like
      iOS bar buttons, and list rows and rhyme words take a wash: those are
@@ -120,6 +120,56 @@
   --ease-press: cubic-bezier(0.2, 0.9, 0.3, 1);
   --duration-press-release: 320ms;
   --ease-press-release: linear(0, 0.033, 0.114, 0.218, 0.332, 0.443, 0.547, 0.64, 0.719, 0.786, 0.841, 0.885, 0.919, 0.946, 0.966, 0.98, 0.99, 0.997, 1.002, 1.004, 1.006, 1.006, 1.006, 1.006, 1);
+  /* The page menu (page-menu.js) waits longer than the buttons' hold. */
+  --duration-hold-menu: 500ms;
+  /* A click this soon after a hold ends is that hold's, not a new tap. */
+  --duration-after-hold: 500ms;
+  /* Long enough to outlast the gap between words, short enough to feel like
+     the page noticed the writer stop (quiet-start.js). */
+  --duration-quiet-pause: 1500ms;
+
+  /* Touch. Scripts read these plain numbers with readMotionNumber in
+     motion.js. A finger that wanders further than the slop before a hold or
+     a drag picks its way is scrolling, or still deciding. The edge is the
+     strip by the screen's left side where a swipe always means the sidebar. */
+  --touch-slop: 10px;
+  --touch-edge: 20px;
+
+  /* The release spring every phone swipe shares (spring.js): the sidebar,
+     the rhymes, and a tap that opens the sidebar. Critically damped, so it
+     never bounces, and takes about the response to swing most of the way.
+     Fit to iPhone Mail's tap into a message, recorded frame by frame: it
+     settles in about 240ms, and 290 stays within 2% of its curve the whole
+     way (spring-fit, 2026-12-13). At 350 ours took 325. */
+  --spring-response: 290ms;
+  /* UIScrollView's rubber band: pulled past an end, it gives less and less. */
+  --spring-rubber-band: 0.55;
+  /* The finger's speed at release is read from its last moves only: a slow
+     drag ending in a flick is a flick, and a fast one that stopped is still. */
+  --swipe-velocity-window: 100ms;
+  /* Let go faster than this, in px per ms, a swipe was thrown and goes the
+     way it was thrown, as an iOS paging scroll view does. Slower, it settles
+     at the nearer end. Recorded on the owner's iPhone
+     (test/fixtures/swipe-feel): flicks let go at 0.96 or more, a hand easing
+     off still drifts at up to 0.21, a steady everyday drag runs at about 0.5. */
+  --swipe-flick: 0.4;
+  /* Clearly sideways: this many times more across than down. */
+  --swipe-sideways: 1.5;
+  /* Let go slowly, the sidebar leaves the end it started at only once it is
+     this share of the way to the other. At half, the owner's "changed my
+     mind" drags (test/fixtures/swipe-feel) went just past it and opened it. */
+  --sidebar-leave-share: 0.6;
+  /* How far the screen under the rhymes moves, as a share of the width, when
+     they fully cover it. iOS moves the screen under a push about this much. */
+  --rhymes-under-shift: 0.3;
+  /* A screen dragged away (a word's meaning sheet down, an old version's
+     preview right) goes if flicked at least this fast, in px per ms, however
+     far it went. Slower, it goes only past its share of the way. */
+  --dismiss-flick: 0.5;
+  --sheet-close-share: 0.3333;
+  --preview-close-share: 0.5;
+  /* Pulled up, a sheet gives only this much, so it can't leave the bottom. */
+  --sheet-up-give: 0.15;
 
   /* Stacking. Only two things ever lift off the page: the bar above the
      lyrics, and a panel over everything. */

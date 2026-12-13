@@ -8,14 +8,14 @@
 
   const SHEET_SELECTOR = '.def-popup';
   const SCRIM_SELECTOR = '.def-overlay';
-  // Let go past this share of the sheet's height, it closes.
-  const CLOSE_SHARE = 1 / 3;
-  // A flick down this fast closes it however far it went.
-  const FLICK_PX_PER_MS = 0.5;
-  // Movement before the drag picks a direction; sideways is not this drag's.
-  const SLOP_PX = 10;
-  // Pulled up, the sheet gives only this much, so it can't leave the bottom.
-  const UP_GIVE = 0.15;
+  // Let go past the close share of the sheet's height, or flicked down at
+  // the dismiss speed, it closes. Pulled up, it gives only the up give, so it
+  // can't leave the bottom. Movement within the slop picks no direction yet;
+  // sideways is not this drag's. All in tokens.css.
+  const CLOSE_TOKEN = '--sheet-close-share';
+  const FLICK_TOKEN = '--dismiss-flick';
+  const SLOP_TOKEN = '--touch-slop';
+  const UP_GIVE_TOKEN = '--sheet-up-give';
   const DRAGGING_CLASS = 'is-dragging';
   const SETTLING_CLASS = 'is-settling';
   // The settle's length in styles.css, so the clean-up waits it out.
@@ -25,13 +25,13 @@
 
   // Pure: whether a drag has gone far enough down that letting go closes it.
   function isPastShare({ dy, height }) {
-    return dy > height * CLOSE_SHARE;
+    return dy > height * readMotionNumber(CLOSE_TOKEN);
   }
 
   // Pure: whether a drag let go here closes the sheet.
   function isClosedAfterRelease({ dy, elapsedMs, height }) {
     const speed = elapsedMs > 0 ? dy / elapsedMs : 0;
-    if (speed >= FLICK_PX_PER_MS) return true;
+    if (speed >= readMotionNumber(FLICK_TOKEN)) return true;
     return isPastShare({ dy, height });
   }
 
@@ -67,7 +67,8 @@
   // Down from a sheet at its top is a drag; anything else is a scroll, or
   // another file's sideways swipe, and is left alone.
   function isDragDown(dx, dy, sheet) {
-    if (Math.abs(dx) < SLOP_PX && Math.abs(dy) < SLOP_PX) return null;
+    const slop = readMotionNumber(SLOP_TOKEN);
+    if (Math.abs(dx) < slop && Math.abs(dy) < slop) return null;
     return dy > Math.abs(dx) && sheet.scrollTop <= 0;
   }
 
@@ -81,7 +82,7 @@
   }
 
   function followFinger() {
-    const offset = drag.dy < 0 ? drag.dy * UP_GIVE : drag.dy;
+    const offset = drag.dy < 0 ? drag.dy * readMotionNumber(UP_GIVE_TOKEN) : drag.dy;
     drag.sheet.style.transform = `translateY(${offset}px)`;
     if (drag.scrim) {
       const share = Math.max(0, Math.min(1, offset / drag.height));

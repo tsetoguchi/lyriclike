@@ -6,9 +6,9 @@
 (function initPageMenu() {
   'use strict';
 
-  const HOLD_MS = 500;
-  // A finger drifting further than this is scrolling the list, not holding.
-  const MOVE_TOLERANCE_PX = 10;
+  const HOLD_TOKEN = '--duration-hold-menu';
+  // A finger drifting past the slop is scrolling the list, not holding.
+  const SLOP_TOKEN = '--touch-slop';
   const TOUCH = 'touch';
   const PICKING_CLASS = 'is-picking';
   // The overlay's fade out in styles.css, waited out before it is hidden.
@@ -28,7 +28,7 @@
   }
 
   function hasMovedTooFar(start, event) {
-    return Math.hypot(event.clientX - start.x, event.clientY - start.y) > MOVE_TOLERANCE_PX;
+    return Math.hypot(event.clientX - start.x, event.clientY - start.y) > readMotionNumber(SLOP_TOKEN);
   }
 
   // iOS never sends contextmenu for a long press, so a timer finds the hold;
@@ -81,7 +81,7 @@
       start = { x: event.clientX, y: event.clientY };
       // Readies the ticks now, so the first slide onto an item plays at once.
       feel('startTicks');
-      timer = setTimeout(hold, HOLD_MS);
+      timer = setTimeout(hold, readMotionMs(HOLD_TOKEN));
     });
     row.addEventListener('pointermove', event => {
       if (isSliding) markPicking(itemAt(event.clientX, event.clientY));

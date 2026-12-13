@@ -10,18 +10,17 @@
 (function defineSidebarSwipe() {
   'use strict';
 
-  // An opening drag may start in the screen's first strip anywhere. Off it,
+  // An opening drag may start in the screen's edge strip anywhere. Off it,
   // only on Lyrics, so the rhymes and the lists keep their own drags.
-  const EDGE_PX = 20;
+  const EDGE_TOKEN = '--touch-edge';
   const LYRICS_TAB = 'lyrics';
   // Movement before the drag picks a direction; a mostly vertical one is a
   // scroll and is left alone. The sidebar moves from where it is crossed, so
   // it never jumps to catch up.
-  const SLOP_PX = 10;
-  // Let go slowly, the sidebar leaves the end it started at only once it is
-  // this share of the way to the other. At half, the owner's "changed my
-  // mind" drags (test/fixtures/swipe-feel) went just past it and opened it.
-  const LEAVE_SHARE = 0.6;
+  const SLOP_TOKEN = '--touch-slop';
+  // Let go slowly, the sidebar leaves the end it started at only past this
+  // share of the way to the other (tokens.css says why it isn't half).
+  const LEAVE_TOKEN = '--sidebar-leave-share';
   // The spring and the finger's speed are spring.js's, shared with the
   // rhymes' swipe (tab-swipe.js) so the two feel alike.
   const {
@@ -45,12 +44,13 @@
 
   // Pure: whether a sidebar let go here at this speed settles open. Thrown,
   // it goes the way it was thrown. Let go slowly, it leaves the end it
-  // started at (wasOpen) only past LEAVE_SHARE; caught in motion, with no
+  // started at (wasOpen) only past the leave share; caught in motion, with no
   // end to start from, it rests at the nearer one.
   function isOpenAfterRelease({ offset: from, velocity, width: span, wasOpen = null }) {
     if (wasOpen === null || isFlick(velocity)) return restingEnd({ from, velocity, ends: [-span, 0] }) === 0;
     const shown = 1 + from / span;
-    return wasOpen ? shown > 1 - LEAVE_SHARE : shown >= LEAVE_SHARE;
+    const leave = readMotionNumber(LEAVE_TOKEN);
+    return wasOpen ? shown > 1 - leave : shown >= leave;
   }
 
   // Pure: whether the sidebar is on the far side of its middle from the end
@@ -95,10 +95,10 @@
     const isOnSidebar = sidebarEl.contains(target) || target === scrimEl;
     // Still moving, it can be caught wherever it shows, or at the edge.
     // Heading shut, only the sidebar itself catches: the scrim is going.
-    if (isShutting()) return sidebarEl.contains(target) || touch.clientX <= EDGE_PX;
-    if (spring) return isOnSidebar || touch.clientX <= EDGE_PX;
+    if (isShutting()) return sidebarEl.contains(target) || touch.clientX <= readMotionNumber(EDGE_TOKEN);
+    if (spring) return isOnSidebar || touch.clientX <= readMotionNumber(EDGE_TOKEN);
     if (window.Sidebar.isOpen()) return isOnSidebar;
-    return touch.clientX <= EDGE_PX || isOnLyrics(target);
+    return touch.clientX <= readMotionNumber(EDGE_TOKEN) || isOnLyrics(target);
   }
 
   function isTabMoving() {
@@ -162,7 +162,7 @@
     // most often a tap sending it back, which sidebar.js turns into a spring
     // (springToTap). It grabs the sidebar only once it drags: held at the
     // touch, each quick tap froze it until the finger lifted.
-    const isCatchPending = isCaught && !sidebarEl.contains(event.target) && touch.clientX > EDGE_PX;
+    const isCatchPending = isCaught && !sidebarEl.contains(event.target) && touch.clientX > readMotionNumber(EDGE_TOKEN);
     if (isCaught && !isCatchPending) {
       stopSpring();
       scrimEl.style.pointerEvents = 'auto';
@@ -182,7 +182,8 @@
   // The first moves past the slop decide: sideways is a swipe, otherwise
   // the touch is the page's and this drag is dropped.
   function isSidewaysDrag(dx, dy) {
-    if (Math.abs(dx) < SLOP_PX && Math.abs(dy) < SLOP_PX) return null;
+    const slop = readMotionNumber(SLOP_TOKEN);
+    if (Math.abs(dx) < slop && Math.abs(dy) < slop) return null;
     return Math.abs(dx) > Math.abs(dy);
   }
 

@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import vm from 'node:vm';
+import { motionGlobals } from './support/motion.mjs';
 
 const read = name => readFileSync(new URL(`../${name}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 
@@ -53,6 +54,7 @@ function fakeEl(id, x, y, { shown = true } = {}) {
 
 const TOKENS = {
   '--duration-fast': 150, '--duration-base': 200, '--duration-bubble': 250, '--stagger-bubble': 150, '--bubble-total-max': 1000,
+  '--duration-quiet-pause': motionGlobals.readMotionMs('--duration-quiet-pause'),
 };
 
 function runQuiet({ text = '', currentUser, NativeShell, bubbles = [], surfaces = [], reduced = false } = {}) {

@@ -6,22 +6,9 @@
 (function defineSpring(root) {
   'use strict';
 
-  // The finger's speed at release is read from its last moves only: a slow
-  // drag ending in a flick is a flick, and a fast one that stopped is still.
-  const VELOCITY_WINDOW_MS = 100;
-  // Let go faster than this, in px per ms, a swipe was thrown and goes the
-  // way it was thrown, as an iOS paging scroll view does. Slower, the finger
-  // was coming to rest, so it settles at the nearer end. Recorded on the
-  // owner's iPhone (test/fixtures/swipe-feel): flicks let go at 0.96 or more,
-  // a hand easing off still drifts at up to 0.21, which used to coast a
-  // nudge over the middle; a steady everyday drag runs at about 0.5.
-  const FLICK_PX_PER_MS = 0.4;
-  // Critically damped, so it never bounces, and takes about this long to
-  // swing most of the way. Fit to iPhone Mail's tap into a message, recorded
-  // frame by frame: it settles in about 240ms, and this stays within 2% of
-  // its curve the whole way (spring-fit, 2026-12-13). At 350 ours took 325.
-  const SPRING_RESPONSE_MS = 290;
-  const SPRING_STIFFNESS = (2 * Math.PI) / SPRING_RESPONSE_MS;
+  // How it feels lives in tokens.css (the release spring block): the spring's
+  // response, the rubber band, the flick speed and the speed window.
+  const stiffness = () => (2 * Math.PI) / readMotionNumber('--spring-response');
   // Close enough to call it resting, in px and px per ms.
   const REST_PX = 0.5;
   const REST_PX_PER_MS = 0.02;
@@ -32,14 +19,12 @@
   const KEYFRAME_STEP_MS = 1000 / 120;
   // A spring longer than this is cut off at its target.
   const MAX_SPRING_MS = 2000;
-  // UIScrollView's rubber band: pulled past an end, it gives less and less.
-  const RUBBER_BAND = 0.55;
 
   // Pure: the finger's speed in px per ms as it let go at endTime, a straight
   // line fitted through the samples ({ x, t }) of the last moments. A finger
   // that stopped first has no samples left in the window, so no speed.
   function releaseVelocity(samples, endTime) {
-    const recent = samples.filter(sample => sample.t >= endTime - VELOCITY_WINDOW_MS);
+    const recent = samples.filter(sample => sample.t >= endTime - readMotionNumber('--swipe-velocity-window'));
     if (recent.length < 2) return 0;
     const meanT = recent.reduce((sum, sample) => sum + sample.t, 0) / recent.length;
     const meanX = recent.reduce((sum, sample) => sum + sample.x, 0) / recent.length;
@@ -54,7 +39,7 @@
 
   // Pure: whether a release at this speed is a throw.
   function isFlick(velocity) {
-    return Math.abs(velocity) >= FLICK_PX_PER_MS;
+    return Math.abs(velocity) >= readMotionNumber('--swipe-flick');
   }
 
   // Pure: of two ends, the one a swipe let go here comes to rest at: the
@@ -66,7 +51,7 @@
 
   // Pure: how far a pull of `over` past an end shows.
   function rubberBand(over, span) {
-    return (1 - 1 / ((over * RUBBER_BAND) / span + 1)) * span;
+    return (1 - 1 / ((over * readMotionNumber('--spring-rubber-band')) / span + 1)) * span;
   }
 
   // Pure: the spring's place and speed elapsedMs after leaving `from` at
@@ -74,11 +59,12 @@
   function springAt({ from, to, velocity, elapsedMs }) {
     const t = Math.max(0, elapsedMs);
     const start = from - to;
-    const pull = velocity + SPRING_STIFFNESS * start;
-    const decay = Math.exp(-SPRING_STIFFNESS * t);
+    const k = stiffness();
+    const pull = velocity + k * start;
+    const decay = Math.exp(-k * t);
     return {
       offset: to + (start + pull * t) * decay,
-      velocity: (velocity - SPRING_STIFFNESS * pull * t) * decay,
+      velocity: (velocity - k * pull * t) * decay,
     };
   }
 

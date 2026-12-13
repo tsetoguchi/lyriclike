@@ -205,13 +205,11 @@
   // letting go. A quick tap still opens them for good (openFromChip).
   // The chip hides as the rhymes show, so the end of the press is heard on
   // the window, by touch events that keep coming after their target hides.
-  // Longer than a tap, shorter than iOS's own long-press callout, like the
-  // bar switches' hold (switch-name-hold.js).
-  const PEEK_HOLD_MS = 350;
-  // A finger that wanders this far before the peek is scrolling.
-  const PEEK_SLOP_PX = 10;
-  // A click this soon after a peek ends is that press's, not a new tap.
-  const AFTER_PEEK_MS = 500;
+  // The same hold, slop and after-hold guard as the bar switches
+  // (switch-name-hold.js), from tokens.css.
+  const PEEK_HOLD_TOKEN = '--duration-hold';
+  const PEEK_SLOP_TOKEN = '--touch-slop';
+  const AFTER_PEEK_TOKEN = '--duration-after-hold';
   let press = null;
   let peekedUntil = 0;
 
@@ -239,12 +237,12 @@
     press = null;
     if (event.pointerType !== 'touch' || !isPhone() || isDismissing) return;
     press = { x: event.clientX, y: event.clientY, isPeeking: false };
-    press.timer = setTimeout(startPeek, PEEK_HOLD_MS);
+    press.timer = setTimeout(startPeek, readMotionMs(PEEK_HOLD_TOKEN));
   }
 
   function onChipPointerMove(event) {
     if (!press || press.isPeeking) return;
-    if (Math.hypot(event.clientX - press.x, event.clientY - press.y) > PEEK_SLOP_PX) cancelPress();
+    if (Math.hypot(event.clientX - press.x, event.clientY - press.y) > readMotionNumber(PEEK_SLOP_TOKEN)) cancelPress();
   }
 
   // Before the peek, a cancelled press (a scroll) just stops the timer.
@@ -266,7 +264,7 @@
     if (!ended) return;
     clearTimeout(ended.timer);
     if (!ended.isPeeking) return;
-    peekedUntil = event.timeStamp + AFTER_PEEK_MS;
+    peekedUntil = event.timeStamp + readMotionMs(AFTER_PEEK_TOKEN);
     // A firmer bump as the peek opens, a light one as it lets go.
     feel('tap');
     dismissToLyrics('peek');

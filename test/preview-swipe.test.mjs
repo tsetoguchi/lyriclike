@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import vm from 'node:vm';
+import { motionGlobals } from './support/motion.mjs';
 
 const SOURCE = readFileSync(new URL('../preview-swipe.js', import.meta.url), 'utf8');
 const PANEL_WIDTH = 400;
@@ -80,7 +81,7 @@ function startSwipe(options = {}) {
     },
   };
   const setTimeout = (run, ms) => timers.push({ run, ms });
-  vm.runInNewContext(SOURCE, { window, document, setTimeout });
+  vm.runInNewContext(SOURCE, { window, document, setTimeout, readMotionNumber: motionGlobals.readMotionNumber });
   const runTimers = () => timers.splice(0).forEach(timer => timer.run());
   return { window, handlers, calls, timers, runTimers, panelEl, mainEl, targetEl, barEl, bodyEl };
 }

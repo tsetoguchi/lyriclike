@@ -88,10 +88,24 @@ describe('motion tokens in scripts', () => {
     assert.deepEqual(found, []);
   });
 
+  // How a touch feels (how far a finger may wander, how long it holds, how
+  // fast a flick is, the spring) lives in tokens.css, so it is tuned in one
+  // place. The spring's own bookkeeping (when to call it resting, the frame
+  // step) stays in spring.js: no one tunes it.
+  it('names no touch or spring number of its own', () => {
+    const TOUCH_SCRIPTS = [
+      'spring.js', 'sidebar-swipe.js', 'tab-swipe.js', 'sheet-drag.js', 'preview-swipe.js',
+      'press-state.js', 'switch-name-hold.js', 'page-menu.js', 'rhymes-close.js', 'quiet-start.js',
+    ];
+    const feel = /const [A-Z_]*(HOLD|SLOP|EDGE(?!_GAP)|FLICK|SHARE|GIVE|SHIFT|RATIO|BAND|RESPONSE|STIFFNESS|WINDOW|PAUSE|TOLERANCE)[A-Z_]* = [\d.(]/;
+    const found = TOUCH_SCRIPTS.filter(path => feel.test(read(path)));
+    assert.deepEqual(found, []);
+  });
+
   it('loads motion.js before any script that reads it', () => {
     const html = read('index.html');
     const readers = PAGE_SCRIPTS
-      .filter(path => path !== 'motion.js' && /readMotion(Ms|Ease)\(/.test(read(path)))
+      .filter(path => path !== 'motion.js' && /readMotion(Ms|Ease|Number)\(/.test(read(path)))
       .map(path => html.indexOf(`src="${path}"`))
       .filter(at => at >= 0);
     const motion = html.indexOf('src="motion.js"');

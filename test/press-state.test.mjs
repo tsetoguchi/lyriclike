@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import vm from 'node:vm';
-import { readMotionMs } from './support/motion.mjs';
+import { motionGlobals } from './support/motion.mjs';
 
 const ROOT = new URL('..', import.meta.url);
 const read = path => readFileSync(new URL(path, ROOT), 'utf8');
@@ -45,6 +45,7 @@ function loadAsWindow() {
       handlers.win[type] = handler;
     },
     Math,
+    ...motionGlobals,
   };
   vm.runInNewContext(SOURCE, context, { filename: 'press-state.js' });
   return handlers;
@@ -131,11 +132,8 @@ describe('press looks in the styles', () => {
   });
 
   it('sinks the held buttons over the hold their scripts wait', () => {
-    const holdMs = readMotionMs('--duration-hold');
-    const peek = Number(read('rhymes-close.js').match(/PEEK_HOLD_MS = (\d+)/)[1]);
-    const name = Number(read('switch-name-hold.js').match(/const HOLD_MS = (\d+)/)[1]);
-    assert.equal(holdMs, peek, 'the chip sinks over its peek hold');
-    assert.equal(holdMs, name, 'a bar switch sinks over its name hold');
+    assert.match(read('rhymes-close.js'), /PEEK_HOLD_TOKEN = '--duration-hold'/, 'the chip sinks over its peek hold');
+    assert.match(read('switch-name-hold.js'), /HOLD_TOKEN = '--duration-hold'/, 'a bar switch sinks over its name hold');
     assert.match(section, /--duration-press-now: var\(--duration-hold\)/);
   });
 

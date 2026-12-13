@@ -12,6 +12,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import vm from 'node:vm';
+import { motionGlobals } from './support/motion.mjs';
 
 const SOURCE = readFileSync(new URL('../tab-swipe.js', import.meta.url), 'utf8');
 const SPRING_SOURCE = readFileSync(new URL('../spring.js', import.meta.url), 'utf8');
@@ -97,6 +98,7 @@ function startTabs(options = {}) {
   const context = vm.createContext({
     window, document,
     getComputedStyle: () => ({ overflowX: 'auto' }),
+    readMotionNumber: motionGlobals.readMotionNumber,
     requestAnimationFrame: callback => clock.frames.push(callback),
     cancelAnimationFrame: id => { clock.frames[id - 1] = null; },
     performance: { now: () => clock.now },

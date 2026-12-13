@@ -205,6 +205,7 @@ function loadSidebar({ isOpen = false, withHaptics = true } = {}) {
   const sidebarContext = vm.createContext({
     window, document, requestAnimationFrame: () => 1, cancelAnimationFrame: () => {},
     performance: { now: () => SLOW_MS },
+    ...motionGlobals,
   });
   vm.runInContext(SPRING_SOURCE, sidebarContext);
   vm.runInContext(SIDEBAR_SOURCE, sidebarContext);

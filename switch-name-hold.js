@@ -4,12 +4,12 @@
 (function defineSwitchNameHold() {
   'use strict';
 
-  // Longer than a tap, shorter than iOS's own long-press callout.
-  const HOLD_MS = 350;
-  // A finger that wanders this far before the name shows is scrolling.
-  const SLOP_PX = 10;
-  // A click this soon after a hold ends is that hold's, not a new tap.
-  const AFTER_HOLD_MS = 500;
+  // Longer than a tap, shorter than iOS's own long-press callout. A finger
+  // that wanders past the slop before the name shows is scrolling, and a
+  // click just after a hold ends is that hold's, not a new tap. In tokens.css.
+  const HOLD_TOKEN = '--duration-hold';
+  const SLOP_TOKEN = '--touch-slop';
+  const AFTER_HOLD_TOKEN = '--duration-after-hold';
   const SWITCH_IDS = ['syllable-toggle', 'rhyme-scheme-toggle', 'internal-rhyme-toggle'];
 
   const barEl = document.getElementById('bar-switches');
@@ -44,13 +44,13 @@
       press.isHeld = true;
       feel('snap');
       showName(buttonEl);
-    }, HOLD_MS);
+    }, readMotionMs(HOLD_TOKEN));
   }
 
   function onPointerMove(event) {
     if (!press || press.isHeld) return;
     const moved = Math.hypot(event.clientX - press.x, event.clientY - press.y);
-    if (moved > SLOP_PX) cancel();
+    if (moved > readMotionNumber(SLOP_TOKEN)) cancel();
   }
 
   function onPointerUp(event) {
@@ -59,7 +59,7 @@
     if (!ended) return;
     clearTimeout(ended.timer);
     if (!ended.isHeld) return;
-    heldUntil = event.timeStamp + AFTER_HOLD_MS;
+    heldUntil = event.timeStamp + readMotionMs(AFTER_HOLD_TOKEN);
     hideName();
   }
 
