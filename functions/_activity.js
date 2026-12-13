@@ -34,6 +34,14 @@ export function recordOpen(env, request, userId, now) {
   `).bind(userId, utcDay(now), platformOf(request)).run());
 }
 
+// Rhyme lookups the page counted (functions/api/activity.js). A number only.
+export function recordLookups(env, request, userId, lookups, now) {
+  return bestEffort(env.lyricalmiracle_db.prepare(`
+    INSERT INTO activity_days (user_id, day, platform, lookups) VALUES (?, ?, ?, ?)
+    ON CONFLICT (user_id, day, platform) DO UPDATE SET lookups = lookups + excluded.lookups
+  `).bind(userId, utcDay(now), platformOf(request), lookups).run());
+}
+
 // A save that landed. Only its line count is kept.
 export function recordSave(env, request, { userId, body, isNewPage }, now) {
   return bestEffort(env.lyricalmiracle_db.prepare(`
