@@ -2576,6 +2576,23 @@ window.addEventListener('resize', handleWindowResize);
 if (window.ResizeObserver) {
   new ResizeObserver(publishBottomNavHeight).observe(bottomNavEl);
 }
+// The observer answers a frame late. An extension's buttons coming or going
+// come with a screen change, so the bar is measured at once and the rhymes
+// chip resting on it takes the new height as part of the new screen, with no
+// slide: it was shown again with the old height (measuring lays the page
+// out), and sliding to the new one moved it while the screen slid in.
+function placeOnNewBarHeight() {
+  const chip = document.getElementById('rhymes-chip');
+  if (!chip) {
+    publishBottomNavHeight();
+    return;
+  }
+  chip.style.transition = 'none';
+  publishBottomNavHeight();
+  getComputedStyle(chip).translate;
+  chip.style.transition = '';
+}
+document.addEventListener('bottom-bar-change', placeOnNewBarHeight);
 
 // The scroller keeps its size while a margin eases open, so its observer never
 // hears the text column beside it narrowing. Placed once, the rhyme letters
