@@ -1247,9 +1247,25 @@ header .nav-icon circle {
 
   /* Signed in, nothing is left over the lyrics: the account is in the
      sidebar and the switches are in the bar, so the header goes. Signed out,
-     it stays for the wordmark and Log in and Sign up. */
+     it stays for the wordmark and Log in and Sign up. It goes off screen
+     rather than away, so its title stays the page's heading for screen
+     readers; the link in it is hidden, so Tab never lands on it unseen. */
   body.signed-in header {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  body.signed-in header > :not(.header-left),
+  body.signed-in .header-left > :not(h1) {
     display: none;
+  }
+
+  body.signed-in header h1 a {
+    visibility: hidden;
   }
 }
 
