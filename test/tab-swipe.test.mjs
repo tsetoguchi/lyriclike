@@ -310,6 +310,15 @@ describe('caught mid-spring', () => {
     return tabs;
   }
 
+  it('says it is moving until the rhymes rest, while the tab still names the old one', () => {
+    const tabs = midSpring();
+    assert.equal(tabs.window.TabSwipe.isMoving(), true);
+    assert.equal(tabs.window.TabSwipe.currentTab(), 'lyrics');
+    runToRest(tabs);
+    assert.equal(tabs.window.TabSwipe.isMoving(), false);
+    assert.equal(tabs.window.TabSwipe.currentTab(), 'rhymes');
+  });
+
   it('holds still under the finger', () => {
     const tabs = midSpring();
     const seen = leftOf(tabs.rhymesPanel);

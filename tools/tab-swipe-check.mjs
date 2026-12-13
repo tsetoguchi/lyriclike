@@ -8,6 +8,7 @@
 //     on a slow swipe, a hard flick, or a flick back
 //   - a swipe past half doesn't switch, or a short slow one does
 //   - grabbed mid-spring, they move more than 1px under a still finger
+//   - a swipe right while the rhymes still slide in opens the sidebar too
 //   - a drag left right after the sidebar is swiped shut doesn't take the
 //     rhymes at once (the shutting sidebar's scrim used to catch it)
 //   - any frame of the shown screen dims as the slide comes to rest (the
@@ -229,6 +230,21 @@ for (const delay of [0, 100, 200, 400, 800]) {
     + `(sidebar opened to ${opened}, shut on ${r.steps[2].landedOn}, drag landed on `
     + `${r.steps[5].landedOn}: ${drag.join(' ')})`);
 }
+
+for (const delay of [0, 100, 200, 400]) {
+  await reset();
+  // Swiped back while the rhymes are still sliding in: only the rhymes go,
+  // the sidebar stays shut (it used to open too, as the tab hadn't switched).
+  const r = await run([
+    { from: 340, to: 120, frames: 8 }, { lift: true, frames: 1 },
+    { wait: delay }, { from: 60, to: 330, frames: 8 }, { lift: true },
+  ]);
+  const opened = await page.evaluate(() => window.Sidebar.isOpen());
+  check(r.tab === 'lyrics' && !opened,
+    `${delay}ms after letting the rhymes go, a swipe right takes them back and leaves the sidebar shut `
+    + `(on ${r.tab}, sidebar ${opened ? 'OPEN' : 'shut'} at ${r.steps[3].sidebarX})`);
+}
+await reset();
 
 await browser.close();
 console.log(failures.length ? `\n${failures.length} failed` : '\nall passed');

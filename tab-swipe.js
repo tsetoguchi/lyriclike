@@ -42,6 +42,12 @@
   // The rhymes' left edge: 0 fully open, scene.width fully off.
   let left = 0;
 
+  // Held by a finger or springing: the tab switches only once they rest, so
+  // till then currentTab() still names the one they are leaving.
+  function isMoving() {
+    return Boolean(scene);
+  }
+
   function currentTab() {
     return mainEl.classList.contains('show-rhymes') ? RHYMES_TAB : LYRICS_TAB;
   }
@@ -285,5 +291,5 @@
   document.addEventListener('touchend', onTouchEnd, { passive: true });
   document.addEventListener('touchcancel', onTouchCancel, { passive: true });
 
-  window.TabSwipe = { tabAfterRelease, isTabDrag, canSwipeFrom, currentTab };
+  window.TabSwipe = { tabAfterRelease, isTabDrag, canSwipeFrom, currentTab, isMoving };
 })();

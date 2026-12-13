@@ -84,7 +84,7 @@ function startSwipe(options = {}) {
   const {
     isOpen = false, isDocked = false, isTourOpen = false, isHubShowing = false, tab = null,
     canSwipeFrom = true, isPreviewSwiping = false, width = SIDEBAR_WIDTH, isMotionReduced = false,
-    hasCompositor = false,
+    hasCompositor = false, isTabMoving = false,
   } = options;
   const sidebarEl = makeElement(width);
   const rowEl = makeElement();
@@ -111,7 +111,9 @@ function startSwipe(options = {}) {
     isHubShowing: () => isHubShowing,
     PreviewSwipe: { isActive: () => isPreviewSwiping },
   };
-  if (tab) window.TabSwipe = { currentTab: () => tab, canSwipeFrom: () => canSwipeFrom };
+  if (tab) {
+    window.TabSwipe = { currentTab: () => tab, canSwipeFrom: () => canSwipeFrom, isMoving: () => isTabMoving };
+  }
   const document = {
     body: { classList: new FakeClassList() },
     getElementById: id => ({ sidebar: sidebarEl, 'sidebar-scrim': scrimEl })[id],
@@ -518,6 +520,12 @@ describe('swiping the sidebar', () => {
       drag(swipe, { fromX: 5, path: [100, 200], target: swipe.pageEl });
       assert.deepEqual(swipe.calls, []);
     }
+  });
+
+  it('leaves a drag right to the tabs while the rhymes still slide, before the tab switches', () => {
+    const swipe = startSwipe({ tab: 'lyrics', isTabMoving: true });
+    drag(swipe, { fromX: 60, path: [80, 200, 330], target: swipe.pageEl });
+    assert.deepEqual(swipe.calls, []);
   });
 
   it('opens from a drag right anywhere on Lyrics', () => {
