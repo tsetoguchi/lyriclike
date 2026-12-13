@@ -9,6 +9,10 @@
   const SLOT_CLASS = 'bottom-bar-slot';
   const OPEN_CLASS = 'has-bar-slot';
   const SIDE_PANEL_CLOSED_EVENT = 'side-panel-closed';
+  // Said the moment the bar's buttons change, so app.js measures its height
+  // in the same step: the rhymes chip rests on that height, and measured a
+  // frame later it slid into place while a new screen slid in.
+  const CHANGE_EVENT = 'bottom-bar-change';
 
   function navElement() {
     return document.getElementById(NAV_ID);
@@ -31,6 +35,7 @@
     slot.replaceChildren(element);
     nav.append(slot);
     nav.classList.add(OPEN_CLASS);
+    document.dispatchEvent(new Event(CHANGE_EVENT));
     return true;
   }
 
@@ -39,6 +44,7 @@
     if (!slot) return;
     slot.remove();
     navElement().classList.remove(OPEN_CLASS);
+    document.dispatchEvent(new Event(CHANGE_EVENT));
   }
 
   document.addEventListener(SIDE_PANEL_CLOSED_EVENT, close);

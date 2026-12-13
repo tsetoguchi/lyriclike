@@ -37,6 +37,11 @@
   // stretched. Meaningful only while a drag or the spring holds it.
   let offset = 0;
   let width = 0;
+  // The end it rests at, or the spring carries it to: true open, false shut.
+  // sidebar.js says 'sidebar-change' whenever it is told to open or shut,
+  // even to where it already is (opening a page closes it), so this is how a
+  // tap's spring knows whether there is anywhere to go.
+  let isEndOpen = window.Sidebar.isOpen();
 
   // Pure: whether a sidebar let go here at this speed settles open. Thrown,
   // it goes the way it was thrown. Let go slowly, it leaves the end it
@@ -231,14 +236,25 @@
     if (resting) resting.release();
   }
 
-  // Opened or shut by a tap, sidebar.js has already flipped its state; the
-  // spring carries it there from where it is, mid-spring or at the other
-  // end. Turned around mid-spring it keeps the speed it had, as iOS does:
-  // starting again from still, quick taps jerked it to a stop each time. Calmed motion keeps sidebar.js's plain slide, and so does the
-  // first placing as the page loads, before it may animate at all.
+  // Opened or shut by a tap, sidebar.js has already set its state; if that
+  // is somewhere new, the spring carries it there from where it is,
+  // mid-spring or at the other end. Turned around mid-spring it keeps the
+  // speed it had, as iOS does: starting again from still, quick taps jerked
+  // it to a stop each time. Calmed motion keeps sidebar.js's plain slide,
+  // and so does the first placing as the page loads, before it may animate
+  // at all.
   function springToTap() {
-    if (isFinishing || drag || window.Sidebar.isDocked()) return;
+    if (isFinishing || drag) return;
+    const isOpen = window.Sidebar.isOpen();
+    const wasEndOpen = isEndOpen;
+    isEndOpen = isOpen;
+    if (window.Sidebar.isDocked()) return;
     const isMoving = Boolean(spring);
+    // Told to go where it already rests, nothing moves. Sprung from the
+    // other end anyway, it flashed open and shut over a screen sliding in.
+    // While a swipe's spring still carries it, sidebar.js hasn't learned
+    // that end yet, so a close then still turns it.
+    if (!isMoving && isOpen === wasEndOpen) return;
     const canAnimate = document.body.classList.contains('sidebar-animate') && !isMotionCalm();
     if (!canAnimate) {
       if (!isMoving) return;
@@ -246,7 +262,6 @@
       clearInlineMotion();
       return;
     }
-    const isOpen = window.Sidebar.isOpen();
     let velocity = 0;
     if (isMoving) {
       velocity = spring.velocityNow();
@@ -264,6 +279,7 @@
 
   // spring.js carries it on from the finger, at the finger's speed.
   function settle(isOpen, velocity, isFromTap = false) {
+    isEndOpen = isOpen;
     scrimEl.style.pointerEvents = isOpen ? 'auto' : 'none';
     // A spring with nowhere to go rests at once, before start() returns.
     let moving = null;
