@@ -14,11 +14,10 @@
   const LYRICS_TAB = 'lyrics';
   const RHYMES_TAB = 'rhymes';
   const PHONE_QUERY = '(max-width: 768px)';
-  // The same edge strip and slop as sidebar-swipe.js. A drag is sideways
-  // past the sideways ratio, and the screen under the rhymes shifts by the
-  // under shift (tokens.css).
+  // The same edge strip as sidebar-swipe.js. A drag is sideways past the
+  // sideways ratio, and the screen under the rhymes shifts by the under
+  // shift (tokens.css).
   const EDGE_TOKEN = '--touch-edge';
-  const SLOP_TOKEN = '--touch-slop';
   const SIDEWAYS_TOKEN = '--swipe-sideways';
   const UNDER_SHIFT_TOKEN = '--rhymes-under-shift';
   // On .main and <body> while a finger drags or the spring runs: both
@@ -29,6 +28,8 @@
   const ARRIVE_ANIMATION = 'page-settle';
 
   const mainEl = document.querySelector('.main');
+  // The finger's side (the slop, its speed, the haptics) is swipe.js's.
+  const { feel, isPastSlop } = window.Swipe;
 
   // The touch, if any.
   let drag = null;
@@ -57,8 +58,7 @@
   // Pure: whether the first moves are this tab's swipe. True, false (a scroll
   // or the other way, left alone), or null while too small to tell.
   function isTabDrag({ tab, dx, dy }) {
-    const slop = readMotionNumber(SLOP_TOKEN);
-    if (Math.abs(dx) < slop && Math.abs(dy) < slop) return null;
+    if (!isPastSlop(dx, dy)) return null;
     if (Math.abs(dx) < Math.abs(dy) * readMotionNumber(SIDEWAYS_TOKEN)) return false;
     return dx * towardOther(tab) > 0;
   }
@@ -115,11 +115,6 @@
     if (isBusy()) return false;
     if (touch.clientX <= readMotionNumber(EDGE_TOKEN) && currentTab() !== RHYMES_TAB) return false;
     return canSwipeFrom(target);
-  }
-
-  // haptics.js may be missing (an older bundle); then nothing plays.
-  function feel(moment) {
-    if (window.AppHaptics) window.AppHaptics[moment]();
   }
 
   // The rhymes lie over the lyrics; the lyrics move back a share of what the
@@ -181,9 +176,7 @@
   // backed over it.
   function tickAtMiddle() {
     const isOpenSide = left < scene.width / 2;
-    const isPast = drag.tab === LYRICS_TAB ? isOpenSide : !isOpenSide;
-    if (isPast && !drag.isPast) feel('tick');
-    drag.isPast = isPast;
+    window.Swipe.tickOnCrossing(drag, drag.tab === LYRICS_TAB ? isOpenSide : !isOpenSide);
   }
 
   // Let go of a drag that never moved sideways: caught rhymes settle from
@@ -200,7 +193,7 @@
       const dy = touch.clientY - drag.startY;
       // Caught in motion, either way is a drag; dropped, they settle.
       const isMine = drag.isCaught
-        ? (Math.abs(dx) < readMotionNumber(SLOP_TOKEN) && Math.abs(dy) < readMotionNumber(SLOP_TOKEN) ? null : Math.abs(dx) > Math.abs(dy))
+        ? (isPastSlop(dx, dy) ? Math.abs(dx) > Math.abs(dy) : null)
         : isTabDrag({ tab: drag.tab, dx, dy });
       if (isMine === null) return;
       if (!isMine) {
@@ -212,7 +205,7 @@
       beginDrag(touch.clientX);
     }
     event.preventDefault();
-    drag.samples.push({ x: touch.clientX, t: event.timeStamp });
+    window.Swipe.addSample(drag.samples, touch, event.timeStamp);
     left = Math.max(0, Math.min(scene.width, drag.startLeft + touch.clientX - drag.anchorX));
     paint(left);
     tickAtMiddle();
@@ -269,9 +262,7 @@
       if (ended.isCaught) settleHeld();
       return;
     }
-    const touch = event.changedTouches && event.changedTouches[0];
-    const samples = touch ? [...ended.samples, { x: touch.clientX, t: event.timeStamp }] : ended.samples;
-    const velocity = window.Spring.releaseVelocity(samples, event.timeStamp);
+    const velocity = window.Swipe.releaseSpeed(ended.samples, event);
     feel('endTicks');
     settle(tabAfterRelease({ leftAt: left, velocity, width: scene.width }), velocity);
   }
@@ -283,11 +274,7 @@
     if (ended && (ended.isDragging || ended.isCaught)) settle(ended.tab, 0);
   }
 
-  document.addEventListener('touchstart', onTouchStart, { passive: true });
-  // Not passive: a sideways drag must stop the page scrolling under it.
-  document.addEventListener('touchmove', onTouchMove, { passive: false });
-  document.addEventListener('touchend', onTouchEnd, { passive: true });
-  document.addEventListener('touchcancel', onTouchCancel, { passive: true });
+  window.Swipe.listen({ start: onTouchStart, move: onTouchMove, end: onTouchEnd, cancel: onTouchCancel });
 
   window.TabSwipe = { tabAfterRelease, isTabDrag, canSwipeFrom, currentTab, isMoving };
 })();

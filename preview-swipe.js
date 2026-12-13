@@ -11,11 +11,9 @@
   'use strict';
 
   // Let go past the close share of the width, or flicked at the dismiss
-  // speed, the preview closes. Movement within the slop picks no direction
-  // yet; a mostly vertical one is a scroll and is left alone. In tokens.css.
+  // speed, the preview closes (tokens.css).
   const CLOSE_TOKEN = '--preview-close-share';
   const FLICK_TOKEN = '--dismiss-flick';
-  const SLOP_TOKEN = '--touch-slop';
   const PANEL_SELECTOR = '.lyrics-panel';
   // The bar an extension gave the preview: whatever in it isn't the words.
   const BAR_SELECTOR = '#page-preview > :not(.preview-sheet)';
@@ -31,6 +29,8 @@
   const SETTLE_TOKEN = '--duration-slow';
 
   let drag = null;
+  // The finger's side (the slop, the haptics) is swipe.js's.
+  const { feel } = window.Swipe;
 
   // Pure: whether a drag has gone far enough right that letting go closes.
   function isPastShare({ dx, width }) {
@@ -47,15 +47,8 @@
     return isPastShare({ dx, width });
   }
 
-  // haptics.js may be missing (an older bundle); then nothing plays.
-  function feel(moment) {
-    if (window.AppHaptics) window.AppHaptics[moment]();
-  }
-
   function tickAtShare() {
-    const isPast = isPastShare(drag);
-    if (isPast && !drag.isPast) feel('tick');
-    drag.isPast = isPast;
+    window.Swipe.tickOnCrossing(drag, isPastShare(drag));
   }
 
   function isPhone() {
@@ -99,8 +92,7 @@
   // The first moves past the slop decide: rightward is this drag; a scroll,
   // or a swipe left, is left alone.
   function isDragRight(dx, dy) {
-    const slop = readMotionNumber(SLOP_TOKEN);
-    if (Math.abs(dx) < slop && Math.abs(dy) < slop) return null;
+    if (!window.Swipe.isPastSlop(dx, dy)) return null;
     return dx > Math.abs(dy);
   }
 
@@ -188,11 +180,7 @@
     if (ended && ended.isDragging) settle(ended, false);
   }
 
-  document.addEventListener('touchstart', onTouchStart, { passive: true });
-  // Not passive: a sideways drag must stop the preview scrolling under it.
-  document.addEventListener('touchmove', onTouchMove, { passive: false });
-  document.addEventListener('touchend', onTouchEnd);
-  document.addEventListener('touchcancel', onTouchCancel);
+  window.Swipe.listen({ start: onTouchStart, move: onTouchMove, end: onTouchEnd, cancel: onTouchCancel });
 
   window.PreviewSwipe = { isActive, isClosedAfterRelease, isPastShare };
 })();

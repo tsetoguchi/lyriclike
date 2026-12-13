@@ -14,18 +14,15 @@
   // only on Lyrics, so the rhymes and the lists keep their own drags.
   const EDGE_TOKEN = '--touch-edge';
   const LYRICS_TAB = 'lyrics';
-  // Movement before the drag picks a direction; a mostly vertical one is a
-  // scroll and is left alone. The sidebar moves from where it is crossed, so
-  // it never jumps to catch up.
-  const SLOP_TOKEN = '--touch-slop';
   // Let go slowly, the sidebar leaves the end it started at only past this
   // share of the way to the other (tokens.css says why it isn't half).
   const LEAVE_TOKEN = '--sidebar-leave-share';
-  // The spring and the finger's speed are spring.js's, shared with the
-  // rhymes' swipe (tab-swipe.js) so the two feel alike.
+  // The spring is spring.js's and the finger's side swipe.js's, shared with
+  // the rhymes' swipe (tab-swipe.js) so the two feel alike.
   const {
     releaseVelocity, isFlick, restingEnd, rubberBand, springAt, springPath,
   } = window.Spring;
+  const { feel } = window.Swipe;
   const DRAGGING_CLASS = 'sidebar-dragging';
 
   const sidebarEl = document.getElementById('sidebar');
@@ -65,17 +62,9 @@
     return typeof isMotionReduced === 'function' && isMotionReduced();
   }
 
-  // haptics.js may be missing (an older bundle); then nothing plays.
-  function feel(moment) {
-    if (window.AppHaptics) window.AppHaptics[moment]();
-  }
-
-  // One tick as the drag crosses the middle, and none again until it has
-  // backed over it.
+  // One tick as the drag crosses the middle.
   function tickAtMiddle() {
-    const isPast = isPastMiddle({ wasOpen: drag.wasOpen, offset, width });
-    if (isPast && !drag.isPast) feel('tick');
-    drag.isPast = isPast;
+    window.Swipe.tickOnCrossing(drag, isPastMiddle({ wasOpen: drag.wasOpen, offset, width }));
   }
 
   function isSwipeable() {
@@ -180,10 +169,10 @@
   }
 
   // The first moves past the slop decide: sideways is a swipe, otherwise
-  // the touch is the page's and this drag is dropped.
+  // the touch is the page's and this drag is dropped. The sidebar moves from
+  // where the slop is crossed, so it never jumps to catch up.
   function isSidewaysDrag(dx, dy) {
-    const slop = readMotionNumber(SLOP_TOKEN);
-    if (Math.abs(dx) < slop && Math.abs(dy) < slop) return null;
+    if (!window.Swipe.isPastSlop(dx, dy)) return null;
     return Math.abs(dx) > Math.abs(dy);
   }
 
@@ -225,7 +214,7 @@
       beginDrag(touch.clientX);
     }
     event.preventDefault();
-    drag.samples.push({ x: touch.clientX, t: event.timeStamp });
+    window.Swipe.addSample(drag.samples, touch, event.timeStamp);
     offset = drag.startOffset + touch.clientX - drag.anchorX;
     paint(offset);
     tickAtMiddle();
@@ -315,9 +304,7 @@
       }
       return;
     }
-    const touch = event.changedTouches[0];
-    const samples = [...ended.samples, { x: touch.clientX, t: event.timeStamp }];
-    const velocity = releaseVelocity(samples, event.timeStamp);
+    const velocity = window.Swipe.releaseSpeed(ended.samples, event);
     feel('endTicks');
     const wasOpen = ended.isCaught ? null : ended.wasOpen;
     settle(isOpenAfterRelease({ offset, velocity, width, wasOpen }), velocity);
@@ -331,11 +318,7 @@
     }
   }
 
-  document.addEventListener('touchstart', onTouchStart, { passive: true });
-  // Not passive: a sideways drag must stop the page scrolling under it.
-  document.addEventListener('touchmove', onTouchMove, { passive: false });
-  document.addEventListener('touchend', onTouchEnd);
-  document.addEventListener('touchcancel', onTouchCancel);
+  window.Swipe.listen({ start: onTouchStart, move: onTouchMove, end: onTouchEnd, cancel: onTouchCancel });
   document.addEventListener('sidebar-change', springToTap);
 
   window.SidebarSwipe = {

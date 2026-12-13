@@ -16,6 +16,7 @@ import { motionGlobals } from './support/motion.mjs';
 
 const SOURCE = readFileSync(new URL('../tab-swipe.js', import.meta.url), 'utf8');
 const SPRING_SOURCE = readFileSync(new URL('../spring.js', import.meta.url), 'utf8');
+const SWIPE_SOURCE = readFileSync(new URL('../swipe.js', import.meta.url), 'utf8');
 const WIDTH = 400;
 const FRAME_MS = 1000 / 60;
 
@@ -104,6 +105,7 @@ function startTabs(options = {}) {
     performance: { now: () => clock.now },
   });
   vm.runInContext(SPRING_SOURCE, context);
+  vm.runInContext(SWIPE_SOURCE, context);
   vm.runInContext(SOURCE, context);
   return { window, handlers, switched, felt, targetEl, mainEl, body, lyricsPanel, rhymesPanel, chip, bar, clock };
 }

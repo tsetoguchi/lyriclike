@@ -1,8 +1,10 @@
 // On a phone a word's meaning opens as a sheet from the bottom, with a grip
 // on top. A drag down on it follows the finger, and the dim behind it fades
 // as it goes. Let go far enough down, or flick it, and it slides away;
-// otherwise it springs back. A meaning long enough to scroll only gives up
-// the drag once it is scrolled to its top, so reading it never closes it.
+// otherwise it springs back. Either way it moves on the spring the other
+// swipes share (spring.js), starting at the finger's own speed. A meaning
+// long enough to scroll only gives up the drag once it is scrolled to its
+// top, so reading it never closes it.
 (function defineSheetDrag() {
   'use strict';
 
@@ -10,18 +12,20 @@
   const SCRIM_SELECTOR = '.def-overlay';
   // Let go past the close share of the sheet's height, or flicked down at
   // the dismiss speed, it closes. Pulled up, it gives only the up give, so it
-  // can't leave the bottom. Movement within the slop picks no direction yet;
-  // sideways is not this drag's. All in tokens.css.
+  // can't leave the bottom. All in tokens.css.
   const CLOSE_TOKEN = '--sheet-close-share';
   const FLICK_TOKEN = '--dismiss-flick';
-  const SLOP_TOKEN = '--touch-slop';
   const UP_GIVE_TOKEN = '--sheet-up-give';
-  const DRAGGING_CLASS = 'is-dragging';
-  const SETTLING_CLASS = 'is-settling';
-  // The settle's length in styles.css, so the clean-up waits it out.
-  const SETTLE_TOKEN = '--duration-slow';
+  // Once a finger has moved it, the sheet and its dim are the script's: the
+  // opening slide must not hold them, nor play again after.
+  const MOVED_CLASS = 'is-moved';
+
+  // The finger's side (the slop, its speed, the haptics) is swipe.js's.
+  const { feel } = window.Swipe;
 
   let drag = null;
+  // The spring carrying the sheet after a release, if it is still moving.
+  let spring = null;
 
   // Pure: whether a drag has gone far enough down that letting go closes it.
   function isPastShare({ dy, height }) {
@@ -35,59 +39,59 @@
     return isPastShare({ dy, height });
   }
 
-  // haptics.js may be missing (an older bundle); then nothing plays.
-  function feel(moment) {
-    if (window.AppHaptics) window.AppHaptics[moment]();
-  }
-
-  // One tick as the drag crosses the line where letting go closes it, and
-  // none again until it has gone back up over the line.
-  function tickAtShare() {
-    const isPast = isPastShare(drag);
-    if (isPast && !drag.isPast) feel('tick');
-    drag.isPast = isPast;
-  }
-
   function isPhone() {
     return typeof window.isMobileView === 'function' && window.isMobileView();
   }
 
+  // motion.js may be missing (an older bundle); then motion is full.
+  function isMotionCalm() {
+    return typeof isMotionReduced === 'function' && isMotionReduced();
+  }
+
   function onTouchStart(event) {
     drag = null;
-    if (event.touches.length !== 1 || !isPhone()) return;
+    // Sliding away or back, it is gone or home in a moment: left be.
+    if (event.touches.length !== 1 || !isPhone() || spring) return;
     const sheet = event.target.closest && event.target.closest(SHEET_SELECTOR);
     if (!sheet) return;
     const touch = event.touches[0];
     drag = {
       sheet, startX: touch.clientX, startY: touch.clientY,
-      startedAt: event.timeStamp, isDragging: false, dy: 0, isPast: false,
+      startedAt: event.timeStamp, isDragging: false, dy: 0, isPast: false, samples: [],
     };
   }
 
   // Down from a sheet at its top is a drag; anything else is a scroll, or
   // another file's sideways swipe, and is left alone.
   function isDragDown(dx, dy, sheet) {
-    const slop = readMotionNumber(SLOP_TOKEN);
-    if (Math.abs(dx) < slop && Math.abs(dy) < slop) return null;
+    if (!window.Swipe.isPastSlop(dx, dy)) return null;
     return dy > Math.abs(dx) && sheet.scrollTop <= 0;
+  }
+
+  // What moves: the sheet, and the dim fading as far as the sheet is down.
+  // Springing home it stops at the bottom edge instead of lifting off it.
+  function makeLayers({ sheet, scrim, height }, floor) {
+    const layers = [{ el: sheet, frameAt: at => ({ transform: `translateY(${Math.max(floor, at)}px)` }) }];
+    if (scrim) {
+      const opacityAt = at => String(1 - Math.max(0, Math.min(1, at / height)));
+      layers.push({ el: scrim, frameAt: at => ({ opacity: opacityAt(at) }) });
+    }
+    return layers;
   }
 
   function beginDrag() {
     drag.isDragging = true;
     drag.height = drag.sheet.offsetHeight;
     drag.scrim = document.querySelector(SCRIM_SELECTOR);
-    drag.sheet.classList.add(DRAGGING_CLASS);
-    if (drag.scrim) drag.scrim.classList.add(DRAGGING_CLASS);
+    drag.layers = makeLayers(drag, -Infinity);
+    drag.sheet.classList.add(MOVED_CLASS);
+    if (drag.scrim) drag.scrim.classList.add(MOVED_CLASS);
     feel('startTicks');
   }
 
-  function followFinger() {
-    const offset = drag.dy < 0 ? drag.dy * readMotionNumber(UP_GIVE_TOKEN) : drag.dy;
-    drag.sheet.style.transform = `translateY(${offset}px)`;
-    if (drag.scrim) {
-      const share = Math.max(0, Math.min(1, offset / drag.height));
-      drag.scrim.style.opacity = String(1 - share);
-    }
+  // Where the sheet shows for the finger's drag: all of it down, a little up.
+  function shownAt(dy) {
+    return dy < 0 ? dy * readMotionNumber(UP_GIVE_TOKEN) : dy;
   }
 
   function onTouchMove(event) {
@@ -104,59 +108,67 @@
       beginDrag();
     }
     event.preventDefault();
-    followFinger();
-    tickAtShare();
+    window.Swipe.addSample(drag.samples, touch, event.timeStamp, 'y');
+    window.Spring.paintLayers(drag.layers, shownAt(drag.dy));
+    window.Swipe.tickOnCrossing(drag, isPastShare(drag));
   }
 
-  // The sheet's transition carries it on from where the finger left it.
-  function settle(ended, isClosed) {
-    feel('endTicks');
-    const { sheet, scrim } = ended;
-    sheet.classList.remove(DRAGGING_CLASS);
-    sheet.classList.add(SETTLING_CLASS);
-    if (scrim) {
-      scrim.classList.remove(DRAGGING_CLASS);
-      scrim.classList.add(SETTLING_CLASS);
-    }
+  // At rest: closed, the meaning goes as any close does; back home, the
+  // inline styles go and nothing moves.
+  function finish(ended, isClosed) {
+    const resting = spring;
+    spring = null;
     if (isClosed) {
-      sheet.style.transform = 'translateY(100%)';
-      if (scrim) scrim.style.opacity = '0';
-      setTimeout(() => {
-        // A new word may have opened its own sheet meanwhile.
-        if (sheet.isConnected && typeof window.closeDefinition === 'function') {
-          window.closeDefinition();
-        }
-      }, readMotionMs(SETTLE_TOKEN));
+      // A new word may have opened its own sheet meanwhile.
+      if (ended.sheet.isConnected && typeof window.closeDefinition === 'function') window.closeDefinition();
+    } else {
+      for (const { el, frameAt } of ended.layers) {
+        for (const property of Object.keys(frameAt(0))) el.style.removeProperty(property);
+      }
+    }
+    if (resting) resting.release();
+  }
+
+  // spring.js carries the sheet on from the finger, at the finger's speed.
+  // With motion calmed it is simply there.
+  function settle(ended, isClosed, velocity) {
+    feel('endTicks');
+    if (isMotionCalm()) {
+      finish(ended, isClosed);
       return;
     }
-    sheet.style.removeProperty('transform');
-    if (scrim) scrim.style.removeProperty('opacity');
-    setTimeout(() => {
-      sheet.classList.remove(SETTLING_CLASS);
-      if (scrim) scrim.classList.remove(SETTLING_CLASS);
-    }, readMotionMs(SETTLE_TOKEN));
+    const from = shownAt(ended.dy);
+    ended.layers = makeLayers(ended, isClosed ? -Infinity : Math.min(0, from));
+    // A spring with nowhere to go rests at once, before start() returns.
+    let moving = null;
+    let hasRested = false;
+    moving = window.Spring.start({
+      from, to: isClosed ? ended.height : 0, velocity, layers: ended.layers,
+      onRest: () => {
+        hasRested = true;
+        if (!moving || spring === moving) finish(ended, isClosed);
+      },
+    });
+    if (!hasRested) spring = moving;
   }
 
   function onTouchEnd(event) {
     const ended = drag;
     drag = null;
     if (!ended || !ended.isDragging) return;
-    settle(ended, isClosedAfterRelease({
+    const isClosed = isClosedAfterRelease({
       dy: ended.dy, elapsedMs: event.timeStamp - ended.startedAt, height: ended.height,
-    }));
+    });
+    settle(ended, isClosed, window.Swipe.releaseSpeed(ended.samples, event, 'y'));
   }
 
   function onTouchCancel() {
     const ended = drag;
     drag = null;
-    if (ended && ended.isDragging) settle(ended, false);
+    if (ended && ended.isDragging) settle(ended, false, 0);
   }
 
-  document.addEventListener('touchstart', onTouchStart, { passive: true });
-  // Not passive: a drag down must stop the sheet's own scroll under it.
-  document.addEventListener('touchmove', onTouchMove, { passive: false });
-  document.addEventListener('touchend', onTouchEnd);
-  document.addEventListener('touchcancel', onTouchCancel);
+  window.Swipe.listen({ start: onTouchStart, move: onTouchMove, end: onTouchEnd, cancel: onTouchCancel });
 
   window.SheetDrag = { isClosedAfterRelease, isPastShare };
 })();
