@@ -4191,7 +4191,7 @@ a.account-menu-item {
   font-family: var(--font-ui);
   font-size: var(--text-subhead);
   outline: none;
-  transition: background var(--duration-base) var(--ease-standard), box-shadow var(--duration-base) var(--ease-standard);
+  transition: background var(--duration-base) var(--ease-standard);
 }
 
 /* Callout size on touch screens, because a smaller field makes iOS zoom the
@@ -4206,17 +4206,22 @@ a.account-menu-item {
   background: var(--panel-field-hover);
 }
 
+/* The ring is an outline, not a box-shadow: the email field takes focus as
+   the log in popup grows open, and a shadow ring there held that frame for
+   about 120ms in Chrome. An outline draws the same 2px ring for almost
+   nothing. */
 .modal-input:focus {
   background: var(--panel-field);
-  box-shadow: 0 0 0 2px var(--accent-border);
+  outline: 2px solid var(--accent-border);
+  outline-offset: 0;
 }
 
 .modal-input::placeholder {
   color: var(--ink-faded);
 }
 
-/* Forced colours drop the focus glow, so a field shows the outline the
-   rest of the page uses. */
+/* Forced colours draw the ring in the system colour, offset like the
+   outline the rest of the page uses. */
 @media (forced-colors: active) {
   .modal-input:focus,
   .field-with-action:has(> .modal-input:focus) {
@@ -4248,7 +4253,8 @@ a.account-menu-item {
 
 .field-with-action:has(> .modal-input:focus) {
   background: var(--panel-field);
-  box-shadow: 0 0 0 2px var(--accent-border);
+  outline: 2px solid var(--accent-border);
+  outline-offset: 0;
 }
 
 .field-with-action > .modal-input,
@@ -4259,6 +4265,7 @@ a.account-menu-item {
   background: transparent;
   border: none;
   box-shadow: none;
+  outline: none;
   text-overflow: ellipsis;
 }
 
