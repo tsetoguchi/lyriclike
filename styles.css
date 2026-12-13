@@ -4134,6 +4134,13 @@ a.account-menu-item {
     animation: sheet-up var(--duration-slow) var(--ease-pop);
   }
 
+  /* Typing: full height, up to just under the status bar as iOS raises a
+     sheet, so the keyboard coming and going only moves its bottom and the
+     form still fits above it (sheet-drag.js). */
+  .sheet-overlay.is-typing > .modal-panel {
+    min-height: calc(100% - max(env(safe-area-inset-top), var(--space-6)));
+  }
+
   .sheet-overlay.is-dragging,
   .sheet-overlay.is-settling,
   .sheet-overlay > .modal-panel.is-dragging,

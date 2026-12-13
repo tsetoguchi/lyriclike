@@ -190,5 +190,61 @@
   document.addEventListener('touchend', onTouchEnd);
   document.addEventListener('touchcancel', onTouchCancel);
 
+  // Typing in a Share or Invite sheet raises it to full height, as iOS does
+  // for a sheet with a keyboard. Its top then stays put while the keyboard
+  // comes and goes: Safari tells the page the keyboard's size late, so a
+  // sheet sat on the keyboard would jump on the way up and hang on the way
+  // down. It slides back down once the keyboard has gone.
+  const TYPING_CLASS = 'is-typing';
+  const TYPING_OVERLAY = '.sheet-overlay';
+
+  function isTypingIn(overlay) {
+    const field = document.activeElement;
+    return Boolean(field && overlay.contains(field) && field.matches('input, textarea'));
+  }
+
+  function isKeyboardUp() {
+    const inset = document.documentElement.style.getPropertyValue('--keyboard-inset');
+    return parseFloat(inset) > 0;
+  }
+
+  // Moves the panel's top on the compositor from where it was to where the
+  // change puts it.
+  function slideTop(panel, change) {
+    const before = panel.getBoundingClientRect().top;
+    change();
+    const after = panel.getBoundingClientRect().top;
+    if (before === after || !panel.animate || isMotionReduced()) return;
+    panel.animate(
+      [{ transform: `translateY(${before - after}px)` }, { transform: 'none' }],
+      { duration: readMotionMs(SETTLE_TOKEN), easing: readMotionEase('--ease-pop') },
+    );
+  }
+
+  function raiseForTyping(event) {
+    if (!isPhone() || !event.target.closest) return;
+    const overlay = event.target.closest(TYPING_OVERLAY);
+    if (!overlay || overlay.classList.contains(TYPING_CLASS) || !isTypingIn(overlay)) return;
+    const panel = overlay.querySelector('.modal-panel');
+    slideTop(panel, () => overlay.classList.add(TYPING_CLASS));
+  }
+
+  function lowerAfterTyping() {
+    for (const overlay of document.querySelectorAll(`${TYPING_OVERLAY}.${TYPING_CLASS}`)) {
+      if (isTypingIn(overlay) || isKeyboardUp()) continue;
+      const panel = overlay.querySelector('.modal-panel');
+      const lower = () => overlay.classList.remove(TYPING_CLASS);
+      if (overlay.classList.contains('open')) slideTop(panel, lower);
+      else lower();
+    }
+  }
+
+  document.addEventListener('focusin', raiseForTyping);
+  // After keyboard-inset.js has set the new size.
+  document.addEventListener('focusout', () => requestAnimationFrame(lowerAfterTyping));
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', () => requestAnimationFrame(lowerAfterTyping));
+  }
+
   window.SheetDrag = { isClosedAfterRelease, isPastShare };
 })();
