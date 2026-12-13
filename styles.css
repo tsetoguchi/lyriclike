@@ -3935,7 +3935,7 @@ a.account-menu-item {
   background: var(--panel-card);
   border: var(--hairline) solid var(--panel-rim);
   border-radius: var(--panel-radius);
-  box-shadow: var(--panel-shadow);
+  box-shadow: var(--dialog-shadow);
   transform: scale(0.88);
   transition: transform var(--duration-flash) var(--ease-enter);
   display: flex;
