@@ -243,10 +243,10 @@ describe('the rhymes follow the finger', () => {
     assert.equal(scroll.rhymesPanel.style.transform, undefined);
   });
 
-  it('ticks once as the drag crosses half way', () => {
+  it('plays no haptics as the drag crosses half way, as iOS\'s own swipes don\'t', () => {
     const tabs = startTabs();
     drag(tabs, { fromX: 350, toX: 50 });
-    assert.deepEqual(tabs.felt, ['start', 'tick']);
+    assert.deepEqual(tabs.felt, []);
   });
 });
 
@@ -293,7 +293,7 @@ describe('letting go', () => {
     for (const layer of [tabs.rhymesPanel, tabs.lyricsPanel]) assert.equal(layer.style.transform, undefined);
     for (const layer of [tabs.chip, tabs.bar]) assert.equal(layer.style.opacity, undefined);
     assert.ok(tabs.rhymesPanel.settle.finished, 'the panel fade is skipped: the slide already showed it');
-    assert.deepEqual(tabs.felt.slice(-1), ['end']);
+    assert.deepEqual(tabs.felt, [], 'a swipe plays no haptics');
   });
 
   it('springs back if the touch is cancelled', () => {

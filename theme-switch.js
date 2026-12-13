@@ -15,7 +15,14 @@ function toggle() {
   if (window.AppHaptics) window.AppHaptics.tap();
 }
 
+// Readied as the finger touches, the tap plays the moment the click lands.
+function readyTap() {
+  const haptics = window.AppHaptics;
+  if (haptics && typeof haptics.prepareTap === 'function') haptics.prepareTap();
+}
+
 if (button && window.AppTheme) {
+  button.addEventListener('pointerdown', readyTap);
   button.addEventListener('click', toggle);
   // With no choice saved, the theme follows the system, so the switch does too.
   window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', showState);

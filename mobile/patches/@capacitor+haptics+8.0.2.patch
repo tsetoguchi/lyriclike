@@ -1,0 +1,110 @@
+diff --git a/node_modules/@capacitor/haptics/ios/Sources/HapticsPlugin/Haptics.swift b/node_modules/@capacitor/haptics/ios/Sources/HapticsPlugin/Haptics.swift
+index 97ad97d..2112469 100644
+--- a/node_modules/@capacitor/haptics/ios/Sources/HapticsPlugin/Haptics.swift
++++ b/node_modules/@capacitor/haptics/ios/Sources/HapticsPlugin/Haptics.swift
+@@ -6,14 +6,49 @@ import CoreHaptics
+ 
+     var selectionFeedbackGenerator: UISelectionFeedbackGenerator?
+ 
+-    @objc public func impact(_ impactStyle: UIImpactFeedbackGenerator.FeedbackStyle) {
++    // LyricLike patch (mobile/patches): one generator per style, kept so it
++    // can be prepared before its moment. A generator made at the moment
++    // plays from an idle Taptic Engine, which adds delay; Apple recommends
++    // prepare() ahead, and again after each buzz in case another follows.
++    private var impactGenerators: [Int: UIImpactFeedbackGenerator] = [:]
++    private var notificationGenerator: UINotificationFeedbackGenerator?
++
++    private func impactGenerator(_ impactStyle: UIImpactFeedbackGenerator.FeedbackStyle) -> UIImpactFeedbackGenerator {
++        if let generator = impactGenerators[impactStyle.rawValue] {
++            return generator
++        }
+         let generator = UIImpactFeedbackGenerator(style: impactStyle)
++        impactGenerators[impactStyle.rawValue] = generator
++        return generator
++    }
++
++    private func notificationFeedbackGenerator() -> UINotificationFeedbackGenerator {
++        if let generator = notificationGenerator {
++            return generator
++        }
++        let generator = UINotificationFeedbackGenerator()
++        notificationGenerator = generator
++        return generator
++    }
++
++    @objc public func impact(_ impactStyle: UIImpactFeedbackGenerator.FeedbackStyle) {
++        let generator = impactGenerator(impactStyle)
+         generator.impactOccurred()
++        generator.prepare()
++    }
++
++    @objc public func prepareImpact(_ impactStyle: UIImpactFeedbackGenerator.FeedbackStyle) {
++        impactGenerator(impactStyle).prepare()
+     }
+ 
+     @objc public func notification(_ notificationType: UINotificationFeedbackGenerator.FeedbackType) {
+-        let generator = UINotificationFeedbackGenerator()
++        let generator = notificationFeedbackGenerator()
+         generator.notificationOccurred(notificationType)
++        generator.prepare()
++    }
++
++    @objc public func prepareNotification() {
++        notificationFeedbackGenerator().prepare()
+     }
+ 
+     @objc public func selectionStart() {
+diff --git a/node_modules/@capacitor/haptics/ios/Sources/HapticsPlugin/HapticsPlugin.swift b/node_modules/@capacitor/haptics/ios/Sources/HapticsPlugin/HapticsPlugin.swift
+index 49f2229..442100f 100644
+--- a/node_modules/@capacitor/haptics/ios/Sources/HapticsPlugin/HapticsPlugin.swift
++++ b/node_modules/@capacitor/haptics/ios/Sources/HapticsPlugin/HapticsPlugin.swift
+@@ -10,11 +10,14 @@ public class HapticsPlugin: CAPPlugin, CAPBridgedPlugin {
+         CAPPluginMethod(name: "selectionStart", returnType: CAPPluginReturnPromise),
+         CAPPluginMethod(name: "selectionChanged", returnType: CAPPluginReturnPromise),
+         CAPPluginMethod(name: "selectionEnd", returnType: CAPPluginReturnPromise),
+-        CAPPluginMethod(name: "vibrate", returnType: CAPPluginReturnPromise)
++        CAPPluginMethod(name: "vibrate", returnType: CAPPluginReturnPromise),
++        // LyricLike patch (mobile/patches): ready a generator before its moment.
++        CAPPluginMethod(name: "prepareImpact", returnType: CAPPluginReturnPromise),
++        CAPPluginMethod(name: "prepareNotification", returnType: CAPPluginReturnPromise)
+     ]
+     private let implementation = Haptics()
+ 
+-    @objc public func impact(_ call: CAPPluginCall) {
++    private func impactStyle(_ call: CAPPluginCall) -> UIImpactFeedbackGenerator.FeedbackStyle {
+         var impactStyle = UIImpactFeedbackGenerator.FeedbackStyle.heavy
+         if let style = call.options["style"] as? String {
+             if style == "MEDIUM" {
+@@ -23,12 +26,32 @@ public class HapticsPlugin: CAPPlugin, CAPBridgedPlugin {
+                 impactStyle = UIImpactFeedbackGenerator.FeedbackStyle.light
+             }
+         }
++        return impactStyle
++    }
++
++    @objc public func impact(_ call: CAPPluginCall) {
++        let impactStyle = self.impactStyle(call)
+         DispatchQueue.main.async {
+             self.implementation.impact(impactStyle)
+         }
+         call.resolve()
+     }
+ 
++    @objc public func prepareImpact(_ call: CAPPluginCall) {
++        let impactStyle = self.impactStyle(call)
++        DispatchQueue.main.async {
++            self.implementation.prepareImpact(impactStyle)
++        }
++        call.resolve()
++    }
++
++    @objc public func prepareNotification(_ call: CAPPluginCall) {
++        DispatchQueue.main.async {
++            self.implementation.prepareNotification()
++        }
++        call.resolve()
++    }
++
+     @objc public func notification(_ call: CAPPluginCall) {
+         var notificationType = UINotificationFeedbackGenerator.FeedbackType.success
+         if let type = call.options["type"] as? String {

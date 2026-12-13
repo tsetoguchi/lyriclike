@@ -213,13 +213,17 @@
   let press = null;
   let peekedUntil = 0;
 
+  // haptics.js may be missing, or older than this file; then nothing plays.
   function feel(moment) {
-    if (root.AppHaptics) root.AppHaptics[moment]();
+    const haptics = root.AppHaptics;
+    if (haptics && typeof haptics[moment] === 'function') haptics[moment]();
   }
 
   function startPeek() {
     press.isPeeking = true;
     feel('snap');
+    // The let-go's lighter bump comes next (endPress).
+    feel('prepareTap');
     root.switchMobileTab(RHYMES_TAB, 'peek');
     if (!canAnimate()) return;
     // Starts from below and clear, not from where the hidden panel sat.
@@ -237,6 +241,8 @@
     press = null;
     if (event.pointerType !== 'touch' || !isPhone() || isDismissing) return;
     press = { x: event.clientX, y: event.clientY, isPeeking: false };
+    // Readies the peek's snap now, so it lands with the rhymes.
+    feel('prepareSnap');
     press.timer = setTimeout(startPeek, readMotionMs(PEEK_HOLD_TOKEN));
   }
 

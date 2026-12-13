@@ -3661,6 +3661,20 @@ body:not(.signed-in) .invite-btn {
   border-top: var(--hairline) solid var(--rule);
 }
 
+/* A switch's save that failed says so under it (song-reminders.js), lined up
+   with the switch's words. Empty, it takes no room. */
+.account-menu-note {
+  margin: 0;
+  padding: 0 var(--space-4) var(--space-2) calc(var(--space-4) * 2 + var(--space-3));
+  color: var(--danger);
+  font-family: var(--font-ui);
+  font-size: var(--text-caption-1);
+}
+
+.account-menu-note:empty {
+  display: none;
+}
+
 .account-menu-group:last-child {
   padding-bottom: 0;
 }

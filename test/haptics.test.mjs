@@ -1,5 +1,6 @@
 // haptics.js, and the gestures that play it: each moment maps to the right
-// system feedback, a drag ticks once per crossing of its line, and the
+// system feedback, iOS readies the feedback ahead of the moment, no swipe
+// plays anything (as iOS's own Back swipe and sheet drag don't), and the
 // website never plays a thing.
 //
 //   node --test "test/*.test.mjs"
@@ -18,8 +19,9 @@ const HAPTICS_SOURCE = readFileSync(new URL('../haptics.js', import.meta.url), '
 const SIDEBAR_SOURCE = readFileSync(new URL('../sidebar-swipe.js', import.meta.url), 'utf8');
 const SPRING_SOURCE = readFileSync(new URL('../spring.js', import.meta.url), 'utf8');
 const SHEET_SOURCE = readFileSync(new URL('../sheet-drag.js', import.meta.url), 'utf8');
-// The finger's side every swipe shares, haptics included.
+// The finger's side every swipe shares.
 const SWIPE_SOURCE = readFileSync(new URL('../swipe.js', import.meta.url), 'utf8');
+const SWIPE_FILES = ['swipe.js', 'sidebar-swipe.js', 'tab-swipe.js', 'preview-swipe.js', 'sheet-drag.js'];
 
 const SIDEBAR_WIDTH = 300;
 const SHEET_HEIGHT = 300;
@@ -39,6 +41,8 @@ function fakePlugin() {
     selectionStart: record('selectionStart'),
     selectionChanged: record('selectionChanged'),
     selectionEnd: record('selectionEnd'),
+    prepareImpact: record('prepareImpact'),
+    prepareNotification: record('prepareNotification'),
   };
 }
 
@@ -46,7 +50,10 @@ function fakePlugin() {
 function countingHaptics() {
   const moments = [];
   const haptics = {};
-  for (const name of ['tap', 'snap', 'tick', 'startTicks', 'endTicks', 'success', 'error']) {
+  for (const name of [
+    'tap', 'snap', 'tick', 'startTicks', 'endTicks', 'success', 'error',
+    'prepareTap', 'prepareSnap', 'prepareResult',
+  ]) {
     haptics[name] = () => moments.push(name);
   }
   const count = name => moments.filter(moment => moment === name).length;
@@ -104,6 +111,24 @@ describe('createHaptics', () => {
     ]);
   });
 
+  it('readies the feedback ahead of the moment where it can', () => {
+    const plugin = fakePlugin();
+    const haptics = createHaptics({ plugin, canPrepare: true });
+    haptics.prepareTap();
+    haptics.prepareSnap();
+    haptics.prepareResult();
+    assert.deepEqual(plugin.calls, ['prepareImpact:LIGHT', 'prepareImpact:MEDIUM', 'prepareNotification']);
+  });
+
+  it('readies nothing where the plugin cannot (Android, an older app)', () => {
+    const plugin = fakePlugin();
+    const haptics = createHaptics({ plugin });
+    haptics.prepareTap();
+    haptics.prepareSnap();
+    haptics.prepareResult();
+    assert.deepEqual(plugin.calls, []);
+  });
+
   it('starts the ticks itself when a tick comes first', () => {
     const plugin = fakePlugin();
     const haptics = createHaptics({ plugin });
@@ -116,10 +141,13 @@ describe('createHaptics', () => {
       impact: () => { throw new Error('no engine'); },
       notification: () => Promise.reject(new Error('refused')),
     };
-    const haptics = createHaptics({ plugin: throwing });
+    const haptics = createHaptics({ plugin: throwing, canPrepare: true });
     haptics.tap();
     haptics.error();
     haptics.tick();
+    // An app built before the plugin could ready its feedback.
+    haptics.prepareSnap();
+    haptics.prepareResult();
     const none = createHaptics({ plugin: null });
     none.tap();
     none.tick();
@@ -151,6 +179,9 @@ function playEverything(haptics) {
   haptics.endTicks();
   haptics.success();
   haptics.error();
+  haptics.prepareTap();
+  haptics.prepareSnap();
+  haptics.prepareResult();
 }
 
 describe('haptics.js on the page', () => {
@@ -179,6 +210,22 @@ describe('haptics.js on the page', () => {
     assert.deepEqual(plugin.calls, ['impact:MEDIUM']);
   });
 
+  it('readies the feedback ahead in the iOS app', () => {
+    const plugin = fakePlugin();
+    const Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios', Plugins: { Haptics: plugin } };
+    const context = runOnPage(Capacitor);
+    context.AppHaptics.prepareSnap();
+    assert.deepEqual(plugin.calls, ['prepareImpact:MEDIUM']);
+  });
+
+  it('readies nothing in the Android app, whose plugin has no such call', () => {
+    const plugin = fakePlugin();
+    const Capacitor = { isNativePlatform: () => true, getPlatform: () => 'android', Plugins: { Haptics: plugin } };
+    const context = runOnPage(Capacitor);
+    context.AppHaptics.prepareSnap();
+    context.AppHaptics.prepareResult();
+    assert.deepEqual(plugin.calls, []);
+  });
 });
 
 function makeSidebarElement(width = 0) {
@@ -188,7 +235,7 @@ function makeSidebarElement(width = 0) {
 }
 
 // A shut sidebar on the screen's left edge, with haptics counted.
-function loadSidebar({ isOpen = false, withHaptics = true } = {}) {
+function loadSidebar({ isOpen = false } = {}) {
   const sidebarEl = makeSidebarElement(SIDEBAR_WIDTH);
   const scrimEl = makeSidebarElement();
   const handlers = {};
@@ -197,13 +244,13 @@ function loadSidebar({ isOpen = false, withHaptics = true } = {}) {
     Sidebar: { isOpen: () => isOpen, isDocked: () => false, show: () => {}, hide: () => {} },
     isCoachTourOpen: () => false,
   };
-  if (withHaptics) window.AppHaptics = counter.haptics;
+  window.AppHaptics = counter.haptics;
   const document = {
     body: { classList: new FakeClassList() },
     getElementById: id => ({ sidebar: sidebarEl, 'sidebar-scrim': scrimEl })[id],
     addEventListener: (type, handler) => { handlers[type] = handler; },
   };
-  // The settling spring's frames are never run: the ticks all come before it.
+  // The settling spring's frames are never run.
   const sidebarContext = vm.createContext({
     window, document, requestAnimationFrame: () => 1, cancelAnimationFrame: () => {},
     performance: { now: () => SLOW_MS },
@@ -228,47 +275,27 @@ function loadSidebar({ isOpen = false, withHaptics = true } = {}) {
 }
 
 describe('sidebar swipe haptics', () => {
-  // The line is the middle, 150px of travel from where the drag begins, the
-  // first move past the slop (x = 30 opening, 280 closing).
-  it('ticks once as an opening drag crosses the line', () => {
-    const sidebar = loadSidebar();
-    sidebar.drag([30, 80, 130, 200, 250]);
-    assert.equal(sidebar.count('tick'), 1);
+  // The middle is 150px of travel from where the drag begins, the first move
+  // past the slop (x = 30 opening, 280 closing). Let go, the speed decides as
+  // much as the place, so no line is worth a tick.
+  it('plays nothing on a drag that opens it, past the middle or back over it', () => {
+    for (const xs of [[30, 80, 130, 200, 250], [30, 200, 60, 40, 200, 220], [30, 80, 110]]) {
+      const sidebar = loadSidebar();
+      sidebar.drag(xs);
+      assert.deepEqual(sidebar.moments, [], `drag through ${xs}`);
+    }
   });
 
-  it('ticks again after backing over the line and crossing it once more', () => {
-    const sidebar = loadSidebar();
-    sidebar.drag([30, 200, 60, 40, 200, 220]);
-    assert.equal(sidebar.count('tick'), 2);
-  });
-
-  it('stays silent when the drag never reaches the line', () => {
-    const sidebar = loadSidebar();
-    sidebar.drag([30, 80, 110]);
-    assert.equal(sidebar.count('tick'), 0);
-  });
-
-  it('ticks as a closing drag crosses its line', () => {
+  it('plays nothing on a drag that closes it', () => {
     const sidebar = loadSidebar({ isOpen: true });
     sidebar.drag([280, 200, 150, 100]);
-    assert.equal(sidebar.count('tick'), 1);
-  });
-
-  it('readies the ticks when the drag begins and ends them on letting go', () => {
-    const sidebar = loadSidebar();
-    sidebar.drag([30, 200]);
-    assert.deepEqual(sidebar.moments, ['startTicks', 'tick', 'endTicks']);
+    assert.deepEqual(sidebar.moments, []);
   });
 
   it('plays nothing for a tap that never drags', () => {
     const sidebar = loadSidebar();
     sidebar.drag([]);
     assert.deepEqual(sidebar.moments, []);
-  });
-
-  it('still swipes when haptics.js is missing', () => {
-    const sidebar = loadSidebar({ withHaptics: false });
-    assert.doesNotThrow(() => sidebar.drag([30, 200]));
   });
 });
 
@@ -294,7 +321,7 @@ function loadSheet() {
     querySelector: () => null,
   };
   const fire = (type, event) => handlers[type].forEach(handler => handler(event));
-  // The settling spring's frames are never run: the ticks all come before it.
+  // The settling spring's frames are never run.
   const sheetContext = vm.createContext({
     window, document, setTimeout, String, Math, ...motionGlobals,
     requestAnimationFrame: () => 1, cancelAnimationFrame: () => {}, performance: { now: () => 0 },
@@ -314,26 +341,47 @@ function loadSheet() {
 }
 
 describe('meaning sheet haptics', () => {
-  // The line is a third of 300 = 100px down.
-  it('ticks once as the drag crosses the closing line', () => {
-    const sheet = loadSheet();
-    sheet.drag([20, 60, 110, 180, 250]);
-    assert.equal(sheet.count('tick'), 1);
-    mock.timers.reset();
+  // The closing line is a third of 300 = 100px down; a flick closes it from
+  // anywhere, so the line is worth no tick.
+  it('plays nothing, whether the drag closes it or springs back', () => {
+    for (const ys of [[20, 60, 110, 180, 250], [20, 150, 170, 50, 30, 160, 200], [20, 60, 90]]) {
+      const sheet = loadSheet();
+      sheet.drag(ys);
+      assert.deepEqual(sheet.moments, [], `drag through ${ys}`);
+      mock.timers.reset();
+    }
+  });
+});
+
+describe('every swipe', () => {
+  it('keeps out of haptics, as iOS\'s own Back swipe and sheet drag do', () => {
+    for (const path of SWIPE_FILES) {
+      const source = readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+      assert.doesNotMatch(source, /AppHaptics|Ticks\b|tickOnCrossing|\bfeel\(/, `${path} plays no haptics`);
+    }
+  });
+});
+
+// The iOS plugin keeps its generators prepared, through a patch applied to
+// @capacitor/haptics on every install of mobile/ (patch-package).
+describe('the iOS plugin patch', () => {
+  const read = path => readFileSync(new URL(`../mobile/${path}`, import.meta.url), 'utf8');
+  const mobilePackage = JSON.parse(read('package.json'));
+  const lock = JSON.parse(read('package-lock.json'));
+  const lockedVersion = lock.packages['node_modules/@capacitor/haptics'].version;
+
+  it('is applied on every install, for the version the lock file installs', () => {
+    assert.equal(mobilePackage.scripts.postinstall, 'patch-package');
+    assert.ok(mobilePackage.devDependencies['patch-package'], 'patch-package is a dev dependency');
+    assert.doesNotThrow(() => read(`patches/@capacitor+haptics+${lockedVersion}.patch`),
+      `a patch for @capacitor/haptics ${lockedVersion}`);
   });
 
-  it('ticks again after going back up over the line and down once more', () => {
-    const sheet = loadSheet();
-    sheet.drag([20, 150, 170, 50, 30, 160, 200]);
-    assert.equal(sheet.count('tick'), 2);
-    mock.timers.reset();
-  });
-
-  it('stays silent on a short drag that springs back', () => {
-    const sheet = loadSheet();
-    sheet.drag([20, 60, 90]);
-    assert.equal(sheet.count('tick'), 0);
-    assert.deepEqual(sheet.moments, ['startTicks', 'endTicks']);
-    mock.timers.reset();
+  it('adds the calls haptics.js readies the feedback with', () => {
+    const patch = read(`patches/@capacitor+haptics+${lockedVersion}.patch`);
+    for (const method of ['prepareImpact', 'prepareNotification']) {
+      assert.match(patch, new RegExp(`CAPPluginMethod\\(name: "${method}"`), `the plugin registers ${method}`);
+      assert.match(HAPTICS_SOURCE, new RegExp(`plugin\\.${method}\\(`), `haptics.js calls ${method}`);
+    }
   });
 });

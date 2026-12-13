@@ -2,9 +2,9 @@
 // the rhymes (tab-swipe.js), a preview's Back swipe (preview-swipe.js) and the
 // meaning sheet (sheet-drag.js). Each file keeps its own rules for where a
 // drag may start and where it rests; this holds what they all did alike:
-// hearing the touches, the slop before a drag picks a direction, the finger's
-// samples for its speed at release, and the haptics. Let go, spring.js
-// carries what moved.
+// hearing the touches, the slop before a drag picks a direction, and the
+// finger's samples for its speed at release. Let go, spring.js carries what
+// moved. No swipe plays haptics (haptics.js says why).
 (function defineSwipe(root) {
   'use strict';
 
@@ -16,18 +16,6 @@
   function isPastSlop(dx, dy) {
     const slop = readMotionNumber(SLOP_TOKEN);
     return Math.abs(dx) >= slop || Math.abs(dy) >= slop;
-  }
-
-  // haptics.js may be missing (an older bundle); then nothing plays.
-  function feel(moment) {
-    if (root.AppHaptics) root.AppHaptics[moment]();
-  }
-
-  // One tick as a drag crosses its line (where letting go would switch it),
-  // and none again until it has backed over. The drag keeps isPast.
-  function tickOnCrossing(drag, isPast) {
-    if (isPast && !drag.isPast) feel('tick');
-    drag.isPast = isPast;
   }
 
   // The finger's place along the axis ('x' or 'y') as it moves, kept for its
@@ -54,5 +42,5 @@
     document.addEventListener('touchcancel', cancel, { passive: true });
   }
 
-  root.Swipe = { isPastSlop, feel, tickOnCrossing, addSample, releaseSpeed, listen };
+  root.Swipe = { isPastSlop, addSample, releaseSpeed, listen };
 })(window);

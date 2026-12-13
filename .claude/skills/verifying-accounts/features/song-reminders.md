@@ -32,12 +32,16 @@ Preconditions:
   Load `/` again and reopen Notifications: still off.
 - **Back on.** Click it again. `aria-checked` and `reminders_on` are true.
 - **Bad request.** A `PUT /api/me/reminders` with `{"on":"x"}` gets 400.
+- **Failed save.** Make the save fail with `page.route('**/api/me/reminders', r =>
+  r.fulfill({ status: 500, body: '{}' }))` and click the switch. It slides
+  back, and `#reminders-error` reads "Couldn't save. Try again." Drop the
+  route and click again: it saves and the line empties (`display: none`).
 - **Proof.** Screenshots to `.playwright-mcp/song-reminders/`.
 
 ## Gotchas
 
 - The switch is hidden until `/api/me` answers with `reminders_on`. Wait
   for the sign-in to finish before opening the menu.
-- If a save fails, the switch slides back. Read `/api/me`, not only the
-  switch.
+- If a save fails, the switch slides back and a red line shows under it.
+  Read `/api/me`, not only the switch.
 - The seed leaves reminders on. Rerun it to reset.

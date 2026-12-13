@@ -28,8 +28,8 @@
   const ARRIVE_ANIMATION = 'page-settle';
 
   const mainEl = document.querySelector('.main');
-  // The finger's side (the slop, its speed, the haptics) is swipe.js's.
-  const { feel, isPastSlop } = window.Swipe;
+  // The finger's side (the slop, its speed) is swipe.js's.
+  const { isPastSlop } = window.Swipe;
 
   // The touch, if any.
   let drag = null;
@@ -156,7 +156,7 @@
     const tab = currentTab();
     drag = {
       tab, isCaught, startX: touch.clientX, startY: touch.clientY, anchorX: 0, startLeft: left,
-      isDragging: false, isPast: false, samples: [],
+      isDragging: false, samples: [],
     };
   }
 
@@ -169,14 +169,6 @@
     drag.startLeft = left;
     mainEl.classList.add(SWIPING_CLASS);
     document.body.classList.add(SWIPING_CLASS);
-    feel('startTicks');
-  }
-
-  // One tick as the rhymes cross the middle, and none again until they have
-  // backed over it.
-  function tickAtMiddle() {
-    const isOpenSide = left < scene.width / 2;
-    window.Swipe.tickOnCrossing(drag, drag.tab === LYRICS_TAB ? isOpenSide : !isOpenSide);
   }
 
   // Let go of a drag that never moved sideways: caught rhymes settle from
@@ -208,7 +200,6 @@
     window.Swipe.addSample(drag.samples, touch, event.timeStamp);
     left = Math.max(0, Math.min(scene.width, drag.startLeft + touch.clientX - drag.anchorX));
     paint(left);
-    tickAtMiddle();
   }
 
   // The slide already brought the screen in, so its arrival fade is skipped.
@@ -263,7 +254,6 @@
       return;
     }
     const velocity = window.Swipe.releaseSpeed(ended.samples, event);
-    feel('endTicks');
     settle(tabAfterRelease({ leftAt: left, velocity, width: scene.width }), velocity);
   }
 

@@ -19,9 +19,10 @@
   // The click that follows a hold must not flip the switch.
   let heldUntil = 0;
 
-  // haptics.js may be missing (an older bundle); then nothing plays.
+  // haptics.js may be missing, or older than this file; then nothing plays.
   function feel(moment) {
-    if (window.AppHaptics) window.AppHaptics[moment]();
+    const haptics = window.AppHaptics;
+    if (haptics && typeof haptics[moment] === 'function') haptics[moment]();
   }
 
   function showName(buttonEl) {
@@ -40,6 +41,10 @@
     // On a computer the same buttons sit under the lyrics with their names.
     if (event.pointerType !== 'touch' || !barEl.contains(buttonEl)) return;
     press = { x: event.clientX, y: event.clientY, isHeld: false };
+    // Readies both buzzes this press may end in: the hold's snap and, for a
+    // quick tap, the switch's flip (app.js).
+    feel('prepareSnap');
+    feel('prepareTap');
     press.timer = setTimeout(() => {
       press.isHeld = true;
       feel('snap');

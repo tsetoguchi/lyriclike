@@ -34,7 +34,10 @@ function startHold({ inBar = true } = {}) {
   const nameEl = { hidden: true, textContent: '', style: {} };
   const barEl = { contains: () => inBar };
   const moments = [];
-  const window = { AppHaptics: { snap: () => moments.push('snap') } };
+  const record = name => () => moments.push(name);
+  const window = {
+    AppHaptics: { snap: record('snap'), prepareSnap: record('prepareSnap'), prepareTap: record('prepareTap') },
+  };
   const document = {
     getElementById: id => ({ ...buttons, 'bar-switches': barEl, 'switch-name': nameEl })[id],
   };
@@ -67,7 +70,8 @@ describe('holding a bar switch', () => {
     assert.equal(hold.nameEl.hidden, false);
     assert.equal(hold.nameEl.textContent, 'Rhyme Scheme');
     assert.equal(hold.nameEl.style.left, '84px');
-    assert.deepEqual(hold.moments, ['snap']);
+    // Both are readied at the touch: the hold's snap and the flip's tap.
+    assert.deepEqual(hold.moments, ['prepareSnap', 'prepareTap', 'snap']);
     mock.timers.reset();
   });
 
@@ -95,7 +99,7 @@ describe('holding a bar switch', () => {
     assert.equal(click.isStopped, false);
     mock.timers.tick(HOLD_MS);
     assert.equal(hold.nameEl.hidden, true);
-    assert.deepEqual(hold.moments, []);
+    assert.deepEqual(hold.moments, ['prepareSnap', 'prepareTap']);
     mock.timers.reset();
   });
 

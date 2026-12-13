@@ -22,7 +22,6 @@
   const {
     releaseVelocity, isFlick, restingEnd, rubberBand, springAt, springPath,
   } = window.Spring;
-  const { feel } = window.Swipe;
   const DRAGGING_CLASS = 'sidebar-dragging';
 
   const sidebarEl = document.getElementById('sidebar');
@@ -50,21 +49,9 @@
     return wasOpen ? shown > 1 - leave : shown >= leave;
   }
 
-  // Pure: whether the sidebar is on the far side of its middle from the end
-  // it started nearer, where letting go of it still would switch it.
-  function isPastMiddle({ wasOpen, offset: at, width: span }) {
-    const isOpenSide = at > -span / 2;
-    return wasOpen ? !isOpenSide : isOpenSide;
-  }
-
   // motion.js may be missing (an older bundle); then motion is full.
   function isMotionCalm() {
     return typeof isMotionReduced === 'function' && isMotionReduced();
-  }
-
-  // One tick as the drag crosses the middle.
-  function tickAtMiddle() {
-    window.Swipe.tickOnCrossing(drag, isPastMiddle({ wasOpen: drag.wasOpen, offset, width }));
   }
 
   function isSwipeable() {
@@ -164,7 +151,7 @@
     drag = {
       wasOpen: offset > -width / 2, isCaught, isCatchPending,
       startX: touch.clientX, startY: touch.clientY,
-      startOffset: offset, anchorX: 0, isDragging: false, isPast: false, samples: [],
+      startOffset: offset, anchorX: 0, isDragging: false, samples: [],
     };
   }
 
@@ -185,7 +172,6 @@
     scrimEl.style.visibility = 'visible';
     // Out and moving, the scrim catches touches (the shut style lets them by).
     scrimEl.style.pointerEvents = 'auto';
-    feel('startTicks');
   }
 
   function onTouchMove(event) {
@@ -217,7 +203,6 @@
     window.Swipe.addSample(drag.samples, touch, event.timeStamp);
     offset = drag.startOffset + touch.clientX - drag.anchorX;
     paint(offset);
-    tickAtMiddle();
   }
 
   function clearInlineMotion() {
@@ -305,7 +290,6 @@
       return;
     }
     const velocity = window.Swipe.releaseSpeed(ended.samples, event);
-    feel('endTicks');
     const wasOpen = ended.isCaught ? null : ended.wasOpen;
     settle(isOpenAfterRelease({ offset, velocity, width, wasOpen }), velocity);
   }
@@ -322,7 +306,6 @@
   document.addEventListener('sidebar-change', springToTap);
 
   window.SidebarSwipe = {
-    releaseVelocity, isOpenAfterRelease, rubberBand, springAt, springPath,
-    isPastMiddle, isShutting,
+    releaseVelocity, isOpenAfterRelease, rubberBand, springAt, springPath, isShutting,
   };
 })();

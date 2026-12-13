@@ -24,9 +24,10 @@
 
   const byId = id => document.getElementById(id);
 
-  // haptics.js may be missing (an older bundle); then nothing plays.
+  // haptics.js may be missing, or older than this file; then nothing plays.
   function feel(moment) {
-    if (window.AppHaptics) window.AppHaptics[moment]();
+    const haptics = window.AppHaptics;
+    if (haptics && typeof haptics[moment] === 'function') haptics[moment]();
   }
 
   function hasMovedTooFar(start, event) {
@@ -81,8 +82,9 @@
       isSliding = false;
       if (!isTouch) return;
       start = { x: event.clientX, y: event.clientY };
-      // Readies the ticks now, so the first slide onto an item plays at once.
+      // Readies the ticks and the snap now, so each plays at once.
       feel('startTicks');
+      feel('prepareSnap');
       timer = setTimeout(hold, readMotionMs(HOLD_TOKEN));
     });
     row.addEventListener('pointermove', event => {
