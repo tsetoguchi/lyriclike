@@ -754,10 +754,10 @@ header .nav-icon circle {
    just jump. */
 .coach-spot,
 .coach-card {
-  transition: left var(--duration-glide) var(--ease-glide),
-    top var(--duration-glide) var(--ease-glide),
-    width var(--duration-glide) var(--ease-glide),
-    height var(--duration-glide) var(--ease-glide);
+  transition: left var(--duration-slow) var(--ease-glide),
+    top var(--duration-slow) var(--ease-glide),
+    width var(--duration-slow) var(--ease-glide),
+    height var(--duration-slow) var(--ease-glide);
 }
 
 /* The first place is taken where it stands, not glided to from the corner. */
@@ -771,7 +771,7 @@ header .nav-icon circle {
 }
 
 .coach-tour.is-open .coach-card {
-  animation: modal-blow-up var(--duration-flash) var(--ease-pop);
+  animation: modal-blow-up var(--duration-pop) var(--ease-pop);
 }
 
 @keyframes coach-fade-out {
@@ -790,7 +790,7 @@ header .nav-icon circle {
    blink. */
 .coach-card.is-new-step .coach-title,
 .coach-card.is-new-step .coach-text {
-  animation: coach-words-in var(--duration-glide) var(--ease-glide);
+  animation: coach-words-in var(--duration-slow) var(--ease-glide);
 }
 
 /* The panels' slate card, a radius step smaller to suit its size. The edge
@@ -3565,11 +3565,11 @@ body:not(.signed-in) .invite-btn {
   /* The header keeps its buttons on one line; the menu's text may wrap. */
   white-space: normal;
   /* Blows up like the dialogs, from the corner under the account button:
-     the same start size and curve, quick out, then a long settle. */
+     the same start size, curve and length. */
   transform-origin: top right;
   transition:
     opacity var(--duration-base) var(--ease-enter),
-    transform var(--duration-flash) var(--ease-pop),
+    transform var(--duration-pop) var(--ease-pop),
     visibility 0s;
 }
 
@@ -3580,7 +3580,7 @@ body:not(.signed-in) .invite-btn {
   display: flex;
   opacity: 0;
   visibility: hidden;
-  transform: scale(0.88);
+  transform: scale(var(--pop-from-scale));
   transition:
     opacity var(--duration-base) var(--ease-exit),
     transform var(--duration-base) var(--ease-exit),
@@ -3968,8 +3968,8 @@ a.account-menu-item {
   border: var(--hairline) solid var(--panel-rim);
   border-radius: var(--panel-radius);
   box-shadow: var(--panel-shadow);
-  transform: scale(0.88);
-  transition: transform var(--duration-flash) var(--ease-enter);
+  transform: scale(var(--pop-from-scale));
+  transition: transform var(--duration-pop) var(--ease-enter);
   display: flex;
   flex-direction: column;
 }
@@ -4048,7 +4048,7 @@ a.account-menu-item {
 }
 
 @keyframes modal-blow-up {
-  from { opacity: 0; transform: scale(0.88); }
+  from { opacity: 0; transform: scale(var(--pop-from-scale)); }
   to { opacity: 1; transform: none; }
 }
 
@@ -4058,7 +4058,7 @@ a.account-menu-item {
 
 .modal-overlay.open .modal-panel,
 #password-overlay.open #password-panel {
-  animation: modal-blow-up var(--duration-flash) var(--ease-pop);
+  animation: modal-blow-up var(--duration-pop) var(--ease-pop);
 }
 
 @media (prefers-reduced-motion: reduce) {
