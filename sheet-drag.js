@@ -237,7 +237,9 @@
   const TYPING_OVERLAY = '.sheet-overlay';
   // The rise's length and curve (styles.css slides a sheet up the same way).
   const RISE_TOKEN = '--duration-slow';
-  const FIELD_SELECTOR = 'input, textarea';
+  // Boxes that bring up the keyboard. Invite's link is read-only: tapped,
+  // no keyboard comes, and a sheet raised for one stayed up over nothing.
+  const FIELD_SELECTOR = 'input:not([readonly]), textarea:not([readonly])';
   let touchedField = null;
 
   function isTypingIn(overlay) {

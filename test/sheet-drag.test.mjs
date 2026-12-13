@@ -313,3 +313,47 @@ describe('dragging a Share or Invite sheet', () => {
     assert.equal(sheet.classList.contains('is-moved'), false);
   });
 });
+
+// A tap on a box that brings up the keyboard raises a Share or Invite sheet
+// first; a read-only box (Invite's link) brings none, so it is left alone.
+describe('a tap on a box in a sheet', () => {
+  // Matches the few selectors sheet-drag.js asks a field about.
+  function makeField({ isReadOnly }) {
+    const overlay = makeElement();
+    const panel = { getBoundingClientRect: () => ({ top: 400 }) };
+    overlay.querySelector = () => panel;
+    const field = {
+      readOnly: isReadOnly, focused: 0,
+      focus() { this.focused += 1; },
+      closest(selector) {
+        if (selector === '.sheet-overlay') return overlay;
+        const isField = selector.split(',').some(part => /^\s*input\b/.test(part)
+          && (!part.includes(':not([readonly])') || !isReadOnly));
+        return isField ? field : null;
+      },
+    };
+    return { overlay, field };
+  }
+
+  function tapOn(field) {
+    const swipe = load({ kind: 'popup' });
+    let prevented = 0;
+    const at = { clientX: 40, clientY: 500 };
+    swipe.fire('touchstart', { touches: [at], target: field, timeStamp: 0 });
+    swipe.fire('touchend', { changedTouches: [at], timeStamp: 80, preventDefault: () => { prevented += 1; } });
+    return prevented;
+  }
+
+  it('raises the sheet, then gives the box the cursor', () => {
+    const { overlay, field } = makeField({ isReadOnly: false });
+    assert.equal(tapOn(field), 1);
+    assert.equal(overlay.classList.contains('is-typing'), true);
+    assert.equal(field.focused, 1);
+  });
+
+  it('leaves a read-only box to the tap', () => {
+    const { overlay, field } = makeField({ isReadOnly: true });
+    assert.equal(tapOn(field), 0);
+    assert.equal(overlay.classList.contains('is-typing'), false);
+  });
+});
