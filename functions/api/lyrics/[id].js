@@ -1,3 +1,4 @@
+import { recordSave } from '../../_activity.js';
 import { requireUser, writeLog } from '../../_shared.js';
 import { rewardFriendInvite } from '../../_friend-invites.js';
 import { UNLIMITED, findLimits, isLimitsEnforced } from '../../_limits.js';
@@ -112,7 +113,7 @@ export async function onRequestPut(context) {
 // switch is checked in it too, so a paused co-writer's save never lands.
 // "Keep mine" says so with overwrite; it still needs the right revision.
 async function updateLyric(context, id, user, { body, baseRevision, overwrite }, now) {
-  const { env } = context;
+  const { env, request } = context;
   const db = env.lyricalmiracle_db;
   const writers = coWritersClause(env);
   const { row: saved, before } = await writeWithBefore(env,
@@ -124,6 +125,7 @@ async function updateLyric(context, id, user, { body, baseRevision, overwrite },
       RETURNING revision, title, ${LIVE_COLUMNS}
     `).bind(body, now, id, baseRevision, ...canOpenParams(user), user.id, ...writers.params));
   if (saved) {
+    await recordSave(env, request, { userId: user.id, body, isNewPage: false }, now);
     queuePageSaved(context, {
       pageId: id, ownerId: saved.owner_id, writerIds: [user.id],
       reason: overwrite ? 'overwrite' : 'edit',
@@ -153,7 +155,7 @@ function isTakenId(env, id) {
 // The count sits inside the insert, so two tabs at 4 of 5 can't both pass.
 // Only the user's own pages count, never pages shared with them.
 async function createLyric(context, id, user, { title = '', body }, now) {
-  const { env } = context;
+  const { env, request } = context;
   const cap = await pageCap(env, user);
   const created = await env.lyricalmiracle_db.prepare(`
     INSERT INTO lyrics (id, user_id, title, body, revision, updated_at, created_at)
@@ -162,6 +164,7 @@ async function createLyric(context, id, user, { title = '', body }, now) {
     ON CONFLICT(id) DO NOTHING
   `).bind(id, user.id, title, body, now, now, cap, user.id, cap).run();
   if (created.meta.changes > 0) {
+    await recordSave(env, request, { userId: user.id, body, isNewPage: true }, now);
     const inviterId = await rewardFriendInvite(env, user.id, now);
     if (inviterId) queueInviteRewarded(context, inviterId, user.id);
     queuePageSaved(context, {
@@ -198,6 +201,7 @@ async function saveFromOldTab(context, id, user, { title, body }, now) {
     `).bind(title, body, now, id, user.id, id));
 
   if (saved) {
+    await recordSave(env, request, { userId: user.id, body, isNewPage: false }, now);
     // A page gone by the time of the read has nothing to say before.
     if (before) {
       queuePageSaved(context, {
