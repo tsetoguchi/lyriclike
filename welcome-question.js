@@ -2,7 +2,7 @@
 // (welcome_due from /api/me). One tap, or Skip. The answer is kept with the
 // account (functions/api/welcome.js), so whether people come back can be read
 // against why they came. It waits until nothing else is open and the person
-// isn't typing, so it never lands on top of their writing.
+// isn't writing, so it never lands on top of their words.
 (function askWhatBringsYou(root) {
   'use strict';
 
@@ -23,6 +23,9 @@
   const { document } = root;
   let asked = false;
   let timer = null;
+  // Typed since the cursor last went into the lyrics. On a computer the page
+  // puts the cursor there by itself, so the cursor alone means nothing.
+  let isWriting = false;
 
   // A page from before the dialog took a list of answers can't ask it.
   function isDue() {
@@ -36,7 +39,11 @@
     const tour = document.getElementById('coach-tour');
     if (tour && tour.classList.contains(TOUR_OPEN_CLASS)) return true;
     const editor = document.getElementById('lyrics');
-    return Boolean(editor) && document.activeElement === editor;
+    return isWriting && Boolean(editor) && document.activeElement === editor;
+  }
+
+  function isEditor(event) {
+    return Boolean(event && event.target) && event.target === document.getElementById('lyrics');
   }
 
   function send(answer) {
@@ -68,6 +75,8 @@
   }
 
   document.addEventListener('auth-checked', tryLater);
+  document.addEventListener('input', event => { if (isEditor(event)) isWriting = true; });
+  document.addEventListener('focusin', event => { if (isEditor(event)) isWriting = false; });
   document.addEventListener('focusout', tryLater);
   document.addEventListener('visibilitychange', tryLater);
   tryLater();

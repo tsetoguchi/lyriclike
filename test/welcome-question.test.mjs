@@ -186,10 +186,12 @@ function loadPage({ user = { welcome_due: true }, editorFocused = false, tourOpe
   vm.runInNewContext(QUESTION_SOURCE, context);
 
   const runTimers = () => { while (timers.length) timers.shift()(); };
-  const fire = type => { for (const listener of docListeners[type] || []) listener(); };
+  const fire = (type, event = {}) => { for (const listener of docListeners[type] || []) listener(event); };
+  const editor = document.getElementById('lyrics');
+  const typeLine = () => fire('input', { target: editor });
   const choices = () => document.getElementById('dialog-choices').children;
   const settle = () => new Promise(resolve => setImmediate(resolve));
-  return { context, document, sent, runTimers, fire, choices, settle, elements };
+  return { context, document, sent, runTimers, fire, typeLine, choices, settle, elements };
 }
 
 describe('the question on the page', () => {
@@ -237,15 +239,36 @@ describe('the question on the page', () => {
     assert.equal(page.choices().length, 0);
   });
 
-  it('waits while the person is typing, and asks once they stop', () => {
+  // On a computer the page puts the cursor in the lyrics by itself, so a
+  // cursor there alone doesn't mean someone is writing.
+  it('asks when the cursor sits in the lyrics but nothing was typed', () => {
     const page = loadPage({ editorFocused: true });
+    page.runTimers();
+    assert.equal(page.choices().length, 4);
+  });
+
+  it('waits once the person types, and asks when they leave the lyrics', () => {
+    const page = loadPage({ editorFocused: true });
+    page.typeLine();
     page.runTimers();
     assert.equal(page.choices().length, 0);
 
     page.document.activeElement = null;
-    page.fire('focusout');
+    page.fire('focusout', { target: page.document.getElementById('lyrics') });
     page.runTimers();
     assert.equal(page.choices().length, 4);
+  });
+
+  it('waits again when they come back to the lyrics and type', () => {
+    const page = loadPage({ editorFocused: true });
+    page.typeLine();
+    page.document.activeElement = null;
+    page.fire('focusout', { target: page.document.getElementById('lyrics') });
+    page.document.activeElement = page.document.getElementById('lyrics');
+    page.fire('focusin', { target: page.document.getElementById('lyrics') });
+    page.typeLine();
+    page.runTimers();
+    assert.equal(page.choices().length, 0);
   });
 
   it('waits while the tour is open', () => {
