@@ -53,6 +53,6 @@ describe('rhyme word lookup', () => {
   });
 
   it('uses 16px type on a phone so iOS does not zoom in', () => {
-    assert.match(css, /\.main\.show-rhymes \.rhyme-lookup \.panel-field \{[^}]*font-size: var\(--text-callout\)/);
+    assert.match(css, /\.main\.show-rhymes \.rhyme-lookup \.panel-field[^{]*\{[^}]*font-size: var\(--text-callout\)/);
   });
 });

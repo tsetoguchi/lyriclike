@@ -6303,6 +6303,46 @@ body.signed-in .sidebar-links {
     flex: 1;
   }
 
+  /* While a finger swipes between them (tab-swipe.js), both show, stacked:
+     the rhymes lie over the lyrics and follow the finger at once, with a
+     hairline down their leading edge, as an iOS screen pushed over another.
+     Their arrival fade is held off: the slide is how they arrive. */
+  .main.is-tab-swiping .lyrics-panel,
+  .main.is-tab-swiping .rhymes-panel {
+    display: flex;
+    position: absolute;
+    inset: 0;
+    animation: none;
+    transition: none;
+    will-change: transform;
+  }
+
+  /* Over the lyrics' chip and bar too, as an iOS screen covers the one
+     under it, bar and all. */
+  .main.is-tab-swiping .rhymes-panel {
+    z-index: calc(var(--z-bar) + 1);
+    border-left: var(--hairline) solid var(--margin-line);
+  }
+
+  /* Once let go, the transition carries both the rest of the way. */
+  .main.is-tab-swiping.is-tab-settling .lyrics-panel,
+  .main.is-tab-swiping.is-tab-settling .rhymes-panel {
+    transition: transform var(--duration-slow) var(--ease-standard);
+  }
+
+  /* The lyrics' chip and bar go as far as the rhymes cover them, at once:
+     their own fades would trail the finger. */
+  body.is-tab-swiping .rhymes-chip,
+  body.is-tab-swiping .bottom-nav {
+    opacity: calc(1 - var(--tab-swipe-cover, 0));
+    transition: none;
+  }
+
+  body.is-tab-swiping.is-tab-settling .rhymes-chip,
+  body.is-tab-swiping.is-tab-settling .bottom-nav {
+    transition: opacity var(--duration-slow) var(--ease-standard);
+  }
+
   /* An open side panel fills the screen as the Rhymes tab does. */
   .side-panel {
     width: 100% !important;
@@ -7130,7 +7170,8 @@ body.signed-in .sidebar-links {
   }
 
   /* With no tab to go back to, the X on the leading edge does it. */
-  .main.show-rhymes .rhymes-close-btn {
+  .main.show-rhymes .rhymes-close-btn,
+  .main.is-tab-swiping .rhymes-close-btn {
     position: absolute;
     top: var(--space-3);
     left: var(--space-2);
@@ -7146,7 +7187,8 @@ body.signed-in .sidebar-links {
     color: var(--ink-faded);
   }
 
-  .main.show-rhymes .rhymes-close-btn svg {
+  .main.show-rhymes .rhymes-close-btn svg,
+  .main.is-tab-swiping .rhymes-close-btn svg {
     width: var(--space-5);
     height: var(--space-5);
     fill: none;
@@ -7158,27 +7200,31 @@ body.signed-in .sidebar-links {
   /* On a phone the box fills the X's row, like a search bar beside a back
      button, and the picked word moves down under both. 16px type keeps
      iOS from zooming in when the box is tapped. */
-  .main.show-rhymes .rhyme-lookup {
+  .main.show-rhymes .rhyme-lookup,
+  .main.is-tab-swiping .rhyme-lookup {
     position: absolute;
     top: var(--space-3);
     left: calc(var(--space-2) + var(--tap-target) + var(--space-1));
     right: var(--space-4);
   }
 
-  .main.show-rhymes .rhyme-lookup .panel-field {
+  .main.show-rhymes .rhyme-lookup .panel-field,
+  .main.is-tab-swiping .rhyme-lookup .panel-field {
     height: var(--tap-target);
     padding-block: 0;
     font-size: var(--text-callout);
   }
 
-  .main.show-rhymes .selected-word-bar {
+  .main.show-rhymes .selected-word-bar,
+  .main.is-tab-swiping .selected-word-bar {
     padding-top: calc(var(--space-3) * 2 + var(--tap-target));
     padding-left: var(--space-4);
   }
 
   /* With no word picked the bar is hidden, so the hint clears the box
      itself and sits where the picked word would. */
-  .main.show-rhymes .rhymes-panel:has(#selected-word:empty) #rhyme-results > .empty-state {
+  .main.show-rhymes .rhymes-panel:has(#selected-word:empty) #rhyme-results > .empty-state,
+  .main.is-tab-swiping .rhymes-panel:has(#selected-word:empty) #rhyme-results > .empty-state {
     padding-top: calc(var(--space-3) * 2 + var(--tap-target));
   }
 }
