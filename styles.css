@@ -2020,7 +2020,7 @@ header .nav-icon circle {
   margin-top: var(--space-2);
   font-size: var(--text-subhead);
   line-height: var(--line-pitch);
-  opacity: 0.8;
+  opacity: 0.9;
 }
 
 /* A first visit's way into the sample, under the greeting, kept quiet. It is the one
@@ -2694,6 +2694,16 @@ header .nav-icon circle {
   font-size: var(--text-body);
   font-weight: var(--weight-bold);
   color: var(--accent);
+}
+
+/* Amber letters vanish on the light paper (1.75:1), so there the word wears
+   the same highlighter as the picked word in the lyric: dark letters on
+   solid amber. */
+:root[data-theme="light"] .selected-word-bar .word {
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
+  background: var(--picked-fill);
+  color: var(--picked-ink);
 }
 
 #rhyme-results {
