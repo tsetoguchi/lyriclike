@@ -1,7 +1,8 @@
 // sidebar-swipe.js: a drag right from the left edge, or from anywhere on the
 // phone's lyrics (not the rhymes), pulls the sliding sidebar out,
-// and a drag left on it pushes it back. Let go, it coasts to where the finger
-// was throwing it and springs there, starting at the finger's speed.
+// and a drag left on it pushes it back. Let go, a flick goes the way it was
+// thrown; slowly, it leaves the end it started at only 60% of the way over.
+// It springs there, starting at the finger's speed.
 //
 //   node --test "test/*.test.mjs"
 
@@ -251,8 +252,8 @@ describe('releaseVelocity', () => {
 });
 
 describe('isOpenAfterRelease', () => {
-  const settle = (offset, velocity = 0) => api().isOpenAfterRelease(
-    { offset, velocity, width: SIDEBAR_WIDTH },
+  const settle = (offset, velocity = 0, wasOpen = null) => api().isOpenAfterRelease(
+    { offset, velocity, width: SIDEBAR_WIDTH, wasOpen },
   );
 
   it('at rest, settles to the nearer end', () => {
@@ -260,13 +261,24 @@ describe('isOpenAfterRelease', () => {
     assert.equal(settle(-160), false);
   });
 
-  it('settles where it would coast to, braking like a scroll view', () => {
-    // 0.998 a millisecond coasts about 500ms' worth of the speed.
-    assert.equal(Math.round(api().projectedOffset(-300, 1)), -300 + 499);
-    assert.equal(settle(-280, 0.4), true);
-    assert.equal(settle(-280, 0.2), false);
-    assert.equal(settle(-20, -0.4), false);
-    assert.equal(settle(-20, -0.2), true);
+  it('thrown, goes the way it was thrown from anywhere', () => {
+    assert.equal(settle(-280, 0.6), true);
+    assert.equal(settle(-20, -0.6), false);
+    assert.equal(settle(-20, 0.6), true);
+  });
+
+  it('let go slowly, leaves the end it started at only 60% of the way over', () => {
+    // 300 wide: from shut it must be 180 out, from open 180 in.
+    assert.equal(settle(-125, 0, false), false, 'a 175px pull from shut stays shut');
+    assert.equal(settle(-115, 0, false), true);
+    assert.equal(settle(-175, 0, true), true, 'a 175px push from open stays open');
+    assert.equal(settle(-185, 0, true), false);
+  });
+
+  it('let go while still drifting slowly, settles at the nearer end', () => {
+    // A hand easing off on the owner's iPhone drifted at up to 0.21 px/ms.
+    assert.equal(settle(-200, 0.3), false);
+    assert.equal(settle(-100, -0.3), true);
   });
 });
 
@@ -302,7 +314,7 @@ describe('rubberBand', () => {
 describe('swiping the sidebar', () => {
   it('opens from a drag that starts at the left edge, following the finger', () => {
     const swipe = startSwipe();
-    const moves = drag(swipe, { fromX: 5, path: [30, 100, 200], target: swipe.pageEl });
+    const moves = drag(swipe, { fromX: 5, path: [30, 120, 250], target: swipe.pageEl });
     assert.equal(moves.at(-1).isPrevented, true);
     assert.deepEqual(swipe.calls, ['show']);
     assert.equal(swipe.sidebarEl.style.transform, undefined);
@@ -450,13 +462,13 @@ describe('swiping the sidebar', () => {
 
   it('closes from a drag left on the open sidebar', () => {
     const swipe = startSwipe({ isOpen: true });
-    drag(swipe, { fromX: 250, path: [200, 100, 50], target: swipe.rowEl });
+    drag(swipe, { fromX: 250, path: [200, 100, 20], target: swipe.rowEl });
     assert.deepEqual(swipe.calls, ['hide']);
   });
 
   it('closes from a drag left on the scrim', () => {
     const swipe = startSwipe({ isOpen: true });
-    drag(swipe, { fromX: 350, path: [300, 200, 150], target: swipe.scrimEl });
+    drag(swipe, { fromX: 350, path: [300, 200, 110], target: swipe.scrimEl });
     assert.deepEqual(swipe.calls, ['hide']);
   });
 

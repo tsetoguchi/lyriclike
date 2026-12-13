@@ -16,10 +16,14 @@
   // scroll and is left alone. The sidebar moves from where it is crossed, so
   // it never jumps to catch up.
   const SLOP_PX = 10;
+  // Let go slowly, the sidebar leaves the end it started at only once it is
+  // this share of the way to the other. At half, the owner's "changed my
+  // mind" drags (test/fixtures/swipe-feel) went just past it and opened it.
+  const LEAVE_SHARE = 0.6;
   // The spring and the finger's speed are spring.js's, shared with the
   // rhymes' swipe (tab-swipe.js) so the two feel alike.
   const {
-    releaseVelocity, projectedOffset, rubberBand, springAt, springPath,
+    releaseVelocity, isFlick, restingEnd, rubberBand, springAt, springPath,
   } = window.Spring;
   const DRAGGING_CLASS = 'sidebar-dragging';
 
@@ -35,9 +39,14 @@
   let offset = 0;
   let width = 0;
 
-  // Pure: whether a sidebar let go here at this speed settles open.
-  function isOpenAfterRelease({ offset: from, velocity, width: span }) {
-    return projectedOffset(from, velocity) > -span / 2;
+  // Pure: whether a sidebar let go here at this speed settles open. Thrown,
+  // it goes the way it was thrown. Let go slowly, it leaves the end it
+  // started at (wasOpen) only past LEAVE_SHARE; caught in motion, with no
+  // end to start from, it rests at the nearer one.
+  function isOpenAfterRelease({ offset: from, velocity, width: span, wasOpen = null }) {
+    if (wasOpen === null || isFlick(velocity)) return restingEnd({ from, velocity, ends: [-span, 0] }) === 0;
+    const shown = 1 + from / span;
+    return wasOpen ? shown > 1 - LEAVE_SHARE : shown >= LEAVE_SHARE;
   }
 
   // Pure: whether the sidebar is on the far side of its middle from the end
@@ -252,7 +261,8 @@
     const samples = [...ended.samples, { x: touch.clientX, t: event.timeStamp }];
     const velocity = releaseVelocity(samples, event.timeStamp);
     feel('endTicks');
-    settle(isOpenAfterRelease({ offset, velocity, width }), velocity);
+    const wasOpen = ended.isCaught ? null : ended.wasOpen;
+    settle(isOpenAfterRelease({ offset, velocity, width, wasOpen }), velocity);
   }
 
   function onTouchCancel() {
@@ -269,7 +279,7 @@
   document.addEventListener('sidebar-change', yieldToSidebar);
 
   window.SidebarSwipe = {
-    releaseVelocity, projectedOffset, isOpenAfterRelease, rubberBand, springAt, springPath,
+    releaseVelocity, isOpenAfterRelease, rubberBand, springAt, springPath,
     isPastMiddle, isShutting,
   };
 })();

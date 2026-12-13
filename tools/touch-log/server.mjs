@@ -1,7 +1,7 @@
-// TEMPORARY: records real iPhone swipes as test fixtures for sidebar-swipe.js.
+// TEMPORARY: records real iPhone swipes as test fixtures for the swipe feel.
 // Serves the site from this repo on the local network and, only when the page
 // is opened with ?touchlog, adds touch-log.js to it. Each swipe the phone
-// sends is saved to test/fixtures/sidebar-swipes/iphone-<name>.json.
+// sends is saved to test/fixtures/swipe-feel/<name>-<take>.json.
 //
 //   node tools/touch-log/server.mjs        then on the iPhone, in Safari:
 //   http://<this PC's address>:8787/?touchlog
@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 
 const PORT = 8787;
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
-const FIXTURES = join(ROOT, 'test', 'fixtures', 'sidebar-swipes');
+const FIXTURES = join(ROOT, 'test', 'fixtures', 'swipe-feel');
 const TYPES = {
   '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css',
   '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2',
@@ -29,8 +29,10 @@ function saveSwipe(request, response) {
     const swipe = JSON.parse(body);
     const name = String(swipe.name).replace(/[^a-z0-9-]/gi, '');
     mkdirSync(FIXTURES, { recursive: true });
-    writeFileSync(join(FIXTURES, `iphone-${name}.json`), `${JSON.stringify(swipe, null, 1)}\n`);
-    console.log(`saved iphone-${name}.json (${swipe.moves.length} moves, meant ${swipe.expectOpen ? 'open' : 'shut'}, came to ${swipe.resultOpen ? 'open' : 'shut'})`);
+    const file = `${name}-${Number(swipe.take) || 1}.json`;
+    writeFileSync(join(FIXTURES, file), `${JSON.stringify(swipe, null, 1)}\n`);
+    const mark = swipe.result === swipe.meant ? 'ok  ' : 'MISS';
+    console.log(`${mark} ${file}: ${swipe.start} -> ${swipe.result} (meant ${swipe.meant}), ${swipe.moves.length} moves`);
     response.writeHead(204).end();
   });
 }

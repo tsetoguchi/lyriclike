@@ -61,7 +61,7 @@
 
   // Pure: which tab a drag let go here comes to rest on. leftAt is the
   // rhymes' left edge, velocity the finger's in px per ms; as with the
-  // sidebar, it rests at whichever end is nearer where it would coast to.
+  // sidebar, a flick goes the way it was thrown, a slow let-go to the nearer end.
   function tabAfterRelease({ leftAt, velocity, width }) {
     const end = window.Spring.restingEnd({ from: leftAt, velocity, ends: [0, width] });
     return end === 0 ? RHYMES_TAB : LYRICS_TAB;

@@ -164,7 +164,7 @@ describe('tabAfterRelease', () => {
     assert.equal(next({ leftAt: 250 }), 'lyrics');
   });
 
-  it('comes to where a flick would coast, like the sidebar', () => {
+  it('goes the way a flick was thrown, like the sidebar', () => {
     assert.equal(next({ leftAt: 330, velocity: -0.8 }), 'rhymes');
     assert.equal(next({ leftAt: 70, velocity: 0.8 }), 'lyrics');
     assert.equal(next({ leftAt: 150, velocity: 0.8 }), 'lyrics', 'a flick back keeps the lyrics');

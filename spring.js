@@ -9,9 +9,13 @@
   // The finger's speed at release is read from its last moves only: a slow
   // drag ending in a flick is a flick, and a fast one that stopped is still.
   const VELOCITY_WINDOW_MS = 100;
-  // UIScrollView's normal braking, a share of speed kept each millisecond.
-  // Let go, a swipe settles at whichever end is nearer where it would coast.
-  const DECELERATION_RATE = 0.998;
+  // Let go faster than this, in px per ms, a swipe was thrown and goes the
+  // way it was thrown, as an iOS paging scroll view does. Slower, the finger
+  // was coming to rest, so it settles at the nearer end. Recorded on the
+  // owner's iPhone (test/fixtures/swipe-feel): flicks let go at 0.96 or more,
+  // a hand easing off still drifts at up to 0.21, which used to coast a
+  // nudge over the middle; a steady everyday drag runs at about 0.5.
+  const FLICK_PX_PER_MS = 0.4;
   // Critically damped, so it never bounces, and takes about this long to
   // swing most of the way.
   const SPRING_RESPONSE_MS = 350;
@@ -46,15 +50,16 @@
     return spread > 0 ? together / spread : 0;
   }
 
-  // Pure: where a swipe would coast to from here at this speed.
-  function projectedOffset(from, velocity) {
-    return from + (velocity * DECELERATION_RATE) / (1 - DECELERATION_RATE);
+  // Pure: whether a release at this speed is a throw.
+  function isFlick(velocity) {
+    return Math.abs(velocity) >= FLICK_PX_PER_MS;
   }
 
-  // Pure: of two ends, the one nearer where the swipe would coast to.
+  // Pure: of two ends, the one a swipe let go here comes to rest at: the
+  // way it was thrown, or at rest the nearer one.
   function restingEnd({ from, velocity, ends: [first, second] }) {
-    const coast = projectedOffset(from, velocity);
-    return Math.abs(coast - first) <= Math.abs(coast - second) ? first : second;
+    if (isFlick(velocity)) return velocity < 0 ? Math.min(first, second) : Math.max(first, second);
+    return Math.abs(from - first) <= Math.abs(from - second) ? first : second;
   }
 
   // Pure: how far a pull of `over` past an end shows.
@@ -169,6 +174,6 @@
   }
 
   root.Spring = {
-    releaseVelocity, projectedOffset, restingEnd, rubberBand, springAt, springPath, paintLayers, start,
+    releaseVelocity, isFlick, restingEnd, rubberBand, springAt, springPath, paintLayers, start,
   };
 })(window);
