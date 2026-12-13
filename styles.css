@@ -1775,6 +1775,16 @@ header .nav-icon circle {
   transition: none;
 }
 
+/* The panel is showing a looked-up word, so the picked word steps back:
+   plain letters on a faint wash, until the panel returns to it. */
+#lyrics-highlight.is-looking-up .lyric-word.highlight-word {
+  color: inherit;
+}
+
+#lyrics-highlight.is-looking-up .lyric-word.highlight-word::before {
+  opacity: 0.35;
+}
+
 /* Desktop only: the word under the pointer. */
 #lyrics-highlight .lyric-word.is-hovered {
   color: var(--accent);

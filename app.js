@@ -1060,13 +1060,27 @@ function extractWordAtCursor(text, start, end) {
   console.assert(typeof start === 'number' && typeof end === 'number', 'extractWordAtCursor: start/end must be numbers');
   if (typeof text !== 'string') return '';
   if (start !== end) {
-    return text.substring(start, end).trim();
+    const selected = text.substring(start, end).trim();
+    return /\s/.test(selected) ? selected : wholeWordAround(text, start, end);
   }
   const before = text.slice(0, start).match(new RegExp(WORD_CHAR.source + '+$'));
   const after = text.slice(start).match(new RegExp('^' + WORD_CHAR.source + '+'));
   const prefix = before ? before[0] : '';
   const suffix = after ? after[0] : '';
   return prefix + suffix;
+}
+
+// A selection inside one word means that word: "nig" picked out of "night"
+// shows rhymes for "night", the word the highlighter marks.
+function wholeWordAround(text, start, end) {
+  let from = start;
+  let to = end;
+  while (from < to && !WORD_CHAR.test(text[from])) from++;
+  while (to > from && !WORD_CHAR.test(text[to - 1])) to--;
+  if (from === to) return '';
+  while (from > 0 && WORD_CHAR.test(text[from - 1])) from--;
+  while (to < text.length && WORD_CHAR.test(text[to])) to++;
+  return text.substring(from, to);
 }
 
 function getWordContext(text, cursorPos) {
@@ -1251,8 +1265,16 @@ function countLookup(word, results) {
   trackRhymeLookup(word, results, LOOKUP_TRIGGER);
 }
 
-function showLookedUpRhymes(word) {
+// While the panel shows a looked-up word, the picked word in the lyrics is
+// not what the rhymes are for, so its highlighter dims. It comes back
+// when the panel does.
+function setLookedUpWord(word) {
   lookedUpWord = word;
+  highlightEl.classList.toggle('is-looking-up', word !== '');
+}
+
+function showLookedUpRhymes(word) {
+  setLookedUpWord(word);
   selectedContextEl.textContent = '';
   if (!canSearchRhymes()) {
     showPendingRhymes(word);
@@ -1266,7 +1288,7 @@ function showLookedUpRhymes(word) {
 
 // Back to the picked lyric word, or to the first-visit pointer if none.
 function showPickedAgain() {
-  lookedUpWord = '';
+  setLookedUpWord('');
   if (!currentHighlightWord) {
     resetRhymesPanel();
     return;
@@ -1292,7 +1314,7 @@ function runLookup(isFinal) {
 function clearLookup() {
   clearTimeout(lookupTimer);
   clearTimeout(lookupCountTimer);
-  lookedUpWord = '';
+  setLookedUpWord('');
   lookupInputEl.value = '';
 }
 
