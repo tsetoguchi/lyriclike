@@ -4209,6 +4209,45 @@ a.account-menu-item {
   color: var(--ink);
 }
 
+/* A question answered with one tap: each answer is a full-width row the
+   size and fill of a field, so the list reads as answers, not as the
+   panel's own buttons. */
+.modal-choices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.modal-choices[hidden] {
+  display: none;
+}
+
+.modal-choice {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: var(--tap-target);
+  padding: var(--space-2) var(--space-4);
+  background: var(--panel-field);
+  border: var(--hairline) solid var(--panel-rim);
+  border-radius: var(--field-radius);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: var(--text-subhead);
+  line-height: 1.3;
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--duration-base) var(--ease-standard);
+}
+
+.modal-choice:hover {
+  background: var(--panel-field-hover);
+}
+
+.modal-choice:focus-visible {
+  outline: 2px solid var(--accent-border);
+  outline-offset: 0;
+}
+
 /* Small print beside a field: what it holds, or how it went. */
 .share-note,
 .invite-progress,
