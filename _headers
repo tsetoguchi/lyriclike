@@ -117,6 +117,12 @@
 /page-head.js
   Cache-Control: no-cache
 
+/spring.js
+  Cache-Control: no-cache
+
+/swipe.js
+  Cache-Control: no-cache
+
 /sidebar-swipe.js
   Cache-Control: no-cache
 

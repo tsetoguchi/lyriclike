@@ -15,6 +15,7 @@ import { motionGlobals } from './support/motion.mjs';
 const SOURCE = readFileSync(new URL('../sidebar-swipe.js', import.meta.url), 'utf8');
 // spring.js runs first, as in index.html: the sidebar's spring is shared.
 const SPRING_SOURCE = readFileSync(new URL('../spring.js', import.meta.url), 'utf8');
+const SWIPE_SOURCE = readFileSync(new URL('../swipe.js', import.meta.url), 'utf8');
 const SIDEBAR_WIDTH = 300;
 const SLOW_MS = 1000;
 const FRAME_MS = 1000 / 60;
@@ -149,6 +150,7 @@ function startSwipe(options = {}) {
     isMotionReduced: () => isMotionReduced,
   });
   vm.runInContext(SPRING_SOURCE, context);
+  vm.runInContext(SWIPE_SOURCE, context);
   vm.runInContext(SOURCE, context);
   return { window, document, handlers, calls, sidebarEl, rowEl, scrimEl, pageEl, clock, state, workedOut };
 }
