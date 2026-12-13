@@ -76,6 +76,28 @@ html {
   outline-offset: var(--focus-ring-offset);
 }
 
+/* The first stop for a keyboard: past the sidebar, straight to the lyrics.
+   Out of sight until it has focus. */
+.skip-link {
+  position: fixed;
+  top: var(--space-3);
+  left: var(--space-3);
+  z-index: var(--z-splash);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-family: var(--font-ui);
+  font-size: var(--text-subhead);
+  font-weight: var(--weight-bold);
+  text-decoration: none;
+  transform: translateY(calc(-100% - var(--space-6)));
+}
+
+.skip-link:focus {
+  transform: none;
+}
+
 body {
   /* Text that sets no size of its own: the browser's 16px default, as it
      was before the root became 17px, growing with the reader's size. */
