@@ -369,8 +369,14 @@ describe('swiping the sidebar', () => {
     assert.deepEqual(swipe.calls, [], 'nothing switches until the spring has run');
     runFrame(swipe);
     const firstStep = offsetOf(swipe) - releaseOffset;
-    // The finger moved 15 a frame; the first spring frame moves about as much.
-    assert.ok(firstStep > 11 && firstStep < 19, `first step ${firstStep}`);
+    // The spring starts at the finger's 15 a frame, and its own pull adds to
+    // that over the frame, as the spring's curve says it should.
+    const velocity = 15 / FRAME_MS;
+    const expected = swipe.window.Spring.springAt({
+      from: releaseOffset, to: 0, velocity, elapsedMs: FRAME_MS,
+    }).offset - releaseOffset;
+    assert.ok(Math.abs(firstStep - expected) < 1, `first step ${firstStep} vs ${expected}`);
+    assert.ok(firstStep > 11, `first step ${firstStep}`);
     runToRest(swipe);
     assert.deepEqual(swipe.calls, ['show']);
     assert.equal(swipe.sidebarEl.style.transform, undefined);
@@ -600,16 +606,19 @@ describe('the released spring on the compositor', () => {
     assert.ok(Math.abs(firstSpeed - fingerSpeed) / fingerSpeed < 0.05, `first ${firstSpeed} vs finger ${fingerSpeed}`);
   });
 
-  it('never stalls or steps back on the way, and slows smoothly', () => {
+  it('never stalls or steps back on the way, and speeds up at most once', () => {
     const swipe = releaseVideoSwipe();
     const shown = swipe.sidebarEl.slides[0].keyframes.map(translateOf);
     const steps = shown.slice(1).map((x, i) => x - shown[i]);
     // Critically damped from below its target: always forward until it rests.
     for (const step of steps) assert.ok(step >= 0, `step ${step}`);
-    // No step is bigger than the one before it: the speed only falls. The
-    // last one lands it on its target from under a pixel away.
+    // Let go slower than the spring pulls, it speeds up a little first (iPhone
+    // Mail does too), then only slows: one peak, no second surge. The last
+    // step lands it on its target from under a pixel away.
     const moving = steps.slice(0, -1);
-    for (let i = 1; i < moving.length; i++) assert.ok(moving[i] <= moving[i - 1] + 1e-9, `step ${i}`);
+    const peak = moving.indexOf(Math.max(...moving));
+    for (let i = 1; i <= peak; i++) assert.ok(moving[i] >= moving[i - 1] - 1e-9, `rising step ${i}`);
+    for (let i = peak + 1; i < moving.length; i++) assert.ok(moving[i] <= moving[i - 1] + 1e-9, `step ${i}`);
     assert.ok(steps.at(-1) < 1, `last step ${steps.at(-1)}`);
   });
 
