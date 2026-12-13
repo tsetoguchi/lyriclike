@@ -114,6 +114,9 @@
 /sidebar.js
   Cache-Control: no-cache
 
+/keyboard-shortcuts.js
+  Cache-Control: no-cache
+
 /page-head.js
   Cache-Control: no-cache
 
