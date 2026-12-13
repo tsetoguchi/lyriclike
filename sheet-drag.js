@@ -87,6 +87,7 @@
 
   function onTouchStart(event) {
     drag = null;
+    raiseForTyping(event);
     if (event.touches.length !== 1 || !isPhone()) return;
     if (!event.target.closest) return;
     let sheet = null;
@@ -194,13 +195,18 @@
   // for a sheet with a keyboard. Its top then stays put while the keyboard
   // comes and goes: Safari tells the page the keyboard's size late, so a
   // sheet sat on the keyboard would jump on the way up and hang on the way
-  // down. It slides back down once the keyboard has gone.
+  // down. It slides back down once the keyboard has gone. It rises on the
+  // finger's touch on a field, not on focus: Share puts the cursor in its
+  // email box by itself, which brings up no keyboard on iOS, and it rises
+  // before Safari scrolls the page to show the field.
   const TYPING_CLASS = 'is-typing';
   const TYPING_OVERLAY = '.sheet-overlay';
 
+  const FIELD_SELECTOR = 'input, textarea';
+
   function isTypingIn(overlay) {
     const field = document.activeElement;
-    return Boolean(field && overlay.contains(field) && field.matches('input, textarea'));
+    return Boolean(field && overlay.contains(field) && field.matches(FIELD_SELECTOR));
   }
 
   function isKeyboardUp() {
@@ -224,7 +230,8 @@
   function raiseForTyping(event) {
     if (!isPhone() || !event.target.closest) return;
     const overlay = event.target.closest(TYPING_OVERLAY);
-    if (!overlay || overlay.classList.contains(TYPING_CLASS) || !isTypingIn(overlay)) return;
+    if (!overlay || overlay.classList.contains(TYPING_CLASS)) return;
+    if (!event.target.closest(FIELD_SELECTOR)) return;
     const panel = overlay.querySelector('.modal-panel');
     slideTop(panel, () => overlay.classList.add(TYPING_CLASS));
   }
@@ -239,7 +246,6 @@
     }
   }
 
-  document.addEventListener('focusin', raiseForTyping);
   // After keyboard-inset.js has set the new size.
   document.addEventListener('focusout', () => requestAnimationFrame(lowerAfterTyping));
   if (window.visualViewport) {
