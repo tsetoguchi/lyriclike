@@ -388,6 +388,19 @@ describe('syllables', () => {
 });
 
 describe('computeRhymeScheme', () => {
+  it('gives the same letters again when only words inside the lines change', () => {
+    const lines = ['the cat sat', 'a big hat', 'run fast', 'so vast'];
+    const first = computeRhymeScheme(INDEX, lines);
+    const edited = ['the dog sat', 'one small hat', 'run fast', 'so vast'];
+    assert.deepEqual(computeRhymeScheme(INDEX, edited), first);
+  });
+
+  it('hands back a copy, so a caller cannot change what is kept', () => {
+    const lines = ['the cat sat', 'a big hat'];
+    computeRhymeScheme(INDEX, lines).fill('Z');
+    assert.deepEqual(computeRhymeScheme(INDEX, lines), ['A', 'A']);
+  });
+
   it('labels couplets', () => {
     const lines = ['I saw a cat', 'wearing a hat', 'out by the sea', 'with me'];
     assert.deepEqual(computeRhymeScheme(INDEX, lines), ['A', 'A', 'B', 'B']);
