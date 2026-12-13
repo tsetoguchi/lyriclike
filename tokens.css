@@ -151,6 +151,10 @@
   --gutter-syllables: 56px;
   --gutter-scheme: 44px;
   --sheet-text: 720px;          /* longest lyric line before it wraps */
+  /* The line width the desktop sheet keeps room for when it picks its one
+     spot (styles.css, "The sheet stays put"). Longer lines still fit when
+     there is room; they just never decide where the words start. */
+  --sheet-text-pinned: 600px;
   --rhymes-panel-width: 380px;
   --drawer-width: 320px;
   --sidebar-width: 260px;

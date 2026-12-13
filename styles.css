@@ -4817,6 +4817,13 @@ body.sidebar-open #sidebar-scrim {
   body.sidebar-animate #app-content {
     transition: none;
   }
+
+  /* While it slides left it passes under the rhymes panel, never over. */
+  .resize-handle,
+  .rhymes-panel {
+    position: relative;
+    z-index: 1;
+  }
 }
 
 /* What stays of the sidebar while it is hidden, as in ChatGPT: a strip
@@ -7253,5 +7260,81 @@ body.signed-in .sidebar-links {
   *, *::before, *::after {
     transition-duration: 0.01ms !important;
     transition-delay: 0s !important;
+  }
+}
+
+/* The sheet stays put. On a desktop the title, the words and the bar start
+   at one spot, worked out from the window's width alone, so opening or
+   closing the rhymes panel, the first pause of a first visit, or a gutter
+   switch never moves the words. The spot is where the sheet sits with the
+   sidebar and the rhymes panel both open, when the window has room for
+   all three; narrower, the sidebar has to push it, and only then does it
+   move. --sheet-pin-gap is the room left over beside the sheet, the
+   sidebar folded and the rhymes panel open. */
+@media (min-width: 769px) {
+  .lyrics-panel {
+    --sheet-pin-width: calc(var(--gutter-syllables) + var(--sheet-text-pinned)
+      + var(--editor-pad) * 2 + var(--gutter-scheme));
+    --sheet-pin-gap: calc(100vw - var(--rail-width) - var(--rhymes-panel-width)
+      - var(--resize-handle-width) - var(--sheet-pin-width));
+    --sheet-pin-left: calc(var(--rail-width) + max(0px, var(--sheet-pin-gap)) / 2
+      + clamp(0px, var(--sheet-pin-gap), var(--sidebar-width) - var(--rail-width)) / 2);
+    --sheet-panel-left: var(--rail-width);
+    /* A hidden syllable gutter hands its width to the margin, so the words
+       stay where they were and only the counts go. */
+    padding-left: calc(max(0px, var(--sheet-pin-left) - var(--sheet-panel-left))
+      + var(--gutter-syllables) - var(--sheet-syllables));
+    /* The margins swap at once: the words no longer move, so there is
+       nothing to ease, and easing a width lays the page out every frame. */
+    transition: none;
+  }
+
+  .page-notice,
+  .page-sharing,
+  .panel-header,
+  .preview-sheet {
+    margin-left: 0;
+  }
+
+  .lyrics-area {
+    justify-content: flex-start;
+  }
+
+  /* The bar starts under the words, not centred under the panel. */
+  .lyric-bar {
+    margin-left: calc(var(--sheet-syllables) + var(--editor-pad) - var(--space-2));
+    width: calc(100% - var(--sheet-syllables) - var(--editor-pad) - var(--space-6));
+  }
+
+}
+
+/* With nothing on its right (signed out, no Share), the bar hugs the
+   switches instead of trailing an empty half. It stops being a size
+   container to do so, which only the narrow icon-only bar needs. */
+@media (min-width: 1200px) {
+  .lyric-bar:not(:has(.lyric-bar-actions > :not([hidden]))) {
+    container-type: normal;
+    width: fit-content;
+  }
+}
+
+@media (min-width: 1200px) {
+  body.sidebar-open .lyrics-panel {
+    --sheet-panel-left: var(--sidebar-width);
+  }
+
+  /* The sidebar slides on the compositor; the page beside it takes its new
+     margin at once instead of re-laying out every frame. Where the window is
+     too narrow for the sheet to stay put, sidebar.js slides the sheet the
+     same way. */
+  body.sidebar-animate #app-content {
+    transition: none;
+  }
+
+  /* While it slides left it passes under the rhymes panel, never over. */
+  .resize-handle,
+  .rhymes-panel {
+    position: relative;
+    z-index: 1;
   }
 }
