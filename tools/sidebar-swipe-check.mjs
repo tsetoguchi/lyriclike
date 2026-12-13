@@ -138,8 +138,14 @@ check(drift <= TOLERANCE_PX && Math.abs(run.held[0] - run.grabbedAt) <= GRAB_PX,
 const settleBack = backwardSteps(run.settle, 1);
 check(settleBack.length === 0 && run.settle.at(-1) === 0,
   `let go again it settles open from there${settleBack.length ? ` (${settleBack.join(', ')})` : ''}`);
-const closingBack = backwardSteps(run.closing, -1);
-check(closingBack.length === 0,
-  `shut by sidebar.js mid-spring it heads shut from where it was${closingBack.length ? ` (${closingBack.join(', ')})` : ''}`);
+// Shut mid-way out, it carries on out a moment at the speed it had, as iOS
+// turns a moving view around, then heads shut and never steps back again.
+const turnAt = run.closing.indexOf(Math.max(...run.closing));
+const outward = run.closing.slice(0, turnAt + 1);
+const outSteps = outward.slice(1).map((x, i) => x - outward[i]);
+const isEasingOut = outSteps.every((step, i) => i === 0 || step <= outSteps[i - 1] + TOLERANCE_PX);
+const closingBack = backwardSteps(run.closing.slice(turnAt), -1);
+check(isEasingOut && closingBack.length === 0 && run.closing.at(-1) < run.closing[0],
+  `shut by sidebar.js mid-spring it eases through the turn and heads shut (${run.closing.slice(0, 6).join(' ')}${closingBack.length ? `; back: ${closingBack.join(', ')}` : ''})`);
 
 process.exit(failures.length ? 1 : 0);

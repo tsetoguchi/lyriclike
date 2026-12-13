@@ -109,17 +109,25 @@
   // Animation. The keyframes are the spring's own curve, so no easing is
   // named: the default runs straight between them, and this close together
   // that is the curve. Without Element.animate it steps by frame instead.
-  // Returns a handle: offsetNow(), stop() holds it where it is and returns
-  // that offset, release() lets go of the keyframes once the caller has
-  // put its own styles in place.
+  // Returns a handle: offsetNow(), velocityNow(), stop() holds it where it
+  // is and returns that offset, release() lets go of the keyframes once the
+  // caller has put its own styles in place.
   function start({ from, to, velocity, layers, onRest }) {
     const moving = { from, to, velocity, slides: null, frame: 0, offset: from, isStopped: false };
     const handle = {
       to,
       offsetNow() {
-        if (!moving.slides) return moving.offset;
+        return handle.stateNow().offset;
+      },
+      // Its speed now, in px/ms, so a spring sent somewhere else mid-way
+      // carries on at it instead of stopping dead.
+      velocityNow() {
+        return handle.stateNow().velocity;
+      },
+      stateNow() {
+        if (!moving.slides) return { offset: moving.offset, velocity: moving.velocity };
         const elapsedMs = Number(moving.slides[0].currentTime) || 0;
-        return springAt({ from, to, velocity, elapsedMs }).offset;
+        return springAt({ from, to, velocity, elapsedMs });
       },
       // Safari starts a CSS slide from the style it last worked out, not from
       // where the compositor had the element, so it is made to work out this
@@ -151,6 +159,7 @@
           return;
         }
         moving.offset = at.offset;
+        moving.velocity = at.velocity;
         paintLayers(layers, at.offset);
         moving.frame = requestAnimationFrame(step);
       };
