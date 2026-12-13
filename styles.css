@@ -6614,8 +6614,14 @@ body.signed-in .sidebar-links {
     min-height: var(--tap-target);
   }
 
+  /* The headers stick over the list with a solid colour, and iOS drew the
+     list's scroll bar under them: it only peeked through the gaps between
+     groups, as a row of dashes. Stopping each header short of the bar's
+     strip keeps the bar whole; the padding gives the same width back, so
+     the arrow stays where it was. No chip reaches that strip. */
   .rhyme-group-header {
-    padding: var(--space-3) var(--space-4);
+    width: calc(100% - var(--space-2));
+    padding: var(--space-3) calc(var(--space-4) - var(--space-2)) var(--space-3) var(--space-4);
     min-height: var(--tap-target);
     display: flex;
     align-items: center;
