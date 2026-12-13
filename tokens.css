@@ -315,6 +315,15 @@
   --editor-fade-height: 48px;
   /* Set from the measured bar in app.js; zero wherever the bar is hidden. */
   --bottom-nav-height: 0px;
+  /* How far up the screen the phone rhymes chip's foot rests while a scroll
+     has sent the bar away: its middle a tenth of the way up. Taps land least
+     surely at the screen's top and bottom edges, and the very bottom makes
+     the thumb curl in, so it stays off the edge and at least a gap clear of
+     the home bar's swipe strip. It stays under its spot over the bar, so the
+     drop is short. vh, not svh: the app still runs on iOS 15.0, which has
+     no svh. */
+  --chip-rest-low: max(calc(env(safe-area-inset-bottom) + var(--space-3)),
+    calc(10vh - var(--tap-target) / 2));
   --border-focus: #8b96a6;
 
   /* States (red ink, kept red so danger never reads as the amber accent) */

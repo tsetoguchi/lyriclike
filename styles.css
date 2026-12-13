@@ -7258,9 +7258,15 @@ body.signed-in .sidebar-links {
     user-select: none;
   }
 
-  /* When the bar slides away, under the keyboard or while scrolling, the
-     chip drops into its place instead of floating over the words. */
-  body:not(.quiet-start):has(.bottom-nav.keyboard-up, .bottom-nav.ducked, .bottom-nav.off-screen) .main.show-lyrics .rhymes-chip {
+  /* When a scroll sends the bar away, the chip drops only part of the way,
+     to where the thumb still reaches it (tokens.css says why there). */
+  body:not(.quiet-start):has(.bottom-nav.ducked, .bottom-nav.off-screen) .main.show-lyrics .rhymes-chip {
+    translate: -50% calc(var(--space-3) - var(--chip-rest-low));
+  }
+
+  /* Under the keyboard it sits just over the keys, already in reach, rather
+     than over the line being typed. Last, so it wins over a scroll. */
+  body:not(.quiet-start):has(.bottom-nav.keyboard-up) .main.show-lyrics .rhymes-chip {
     translate: -50% 0;
   }
 
