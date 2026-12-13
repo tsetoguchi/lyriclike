@@ -9,15 +9,20 @@
 // The touches are made up in the page, at one move a frame.
 //
 //   node tools/sidebar-swipe-check.mjs [--url http://localhost:8788/] [--engine webkit|chromium]
+//   node tools/sidebar-swipe-check.mjs --url https://lyriclike.com/ --root .
+//
+// --root serves the site's own files from that folder (serve-from-root.mjs).
 //
 // Needs playwright-core and a browser Playwright has installed. Point
 // PLAYWRIGHT_CORE at the package folder if it isn't installed here.
 import { pathToFileURL } from 'node:url';
+import { serveFromRoot } from './serve-from-root.mjs';
 
 const args = process.argv.slice(2);
 const option = (name, fallback) => (args.includes(name) ? args[args.indexOf(name) + 1] : fallback);
 const siteUrl = option('--url', 'http://localhost:8788/');
 const engine = option('--engine', 'webkit');
+const root = option('--root', null);
 // Moves against the swipe smaller than this are rounding, not a jump.
 const TOLERANCE_PX = 1;
 // A grab may land up to about a frame of travel from where it was seen.
@@ -113,13 +118,14 @@ function playSwipes() {
 const { [engine]: browserType } = await loadPlaywright();
 const browser = await browserType.launch({ headless: true });
 const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+if (root) await serveFromRoot(page, siteUrl, root);
 await page.goto(siteUrl, { waitUntil: 'load' });
 await page.waitForFunction(() => window.Sidebar && window.SidebarSwipe);
 await page.waitForTimeout(2500);
 const run = await page.evaluate(playSwipes);
 await browser.close();
 
-console.log(`${engine} at ${siteUrl}`);
+console.log(`${engine} at ${siteUrl}${root ? ` from ${root}` : ''}`);
 const openBack = backwardSteps(run.open, 1);
 check(openBack.length === 0 && run.isOpen && run.open.at(-1) === 0,
   `swipe open springs to open with no step back${openBack.length ? ` (${openBack.join(', ')})` : ''}`);

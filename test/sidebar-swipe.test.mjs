@@ -11,6 +11,8 @@ import { describe, it } from 'node:test';
 import vm from 'node:vm';
 
 const SOURCE = readFileSync(new URL('../sidebar-swipe.js', import.meta.url), 'utf8');
+// spring.js runs first, as in index.html: the sidebar's spring is shared.
+const SPRING_SOURCE = readFileSync(new URL('../spring.js', import.meta.url), 'utf8');
 const SIDEBAR_WIDTH = 300;
 const SLOW_MS = 1000;
 const FRAME_MS = 1000 / 60;
@@ -136,11 +138,13 @@ function startSwipe(options = {}) {
     if (element === sidebarEl) workedOut.push(sidebarEl.style.transform);
     return {};
   };
-  vm.runInNewContext(SOURCE, {
+  const context = vm.createContext({
     window, document, requestAnimationFrame, cancelAnimationFrame, getComputedStyle,
     performance: { now: () => clock.now },
     isMotionReduced: () => isMotionReduced,
   });
+  vm.runInContext(SPRING_SOURCE, context);
+  vm.runInContext(SOURCE, context);
   return { window, document, handlers, calls, sidebarEl, rowEl, scrimEl, pageEl, clock, state, workedOut };
 }
 
@@ -454,6 +458,38 @@ describe('swiping the sidebar', () => {
     const swipe = startSwipe({ isOpen: true });
     drag(swipe, { fromX: 350, path: [300, 200, 150], target: swipe.scrimEl });
     assert.deepEqual(swipe.calls, ['hide']);
+  });
+
+  it('heading shut, lets the scrim\'s touches through to the page', () => {
+    const swipe = startSwipe({ isOpen: true });
+    const target = swipe.scrimEl;
+    swipe.handlers.touchstart(at(swipe, 0, touchEvent(350, 200, 0, target)));
+    [300, 200, 150].forEach((x, index) => {
+      const time = (index + 1) * 10;
+      swipe.handlers.touchmove(at(swipe, time, touchEvent(x, 200, time, target)));
+    });
+    swipe.handlers.touchend(at(swipe, 40, touchEvent(150, 200, 40, target)));
+    runFrame(swipe);
+    assert.equal(swipe.window.SidebarSwipe.isShutting(), true);
+    assert.equal(swipe.scrimEl.style.pointerEvents, 'none');
+    // A touch that still lands on the scrim isn't caught: the sidebar goes on.
+    swipe.handlers.touchstart(at(swipe, 60, touchEvent(350, 200, 60, target)));
+    assert.equal(swipe.window.SidebarSwipe.isShutting(), true);
+    runToRest(swipe);
+    assert.deepEqual(swipe.calls, ['hide']);
+    assert.equal(swipe.scrimEl.style.pointerEvents, '');
+  });
+
+  it('heading open, the scrim still catches, so the sidebar can be grabbed', () => {
+    const swipe = startSwipe();
+    swipe.handlers.touchstart(at(swipe, 0, touchEvent(5, 200, 0, swipe.pageEl)));
+    [40, 120, 200].forEach((x, index) => {
+      const time = (index + 1) * 10;
+      swipe.handlers.touchmove(at(swipe, time, touchEvent(x, 200, time, swipe.pageEl)));
+    });
+    swipe.handlers.touchend(at(swipe, 40, touchEvent(200, 200, 40, swipe.pageEl)));
+    assert.equal(swipe.window.SidebarSwipe.isShutting(), false);
+    assert.equal(swipe.scrimEl.style.pointerEvents, 'auto');
   });
 
   it('stays open after a short drag left', () => {

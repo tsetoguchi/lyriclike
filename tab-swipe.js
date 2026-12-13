@@ -2,9 +2,11 @@
 // slide: a drag left on the lyrics brings the rhymes in from the right edge
 // under the finger, and a drag right on the rhymes takes them back off, from
 // anywhere, the screen's left edge too. The lyrics move a little the same way
-// underneath. Let go past half the width, or flick, and it switches;
-// otherwise it springs back. app.js's switchMobileTab does the switch, as
-// the rhymes chip would. On the lyrics, a swipe right, and any from the left
+// underneath. Let go, the rhymes spring to whichever end the finger was
+// throwing them toward, at the finger's own speed, on the same spring as the
+// sidebar (spring.js). Grabbed while they still move, they stop under the
+// finger. app.js's switchMobileTab makes the switch once they rest, as the
+// rhymes chip would. On the lyrics, a swipe right, and any from the left
 // edge, belong to the sidebar (sidebar-swipe.js).
 (function defineTabSwipe() {
   'use strict';
@@ -15,43 +17,33 @@
   // Matches sidebar-swipe.js's edge strip.
   const EDGE_PX = 20;
   // Movement before the drag picks a direction; a mostly vertical one is a
-  // scroll and is left alone.
+  // scroll and is left alone. Matches sidebar-swipe.js.
   const SLOP_PX = 10;
   // Clearly sideways: this many times more across than down.
   const SIDEWAYS_RATIO = 1.5;
-  // Let go past this share of the width, it switches.
-  const SWITCH_SHARE = 0.5;
-  // A flick this fast switches however far it went; one back keeps it.
-  const FLICK_PX_PER_MS = 0.5;
-  // The finger's speed at release is read over its last moves this long.
-  const SPEED_WINDOW_MS = 100;
   // How far the screen underneath moves, as a share of the width, when the
   // rhymes fully cover it. iOS moves the screen under a push about this much.
   const UNDER_SHIFT = 0.3;
-  // On .main and <body> while a finger drags: both screens show, stacked.
+  // On .main and <body> while a finger drags or the spring runs: both
+  // screens show, stacked.
   const SWIPING_CLASS = 'is-tab-swiping';
-  // On .main and <body> once let go: the transition carries the rest of the way.
-  const SETTLING_CLASS = 'is-tab-settling';
-  // On <body>, 0 to 1: how much of the lyrics the rhymes cover. The chip and
-  // the bottom bar fade by it.
-  const COVER_PROPERTY = '--tab-swipe-cover';
-  // The settle's length in styles.css, so the clean-up waits it out.
-  const SETTLE_TOKEN = '--duration-slow';
   // The fade a panel plays when it shows (styles.css). After a slide it has
   // already been seen, so it is skipped.
   const ARRIVE_ANIMATION = 'page-settle';
 
   const mainEl = document.querySelector('.main');
 
+  // The touch, if any.
   let drag = null;
-  let isSettling = false;
+  // The spring carrying the rhymes after a release, if still moving.
+  let spring = null;
+  // What moves, while a drag or the spring holds it.
+  let scene = null;
+  // The rhymes' left edge: 0 fully open, scene.width fully off.
+  let left = 0;
 
   function currentTab() {
     return mainEl.classList.contains('show-rhymes') ? RHYMES_TAB : LYRICS_TAB;
-  }
-
-  function otherTab(tab) {
-    return tab === LYRICS_TAB ? RHYMES_TAB : LYRICS_TAB;
   }
 
   // -1 on the lyrics (a drag left opens), +1 on the rhymes (a drag right goes back).
@@ -67,24 +59,23 @@
     return dx * towardOther(tab) > 0;
   }
 
-  // Pure: which tab a drag let go here goes to, or null to spring back.
-  // speed is the finger's at release, in px per ms, signed like dx.
-  function tabAfterRelease({ tab, dx, speed, width }) {
-    const toward = towardOther(tab);
-    if (speed * toward >= FLICK_PX_PER_MS) return otherTab(tab);
-    if (speed * toward <= -FLICK_PX_PER_MS) return null;
-    return dx * toward > width * SWITCH_SHARE ? otherTab(tab) : null;
+  // Pure: which tab a drag let go here comes to rest on. leftAt is the
+  // rhymes' left edge, velocity the finger's in px per ms; as with the
+  // sidebar, it rests at whichever end is nearer where it would coast to.
+  function tabAfterRelease({ leftAt, velocity, width }) {
+    const end = window.Spring.restingEnd({ from: leftAt, velocity, ends: [0, width] });
+    return end === 0 ? RHYMES_TAB : LYRICS_TAB;
   }
 
-  // Pure: where the rhymes' left edge sits: 0 fully open, width fully off.
-  function rhymesLeftAt({ tab, dx, width }) {
-    const from = tab === LYRICS_TAB ? width : 0;
-    return Math.max(0, Math.min(width, from + dx));
+  // The sidebar heading shut is out of the way (sidebar-swipe.js lets its
+  // scrim's touches through), so a drag left right after reaches the rhymes.
+  function isSidebarInTheWay() {
+    if (!window.Sidebar || !window.Sidebar.isOpen()) return false;
+    return !(window.SidebarSwipe && window.SidebarSwipe.isShutting && window.SidebarSwipe.isShutting());
   }
 
   function isBusy() {
-    if (isSettling) return true;
-    if (window.Sidebar && window.Sidebar.isOpen()) return true;
+    if (isSidebarInTheWay()) return true;
     // The tabs are out of sight under a preview or a side panel; a preview
     // has its own swipe.
     if (window.PreviewSwipe && window.PreviewSwipe.isActive()) return true;
@@ -112,9 +103,11 @@
     return !isInSidewaysScroller(target) && !hasTextSelected();
   }
 
-  // The left edge is the sidebar's, except on the rhymes: there a swipe
-  // right from it goes back to the lyrics and the sidebar waits.
+  // Still moving, the rhymes can be caught anywhere. The left edge is the
+  // sidebar's, except on the rhymes: there a swipe right from it goes back
+  // to the lyrics and the sidebar waits.
   function canStartAt(touch, target) {
+    if (spring) return mainEl.contains(target);
     if (isBusy()) return false;
     if (touch.clientX <= EDGE_PX && currentTab() !== RHYMES_TAB) return false;
     return canSwipeFrom(target);
@@ -125,121 +118,165 @@
     if (window.AppHaptics) window.AppHaptics[moment]();
   }
 
+  // The rhymes lie over the lyrics; the lyrics move back a share of what the
+  // rhymes cover, and the lyrics' chip and bar fade as they are covered.
+  function makeScene() {
+    const width = mainEl.offsetWidth;
+    const coverAt = at => (width > 0 ? 1 - at / width : 1);
+    const layers = [
+      { el: document.querySelector('.rhymes-panel'), frameAt: at => ({ transform: `translateX(${at}px)` }) },
+      {
+        el: document.querySelector('.lyrics-panel'),
+        frameAt: at => ({ transform: `translateX(${-UNDER_SHIFT * width * coverAt(at)}px)` }),
+      },
+    ];
+    for (const selector of ['.rhymes-chip', '.bottom-nav']) {
+      const el = document.querySelector(selector);
+      if (el) layers.push({ el, frameAt: at => ({ opacity: String(1 - coverAt(at)) }) });
+    }
+    return { width, layers };
+  }
+
+  function paint(at) {
+    window.Spring.paintLayers(scene.layers, at);
+  }
+
+  function stopSpring() {
+    if (!spring) return;
+    left = spring.stop();
+    spring = null;
+  }
+
   function onTouchStart(event) {
     drag = null;
     if (event.touches.length !== 1) return;
     const touch = event.touches[0];
     if (!canStartAt(touch, event.target)) return;
+    const isCaught = Boolean(spring);
+    stopSpring();
+    const tab = currentTab();
     drag = {
-      tab: currentTab(), startX: touch.clientX, startY: touch.clientY,
-      isDragging: false, dx: 0, isPast: false,
-      moves: [{ x: touch.clientX, at: event.timeStamp }],
+      tab, isCaught, startX: touch.clientX, startY: touch.clientY, anchorX: 0, startLeft: left,
+      isDragging: false, isPast: false, samples: [],
     };
   }
 
-  function beginDrag() {
+  function beginDrag(anchorX) {
     drag.isDragging = true;
-    drag.width = mainEl.offsetWidth;
-    drag.lyrics = document.querySelector('.lyrics-panel');
-    drag.rhymes = document.querySelector('.rhymes-panel');
+    drag.anchorX = anchorX;
+    if (drag.isCaught) return;
+    scene = makeScene();
+    left = drag.tab === LYRICS_TAB ? scene.width : 0;
+    drag.startLeft = left;
     mainEl.classList.add(SWIPING_CLASS);
     document.body.classList.add(SWIPING_CLASS);
     feel('startTicks');
   }
 
-  // The rhymes lie over the lyrics; the lyrics move back a share of what the
-  // rhymes cover.
-  function placeAt({ lyrics, rhymes, width }, left) {
-    const cover = width > 0 ? 1 - left / width : 1;
-    rhymes.style.transform = `translateX(${left}px)`;
-    lyrics.style.transform = `translateX(${-UNDER_SHIFT * width * cover}px)`;
-    document.body.style.setProperty(COVER_PROPERTY, String(cover));
-  }
-
-  function tickAtShare() {
-    const isPast = drag.dx * towardOther(drag.tab) > drag.width * SWITCH_SHARE;
+  // One tick as the rhymes cross the middle, and none again until they have
+  // backed over it.
+  function tickAtMiddle() {
+    const isOpenSide = left < scene.width / 2;
+    const isPast = drag.tab === LYRICS_TAB ? isOpenSide : !isOpenSide;
     if (isPast && !drag.isPast) feel('tick');
     drag.isPast = isPast;
+  }
+
+  // Let go of a drag that never moved sideways: caught rhymes settle from
+  // where they were held.
+  function settleHeld() {
+    settle(tabAfterRelease({ leftAt: left, velocity: 0, width: scene.width }), 0);
   }
 
   function onTouchMove(event) {
     if (!drag) return;
     const touch = event.touches[0];
-    drag.dx = touch.clientX - drag.startX;
-    drag.moves.push({ x: touch.clientX, at: event.timeStamp });
     if (!drag.isDragging) {
-      const isMine = isTabDrag({ tab: drag.tab, dx: drag.dx, dy: touch.clientY - drag.startY });
+      const dx = touch.clientX - drag.startX;
+      const dy = touch.clientY - drag.startY;
+      // Caught in motion, either way is a drag; dropped, they settle.
+      const isMine = drag.isCaught
+        ? (Math.abs(dx) < SLOP_PX && Math.abs(dy) < SLOP_PX ? null : Math.abs(dx) > Math.abs(dy))
+        : isTabDrag({ tab: drag.tab, dx, dy });
       if (isMine === null) return;
       if (!isMine) {
+        const dropped = drag;
         drag = null;
+        if (dropped.isCaught) settleHeld();
         return;
       }
-      beginDrag();
+      beginDrag(touch.clientX);
     }
     event.preventDefault();
-    placeAt(drag, rhymesLeftAt(drag));
-    tickAtShare();
-  }
-
-  // The finger's speed over its last moves, in px per ms.
-  function speedAtRelease(moves) {
-    const last = moves[moves.length - 1];
-    const recent = moves.filter(move => last.at - move.at <= SPEED_WINDOW_MS);
-    const first = recent[0];
-    const elapsed = last.at - first.at;
-    return elapsed > 0 ? (last.x - first.x) / elapsed : 0;
-  }
-
-  function readSettleMs() {
-    return typeof window.readMotionMs === 'function' ? window.readMotionMs(SETTLE_TOKEN) : 0;
+    drag.samples.push({ x: touch.clientX, t: event.timeStamp });
+    left = Math.max(0, Math.min(scene.width, drag.startLeft + touch.clientX - drag.anchorX));
+    paint(left);
+    tickAtMiddle();
   }
 
   // The slide already brought the screen in, so its arrival fade is skipped.
   function skipArriveFade(panel) {
-    if (typeof panel.getAnimations !== 'function') return;
+    if (!panel || typeof panel.getAnimations !== 'function') return;
     for (const animation of panel.getAnimations()) {
       if (animation.animationName === ARRIVE_ANIMATION) animation.finish();
     }
   }
 
-  function finish(ended, next) {
-    if (next && typeof window.switchMobileTab === 'function') window.switchMobileTab(next, 'swipe');
-    mainEl.classList.remove(SWIPING_CLASS, SETTLING_CLASS);
-    document.body.classList.remove(SWIPING_CLASS, SETTLING_CLASS);
-    ended.rhymes.style.removeProperty('transform');
-    ended.lyrics.style.removeProperty('transform');
-    document.body.style.removeProperty(COVER_PROPERTY);
-    skipArriveFade(ended.rhymes);
-    skipArriveFade(ended.lyrics);
-    isSettling = false;
+  // Once at rest, the switch is made in the same frame the inline styles go,
+  // so nothing moves.
+  function finish(tab) {
+    const resting = spring;
+    const ended = scene;
+    spring = null;
+    scene = null;
+    if (tab !== currentTab() && typeof window.switchMobileTab === 'function') {
+      window.switchMobileTab(tab, 'swipe');
+    }
+    mainEl.classList.remove(SWIPING_CLASS);
+    document.body.classList.remove(SWIPING_CLASS);
+    for (const { el, frameAt } of ended.layers) {
+      for (const property of Object.keys(frameAt(0))) el.style.removeProperty(property);
+    }
+    if (resting) resting.release();
+    skipArriveFade(ended.layers[0].el);
+    skipArriveFade(ended.layers[1].el);
   }
 
-  // The panels' transition carries them on from where the finger left them.
-  function settle(ended, next) {
-    feel('endTicks');
-    isSettling = true;
-    mainEl.classList.add(SETTLING_CLASS);
-    document.body.classList.add(SETTLING_CLASS);
-    const endsOnRhymes = (next || ended.tab) === RHYMES_TAB;
-    placeAt(ended, endsOnRhymes ? 0 : ended.width);
-    setTimeout(() => finish(ended, next), readSettleMs());
+  // spring.js carries the rhymes on from the finger, at the finger's speed.
+  function settle(tab, velocity) {
+    // A spring with nowhere to go rests at once, before start() returns.
+    let moving = null;
+    let hasRested = false;
+    moving = window.Spring.start({
+      from: left, to: tab === RHYMES_TAB ? 0 : scene.width, velocity, layers: scene.layers,
+      onRest: () => {
+        hasRested = true;
+        if (!moving || spring === moving) finish(tab);
+      },
+    });
+    if (!hasRested) spring = moving;
   }
 
   function onTouchEnd(event) {
     const ended = drag;
     drag = null;
-    if (!ended || !ended.isDragging) return;
+    if (!ended) return;
+    if (!ended.isDragging) {
+      if (ended.isCaught) settleHeld();
+      return;
+    }
     const touch = event.changedTouches && event.changedTouches[0];
-    if (touch) ended.dx = touch.clientX - ended.startX;
-    settle(ended, tabAfterRelease({
-      tab: ended.tab, dx: ended.dx, speed: speedAtRelease(ended.moves), width: ended.width,
-    }));
+    const samples = touch ? [...ended.samples, { x: touch.clientX, t: event.timeStamp }] : ended.samples;
+    const velocity = window.Spring.releaseVelocity(samples, event.timeStamp);
+    feel('endTicks');
+    settle(tabAfterRelease({ leftAt: left, velocity, width: scene.width }), velocity);
   }
 
+  // Cancelled, they go back to where the drag began.
   function onTouchCancel() {
     const ended = drag;
     drag = null;
-    if (ended && ended.isDragging) settle(ended, null);
+    if (ended && (ended.isDragging || ended.isCaught)) settle(ended.tab, 0);
   }
 
   document.addEventListener('touchstart', onTouchStart, { passive: true });

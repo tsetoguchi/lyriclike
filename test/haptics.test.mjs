@@ -16,6 +16,7 @@ const { createHaptics } = require('../haptics.js');
 
 const HAPTICS_SOURCE = readFileSync(new URL('../haptics.js', import.meta.url), 'utf8');
 const SIDEBAR_SOURCE = readFileSync(new URL('../sidebar-swipe.js', import.meta.url), 'utf8');
+const SPRING_SOURCE = readFileSync(new URL('../spring.js', import.meta.url), 'utf8');
 const SHEET_SOURCE = readFileSync(new URL('../sheet-drag.js', import.meta.url), 'utf8');
 
 const SIDEBAR_WIDTH = 300;
@@ -201,10 +202,12 @@ function loadSidebar({ isOpen = false, withHaptics = true } = {}) {
     addEventListener: (type, handler) => { handlers[type] = handler; },
   };
   // The settling spring's frames are never run: the ticks all come before it.
-  vm.runInNewContext(SIDEBAR_SOURCE, {
+  const sidebarContext = vm.createContext({
     window, document, requestAnimationFrame: () => 1, cancelAnimationFrame: () => {},
     performance: { now: () => SLOW_MS },
   });
+  vm.runInContext(SPRING_SOURCE, sidebarContext);
+  vm.runInContext(SIDEBAR_SOURCE, sidebarContext);
 
   // Starts on the edge (or on the open sidebar) and moves through each x.
   function drag(xs, ms = SLOW_MS) {
