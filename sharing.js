@@ -180,9 +180,10 @@
   let copyLink = '';
   let returnFocusTo = null;
 
-  // haptics.js may be missing (an older bundle); then nothing plays.
+  // haptics.js may be missing, or older than this file; then nothing plays.
   function feel(moment) {
-    if (window.AppHaptics) window.AppHaptics[moment]();
+    const haptics = window.AppHaptics;
+    if (haptics && typeof haptics[moment] === 'function') haptics[moment]();
   }
 
   // What happened after Share or Remove. Errors read in red; a success is a
@@ -380,6 +381,9 @@
     if (!page || !email) return;
     if (!await mayAddPerson(page, email)) return;
 
+    // The answer ends in a success or an error buzz; readied now, it plays
+    // the moment the answer comes.
+    feel('prepareResult');
     submitButton.disabled = true;
     try {
       const res = await fetch(`/api/lyrics/${page.id}/shares`, {

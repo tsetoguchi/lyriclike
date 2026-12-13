@@ -95,7 +95,8 @@ describe('page menu hold and slide', () => {
     assert.deepEqual(ran, ['rename']);
     assert.equal(overlay.classList.contains('open'), false);
     assert.equal(renameItem.classList.contains('is-picking'), false);
-    assert.deepEqual(felt, ['startTicks', 'snap', 'tick', 'endTicks']);
+    // The snap is readied at the finger's touch, so it plays without delay.
+    assert.deepEqual(felt, ['startTicks', 'prepareSnap', 'snap', 'tick', 'endTicks']);
     mock.timers.reset();
   });
 

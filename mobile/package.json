@@ -6,7 +6,8 @@
     "copy": "node scripts/copy-web.mjs",
     "sync": "npm run copy && cap sync",
     "android": "npm run sync && cap open android",
-    "ios": "npm run sync && cap open ios"
+    "ios": "npm run sync && cap open ios",
+    "postinstall": "patch-package"
   },
   "dependencies": {
     "@capacitor/android": "^8.6.0",
@@ -22,6 +23,7 @@
     "lyriclike-apple-sign-in": "file:plugins/apple-sign-in"
   },
   "devDependencies": {
-    "@capacitor/cli": "^8.6.0"
+    "@capacitor/cli": "^8.6.0",
+    "patch-package": "^8.0.1"
   }
 }

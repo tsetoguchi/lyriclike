@@ -29,9 +29,6 @@
   const SETTLE_TOKEN = '--duration-slow';
 
   let drag = null;
-  // The finger's side (the slop, the haptics) is swipe.js's.
-  const { feel } = window.Swipe;
-
   // Pure: whether a drag has gone far enough right that letting go closes.
   function isPastShare({ dx, width }) {
     return dx > width * readMotionNumber(CLOSE_TOKEN);
@@ -45,10 +42,6 @@
     if (speed >= flick) return true;
     if (speed <= -flick) return false;
     return isPastShare({ dx, width });
-  }
-
-  function tickAtShare() {
-    window.Swipe.tickOnCrossing(drag, isPastShare(drag));
   }
 
   function isPhone() {
@@ -85,7 +78,7 @@
       panel: event.target.closest(PANEL_SELECTOR), main: document.querySelector(MAIN_SELECTOR),
       bar: document.querySelector(BAR_SELECTOR),
       startX: touch.clientX, startY: touch.clientY, startedAt: event.timeStamp,
-      isDragging: false, dx: 0, isPast: false,
+      isDragging: false, dx: 0,
     };
   }
 
@@ -101,7 +94,6 @@
     drag.width = drag.panel.offsetWidth;
     drag.main.classList.remove(SETTLING_CLASS);
     drag.main.classList.add(SWIPING_CLASS);
-    feel('startTicks');
   }
 
   // The panel moves; its bar moves back the same, so on screen it stays.
@@ -131,7 +123,6 @@
     }
     event.preventDefault();
     followFinger();
-    tickAtShare();
   }
 
   function readSettleMs() {
@@ -154,7 +145,6 @@
 
   // The panel's transition carries it on from where the finger left it.
   function settle(ended, isClosed) {
-    feel('endTicks');
     ended.main.classList.add(SETTLING_CLASS);
     if (isClosed) {
       placeAt(ended, ended.width, ended.width);

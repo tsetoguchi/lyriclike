@@ -1,15 +1,21 @@
 // The small taps the phone plays in the iOS and Android apps. They mark a
-// physical moment only: a drag crossing the line where letting go would
-// commit, a held press opening a menu or a name, a switch flipping, a bar
-// button pressed, a share landing or failing. Everything else stays silent,
-// so these keep their meaning.
+// physical moment only: a held press opening a menu, a name or a peek, a
+// finger sliding onto a menu item, a switch flipping, a bar button pressed,
+// a save or share landing or failing. Everything else stays silent, so these
+// keep their meaning. Swipes are silent too: as with iOS's own Back swipe
+// and sheet drag, a let-go goes by the finger's speed as much as its place,
+// so no line along the way is worth a tick.
 //
 // The moments map to the system's own feedback (@capacitor/haptics):
-//   tap      light impact            a switch flipping, Notebook or Create pressed
-//   snap     medium impact           a held press opening a menu or showing a name
-//   tick     selection changed       crossing a drag's line, sliding onto an item
+//   tap      light impact            a switch flipping, Notebook or Create pressed, a peek let go
+//   snap     medium impact           a held press opening a menu, a name or a peek
+//   tick     selection changed       sliding onto a menu item
 //   success  notification success    a share that landed
-//   error    notification error      a share or remove that failed
+//   error    notification error      a share, remove or save that failed
+// iOS plays a buzz soonest from a generator readied a moment before, so a
+// gesture readies the one it may play as the finger touches (prepareTap,
+// prepareSnap) and a request readies the result's (prepareResult). Only the
+// iOS app's plugin can, through mobile/patches; elsewhere they do nothing.
 // There is no switch in the app: the phone's own setting (System Haptics on
 // iPhone) silences all of them, as it does for other apps. On the website,
 // and wherever the plugin is missing, every call does nothing. No call ever
@@ -28,14 +34,19 @@
     }
   }
 
-  // plugin: Capacitor's Haptics, or null for none.
-  function createHaptics({ plugin }) {
+  // plugin: Capacitor's Haptics, or null for none. canPrepare: whether it
+  // can ready its feedback ahead (the iOS app's, patched).
+  function createHaptics({ plugin, canPrepare = false }) {
     // Selection feedback runs inside a start/end pair; the start readies the
     // generator, so a tick in the middle of a drag plays without delay.
     let isSelecting = false;
 
     function play(call) {
       if (plugin) quietly(call);
+    }
+
+    function prepare(call) {
+      if (canPrepare) play(call);
     }
 
     function startTicks() {
@@ -64,12 +75,22 @@
       endTicks,
       success: () => play(() => plugin.notification({ type: 'SUCCESS' })),
       error: () => play(() => plugin.notification({ type: 'ERROR' })),
+      prepareTap: () => prepare(() => plugin.prepareImpact({ style: 'LIGHT' })),
+      prepareSnap: () => prepare(() => plugin.prepareImpact({ style: 'MEDIUM' })),
+      // Success and error share one generator, so one call readies both.
+      prepareResult: () => prepare(() => plugin.prepareNotification()),
     };
   }
 
   function isNativeApp() {
     const { Capacitor } = globalThis;
     return Boolean(Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
+  }
+
+  // Android's plugin has no calls to ready feedback with.
+  function isIosApp() {
+    const { Capacitor } = globalThis;
+    return isNativeApp() && typeof Capacitor.getPlatform === 'function' && Capacitor.getPlatform() === 'ios';
   }
 
   function nativePlugin() {
@@ -87,5 +108,5 @@
     return;
   }
 
-  root.AppHaptics = createHaptics({ plugin: isNativeApp() ? nativePlugin() : null });
+  root.AppHaptics = createHaptics({ plugin: isNativeApp() ? nativePlugin() : null, canPrepare: isIosApp() });
 })(this);

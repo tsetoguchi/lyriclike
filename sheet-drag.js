@@ -51,9 +51,6 @@
     },
   ];
 
-  // The finger's side (the slop, its speed, the haptics) is swipe.js's.
-  const { feel } = window.Swipe;
-
   let drag = null;
   // The spring carrying a sheet after a release, if it is still moving.
   let spring = null;
@@ -89,7 +86,7 @@
     const touch = event.touches[0];
     drag = {
       kind, sheet, startX: touch.clientX, startY: touch.clientY,
-      startedAt: event.timeStamp, isDragging: false, dy: 0, isPast: false, samples: [],
+      startedAt: event.timeStamp, isDragging: false, dy: 0, samples: [],
     };
   }
 
@@ -118,7 +115,6 @@
     drag.layers = makeLayers(drag, -Infinity);
     drag.sheet.classList.add(MOVED_CLASS);
     if (drag.scrim) drag.scrim.classList.add(MOVED_CLASS);
-    feel('startTicks');
   }
 
   // Where the sheet shows for the finger's drag: all of it down, a little up.
@@ -142,7 +138,6 @@
     event.preventDefault();
     window.Swipe.addSample(drag.samples, touch, event.timeStamp, 'y');
     window.Spring.paintLayers(drag.layers, shownAt(drag.dy));
-    window.Swipe.tickOnCrossing(drag, isPastShare(drag));
   }
 
   const cssName = property => property.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`);
@@ -184,7 +179,6 @@
   // already pulled it off the bottom: a spring back up to the edge, out of
   // sight, only held the close up.
   function settle(ended, isClosed, velocity) {
-    feel('endTicks');
     const from = shownAt(ended.dy);
     if (isMotionCalm() || (isClosed && from >= ended.height)) {
       finish(ended, isClosed);

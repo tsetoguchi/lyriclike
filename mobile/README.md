@@ -27,6 +27,12 @@ and `ANDROID_HOME` at the SDK, then run `./gradlew assembleDebug` in
 Or run it from Android Studio on an emulator or a phone. The API calls go to
 https://lyriclike.com, so sign-in and saving use the real site.
 
+`npm install` also applies `patches/` to the installed packages
+(patch-package). The one patch keeps @capacitor/haptics' iOS generators
+prepared, so a buzz plays without the Taptic Engine's wake-up delay, and adds
+the `prepareImpact` and `prepareNotification` calls haptics.js readies them
+with. Updating @capacitor/haptics means remaking the patch for the new version.
+
 Run `npm run sync` after any change to the site's files. `www/` and
 `android/app/src/main/assets/public` are rebuilt each time and are not
 tracked.

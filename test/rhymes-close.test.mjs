@@ -122,7 +122,7 @@ function loadPage({ stored = null, storageThrows = false, phone = false, motion 
   };
   const switched = [];
   const felt = [];
-  context.AppHaptics = { snap: () => felt.push('snap'), tap: () => felt.push('tap') };
+  context.AppHaptics = new Proxy({}, { get: (_, moment) => () => felt.push(moment) });
   Object.assign(context, motionGlobals);
   if (phone) {
     context.matchMedia = () => ({ matches: true });
@@ -445,13 +445,14 @@ describe('holding the phone chip to peek at the rhymes', () => {
     assert.equal(stopped, true);
   });
 
-  it('bumps as the peek opens and again, lighter, as it lets go', () => {
+  it('bumps as the peek opens and again, lighter, as it lets go, each readied ahead', () => {
     const page = loadPage({ phone: true });
     page.chip.dispatch('pointerdown', touch);
+    assert.deepEqual(page.felt, ['prepareSnap']);
     page.runTimers();
-    assert.deepEqual(page.felt, ['snap']);
+    assert.deepEqual(page.felt, ['prepareSnap', 'snap', 'prepareTap']);
     page.fireWindow('touchend', { timeStamp: 900 });
-    assert.deepEqual(page.felt, ['snap', 'tap']);
+    assert.deepEqual(page.felt, ['prepareSnap', 'snap', 'prepareTap', 'tap']);
   });
 
   it('a quick tap does not peek', () => {
