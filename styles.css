@@ -4105,11 +4105,14 @@ a.account-menu-item {
 
 /* On a phone, Share and Invite open as sheets from the bottom, as every app
    the owner uses opens sharing (popup teardown, 2026-12-13), in about the
-   same time. A drag down closes them (sheet-drag.js), and the overlay keeps
-   them above the keyboard. Its dim is a colour, not its opacity, so a drag
-   can fade it without fading the sheet inside. */
+   same time. A drag down closes them (sheet-drag.js). The sheet runs on
+   down behind the keyboard, as iOS sheets do, so its see-through bars show
+   the sheet and not the page under it, and its padding keeps the form above
+   the keyboard. Its dim is a colour, not its opacity, so a drag can fade it
+   without fading the sheet inside. */
 @media (max-width: 768px) {
   .sheet-overlay {
+    bottom: 0;
     align-items: flex-end;
     padding: 0;
     background: color-mix(in srgb, var(--scrim) calc(var(--sheet-dim, 1) * 100%), transparent);
@@ -4125,7 +4128,7 @@ a.account-menu-item {
     border-radius: var(--radius-xl) var(--radius-xl) 0 0;
     box-shadow: none;
     padding-top: var(--space-4);
-    padding-bottom: calc(var(--space-6) + env(safe-area-inset-bottom));
+    padding-bottom: calc(var(--space-6) + max(env(safe-area-inset-bottom), var(--keyboard-inset, 0px)));
     transform: none;
     transition: none;
   }
@@ -4135,8 +4138,8 @@ a.account-menu-item {
   }
 
   /* Typing: full height, up to just under the status bar as iOS raises a
-     sheet, so the keyboard coming and going only moves its bottom and the
-     form still fits above it (sheet-drag.js). */
+     sheet, so the form fits above the keyboard and the keyboard coming and
+     going doesn't move it (sheet-drag.js). */
   .sheet-overlay.is-typing > .modal-panel {
     min-height: calc(100% - max(env(safe-area-inset-top), var(--space-6)));
   }

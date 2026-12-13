@@ -171,6 +171,7 @@
   }
 
   function onTouchEnd(event) {
+    raiseForTyping(event);
     const ended = drag;
     drag = null;
     if (!ended || !ended.isDragging) return;
@@ -195,18 +196,19 @@
   // for a sheet with a keyboard. Its top then stays put while the keyboard
   // comes and goes: Safari tells the page the keyboard's size late, so a
   // sheet sat on the keyboard would jump on the way up and hang on the way
-  // down. It slides back down once the keyboard has gone. It rises when a
-  // field the finger just touched takes the cursor: not on the touch, which
-  // would move the field from under the finger and lose the tap, and not on
-  // any focus, as Share puts the cursor in its email box by itself and iOS
-  // shows no keyboard for that.
+  // down. It slides back down once the keyboard has gone.
+  //
+  // A tap on a field rises the sheet first and only then gives the field the
+  // cursor, inside the tap so iOS still brings up the keyboard. Given the
+  // cursor low on the screen, Safari scrolls the whole page up to clear the
+  // keyboard, and that fought the rise; up high it has nothing to clear.
+  // Rising on the touch itself would move the field from under the finger.
   const TYPING_CLASS = 'is-typing';
   const TYPING_OVERLAY = '.sheet-overlay';
 
   const FIELD_SELECTOR = 'input, textarea';
-  // A tap's focus comes on its lift; longer than this after the touch, the
-  // focus is not the tap's.
-  const TAP_FOCUS_MS = 1500;
+  // Further than this between touch and lift, it was not a tap.
+  const TAP_SLOP_PX = 10;
   let touchedField = null;
 
   function isTypingIn(overlay) {
@@ -234,18 +236,25 @@
 
   function noteTouchedField(event) {
     const field = event.target.closest && event.target.closest(FIELD_SELECTOR);
-    touchedField = field ? { field, at: event.timeStamp } : null;
+    const touch = event.touches && event.touches[0];
+    touchedField = field && touch ? { field, x: touch.clientX, y: touch.clientY } : null;
   }
 
   function raiseForTyping(event) {
     const touched = touchedField;
     touchedField = null;
-    if (!touched || touched.field !== event.target || !isPhone()) return;
-    if (event.timeStamp - touched.at > TAP_FOCUS_MS) return;
-    const overlay = event.target.closest(TYPING_OVERLAY);
+    if (!touched || !isPhone()) return;
+    const lift = event.changedTouches && event.changedTouches[0];
+    if (!lift || Math.hypot(lift.clientX - touched.x, lift.clientY - touched.y) > TAP_SLOP_PX) return;
+    const overlay = touched.field.closest(TYPING_OVERLAY);
     if (!overlay || overlay.classList.contains(TYPING_CLASS)) return;
+    // The tap's own focus would come after the rise has moved the field.
+    event.preventDefault();
     const panel = overlay.querySelector('.modal-panel');
-    slideTop(panel, () => overlay.classList.add(TYPING_CLASS));
+    slideTop(panel, () => {
+      overlay.classList.add(TYPING_CLASS);
+      touched.field.focus();
+    });
   }
 
   function lowerAfterTyping() {
@@ -259,7 +268,6 @@
   }
 
   // After keyboard-inset.js has set the new size.
-  document.addEventListener('focusin', raiseForTyping);
   document.addEventListener('focusout', () => requestAnimationFrame(lowerAfterTyping));
   if (window.visualViewport) {
     window.visualViewport.addEventListener('resize', () => requestAnimationFrame(lowerAfterTyping));
