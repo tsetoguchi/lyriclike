@@ -6515,19 +6515,13 @@ body.signed-in .sidebar-links {
     gap: var(--space-3);
     padding-left: var(--space-4);
     padding-right: var(--space-4);
-    /* No line or shadow on top: the page fades out under the bar instead,
-       through the tall top padding. Taps in that fade go through to the
-       lyric; only the buttons catch them. */
-    padding-top: var(--space-8);
+    /* A flat band of page color, no line, shadow or fade on top. Taps on
+       the band go through to the lyric; only the buttons catch them. */
+    padding-top: var(--space-2);
     /* The labels rest on the home indicator's inset, with a small floor on
        screens that have none. */
     padding-bottom: max(var(--space-2), env(safe-area-inset-bottom));
-    background: linear-gradient(
-      to bottom,
-      transparent,
-      color-mix(in srgb, var(--paper) 88%, transparent) 38%,
-      var(--paper) 62%
-    );
+    background: var(--paper);
     pointer-events: none;
     transform: translateY(0);
     transition: transform var(--duration-slow) var(--ease-standard), opacity var(--duration-slow) var(--ease-standard);
