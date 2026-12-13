@@ -130,7 +130,7 @@ function stillFrames(xs) {
 const playwright = await loadPlaywright();
 const browserType = playwright[engine];
 const browser = await browserType.launch();
-const context = await browser.newContext({ ...playwright.devices['iPhone 15 Pro'] });
+const context = await browser.newContext({ ...playwright.devices['iPhone 15'] });
 await context.route(/google-analytics|googletagmanager|cloudflareinsights/, route => route.abort());
 if (root) await context.route(`${new URL(siteUrl).origin}/**`, serveFromRoot);
 const page = await context.newPage();
