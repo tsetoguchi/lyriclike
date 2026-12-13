@@ -3993,7 +3993,7 @@ a.account-menu-item {
   background: var(--panel-card);
   border: var(--hairline) solid var(--panel-rim);
   border-radius: var(--panel-radius);
-  box-shadow: var(--panel-shadow);
+  box-shadow: var(--dialog-shadow);
   transform: scale(var(--pop-from-scale));
   transition: transform var(--duration-pop) var(--ease-enter);
   display: flex;
