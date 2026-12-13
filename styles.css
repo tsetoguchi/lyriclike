@@ -3028,8 +3028,9 @@ body:has(.coach-tour:not([hidden])) .def-popup {
 
 /* ── Definition bottom sheet (mobile) ── */
 
-/* The sheet slides up from the bottom edge while its scrim fades in. */
-@keyframes def-sheet-up {
+/* A sheet slides up from the bottom edge while its scrim fades in: a word's
+   meaning, and Share and Invite (.sheet-overlay). */
+@keyframes sheet-up {
   from { transform: translateY(100%); }
   to { transform: none; }
 }
@@ -3052,10 +3053,11 @@ body:has(.coach-tour:not([hidden])) .def-popup {
     border-top: var(--hairline) solid var(--panel-rim);
     padding: var(--space-5) var(--space-4);
     padding-bottom: calc(var(--space-5) + env(safe-area-inset-bottom));
-    animation: def-sheet-up var(--duration-flash) var(--ease-pop);
+    animation: sheet-up var(--duration-flash) var(--ease-pop);
   }
 
-  .def-popup::before {
+  .def-popup::before,
+  .sheet-overlay > .modal-panel::before {
     content: '';
     display: block;
     width: var(--sheet-handle-width);
@@ -4000,8 +4002,11 @@ a.account-menu-item {
   flex-direction: column;
 }
 
+/* Opening, the keyframes below grow it; the transition is only for closing,
+   or the two would run at once. */
 .modal-overlay.open .modal-panel {
   transform: none;
+  transition: none;
 }
 
 /* The ringed X. Panels and the tour card restyle it below. */
@@ -4094,6 +4099,59 @@ a.account-menu-item {
 
   .modal-overlay.open .modal-panel,
   #password-overlay.open #password-panel {
+    animation: none;
+  }
+}
+
+/* On a phone, Share and Invite open as sheets from the bottom, as every app
+   the owner uses opens sharing (popup teardown, 2026-12-13), in about the
+   same time. A drag down closes them (sheet-drag.js), and the overlay keeps
+   them above the keyboard. Its dim is a colour, not its opacity, so a drag
+   can fade it without fading the sheet inside. */
+@media (max-width: 768px) {
+  .sheet-overlay {
+    align-items: flex-end;
+    padding: 0;
+    background: color-mix(in srgb, var(--scrim) calc(var(--sheet-dim, 1) * 100%), transparent);
+  }
+
+  .sheet-overlay > .modal-panel {
+    width: 100%;
+    max-width: none;
+    max-height: 92%;
+    overflow-y: auto;
+    border: none;
+    border-top: var(--hairline) solid var(--panel-rim);
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+    box-shadow: none;
+    padding-top: var(--space-4);
+    padding-bottom: calc(var(--space-6) + env(safe-area-inset-bottom));
+    transform: none;
+    transition: none;
+  }
+
+  .sheet-overlay.open > .modal-panel {
+    animation: sheet-up var(--duration-slow) var(--ease-pop);
+  }
+
+  .sheet-overlay.is-dragging,
+  .sheet-overlay.is-settling,
+  .sheet-overlay > .modal-panel.is-dragging,
+  .sheet-overlay > .modal-panel.is-settling {
+    animation: none;
+  }
+
+  .sheet-overlay > .modal-panel.is-settling {
+    transition: transform var(--duration-slow) var(--ease-pop);
+  }
+
+  .sheet-overlay.is-settling {
+    transition: background var(--duration-slow) var(--ease-pop);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet-overlay.open > .modal-panel {
     animation: none;
   }
 }

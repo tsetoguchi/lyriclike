@@ -34,6 +34,10 @@ class FakeClassList {
 }
 
 class FakeStyle {
+  setProperty(name, value) {
+    this[name] = value;
+  }
+
   removeProperty(name) {
     delete this[name];
   }
@@ -172,6 +176,67 @@ describe('dragging the sheet', () => {
     assert.equal(drag([[0, 20], [0, 200]]), 0);
     mock.timers.tick(SETTLE_MS);
     assert.equal(state.closed, 0);
+    mock.timers.reset();
+  });
+});
+
+// Share and Invite: a panel inside its own dim, closed by its X.
+function loadPopup() {
+  mock.timers.enable({ apis: ['setTimeout'] });
+  const handlers = {};
+  const overlay = makeElement();
+  const x = { clicks: 0, click() { this.clicks += 1; } };
+  const panel = makeElement();
+  panel.offsetHeight = SHEET_HEIGHT;
+  panel.scrollTop = 0;
+  panel.parentElement = overlay;
+  panel.querySelector = selector => (selector === '.modal-close' ? x : null);
+  const target = { closest: selector => (selector === '.sheet-overlay > .modal-panel' ? panel : null) };
+  const window = { isMobileView: () => true };
+  const document = {
+    addEventListener: (type, handler) => {
+      handlers[type] = handler;
+    },
+    querySelector: () => null,
+  };
+  vm.runInNewContext(SOURCE, { window, document, setTimeout, String, Math, ...motionGlobals });
+  function drag(moves, ms = SLOW_MS) {
+    const touch = ([px, py]) => ({ clientX: px, clientY: py });
+    handlers.touchstart({ touches: [touch([0, 0])], target, timeStamp: 0 });
+    for (const move of moves) handlers.touchmove({ touches: [touch(move)], preventDefault: () => {} });
+    handlers.touchend({ timeStamp: ms });
+  }
+  return { overlay, panel, x, drag };
+}
+
+describe('dragging a Share or Invite sheet', () => {
+  it('fades only the dim, so the sheet itself stays solid', () => {
+    const { overlay, panel, drag } = loadPopup();
+    drag([[0, 20], [0, 150]]);
+    assert.equal(panel.style.transform, 'translateY(100%)');
+    assert.equal(overlay.style['--sheet-dim'], '0');
+    assert.equal(overlay.style.opacity, undefined);
+    mock.timers.reset();
+  });
+
+  it('presses its X once it has slid away, then clears the drag for next time', () => {
+    const { overlay, panel, x, drag } = loadPopup();
+    drag([[0, 20], [0, 150]]);
+    mock.timers.tick(SETTLE_MS);
+    assert.equal(x.clicks, 1);
+    mock.timers.tick(SETTLE_MS);
+    assert.equal(panel.style.transform, undefined);
+    assert.equal(overlay.style['--sheet-dim'], undefined);
+    mock.timers.reset();
+  });
+
+  it('springs back on a short drag and keeps it open', () => {
+    const { overlay, panel, x, drag } = loadPopup();
+    drag([[0, 20], [0, 60]]);
+    mock.timers.tick(SETTLE_MS);
+    assert.equal(x.clicks, 0);
+    assert.equal(panel.style.transform, undefined);
+    assert.equal(overlay.style['--sheet-dim'], undefined);
     mock.timers.reset();
   });
 });
