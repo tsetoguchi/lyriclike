@@ -7149,10 +7149,13 @@ body.signed-in .sidebar-links {
   body:not(.quiet-start) .main.show-lyrics:not(.has-side-panel):not(.is-previewing) .rhymes-chip {
     position: absolute;
     left: 50%;
-    bottom: calc(var(--bottom-nav-height, 0px) + var(--space-3));
-    translate: -50% 0;
-    /* The scale is its press (press-state.js, at the end of this file). */
-    transition: bottom var(--duration-slow) var(--ease-standard),
+    bottom: var(--space-3);
+    /* It rests just above the bar, lifted by the bar's height. It moves by
+       `translate`, so the GPU slides it without laying out the page; moving
+       `bottom` did both every frame. The scale is its press (press-state.js,
+       at the end of this file). */
+    translate: -50% calc(-1 * var(--bottom-nav-height, 0px));
+    transition: translate var(--duration-slow) var(--ease-standard),
       scale var(--duration-press-now) var(--ease-press-now);
     z-index: var(--z-bar);
     display: flex;
@@ -7179,7 +7182,7 @@ body.signed-in .sidebar-links {
   /* When the bar slides away, under the keyboard or while scrolling, the
      chip drops into its place instead of floating over the words. */
   body:not(.quiet-start):has(.bottom-nav.keyboard-up, .bottom-nav.ducked, .bottom-nav.off-screen) .main.show-lyrics .rhymes-chip {
-    bottom: var(--space-3);
+    translate: -50% 0;
   }
 
   .rhymes-chip-text {
