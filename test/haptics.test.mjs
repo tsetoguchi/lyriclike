@@ -16,7 +16,10 @@ const { createHaptics } = require('../haptics.js');
 
 const HAPTICS_SOURCE = readFileSync(new URL('../haptics.js', import.meta.url), 'utf8');
 const SIDEBAR_SOURCE = readFileSync(new URL('../sidebar-swipe.js', import.meta.url), 'utf8');
+const SPRING_SOURCE = readFileSync(new URL('../spring.js', import.meta.url), 'utf8');
 const SHEET_SOURCE = readFileSync(new URL('../sheet-drag.js', import.meta.url), 'utf8');
+// The finger's side every swipe shares, haptics included.
+const SWIPE_SOURCE = readFileSync(new URL('../swipe.js', import.meta.url), 'utf8');
 
 const SIDEBAR_WIDTH = 300;
 const SHEET_HEIGHT = 300;
@@ -201,10 +204,14 @@ function loadSidebar({ isOpen = false, withHaptics = true } = {}) {
     addEventListener: (type, handler) => { handlers[type] = handler; },
   };
   // The settling spring's frames are never run: the ticks all come before it.
-  vm.runInNewContext(SIDEBAR_SOURCE, {
+  const sidebarContext = vm.createContext({
     window, document, requestAnimationFrame: () => 1, cancelAnimationFrame: () => {},
     performance: { now: () => SLOW_MS },
+    ...motionGlobals,
   });
+  vm.runInContext(SPRING_SOURCE, sidebarContext);
+  vm.runInContext(SWIPE_SOURCE, sidebarContext);
+  vm.runInContext(SIDEBAR_SOURCE, sidebarContext);
 
   // Starts on the edge (or on the open sidebar) and moves through each x.
   function drag(xs, ms = SLOW_MS) {
@@ -282,17 +289,26 @@ function loadSheet() {
     AppHaptics: counter.haptics,
   };
   const document = {
-    addEventListener: (type, handler) => { handlers[type] = handler; },
+    // Every listener for a touch: the drag's and the typing rise's.
+    addEventListener: (type, handler) => { (handlers[type] ||= []).push(handler); },
     querySelector: () => null,
   };
-  vm.runInNewContext(SHEET_SOURCE, { window, document, setTimeout, String, Math, ...motionGlobals });
+  const fire = (type, event) => handlers[type].forEach(handler => handler(event));
+  // The settling spring's frames are never run: the ticks all come before it.
+  const sheetContext = vm.createContext({
+    window, document, setTimeout, String, Math, ...motionGlobals,
+    requestAnimationFrame: () => 1, cancelAnimationFrame: () => {}, performance: { now: () => 0 },
+  });
+  vm.runInContext(SPRING_SOURCE, sheetContext);
+  vm.runInContext(SWIPE_SOURCE, sheetContext);
+  vm.runInContext(SHEET_SOURCE, sheetContext);
 
   function drag(ys, ms = SLOW_MS) {
-    handlers.touchstart({ touches: [{ clientX: 0, clientY: 0 }], target: inside, timeStamp: 0 });
+    fire('touchstart', { touches: [{ clientX: 0, clientY: 0 }], target: inside, timeStamp: 0 });
     for (const y of ys) {
-      handlers.touchmove({ touches: [{ clientX: 0, clientY: y }], preventDefault: () => {} });
+      fire('touchmove', { touches: [{ clientX: 0, clientY: y }], preventDefault: () => {} });
     }
-    handlers.touchend({ timeStamp: ms });
+    fire('touchend', { timeStamp: ms });
   }
   return { ...counter, drag };
 }

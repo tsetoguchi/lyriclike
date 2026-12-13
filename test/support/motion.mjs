@@ -20,8 +20,16 @@ export function readMotionMs(token) {
   return value.endsWith('ms') ? amount : amount * 1000;
 }
 
+export function readMotionNumber(token) {
+  const value = readMotionToken(token);
+  const number = /\ds$/.test(value) ? readMotionMs(token) : parseFloat(value);
+  if (!Number.isFinite(number)) throw new Error(`${token} is not a number in tokens.css`);
+  return number;
+}
+
 export const motionGlobals = {
   readMotionMs,
+  readMotionNumber,
   readMotionEase: readMotionToken,
   isMotionReduced: () => false,
 };

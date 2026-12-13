@@ -3067,22 +3067,12 @@ body:has(.coach-tour:not([hidden])) .def-popup {
     margin: 0 auto var(--space-4);
   }
 
-  /* sheet-drag.js moves the sheet with a finger and fades the dim to match.
-     The opening slide must not hold it in place meanwhile, and letting go
-     carries it on from there. The time matches SETTLE_MS in that file. */
-  .def-overlay.is-dragging,
-  .def-overlay.is-settling,
-  .def-popup.is-dragging,
-  .def-popup.is-settling {
+  /* sheet-drag.js moves the sheet with a finger, fades the dim to match,
+     and lets go on the shared spring (spring.js). Once moved, the opening
+     slide must not hold it in place meanwhile. */
+  .def-overlay.is-moved,
+  .def-popup.is-moved {
     animation: none;
-  }
-
-  .def-popup.is-settling {
-    transition: transform var(--duration-slow) var(--ease-pop);
-  }
-
-  .def-overlay.is-settling {
-    transition: opacity var(--duration-slow) var(--ease-pop);
   }
 }
 
@@ -4108,14 +4098,13 @@ a.account-menu-item {
    same time. A drag down closes them (sheet-drag.js). The sheet runs on
    down behind the keyboard, as iOS sheets do, so its see-through bars show
    the sheet and not the page under it, and its padding keeps the form above
-   the keyboard. Its dim is a colour, not its opacity, so a drag can fade it
-   without fading the sheet inside. */
+   the keyboard. A drag fades its dim's colour, not its opacity, so the
+   sheet inside stays solid. */
 @media (max-width: 768px) {
   .sheet-overlay {
     bottom: 0;
     align-items: flex-end;
     padding: 0;
-    background: color-mix(in srgb, var(--scrim) calc(var(--sheet-dim, 1) * 100%), transparent);
   }
 
   .sheet-overlay > .modal-panel {
@@ -4144,19 +4133,11 @@ a.account-menu-item {
     min-height: calc(100% - max(env(safe-area-inset-top), var(--space-6)));
   }
 
-  .sheet-overlay.is-dragging,
-  .sheet-overlay.is-settling,
-  .sheet-overlay > .modal-panel.is-dragging,
-  .sheet-overlay > .modal-panel.is-settling {
+  /* Moved by a finger, then on the shared spring (sheet-drag.js), as the
+     meaning's sheet is: the opening slide must not hold it meanwhile. */
+  .sheet-overlay.is-moved,
+  .sheet-overlay > .modal-panel.is-moved {
     animation: none;
-  }
-
-  .sheet-overlay > .modal-panel.is-settling {
-    transition: transform var(--duration-slow) var(--ease-pop);
-  }
-
-  .sheet-overlay.is-settling {
-    transition: background var(--duration-slow) var(--ease-pop);
   }
 }
 
@@ -4873,12 +4854,17 @@ body.sidebar-dragging #sidebar {
   z-index: var(--z-overlay);
   opacity: 0;
   visibility: hidden;
+  /* Fading out, it lets touches through: the sidebar is going, and a drag
+     left right after belongs to the page (tab-swipe.js). sidebar-swipe.js
+     turns it back on while it drags the sidebar out. */
+  pointer-events: none;
   transition: opacity var(--duration-base) var(--ease-standard), visibility 0s var(--duration-slow);
 }
 
 body.sidebar-open #sidebar-scrim {
   opacity: 1;
   visibility: visible;
+  pointer-events: auto;
   transition: opacity var(--duration-base) var(--ease-standard), visibility 0s;
 }
 
@@ -6443,6 +6429,34 @@ body.signed-in .sidebar-links {
     flex: 1;
   }
 
+  /* While a finger swipes between them (tab-swipe.js), both show, stacked:
+     the rhymes lie over the lyrics and follow the finger at once, with a
+     hairline down their leading edge, as an iOS screen pushed over another.
+     Their arrival fade is held off: the slide is how they arrive. */
+  .main.is-tab-swiping .lyrics-panel,
+  .main.is-tab-swiping .rhymes-panel {
+    display: flex;
+    position: absolute;
+    inset: 0;
+    animation: none;
+    transition: none;
+    will-change: transform;
+  }
+
+  /* Over the lyrics' chip and bar too, as an iOS screen covers the one
+     under it, bar and all. */
+  .main.is-tab-swiping .rhymes-panel {
+    z-index: calc(var(--z-bar) + 1);
+    border-left: var(--hairline) solid var(--margin-line);
+  }
+
+  /* The lyrics' chip and bar fade as the rhymes cover them (tab-swipe.js
+     sets each step inline); their own fades would trail the finger. */
+  body.is-tab-swiping .rhymes-chip,
+  body.is-tab-swiping .bottom-nav {
+    transition: none;
+  }
+
   /* An open side panel fills the screen as the Rhymes tab does. */
   .side-panel {
     width: 100% !important;
@@ -7194,10 +7208,13 @@ body.signed-in .sidebar-links {
   body:not(.quiet-start) .main.show-lyrics:not(.has-side-panel):not(.is-previewing) .rhymes-chip {
     position: absolute;
     left: 50%;
-    bottom: calc(var(--bottom-nav-height, 0px) + var(--space-3));
-    translate: -50% 0;
-    /* The scale is its press (press-state.js, at the end of this file). */
-    transition: bottom var(--duration-slow) var(--ease-standard),
+    bottom: var(--space-3);
+    /* It rests just above the bar, lifted by the bar's height. It moves by
+       `translate`, so the GPU slides it without laying out the page; moving
+       `bottom` did both every frame. The scale is its press (press-state.js,
+       at the end of this file). */
+    translate: -50% calc(-1 * var(--bottom-nav-height, 0px));
+    transition: translate var(--duration-slow) var(--ease-standard),
       scale var(--duration-press-now) var(--ease-press-now);
     z-index: var(--z-bar);
     display: flex;
@@ -7224,7 +7241,7 @@ body.signed-in .sidebar-links {
   /* When the bar slides away, under the keyboard or while scrolling, the
      chip drops into its place instead of floating over the words. */
   body:not(.quiet-start):has(.bottom-nav.keyboard-up, .bottom-nav.ducked, .bottom-nav.off-screen) .main.show-lyrics .rhymes-chip {
-    bottom: var(--space-3);
+    translate: -50% 0;
   }
 
   .rhymes-chip-text {
@@ -7270,7 +7287,8 @@ body.signed-in .sidebar-links {
   }
 
   /* With no tab to go back to, the X on the leading edge does it. */
-  .main.show-rhymes .rhymes-close-btn {
+  .main.show-rhymes .rhymes-close-btn,
+  .main.is-tab-swiping .rhymes-close-btn {
     position: absolute;
     top: var(--space-3);
     left: var(--space-2);
@@ -7286,7 +7304,8 @@ body.signed-in .sidebar-links {
     color: var(--ink-faded);
   }
 
-  .main.show-rhymes .rhymes-close-btn svg {
+  .main.show-rhymes .rhymes-close-btn svg,
+  .main.is-tab-swiping .rhymes-close-btn svg {
     width: var(--space-5);
     height: var(--space-5);
     fill: none;
@@ -7298,27 +7317,31 @@ body.signed-in .sidebar-links {
   /* On a phone the box fills the X's row, like a search bar beside a back
      button, and the picked word moves down under both. 16px type keeps
      iOS from zooming in when the box is tapped. */
-  .main.show-rhymes .rhyme-lookup {
+  .main.show-rhymes .rhyme-lookup,
+  .main.is-tab-swiping .rhyme-lookup {
     position: absolute;
     top: var(--space-3);
     left: calc(var(--space-2) + var(--tap-target) + var(--space-1));
     right: var(--space-4);
   }
 
-  .main.show-rhymes .rhyme-lookup .panel-field {
+  .main.show-rhymes .rhyme-lookup .panel-field,
+  .main.is-tab-swiping .rhyme-lookup .panel-field {
     height: var(--tap-target);
     padding-block: 0;
     font-size: var(--text-callout);
   }
 
-  .main.show-rhymes .selected-word-bar {
+  .main.show-rhymes .selected-word-bar,
+  .main.is-tab-swiping .selected-word-bar {
     padding-top: calc(var(--space-3) * 2 + var(--tap-target));
     padding-left: var(--space-4);
   }
 
   /* With no word picked the bar is hidden, so the hint clears the box
      itself and sits where the picked word would. */
-  .main.show-rhymes .rhymes-panel:has(#selected-word:empty) #rhyme-results > .empty-state {
+  .main.show-rhymes .rhymes-panel:has(#selected-word:empty) #rhyme-results > .empty-state,
+  .main.is-tab-swiping .rhymes-panel:has(#selected-word:empty) #rhyme-results > .empty-state {
     padding-top: calc(var(--space-3) * 2 + var(--tap-target));
   }
 }

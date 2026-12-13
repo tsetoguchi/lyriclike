@@ -15,6 +15,19 @@ function readMotionMs(token) {
   return value.endsWith('ms') ? amount : amount * MOTION_MS_PER_SECOND;
 }
 
+// A plain number token: a share, a speed in px per ms, a length in px (the
+// unit dropped), or a time in ms. Read once and kept, since springs and drags
+// ask for these every frame, and nothing changes them after the page loads.
+const motionNumbers = new Map();
+function readMotionNumber(token) {
+  if (motionNumbers.has(token)) return motionNumbers.get(token);
+  const value = readMotionToken(token);
+  const number = /\ds$/.test(value) ? readMotionMs(token) : parseFloat(value);
+  if (!Number.isFinite(number)) throw new Error(`${token} is not a number in tokens.css`);
+  motionNumbers.set(token, number);
+  return number;
+}
+
 // An easing token, as the curve the Web Animations API takes.
 function readMotionEase(token) {
   return readMotionToken(token);

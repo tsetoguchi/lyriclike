@@ -8,8 +8,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import vm from 'node:vm';
+import { motionGlobals } from './support/motion.mjs';
 
 const SOURCE = readFileSync(new URL('../preview-swipe.js', import.meta.url), 'utf8');
+const SWIPE_SOURCE = readFileSync(new URL('../swipe.js', import.meta.url), 'utf8');
 const PANEL_WIDTH = 400;
 const SLOW_MS = 1000;
 const SETTLE_MS = 280;
@@ -80,7 +82,10 @@ function startSwipe(options = {}) {
     },
   };
   const setTimeout = (run, ms) => timers.push({ run, ms });
-  vm.runInNewContext(SOURCE, { window, document, setTimeout });
+  // swipe.js runs first, as in index.html: the finger's side is shared.
+  const context = vm.createContext({ window, document, setTimeout, readMotionNumber: motionGlobals.readMotionNumber });
+  vm.runInContext(SWIPE_SOURCE, context);
+  vm.runInContext(SOURCE, context);
   const runTimers = () => timers.splice(0).forEach(timer => timer.run());
   return { window, handlers, calls, timers, runTimers, panelEl, mainEl, targetEl, barEl, bodyEl };
 }

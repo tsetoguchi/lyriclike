@@ -12,6 +12,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import vm from 'node:vm';
+import { motionGlobals } from './support/motion.mjs';
 
 const STORAGE_KEY = 'rhymes_panel_open';
 const CLOSED_CLASS = 'rhymes-closed';
@@ -122,13 +123,15 @@ function loadPage({ stored = null, storageThrows = false, phone = false, motion 
   const switched = [];
   const felt = [];
   context.AppHaptics = { snap: () => felt.push('snap'), tap: () => felt.push('tap') };
+  Object.assign(context, motionGlobals);
   if (phone) {
     context.matchMedia = () => ({ matches: true });
     context.switchMobileTab = (tab, via) => switched.push({ tab, via });
   }
   const animations = [];
   if (motion) {
-    context.readMotionMs = () => 280;
+    // The holds stay real; every slide is 280ms.
+    context.readMotionMs = token => (/^--duration-(hold|after-hold)/.test(token) ? motionGlobals.readMotionMs(token) : 280);
     context.readMotionEase = () => 'ease';
     context.isMotionReduced = () => false;
     context.getComputedStyle = () => ({ getPropertyValue: () => '24px' });

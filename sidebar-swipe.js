@@ -4,41 +4,25 @@
 // to whichever end the finger was throwing it toward, starting at the
 // finger's own speed, like iOS's edge swipe. Grabbed while it still moves, it
 // stops under the finger. sidebar.js only learns the end it came to rest at.
+// Opened or shut by a tap (a button, the scrim, a page picked), it moves on
+// the same spring, so a tap and a swipe feel alike.
 // The docked sidebar is part of the page, so it takes no swipes.
 (function defineSidebarSwipe() {
   'use strict';
 
-  // An opening drag may start in the screen's first strip anywhere. Off it,
+  // An opening drag may start in the screen's edge strip anywhere. Off it,
   // only on Lyrics, so the rhymes and the lists keep their own drags.
-  const EDGE_PX = 20;
+  const EDGE_TOKEN = '--touch-edge';
   const LYRICS_TAB = 'lyrics';
-  // Movement before the drag picks a direction; a mostly vertical one is a
-  // scroll and is left alone. The sidebar moves from where it is crossed, so
-  // it never jumps to catch up.
-  const SLOP_PX = 10;
-  // The finger's speed at release is read from its last moves only: a slow
-  // drag ending in a flick is a flick, and a fast one that stopped is still.
-  const VELOCITY_WINDOW_MS = 100;
-  // UIScrollView's normal braking, a share of speed kept each millisecond.
-  // Let go, the sidebar settles at whichever end is nearer where it would
-  // coast to.
-  const DECELERATION_RATE = 0.998;
-  // The settling spring is critically damped, so it never bounces, and takes
-  // about this long to swing most of the way.
-  const SPRING_RESPONSE_MS = 350;
-  const SPRING_STIFFNESS = (2 * Math.PI) / SPRING_RESPONSE_MS;
-  // Close enough to call it resting, in px and px per ms.
-  const REST_PX = 0.5;
-  const REST_PX_PER_MS = 0.02;
-  // Let go, the spring is handed to the compositor as keyframes this far
-  // apart (one per frame at 120 a second), so a busy page can't freeze it.
-  // Played by script one frame at a time, a task of a few frames on the main
-  // thread held it still and then it jumped to catch up.
-  const KEYFRAME_STEP_MS = 1000 / 120;
-  // A spring longer than this is cut off at its target.
-  const MAX_SPRING_MS = 2000;
-  // UIScrollView's rubber band: pulled past fully open, it gives less and less.
-  const RUBBER_BAND = 0.55;
+  // Let go slowly, the sidebar leaves the end it started at only past this
+  // share of the way to the other (tokens.css says why it isn't half).
+  const LEAVE_TOKEN = '--sidebar-leave-share';
+  // The spring is spring.js's and the finger's side swipe.js's, shared with
+  // the rhymes' swipe (tab-swipe.js) so the two feel alike.
+  const {
+    releaseVelocity, isFlick, restingEnd, rubberBand, springAt, springPath,
+  } = window.Spring;
+  const { feel } = window.Swipe;
   const DRAGGING_CLASS = 'sidebar-dragging';
 
   const sidebarEl = document.getElementById('sidebar');
@@ -48,71 +32,22 @@
   let drag = null;
   // The spring carrying it after a release, if it is still moving.
   let spring = null;
+  // While finish() tells sidebar.js the end, its own change is not a tap's.
+  let isFinishing = false;
   // Where the sidebar is, from -width (shut) to 0 (open), and past 0 while
   // stretched. Meaningful only while a drag or the spring holds it.
   let offset = 0;
   let width = 0;
 
-  // Pure: the finger's speed in px per ms as it let go at endTime, a straight
-  // line fitted through the samples ({ x, t }) of the last moments. A finger
-  // that stopped first has no samples left in the window, so no speed.
-  function releaseVelocity(samples, endTime) {
-    const recent = samples.filter(sample => sample.t >= endTime - VELOCITY_WINDOW_MS);
-    if (recent.length < 2) return 0;
-    const meanT = recent.reduce((sum, sample) => sum + sample.t, 0) / recent.length;
-    const meanX = recent.reduce((sum, sample) => sum + sample.x, 0) / recent.length;
-    let spread = 0;
-    let together = 0;
-    for (const sample of recent) {
-      spread += (sample.t - meanT) ** 2;
-      together += (sample.t - meanT) * (sample.x - meanX);
-    }
-    return spread > 0 ? together / spread : 0;
-  }
-
-  // Pure: where the sidebar would coast to from here at this speed.
-  function projectedOffset(from, velocity) {
-    return from + (velocity * DECELERATION_RATE) / (1 - DECELERATION_RATE);
-  }
-
-  // Pure: whether a sidebar let go here at this speed settles open.
-  function isOpenAfterRelease({ offset: from, velocity, width: span }) {
-    return projectedOffset(from, velocity) > -span / 2;
-  }
-
-  // Pure: how far a pull of `over` past fully open shows.
-  function rubberBand(over, span) {
-    return (1 - 1 / ((over * RUBBER_BAND) / span + 1)) * span;
-  }
-
-  // Pure: the spring's place and speed elapsedMs after leaving `from` at
-  // `velocity` for `to`. At 0 it is exactly where and as fast as the finger.
-  function springAt({ from, to, velocity, elapsedMs }) {
-    const t = Math.max(0, elapsedMs);
-    const start = from - to;
-    const pull = velocity + SPRING_STIFFNESS * start;
-    const decay = Math.exp(-SPRING_STIFFNESS * t);
-    return {
-      offset: to + (start + pull * t) * decay,
-      velocity: (velocity - SPRING_STIFFNESS * pull * t) * decay,
-    };
-  }
-
-  function isSpringResting(moving, to) {
-    return Math.abs(moving.offset - to) < REST_PX && Math.abs(moving.velocity) < REST_PX_PER_MS;
-  }
-
-  // Pure: the spring's offsets every stepMs from its start to rest, the last
-  // one exactly its target.
-  function springPath({ from, to, velocity, stepMs = KEYFRAME_STEP_MS }) {
-    const path = [];
-    for (let t = 0; t < MAX_SPRING_MS; t += stepMs) {
-      const moving = springAt({ from, to, velocity, elapsedMs: t });
-      if (isSpringResting(moving, to)) break;
-      path.push(moving.offset);
-    }
-    path.push(to);
-    return path;
+  // Pure: whether a sidebar let go here at this speed settles open. Thrown,
+  // it goes the way it was thrown. Let go slowly, it leaves the end it
+  // started at (wasOpen) only past the leave share; caught in motion, with no
+  // end to start from, it rests at the nearer one.
+  function isOpenAfterRelease({ offset: from, velocity, width: span, wasOpen = null }) {
+    if (wasOpen === null || isFlick(velocity)) return restingEnd({ from, velocity, ends: [-span, 0] }) === 0;
+    const shown = 1 + from / span;
+    const leave = readMotionNumber(LEAVE_TOKEN);
+    return wasOpen ? shown > 1 - leave : shown >= leave;
   }
 
   // Pure: whether the sidebar is on the far side of its middle from the end
@@ -127,17 +62,9 @@
     return typeof isMotionReduced === 'function' && isMotionReduced();
   }
 
-  // haptics.js may be missing (an older bundle); then nothing plays.
-  function feel(moment) {
-    if (window.AppHaptics) window.AppHaptics[moment]();
-  }
-
-  // One tick as the drag crosses the middle, and none again until it has
-  // backed over it.
+  // One tick as the drag crosses the middle.
   function tickAtMiddle() {
-    const isPast = isPastMiddle({ wasOpen: drag.wasOpen, offset, width });
-    if (isPast && !drag.isPast) feel('tick');
-    drag.isPast = isPast;
+    window.Swipe.tickOnCrossing(drag, isPastMiddle({ wasOpen: drag.wasOpen, offset, width }));
   }
 
   function isSwipeable() {
@@ -147,17 +74,25 @@
     if (window.isHubShowing && window.isHubShowing()) return false;
     // A preview's swipe right goes back to the side panel (preview-swipe.js).
     if (window.PreviewSwipe && window.PreviewSwipe.isActive()) return false;
-    // On the rhymes, a swipe right goes back to the lyrics (tab-swipe.js).
-    if (!sidebar.isOpen() && !spring && isOnRhymes()) return false;
+    // On the rhymes, a swipe right goes back to the lyrics (tab-swipe.js),
+    // and so does one while they still move, before the tab has switched.
+    if (!sidebar.isOpen() && !spring && (isOnRhymes() || isTabMoving())) return false;
     return !(window.isCoachTourOpen && window.isCoachTourOpen());
   }
 
   function canStartAt(touch, target) {
     const isOnSidebar = sidebarEl.contains(target) || target === scrimEl;
     // Still moving, it can be caught wherever it shows, or at the edge.
-    if (spring) return isOnSidebar || touch.clientX <= EDGE_PX;
+    // Heading shut, only the sidebar itself catches: the scrim is going.
+    if (isShutting()) return sidebarEl.contains(target) || touch.clientX <= readMotionNumber(EDGE_TOKEN);
+    if (spring) return isOnSidebar || touch.clientX <= readMotionNumber(EDGE_TOKEN);
     if (window.Sidebar.isOpen()) return isOnSidebar;
-    return touch.clientX <= EDGE_PX || isOnLyrics(target);
+    return touch.clientX <= readMotionNumber(EDGE_TOKEN) || isOnLyrics(target);
+  }
+
+  function isTabMoving() {
+    const tabs = window.TabSwipe;
+    return Boolean(tabs && tabs.isMoving && tabs.isMoving());
   }
 
   function isOnRhymes() {
@@ -182,35 +117,28 @@
     return String(Math.min(1, Math.max(0, 1 + shown / width)));
   }
 
+  // What the spring moves: the sidebar, and the scrim's shade with it.
+  const layers = [
+    { el: sidebarEl, frameAt: at => ({ transform: `translateX(${shownAt(at)}px)` }) },
+    { el: scrimEl, frameAt: at => ({ opacity: scrimOpacityAt(shownAt(at)) }) },
+  ];
+
   function paint(at) {
-    const shown = shownAt(at);
-    sidebarEl.style.transform = `translateX(${shown}px)`;
-    scrimEl.style.opacity = scrimOpacityAt(shown);
+    window.Spring.paintLayers(layers, at);
   }
 
-  // Where the spring has carried it by now. On the compositor, its own clock
-  // says how far along it is; the inline style already holds the end.
-  function springOffsetNow() {
-    if (!spring.slides) return offset;
-    const elapsedMs = Number(spring.slides[0].currentTime) || 0;
-    return springAt({ ...spring, elapsedMs }).offset;
-  }
-
-  // Stops the spring where it is, held there by the inline style. Safari
-  // starts a CSS slide from the style it last worked out, not from where the
-  // compositor had the sidebar, so it is made to work out this spot now:
-  // else a scrim tap mid-spring slid it from the spring's end.
+  // Stops the spring where it is, held there by the inline style.
   function stopSpring() {
     if (!spring) return;
-    cancelAnimationFrame(spring.frame);
-    if (spring.slides) {
-      offset = springOffsetNow();
-      paint(offset);
-      for (const slide of spring.slides) slide.cancel();
-      getComputedStyle(sidebarEl).transform;
-      getComputedStyle(scrimEl).opacity;
-    }
+    offset = spring.stop();
     spring = null;
+  }
+
+  // Heading shut, the sidebar is out of the way: the scrim lets touches
+  // through to the page, so a drag left right after reaches the rhymes
+  // (tab-swipe.js) instead of nudging a sidebar that is already going.
+  function isShutting() {
+    return Boolean(spring) && spring.to < 0;
   }
 
   function onTouchStart(event) {
@@ -219,21 +147,32 @@
     const touch = event.touches[0];
     if (!canStartAt(touch, event.target)) return;
     const isCaught = Boolean(spring);
-    stopSpring();
+    // Off the sidebar and the edge (on the scrim), a touch while it moves is
+    // most often a tap sending it back, which sidebar.js turns into a spring
+    // (springToTap). It grabs the sidebar only once it drags: held at the
+    // touch, each quick tap froze it until the finger lifted.
+    const isCatchPending = isCaught && !sidebarEl.contains(event.target) && touch.clientX > readMotionNumber(EDGE_TOKEN);
+    if (isCaught && !isCatchPending) {
+      stopSpring();
+      scrimEl.style.pointerEvents = 'auto';
+    }
+    if (isCatchPending) offset = spring.offsetNow();
     if (!isCaught) {
       width = sidebarEl.offsetWidth;
       offset = window.Sidebar.isOpen() ? 0 : -width;
     }
     drag = {
-      wasOpen: offset > -width / 2, isCaught, startX: touch.clientX, startY: touch.clientY,
+      wasOpen: offset > -width / 2, isCaught, isCatchPending,
+      startX: touch.clientX, startY: touch.clientY,
       startOffset: offset, anchorX: 0, isDragging: false, isPast: false, samples: [],
     };
   }
 
   // The first moves past the slop decide: sideways is a swipe, otherwise
-  // the touch is the page's and this drag is dropped.
+  // the touch is the page's and this drag is dropped. The sidebar moves from
+  // where the slop is crossed, so it never jumps to catch up.
   function isSidewaysDrag(dx, dy) {
-    if (Math.abs(dx) < SLOP_PX && Math.abs(dy) < SLOP_PX) return null;
+    if (!window.Swipe.isPastSlop(dx, dy)) return null;
     return Math.abs(dx) > Math.abs(dy);
   }
 
@@ -244,6 +183,8 @@
     document.body.classList.add(DRAGGING_CLASS);
     sidebarEl.style.visibility = 'visible';
     scrimEl.style.visibility = 'visible';
+    // Out and moving, the scrim catches touches (the shut style lets them by).
+    scrimEl.style.pointerEvents = 'auto';
     feel('startTicks');
   }
 
@@ -259,13 +200,21 @@
       if (!isSideways || (!drag.isCaught && !drag.wasOpen && dx < 0)) {
         const dropped = drag;
         drag = null;
-        if (dropped.isCaught) settle(isOpenAfterRelease({ offset, velocity: 0, width }), 0);
+        if (dropped.isCaught && !dropped.isCatchPending) {
+          settle(isOpenAfterRelease({ offset, velocity: 0, width }), 0);
+        }
         return;
+      }
+      if (drag.isCatchPending) {
+        stopSpring();
+        scrimEl.style.pointerEvents = 'auto';
+        drag.startOffset = offset;
+        drag.isCatchPending = false;
       }
       beginDrag(touch.clientX);
     }
     event.preventDefault();
-    drag.samples.push({ x: touch.clientX, t: event.timeStamp });
+    window.Swipe.addSample(drag.samples, touch, event.timeStamp);
     offset = drag.startOffset + touch.clientX - drag.anchorX;
     paint(offset);
     tickAtMiddle();
@@ -277,71 +226,71 @@
       el.style.removeProperty('opacity');
       el.style.removeProperty('visibility');
     }
+    scrimEl.style.pointerEvents = '';
     document.body.classList.remove(DRAGGING_CLASS);
   }
 
   // Once at rest, sidebar.js takes over: it is told the end in the same frame
   // the inline styles go, and with no transitions on, nothing moves.
-  function finish(isOpen) {
-    const slides = spring && spring.slides;
+  function finish(isOpen, isFromTap) {
+    const resting = spring;
     spring = null;
-    if (isOpen) window.Sidebar.show();
-    else window.Sidebar.hide();
+    // After a tap, sidebar.js is already there.
+    isFinishing = true;
+    if (!isFromTap) {
+      if (isOpen) window.Sidebar.show();
+      else window.Sidebar.hide();
+    }
+    isFinishing = false;
     clearInlineMotion();
-    if (slides) for (const slide of slides) slide.cancel();
+    if (resting) resting.release();
   }
 
-  // Opened or shut some other way mid-spring (a tap on the scrim, a button),
-  // the sidebar's own transition carries it on from where the spring left it.
-  function yieldToSidebar() {
-    if (!spring || drag) return;
-    stopSpring();
-    clearInlineMotion();
-  }
-
-  function settle(isOpen, velocity) {
-    spring = {
-      from: offset, to: isOpen ? 0 : -width, velocity, isOpen,
-      startedAt: performance.now(), frame: 0, slides: null,
-    };
-    if (typeof sidebarEl.animate === 'function') playOnCompositor(spring);
-    else spring.frame = requestAnimationFrame(stepSpring);
-  }
-
-  // The whole spring at once, as keyframes the compositor plays on its own,
-  // the way iOS hands a released swipe to Core Animation. The keyframes are
-  // the spring's own curve, so no easing is named: the default runs straight
-  // between them, and this close together that is the curve.
-  function playOnCompositor(moving) {
-    const path = springPath(moving);
-    if (path.length < 2) {
-      finish(moving.isOpen);
+  // Opened or shut by a tap, sidebar.js has already flipped its state; the
+  // spring carries it there from where it is, mid-spring or at the other
+  // end. Turned around mid-spring it keeps the speed it had, as iOS does:
+  // starting again from still, quick taps jerked it to a stop each time. Calmed motion keeps sidebar.js's plain slide, and so does the
+  // first placing as the page loads, before it may animate at all.
+  function springToTap() {
+    if (isFinishing || drag || window.Sidebar.isDocked()) return;
+    const isMoving = Boolean(spring);
+    const canAnimate = document.body.classList.contains('sidebar-animate') && !isMotionCalm();
+    if (!canAnimate) {
+      if (!isMoving) return;
+      stopSpring();
+      clearInlineMotion();
       return;
     }
-    const shown = path.map(shownAt);
-    const timing = { duration: (path.length - 1) * KEYFRAME_STEP_MS, fill: 'forwards' };
-    moving.slides = [
-      sidebarEl.animate(shown.map(x => ({ transform: `translateX(${x}px)` })), timing),
-      scrimEl.animate(shown.map(x => ({ opacity: scrimOpacityAt(x) })), timing),
-    ];
-    // Underneath, its own style waits at the end. Safari starts sidebar.js's
-    // slide from that style, not from where the compositor had it, so left at
-    // the release spot it snapped back there as the spring ended.
-    paint(moving.to);
-    moving.slides[0].finished.then(() => {
-      if (spring === moving) finish(moving.isOpen);
-    }, () => {});
-  }
-
-  function stepSpring(now) {
-    const moving = springAt({ ...spring, elapsedMs: now - spring.startedAt });
-    if (isSpringResting(moving, spring.to)) {
-      finish(spring.isOpen);
-      return;
+    const isOpen = window.Sidebar.isOpen();
+    let velocity = 0;
+    if (isMoving) {
+      velocity = spring.velocityNow();
+      stopSpring();
+    } else {
+      width = sidebarEl.offsetWidth;
+      offset = isOpen ? -width : 0;
     }
-    offset = moving.offset;
+    document.body.classList.add(DRAGGING_CLASS);
+    sidebarEl.style.visibility = 'visible';
+    scrimEl.style.visibility = 'visible';
     paint(offset);
-    spring.frame = requestAnimationFrame(stepSpring);
+    settle(isOpen, velocity, true);
+  }
+
+  // spring.js carries it on from the finger, at the finger's speed.
+  function settle(isOpen, velocity, isFromTap = false) {
+    scrimEl.style.pointerEvents = isOpen ? 'auto' : 'none';
+    // A spring with nowhere to go rests at once, before start() returns.
+    let moving = null;
+    let hasRested = false;
+    moving = window.Spring.start({
+      from: offset, to: isOpen ? 0 : -width, velocity, layers,
+      onRest: () => {
+        hasRested = true;
+        if (!moving || spring === moving) finish(isOpen, isFromTap);
+      },
+    });
+    if (!hasRested) spring = moving;
   }
 
   function onTouchEnd(event) {
@@ -350,31 +299,30 @@
     if (!ended) return;
     // A tap on a sidebar caught in motion lets it settle from there.
     if (!ended.isDragging) {
-      if (ended.isCaught) settle(isOpenAfterRelease({ offset, velocity: 0, width }), 0);
+      if (ended.isCaught && !ended.isCatchPending) {
+        settle(isOpenAfterRelease({ offset, velocity: 0, width }), 0);
+      }
       return;
     }
-    const touch = event.changedTouches[0];
-    const samples = [...ended.samples, { x: touch.clientX, t: event.timeStamp }];
-    const velocity = releaseVelocity(samples, event.timeStamp);
+    const velocity = window.Swipe.releaseSpeed(ended.samples, event);
     feel('endTicks');
-    settle(isOpenAfterRelease({ offset, velocity, width }), velocity);
+    const wasOpen = ended.isCaught ? null : ended.wasOpen;
+    settle(isOpenAfterRelease({ offset, velocity, width, wasOpen }), velocity);
   }
 
   function onTouchCancel() {
     const ended = drag;
     drag = null;
-    if (ended && (ended.isDragging || ended.isCaught)) settle(ended.wasOpen, 0);
+    if (ended && (ended.isDragging || (ended.isCaught && !ended.isCatchPending))) {
+      settle(ended.wasOpen, 0);
+    }
   }
 
-  document.addEventListener('touchstart', onTouchStart, { passive: true });
-  // Not passive: a sideways drag must stop the page scrolling under it.
-  document.addEventListener('touchmove', onTouchMove, { passive: false });
-  document.addEventListener('touchend', onTouchEnd);
-  document.addEventListener('touchcancel', onTouchCancel);
-  document.addEventListener('sidebar-change', yieldToSidebar);
+  window.Swipe.listen({ start: onTouchStart, move: onTouchMove, end: onTouchEnd, cancel: onTouchCancel });
+  document.addEventListener('sidebar-change', springToTap);
 
   window.SidebarSwipe = {
-    releaseVelocity, projectedOffset, isOpenAfterRelease, rubberBand, springAt, springPath,
-    isPastMiddle,
+    releaseVelocity, isOpenAfterRelease, rubberBand, springAt, springPath,
+    isPastMiddle, isShutting,
   };
 })();

@@ -1,7 +1,8 @@
 // sidebar-swipe.js: a drag right from the left edge, or from anywhere on the
 // phone's lyrics (not the rhymes), pulls the sliding sidebar out,
-// and a drag left on it pushes it back. Let go, it coasts to where the finger
-// was throwing it and springs there, starting at the finger's speed.
+// and a drag left on it pushes it back. Let go, a flick goes the way it was
+// thrown; slowly, it leaves the end it started at only 60% of the way over.
+// It springs there, starting at the finger's speed.
 //
 //   node --test "test/*.test.mjs"
 
@@ -9,8 +10,12 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import vm from 'node:vm';
+import { motionGlobals } from './support/motion.mjs';
 
 const SOURCE = readFileSync(new URL('../sidebar-swipe.js', import.meta.url), 'utf8');
+// spring.js runs first, as in index.html: the sidebar's spring is shared.
+const SPRING_SOURCE = readFileSync(new URL('../spring.js', import.meta.url), 'utf8');
+const SWIPE_SOURCE = readFileSync(new URL('../swipe.js', import.meta.url), 'utf8');
 const SIDEBAR_WIDTH = 300;
 const SLOW_MS = 1000;
 const FRAME_MS = 1000 / 60;
@@ -81,7 +86,7 @@ function startSwipe(options = {}) {
   const {
     isOpen = false, isDocked = false, isTourOpen = false, isHubShowing = false, tab = null,
     canSwipeFrom = true, isPreviewSwiping = false, width = SIDEBAR_WIDTH, isMotionReduced = false,
-    hasCompositor = false,
+    hasCompositor = false, isTabMoving = false,
   } = options;
   const sidebarEl = makeElement(width);
   const rowEl = makeElement();
@@ -108,7 +113,9 @@ function startSwipe(options = {}) {
     isHubShowing: () => isHubShowing,
     PreviewSwipe: { isActive: () => isPreviewSwiping },
   };
-  if (tab) window.TabSwipe = { currentTab: () => tab, canSwipeFrom: () => canSwipeFrom };
+  if (tab) {
+    window.TabSwipe = { currentTab: () => tab, canSwipeFrom: () => canSwipeFrom, isMoving: () => isTabMoving };
+  }
   const document = {
     body: { classList: new FakeClassList() },
     getElementById: id => ({ sidebar: sidebarEl, 'sidebar-scrim': scrimEl })[id],
@@ -136,11 +143,15 @@ function startSwipe(options = {}) {
     if (element === sidebarEl) workedOut.push(sidebarEl.style.transform);
     return {};
   };
-  vm.runInNewContext(SOURCE, {
+  const context = vm.createContext({
     window, document, requestAnimationFrame, cancelAnimationFrame, getComputedStyle,
     performance: { now: () => clock.now },
+    readMotionNumber: motionGlobals.readMotionNumber,
     isMotionReduced: () => isMotionReduced,
   });
+  vm.runInContext(SPRING_SOURCE, context);
+  vm.runInContext(SWIPE_SOURCE, context);
+  vm.runInContext(SOURCE, context);
   return { window, document, handlers, calls, sidebarEl, rowEl, scrimEl, pageEl, clock, state, workedOut };
 }
 
@@ -247,8 +258,8 @@ describe('releaseVelocity', () => {
 });
 
 describe('isOpenAfterRelease', () => {
-  const settle = (offset, velocity = 0) => api().isOpenAfterRelease(
-    { offset, velocity, width: SIDEBAR_WIDTH },
+  const settle = (offset, velocity = 0, wasOpen = null) => api().isOpenAfterRelease(
+    { offset, velocity, width: SIDEBAR_WIDTH, wasOpen },
   );
 
   it('at rest, settles to the nearer end', () => {
@@ -256,13 +267,24 @@ describe('isOpenAfterRelease', () => {
     assert.equal(settle(-160), false);
   });
 
-  it('settles where it would coast to, braking like a scroll view', () => {
-    // 0.998 a millisecond coasts about 500ms' worth of the speed.
-    assert.equal(Math.round(api().projectedOffset(-300, 1)), -300 + 499);
-    assert.equal(settle(-280, 0.4), true);
-    assert.equal(settle(-280, 0.2), false);
-    assert.equal(settle(-20, -0.4), false);
-    assert.equal(settle(-20, -0.2), true);
+  it('thrown, goes the way it was thrown from anywhere', () => {
+    assert.equal(settle(-280, 0.6), true);
+    assert.equal(settle(-20, -0.6), false);
+    assert.equal(settle(-20, 0.6), true);
+  });
+
+  it('let go slowly, leaves the end it started at only 60% of the way over', () => {
+    // 300 wide: from shut it must be 180 out, from open 180 in.
+    assert.equal(settle(-125, 0, false), false, 'a 175px pull from shut stays shut');
+    assert.equal(settle(-115, 0, false), true);
+    assert.equal(settle(-175, 0, true), true, 'a 175px push from open stays open');
+    assert.equal(settle(-185, 0, true), false);
+  });
+
+  it('let go while still drifting slowly, settles at the nearer end', () => {
+    // A hand easing off on the owner's iPhone drifted at up to 0.21 px/ms.
+    assert.equal(settle(-200, 0.3), false);
+    assert.equal(settle(-100, -0.3), true);
   });
 });
 
@@ -298,7 +320,7 @@ describe('rubberBand', () => {
 describe('swiping the sidebar', () => {
   it('opens from a drag that starts at the left edge, following the finger', () => {
     const swipe = startSwipe();
-    const moves = drag(swipe, { fromX: 5, path: [30, 100, 200], target: swipe.pageEl });
+    const moves = drag(swipe, { fromX: 5, path: [30, 120, 250], target: swipe.pageEl });
     assert.equal(moves.at(-1).isPrevented, true);
     assert.deepEqual(swipe.calls, ['show']);
     assert.equal(swipe.sidebarEl.style.transform, undefined);
@@ -351,8 +373,14 @@ describe('swiping the sidebar', () => {
     assert.deepEqual(swipe.calls, [], 'nothing switches until the spring has run');
     runFrame(swipe);
     const firstStep = offsetOf(swipe) - releaseOffset;
-    // The finger moved 15 a frame; the first spring frame moves about as much.
-    assert.ok(firstStep > 11 && firstStep < 19, `first step ${firstStep}`);
+    // The spring starts at the finger's 15 a frame, and its own pull adds to
+    // that over the frame, as the spring's curve says it should.
+    const velocity = 15 / FRAME_MS;
+    const expected = swipe.window.Spring.springAt({
+      from: releaseOffset, to: 0, velocity, elapsedMs: FRAME_MS,
+    }).offset - releaseOffset;
+    assert.ok(Math.abs(firstStep - expected) < 1, `first step ${firstStep} vs ${expected}`);
+    assert.ok(firstStep > 11, `first step ${firstStep}`);
     runToRest(swipe);
     assert.deepEqual(swipe.calls, ['show']);
     assert.equal(swipe.sidebarEl.style.transform, undefined);
@@ -392,7 +420,7 @@ describe('swiping the sidebar', () => {
     assert.deepEqual(swipe.calls, ['show']);
   });
 
-  it('a tap on the scrim or a button while it springs is sidebar.js\'s to finish', () => {
+  it('before the page may animate, a tap while it springs is sidebar.js\'s to finish', () => {
     const swipe = startSwipe();
     swipe.handlers.touchstart(at(swipe, 0, touchEvent(5, 200, 0, swipe.pageEl)));
     swipe.handlers.touchmove(at(swipe, 10, touchEvent(25, 200, 10, swipe.pageEl)));
@@ -446,14 +474,46 @@ describe('swiping the sidebar', () => {
 
   it('closes from a drag left on the open sidebar', () => {
     const swipe = startSwipe({ isOpen: true });
-    drag(swipe, { fromX: 250, path: [200, 100, 50], target: swipe.rowEl });
+    drag(swipe, { fromX: 250, path: [200, 100, 20], target: swipe.rowEl });
     assert.deepEqual(swipe.calls, ['hide']);
   });
 
   it('closes from a drag left on the scrim', () => {
     const swipe = startSwipe({ isOpen: true });
-    drag(swipe, { fromX: 350, path: [300, 200, 150], target: swipe.scrimEl });
+    drag(swipe, { fromX: 350, path: [300, 200, 110], target: swipe.scrimEl });
     assert.deepEqual(swipe.calls, ['hide']);
+  });
+
+  it('heading shut, lets the scrim\'s touches through to the page', () => {
+    const swipe = startSwipe({ isOpen: true });
+    const target = swipe.scrimEl;
+    swipe.handlers.touchstart(at(swipe, 0, touchEvent(350, 200, 0, target)));
+    [300, 200, 150].forEach((x, index) => {
+      const time = (index + 1) * 10;
+      swipe.handlers.touchmove(at(swipe, time, touchEvent(x, 200, time, target)));
+    });
+    swipe.handlers.touchend(at(swipe, 40, touchEvent(150, 200, 40, target)));
+    runFrame(swipe);
+    assert.equal(swipe.window.SidebarSwipe.isShutting(), true);
+    assert.equal(swipe.scrimEl.style.pointerEvents, 'none');
+    // A touch that still lands on the scrim isn't caught: the sidebar goes on.
+    swipe.handlers.touchstart(at(swipe, 60, touchEvent(350, 200, 60, target)));
+    assert.equal(swipe.window.SidebarSwipe.isShutting(), true);
+    runToRest(swipe);
+    assert.deepEqual(swipe.calls, ['hide']);
+    assert.equal(swipe.scrimEl.style.pointerEvents, '');
+  });
+
+  it('heading open, the scrim still catches, so the sidebar can be grabbed', () => {
+    const swipe = startSwipe();
+    swipe.handlers.touchstart(at(swipe, 0, touchEvent(5, 200, 0, swipe.pageEl)));
+    [40, 120, 200].forEach((x, index) => {
+      const time = (index + 1) * 10;
+      swipe.handlers.touchmove(at(swipe, time, touchEvent(x, 200, time, swipe.pageEl)));
+    });
+    swipe.handlers.touchend(at(swipe, 40, touchEvent(200, 200, 40, swipe.pageEl)));
+    assert.equal(swipe.window.SidebarSwipe.isShutting(), false);
+    assert.equal(swipe.scrimEl.style.pointerEvents, 'auto');
   });
 
   it('stays open after a short drag left', () => {
@@ -470,6 +530,12 @@ describe('swiping the sidebar', () => {
       drag(swipe, { fromX: 5, path: [100, 200], target: swipe.pageEl });
       assert.deepEqual(swipe.calls, []);
     }
+  });
+
+  it('leaves a drag right to the tabs while the rhymes still slide, before the tab switches', () => {
+    const swipe = startSwipe({ tab: 'lyrics', isTabMoving: true });
+    drag(swipe, { fromX: 60, path: [80, 200, 330], target: swipe.pageEl });
+    assert.deepEqual(swipe.calls, []);
   });
 
   it('opens from a drag right anywhere on Lyrics', () => {
@@ -544,16 +610,19 @@ describe('the released spring on the compositor', () => {
     assert.ok(Math.abs(firstSpeed - fingerSpeed) / fingerSpeed < 0.05, `first ${firstSpeed} vs finger ${fingerSpeed}`);
   });
 
-  it('never stalls or steps back on the way, and slows smoothly', () => {
+  it('never stalls or steps back on the way, and speeds up at most once', () => {
     const swipe = releaseVideoSwipe();
     const shown = swipe.sidebarEl.slides[0].keyframes.map(translateOf);
     const steps = shown.slice(1).map((x, i) => x - shown[i]);
     // Critically damped from below its target: always forward until it rests.
     for (const step of steps) assert.ok(step >= 0, `step ${step}`);
-    // No step is bigger than the one before it: the speed only falls. The
-    // last one lands it on its target from under a pixel away.
+    // Let go slower than the spring pulls, it speeds up a little first (iPhone
+    // Mail does too), then only slows: one peak, no second surge. The last
+    // step lands it on its target from under a pixel away.
     const moving = steps.slice(0, -1);
-    for (let i = 1; i < moving.length; i++) assert.ok(moving[i] <= moving[i - 1] + 1e-9, `step ${i}`);
+    const peak = moving.indexOf(Math.max(...moving));
+    for (let i = 1; i <= peak; i++) assert.ok(moving[i] >= moving[i - 1] - 1e-9, `rising step ${i}`);
+    for (let i = peak + 1; i < moving.length; i++) assert.ok(moving[i] <= moving[i - 1] + 1e-9, `step ${i}`);
     assert.ok(steps.at(-1) < 1, `last step ${steps.at(-1)}`);
   });
 
@@ -598,7 +667,7 @@ describe('the released spring on the compositor', () => {
     assert.ok(Math.abs(offsetOf(swipe) - expected) < 1, `held at ${offsetOf(swipe)} vs ${expected}`);
   });
 
-  it('a tap on the scrim or a button while it springs hands it to sidebar.js from where it is', () => {
+  it('before the page may animate, a tap while it springs hands it to sidebar.js from where it is', () => {
     const swipe = releaseVideoSwipe();
     const spring = swipe.sidebarEl.slides[0];
     swipe.clock.now += 60;
@@ -629,4 +698,115 @@ describe('recorded swipes', () => {
       assert.deepEqual(swipe.calls, [fixture.expectOpen ? 'show' : 'hide']);
     });
   }
+});
+
+// A tap on a button, the scrim or a page: sidebar.js flips its state, and
+// the sidebar moves there on the swipe's spring.
+describe('opening and shutting by tap', () => {
+  function tapTo(swipe, isOpen) {
+    if (isOpen) swipe.window.Sidebar.show();
+    else swipe.window.Sidebar.hide();
+    swipe.handlers['sidebar-change']();
+  }
+
+  it('springs open from shut, on the same curve as a release', () => {
+    const swipe = startSwipe();
+    swipe.document.body.classList.add('sidebar-animate');
+    tapTo(swipe, true);
+    assert.equal(offsetOf(swipe), -SIDEBAR_WIDTH);
+    assert.ok(swipe.document.body.classList.contains('sidebar-dragging'));
+    const offsets = runToRest(swipe);
+    const expected = swipe.window.Spring.springAt({ from: -SIDEBAR_WIDTH, to: 0, velocity: 0, elapsedMs: FRAME_MS }).offset;
+    assert.ok(Math.abs(offsets[0] - expected) < 1, `first frame ${offsets[0]} vs ${expected}`);
+    assert.equal(swipe.sidebarEl.style.transform, undefined);
+    assert.equal(swipe.document.body.classList.contains('sidebar-dragging'), false);
+    // sidebar.js was told once, by the tap, not again at rest.
+    assert.deepEqual(swipe.calls, ['show']);
+  });
+
+  it('springs shut from open, and lets touches through on the way', () => {
+    const swipe = startSwipe({ isOpen: true });
+    swipe.document.body.classList.add('sidebar-animate');
+    tapTo(swipe, false);
+    assert.equal(swipe.scrimEl.style.pointerEvents, 'none');
+    assert.ok(swipe.window.SidebarSwipe.isShutting());
+    runToRest(swipe);
+    assert.equal(swipe.sidebarEl.style.transform, undefined);
+    assert.deepEqual(swipe.calls, ['hide']);
+  });
+
+  it('a tap while it springs turns it around from where it is, at the speed it had', () => {
+    const swipe = startSwipe();
+    swipe.document.body.classList.add('sidebar-animate');
+    tapTo(swipe, true);
+    for (let i = 0; i < 6; i++) runFrame(swipe);
+    const where = offsetOf(swipe);
+    const speed = swipe.window.Spring.springAt({
+      from: -SIDEBAR_WIDTH, to: 0, velocity: 0, elapsedMs: 6 * FRAME_MS,
+    }).velocity;
+    tapTo(swipe, false);
+    assert.ok(Math.abs(offsetOf(swipe) - where) < 1, `held at ${offsetOf(swipe)} vs ${where}`);
+    const offsets = runToRest(swipe);
+    const expected = swipe.window.Spring.springAt({
+      from: where, to: -SIDEBAR_WIDTH, velocity: speed, elapsedMs: FRAME_MS,
+    }).offset;
+    assert.ok(Math.abs(offsets[0] - expected) < 1, `first frame ${offsets[0]} vs ${expected}`);
+    // Still moving out a moment, then back: no dead stop at the tap.
+    assert.ok(offsets[0] > where, 'carries on the way it was going');
+    assert.ok(Math.min(...offsets) < where, 'then heads back shut');
+    assert.equal(swipe.state.isOpen, false);
+  });
+
+  it('calmed motion keeps the plain slide', () => {
+    const swipe = startSwipe({ isMotionReduced: true });
+    swipe.document.body.classList.add('sidebar-animate');
+    tapTo(swipe, true);
+    assert.equal(runFrame(swipe), 0);
+    assert.equal(swipe.sidebarEl.style.transform, undefined);
+  });
+
+  it('a docked sidebar takes no spring', () => {
+    const swipe = startSwipe({ isDocked: true });
+    swipe.document.body.classList.add('sidebar-animate');
+    tapTo(swipe, true);
+    assert.equal(runFrame(swipe), 0);
+    assert.equal(swipe.sidebarEl.style.transform, undefined);
+  });
+});
+
+// Quick taps on the notebook button: open, the scrim lies over the button,
+// so every other tap lands on the scrim while the sidebar still moves.
+describe('a touch on the scrim while it moves', () => {
+  function openingSwipe() {
+    const swipe = startSwipe();
+    swipe.document.body.classList.add('sidebar-animate');
+    swipe.window.Sidebar.show();
+    swipe.handlers['sidebar-change']();
+    for (let i = 0; i < 4; i++) runFrame(swipe);
+    return swipe;
+  }
+
+  it('does not freeze it: a tap leaves the spring running', () => {
+    const swipe = openingSwipe();
+    const before = offsetOf(swipe);
+    const t = swipe.clock.now;
+    swipe.handlers.touchstart(at(swipe, t, touchEvent(300, 600, t, swipe.scrimEl)));
+    runFrame(swipe);
+    assert.ok(offsetOf(swipe) > before, 'still opening under the finger');
+    swipe.handlers.touchend(at(swipe, t + 80, touchEvent(300, 600, t + 80, swipe.scrimEl)));
+    runToRest(swipe);
+    assert.equal(swipe.state.isOpen, true);
+  });
+
+  it('grabs it once it drags, from where it had got to', () => {
+    const swipe = openingSwipe();
+    const t = swipe.clock.now;
+    swipe.handlers.touchstart(at(swipe, t, touchEvent(300, 600, t, swipe.scrimEl)));
+    runFrame(swipe);
+    swipe.handlers.touchmove(at(swipe, t + 20, touchEvent(285, 600, t + 20, swipe.scrimEl)));
+    const grabbed = offsetOf(swipe);
+    swipe.handlers.touchmove(at(swipe, t + 40, touchEvent(275, 600, t + 40, swipe.scrimEl)));
+    assert.ok(Math.abs(offsetOf(swipe) - (grabbed - 10)) < 1, `follows the finger from ${grabbed}`);
+    assert.equal(runFrame(swipe), 0, 'the spring let go');
+  });
 });

@@ -10,9 +10,8 @@
   const body = document.body;
   if (!body.classList.contains('quiet-rail')) return;
 
-  // Long enough to outlast the gap between words, short enough to feel like
-  // the page noticed the writer stop.
-  const PAUSE_MS = 1500;
+  // tokens.css says why this long.
+  const PAUSE_TOKEN = '--duration-quiet-pause';
 
   const lyrics = document.getElementById('lyrics');
   let pauseTimer = null;
@@ -50,7 +49,7 @@
       return;
     }
     clearTimeout(pauseTimer);
-    pauseTimer = setTimeout(finishAfterWriting, PAUSE_MS);
+    pauseTimer = setTimeout(finishAfterWriting, readMotionMs(PAUSE_TOKEN));
   }
 
   function endAll() {
