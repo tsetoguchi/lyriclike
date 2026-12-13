@@ -17,8 +17,10 @@
   // nudge over the middle; a steady everyday drag runs at about 0.5.
   const FLICK_PX_PER_MS = 0.4;
   // Critically damped, so it never bounces, and takes about this long to
-  // swing most of the way.
-  const SPRING_RESPONSE_MS = 350;
+  // swing most of the way. Fit to iPhone Mail's tap into a message, recorded
+  // frame by frame: it settles in about 240ms, and this stays within 2% of
+  // its curve the whole way (spring-fit, 2026-12-13). At 350 ours took 325.
+  const SPRING_RESPONSE_MS = 290;
   const SPRING_STIFFNESS = (2 * Math.PI) / SPRING_RESPONSE_MS;
   // Close enough to call it resting, in px and px per ms.
   const REST_PX = 0.5;
