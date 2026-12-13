@@ -63,8 +63,9 @@ class FakeElement {
     return false;
   }
 
-  focus() {
+  focus(options) {
     this.focused = true;
+    this.focusOptions = options;
   }
 
   setAttribute(name, value) {
@@ -226,6 +227,24 @@ describe('the chip over the lyrics', () => {
     assert.equal(page.saved.get(STORAGE_KEY), '1');
     assert.equal(page.closeBtn.focused, true);
     assert.deepEqual(page.tracked, [{ name: 'rhymes_panel_open', via: 'chip' }]);
+  });
+
+  // An iPhone tap doesn't focus the chip, so WebKit would draw the keyboard
+  // ring on the X when focus moves there. A tap or click has a detail of 1+.
+  for (const phone of [true, false]) {
+    it(`moves focus to the X with no ring after a tap or click (${phone ? 'phone' : 'desktop'})`, () => {
+      const page = loadPage({ stored: '0', phone });
+      page.chip.dispatch('click', { detail: 1 });
+      assert.equal(page.closeBtn.focused, true);
+      assert.equal(page.closeBtn.focusOptions && page.closeBtn.focusOptions.focusVisible, false);
+    });
+  }
+
+  it('keeps the ring when the keyboard opens it (Enter, Space or the shortcut)', () => {
+    const page = loadPage({ stored: '0', phone: true });
+    page.chip.dispatch('click', { detail: 0 });
+    assert.equal(page.closeBtn.focused, true);
+    assert.notEqual(page.closeBtn.focusOptions && page.closeBtn.focusOptions.focusVisible, false);
   });
 
   // Taking the slide class off while the panel shows swaps its animation back

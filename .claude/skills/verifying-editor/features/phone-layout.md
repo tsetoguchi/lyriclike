@@ -49,7 +49,8 @@ Preconditions:
 - **Open rhymes.** Blur the pad, then click `#rhymes-chip`. `.main` has
   `show-rhymes`, `#rhymes-panel` is `display: flex`, the first group shows
   30 chips, `#bottom-nav` has `off-screen`, the chip is hidden and focus
-  is on `#rhymes-close-btn`.
+  is on `#rhymes-close-btn`, with no ring after a tap: it doesn't match
+  `:focus-visible`. Enter on the chip keeps the ring.
 - **Back.** Click `#rhymes-close-btn`: `show-lyrics` and the bar are back.
   Open again and click a blank point of the list, where
   `document.elementFromPoint` returns `#rhyme-results` or
@@ -68,5 +69,10 @@ Preconditions:
   Clear `localStorage` before a run that expects the lyrics first.
 - The bar leaves while the rhymes are open and ducks once the lyric
   scrolls. A visibility check can still pass at opacity 0; read the class.
+- An iPhone tap doesn't focus the button tapped, so code that moves focus
+  after a tap can draw the keyboard ring there. Chrome here focuses the
+  button and hides that. Copy the tap with a `MouseEvent('click',
+  { detail: 1 })` sent by script, in WebKit. `element.click()` has
+  detail 0, which reads as the keyboard.
 - Caret, keyboard and scroll behaviour on iPhone can't be checked here. Ask
   the user.
