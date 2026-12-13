@@ -69,9 +69,16 @@ function play(steps) {
   let target = null;
   let x = 0;
   let id = 0;
-  const fire = type => {
+  // The finger's own clock: a drag's moves are stamped a 60Hz frame apart
+  // and its lift just after, however slowly the browser runs its frames,
+  // so a flick reads as a flick. A still finger (a hold) keeps real time.
+  const FRAME_MS = 1000 / 60;
+  let clock = 0;
+  let isHeld = false;
+  const fire = (type, at) => {
     const touch = { clientX: x, clientY: Y, identifier: id, target };
     const event = new Event(type, { bubbles: true, cancelable: true });
+    Object.defineProperty(event, 'timeStamp', { value: at });
     Object.defineProperty(event, 'touches', { value: type === 'touchend' ? [] : [touch] });
     Object.defineProperty(event, 'changedTouches', { value: [touch] });
     target.dispatchEvent(event);
@@ -80,7 +87,8 @@ function play(steps) {
     x = at;
     id += 1;
     target = document.elementFromPoint(x, Y);
-    fire('touchstart');
+    clock = performance.now();
+    fire('touchstart', clock);
     return target.id ? `#${target.id}` : target.tagName.toLowerCase();
   };
   return (async () => {
@@ -92,22 +100,25 @@ function play(steps) {
       if (step.wait) await wait(step.wait);
       if (step.to !== undefined) {
         landedOn = down(step.from);
+        isHeld = false;
         for (let i = 1; i <= step.frames; i++) {
           await frame();
           x = step.from + ((step.to - step.from) * i) / step.frames;
-          fire('touchmove');
+          clock += FRAME_MS;
+          fire('touchmove', clock);
           lefts.push(leftNow());
         }
       }
       if (step.hold) {
         landedOn = down(x);
+        isHeld = true;
         for (let i = 0; i < step.hold; i++) {
           await frame();
           lefts.push(leftNow());
         }
       }
       if (step.lift) {
-        fire('touchend');
+        fire('touchend', isHeld ? performance.now() : clock + FRAME_MS / 2);
         for (let i = 0; i < (step.frames || 50); i++) {
           await frame();
           lefts.push(leftNow());
