@@ -6,7 +6,9 @@
 (function initPageMenu() {
   'use strict';
 
-  const HOLD_TOKEN = '--duration-hold-menu';
+  // The same hold as the phone's other buttons (tokens.css), so every hold
+  // feels alike.
+  const HOLD_TOKEN = '--duration-hold';
   // A finger drifting past the slop is scrolling the list, not holding.
   const SLOP_TOKEN = '--touch-slop';
   const TOUCH = 'touch';

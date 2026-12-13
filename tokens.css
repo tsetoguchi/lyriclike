@@ -113,8 +113,6 @@
   --ease-press: cubic-bezier(0.2, 0.9, 0.3, 1);
   --duration-press-release: 320ms;
   --ease-press-release: linear(0, 0.033, 0.114, 0.218, 0.332, 0.443, 0.547, 0.64, 0.719, 0.786, 0.841, 0.885, 0.919, 0.946, 0.966, 0.98, 0.99, 0.997, 1.002, 1.004, 1.006, 1.006, 1.006, 1.006, 1);
-  /* The page menu (page-menu.js) waits longer than the buttons' hold. */
-  --duration-hold-menu: 500ms;
   /* A click this soon after a hold ends is that hold's, not a new tap. */
   --duration-after-hold: 500ms;
   /* Long enough to outlast the gap between words, short enough to feel like
