@@ -1154,8 +1154,13 @@ function rhymeSkeletonHtml() {
 // word again and scroll back to it.
 // A tap that lands while the writing is still gliding from a flick only stops
 // it; the caret stays put, so it is no pick either.
+// A sideways swipe scrolls nothing but is no tap either: it pulls out the
+// sidebar or the rhymes and leaves the caret where it was, and picking the
+// old word again would scroll the writing under them. A finger held and
+// dragged to move the caret moves too, but it moves the caret, so it picks.
 const STILL_SCROLLING_MS = 120;
 let touchStartScrollTop = null;
+let touchStart = null;
 let lastEditorScrollAt = 0;
 let touchStartedWhileScrolling = false;
 
@@ -1163,14 +1168,33 @@ lyricsAreaEl.addEventListener('scroll', function noteEditorScroll() {
   lastEditorScrollAt = Date.now();
 }, { passive: true });
 
-textareaEl.addEventListener('touchstart', function noteTouchStart() {
+textareaEl.addEventListener('touchstart', function noteTouchStart(event) {
   touchStartScrollTop = lyricsAreaEl.scrollTop;
   touchStartedWhileScrolling = Date.now() - lastEditorScrollAt < STILL_SCROLLING_MS;
+  const touch = event.touches && event.touches[0];
+  touchStart = touch ? {
+    x: touch.clientX,
+    y: touch.clientY,
+    selectionStart: textareaEl.selectionStart,
+    selectionEnd: textareaEl.selectionEnd,
+  } : null;
 }, { passive: true });
 
 function isSwipeEnd(event) {
   if (event.type !== 'touchend' || touchStartScrollTop === null) return false;
-  return touchStartedWhileScrolling || lyricsAreaEl.scrollTop !== touchStartScrollTop;
+  return touchStartedWhileScrolling
+    || lyricsAreaEl.scrollTop !== touchStartScrollTop
+    || isDragThatLeftCaret(event);
+}
+
+// swipe.js loads after this file, so it is looked up at the touch's end.
+function isDragThatLeftCaret(event) {
+  const touch = event.changedTouches && event.changedTouches[0];
+  if (!touch || !touchStart || !window.Swipe) return false;
+  const hasMoved = window.Swipe.isPastSlop(touch.clientX - touchStart.x, touch.clientY - touchStart.y);
+  const isCaretKept = textareaEl.selectionStart === touchStart.selectionStart
+    && textareaEl.selectionEnd === touchStart.selectionEnd;
+  return hasMoved && isCaretKept;
 }
 
 // pickHighlightWord() has no way to know what triggered it once this is
