@@ -180,12 +180,6 @@
   let copyLink = '';
   let returnFocusTo = null;
 
-  // haptics.js may be missing, or older than this file; then nothing plays.
-  function feel(moment) {
-    const haptics = window.AppHaptics;
-    if (haptics && typeof haptics[moment] === 'function') haptics[moment]();
-  }
-
   // What happened after Share or Remove. Errors read in red; a success is a
   // quiet line, since the new row in the list already shows it.
   function showResult(text, { error = false } = {}) {
@@ -383,7 +377,7 @@
 
     // The answer ends in a success or an error buzz; readied now, it plays
     // the moment the answer comes.
-    feel('prepareResult');
+    window.AppHaptics.prepareResult();
     submitButton.disabled = true;
     try {
       const res = await fetch(`/api/lyrics/${page.id}/shares`, {
@@ -403,7 +397,7 @@
         return;
       }
       if (!res.ok) {
-        feel('error');
+        window.AppHaptics.error();
         showResult(errorMessage(data), { error: true });
         return;
       }
@@ -411,7 +405,7 @@
         showResult(`Already shared with ${data.email}.`);
       } else {
         trackEvent('page_shared');
-        feel('success');
+        window.AppHaptics.success();
         if (data.emailed) showResult(`Shared with ${data.email}.`);
         else showResult(notEmailedText(data.email_limit));
         // The page on the owner's screen goes live now, without a reload.
@@ -422,7 +416,7 @@
       await loadPeople();
     } catch {
       if (page !== dialogPage) return;
-      feel('error');
+      window.AppHaptics.error();
       showResult(TEXT.FAILED, { error: true });
     } finally {
       submitButton.disabled = false;
@@ -439,10 +433,10 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email }),
       });
-      if (!res.ok) feel('error');
+      if (!res.ok) window.AppHaptics.error();
       showResult(res.ok ? '' : TEXT.FAILED, { error: !res.ok });
     } catch {
-      feel('error');
+      window.AppHaptics.error();
       showResult(TEXT.FAILED, { error: true });
     }
     if (page === dialogPage) await loadPeople();

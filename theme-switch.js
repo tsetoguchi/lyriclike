@@ -12,13 +12,12 @@ function toggle() {
   window.AppTheme.set(next);
   showState();
   // The light tap the system's own switches play (haptics.js).
-  if (window.AppHaptics) window.AppHaptics.tap();
+  window.AppHaptics.tap();
 }
 
 // Readied as the finger touches, the tap plays the moment the click lands.
 function readyTap() {
-  const haptics = window.AppHaptics;
-  if (haptics && typeof haptics.prepareTap === 'function') haptics.prepareTap();
+  window.AppHaptics.prepareTap();
 }
 
 if (button && window.AppTheme) {

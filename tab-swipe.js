@@ -236,17 +236,12 @@
 
   // spring.js carries the rhymes on from the finger, at the finger's speed.
   function settle(tab, velocity) {
-    // A spring with nowhere to go rests at once, before start() returns.
-    let moving = null;
-    let hasRested = false;
-    moving = window.Spring.start({
+    spring = window.Spring.start({
       from: left, to: tab === RHYMES_TAB ? 0 : scene.width, velocity, layers: scene.layers,
-      onRest: () => {
-        hasRested = true;
-        if (!moving || spring === moving) finish(tab);
+      onRest: rested => {
+        if (spring === rested) finish(tab);
       },
     });
-    if (!hasRested) spring = moving;
   }
 
   function onTouchEnd(event) {

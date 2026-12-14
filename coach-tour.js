@@ -398,10 +398,6 @@
     cardEl.classList.add(NEW_STEP_CLASS);
   }
 
-  function isMotionReduced() {
-    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  }
-
   // The card takes focus for the tour. After it, focus goes back where it
   // was, so a word left selected on the pad can be typed over, unless the
   // writer has since put it somewhere of their own.

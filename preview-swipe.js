@@ -135,7 +135,7 @@
   }
 
   function readSettleMs() {
-    return typeof window.readMotionMs === 'function' ? window.readMotionMs(SETTLE_TOKEN) : 0;
+    return window.readMotionMs(SETTLE_TOKEN);
   }
 
   function clearDrag({ panel, main, bar }) {
