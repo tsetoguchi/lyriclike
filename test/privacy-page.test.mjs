@@ -38,6 +38,20 @@ describe('privacy page', () => {
     assert.match(cells[cells.length - 1], /gone within a day/);
   });
 
+  it('lists the daily counts as numbers only, kept until the account is deleted', () => {
+    const row = findRow(html, 'Daily counts');
+    assert.ok(row, 'no row for daily counts');
+    assert.match(row, /never words/);
+    assert.match(row, /Until you delete your account/);
+    assert.match(findSection(html, DELETING_HEADING), /your daily counts/);
+  });
+
+  it('lists the welcome answer, kept until the account is deleted', () => {
+    const row = findRow(html, 'What brings you to LyricLike?');
+    assert.ok(row, 'no row for the welcome answer');
+    assert.match(row, /Until you delete your account/);
+  });
+
   it('deleting a page or account deletes earlier versions within a day', () => {
     const section = findSection(html, DELETING_HEADING);
     assert.ok(section, 'no deleting section');
@@ -74,7 +88,7 @@ describe('privacy page', () => {
   });
 
   it('is dated the day it last changed', () => {
-    assert.match(html, /Last updated November 24, 2026/);
+    assert.match(html, /Last updated December 14, 2026/);
   });
 
   it('gives an email to ask about your data', () => {

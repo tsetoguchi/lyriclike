@@ -44,6 +44,8 @@
 <tr><th scope="row">Sign-in token in the apps</th><td>Your phone, in the app's own storage</td><td>30 days from your last visit, 90 days at most, or until you sign out</td></tr>
 <tr><th scope="row">Apple sign-in token</th><td>Our database, encrypted</td><td>Until you delete your account</td></tr>
 <tr><th scope="row">Account log, with a shortened IP address</th><td>Our database</td><td>90 days</td></tr>
+<tr><th scope="row">Daily counts while signed in: numbers only, never words</th><td>Our database</td><td>Until you delete your account</td></tr>
+<tr><th scope="row">Your answer to "What brings you to LyricLike?", if you give one</th><td>Our database</td><td>Until you delete your account</td></tr>
 <tr><th scope="row">Emails you share a page with</th><td>Our database</td><td>Until the page is deleted or that person is taken off it</td></tr>
 <tr><th scope="row">Addresses that asked for no invite emails, scrambled</th><td>Our database</td><td>Kept, so they are never emailed again</td></tr>
 <tr><th scope="row">An email sign-up not yet confirmed</th><td>Our database</td><td>24 hours</td></tr>
@@ -60,7 +62,7 @@
 
 <section>
 <h2>Your account</h2>
-<p>We store your password only in hashed form, so we can't read it. The account log records events such as sign-ins, password changes, and the first time you open the app each day. Its IP addresses are cut short, so they point to a network, not a person.</p>
+<p>We store your password only in hashed form, so we can't read it. The account log records events such as sign-ins, password changes, and the first time you open or come back to LyricLike each day. Its IP addresses are cut short, so they point to a network, not a person.</p>
 <p>In the iOS app and on the website you can use Sign in with Apple. Apple then gives us an ID for your Apple account and an email address, and your name the first time if you choose to share it. If you pick Hide My Email, the address is a relay from Apple that forwards to your real inbox, and we only ever see the relay. Apple also gives us a token, which we keep encrypted. We use it for one thing: when you delete your account, we send it back to Apple to ask it to revoke LyricLike's access.</p>
 </section>
 
@@ -83,6 +85,7 @@
 <section>
 <h2>How the app is used</h2>
 <p>On the website and in the apps, Google Analytics counts visits and which features get used: that a rhyme was tapped, say, or a page was created. When a tapped word has no rhymes, that word is sent so the dictionary can be fixed. Nothing you write is ever sent. Google Analytics sets cookies to tell visits apart. Cloudflare Web Analytics counts visits to the website and page speed without cookies.</p>
+<p>Signed in, we also keep a few counts for each day with your account: whether you opened LyricLike, how many times you saved, how many pages you started, how many lines the longest one had, and how many rhymes you looked up. They are numbers only, never your words or the words you looked up. In your first week we may ask, once, what brings you to LyricLike; if you answer, we keep the answer. We use both to see what helps people keep writing, and nothing else.</p>
 </section>
 
 <section>
@@ -98,7 +101,7 @@
 
 <section>
 <h2>Seeing and deleting your data</h2>
-<p>Every page you've saved is in your <strong>Notebook</strong>, where you can read, edit, rename or delete it. To delete everything, open the account menu (the circle with your first letter, top right) and choose <strong>Delete account</strong>. This works the same on the website and in the iOS and Android apps. Your account, every saved page, who you shared them with, and your access to pages others shared with you are removed at once, along with your account log. If you used Sign in with Apple, we also ask Apple to revoke LyricLike's access. <a href="/delete-account/">Deleting your account</a> has the steps, and what to do if you can't sign in. To remove writing kept only in this browser, clear this site's data in your browser settings.</p>
+<p>Every page you've saved is in your <strong>Notebook</strong>, where you can read, edit, rename or delete it. To delete everything, open the account menu (the circle with your first letter, top right) and choose <strong>Delete account</strong>. This works the same on the website and in the iOS and Android apps. Your account, every saved page, who you shared them with, and your access to pages others shared with you are removed at once, along with your account log, your daily counts and your answer to what brings you to LyricLike. If you used Sign in with Apple, we also ask Apple to revoke LyricLike's access. <a href="/delete-account/">Deleting your account</a> has the steps, and what to do if you can't sign in. To remove writing kept only in this browser, clear this site's data in your browser settings.</p>
 <p>Deleting a page also deletes its earlier versions. Deleting your account deletes the earlier versions of every page you own. Either way they are gone within a day. Words you wrote on someone else's page stay in that page and its earlier versions, without your name.</p>
 </section>
 
@@ -122,7 +125,7 @@
 <p>When this page changes, the date below changes with it.</p>
 </section>
 
-<p class="updated">Last updated November 24, 2026</p>
+<p class="updated">Last updated December 14, 2026</p>
 </main>
 <footer class="site-footer">
 <p><a href="/">LyricLike</a> · <a href="/rhymes/">Rhyming dictionary</a></p>
