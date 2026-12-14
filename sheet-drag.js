@@ -71,11 +71,6 @@
     return typeof window.isMobileView === 'function' && window.isMobileView();
   }
 
-  // motion.js may be missing (an older bundle); then motion is full.
-  function isMotionCalm() {
-    return typeof isMotionReduced === 'function' && isMotionReduced();
-  }
-
   function onTouchStart(event) {
     drag = null;
     // Sliding away or back, it is gone or home in a moment: left be.
@@ -180,7 +175,7 @@
   // sight, only held the close up.
   function settle(ended, isClosed, velocity) {
     const from = shownAt(ended.dy);
-    if (isMotionCalm() || (isClosed && from >= ended.height)) {
+    if (isMotionReduced() || (isClosed && from >= ended.height)) {
       finish(ended, isClosed);
       return;
     }
@@ -247,7 +242,7 @@
     const before = panel.getBoundingClientRect().top;
     change();
     const after = panel.getBoundingClientRect().top;
-    if (before === after || !panel.animate || isMotionCalm()) return;
+    if (before === after || !panel.animate || isMotionReduced()) return;
     panel.animate(
       [{ transform: `translateY(${before - after}px)` }, { transform: 'none' }],
       { duration: readMotionMs(RISE_TOKEN), easing: readMotionEase('--ease-pop') },

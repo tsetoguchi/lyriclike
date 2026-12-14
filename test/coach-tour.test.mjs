@@ -107,6 +107,8 @@ function loadTour({ isTouch = false, isPhone = false, isRhymesTabOpen = false } 
     window: new FakeElement(),
     localStorage: { getItem: () => null, setItem() {} },
     trackEvent: (name, params) => events.push({ name, params }),
+    // motion.js's, which the page loads before the tour.
+    isMotionReduced: () => false,
     setTimeout: (callback) => timers.push(callback),
     requestAnimationFrame: () => 1,
     cancelAnimationFrame() {},

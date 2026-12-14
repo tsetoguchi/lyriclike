@@ -47,9 +47,8 @@
     });
     const scroller = scrollerFor(list);
     if (!scroller || scroller.scrollTop === 0) return;
-    // motion.js's isMotionReduced: with Reduce Motion on, it jumps.
-    const reduced = typeof isMotionReduced === 'function' && isMotionReduced();
-    scroller.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
+    // With Reduce Motion on, it jumps.
+    scroller.scrollTo({ top: 0, behavior: isMotionReduced() ? 'auto' : 'smooth' });
   }
 
   const StatusBarTap = { frontList };

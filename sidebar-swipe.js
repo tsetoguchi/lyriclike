@@ -52,11 +52,6 @@
     return wasOpen ? shown > 1 - leave : shown >= leave;
   }
 
-  // motion.js may be missing (an older bundle); then motion is full.
-  function isMotionCalm() {
-    return typeof isMotionReduced === 'function' && isMotionReduced();
-  }
-
   function isSwipeable() {
     const sidebar = window.Sidebar;
     if (!sidebar || sidebar.isDocked()) return false;
@@ -100,7 +95,7 @@
   // The stretch shows past fully open, unless motion is calmed; past shut it
   // is simply off screen. The scrim darkens as far as the sidebar is out.
   function shownAt(at) {
-    return at > 0 ? (isMotionCalm() ? 0 : rubberBand(at, width)) : Math.max(-width, at);
+    return at > 0 ? (isMotionReduced() ? 0 : rubberBand(at, width)) : Math.max(-width, at);
   }
 
   function scrimOpacityAt(shown) {
@@ -253,7 +248,7 @@
     // While a swipe's spring still carries it, sidebar.js hasn't learned
     // that end yet, so a close then still turns it.
     if (!isMoving && isOpen === wasEndOpen) return;
-    const canAnimate = document.body.classList.contains('sidebar-animate') && !isMotionCalm();
+    const canAnimate = document.body.classList.contains('sidebar-animate') && !isMotionReduced();
     if (!canAnimate) {
       if (!isMoving) return;
       stopSpring();

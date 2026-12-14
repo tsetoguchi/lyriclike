@@ -25,12 +25,6 @@ function showForUser() {
   else showError('');
 }
 
-// haptics.js may be missing, or older than this file; then nothing plays.
-function feel(moment) {
-  const haptics = window.AppHaptics;
-  if (haptics && typeof haptics[moment] === 'function') haptics[moment]();
-}
-
 function showError(text) {
   if (errorEl) errorEl.textContent = text;
 }
@@ -53,7 +47,7 @@ async function toggle() {
   showState(!wasOn);
   showError('');
   // The light tap the system's own switches play (haptics.js).
-  feel('tap');
+  window.AppHaptics.tap();
   try {
     const saved = await saveSetting(!wasOn);
     if (window.currentUser === user) user.reminders_on = saved.reminders_on;
@@ -61,7 +55,7 @@ async function toggle() {
   } catch {
     // The save didn't go through, so the switch slides back, and says so.
     showState(wasOn);
-    feel('error');
+    window.AppHaptics.error();
     showError(FAILED_TEXT);
   } finally {
     isSaving = false;
@@ -70,7 +64,7 @@ async function toggle() {
 
 if (button) {
   // Readied as the finger touches, the tap plays the moment the click lands.
-  button.addEventListener('pointerdown', () => feel('prepareTap'));
+  button.addEventListener('pointerdown', () => window.AppHaptics.prepareTap());
   button.addEventListener('click', toggle);
   document.addEventListener('auth-checked', showForUser);
   // sharing.js sends it after the email's turn-off link worked for this account.

@@ -162,11 +162,9 @@
     return getComputedStyle(document.documentElement).getPropertyValue('--dismiss-drop').trim();
   }
 
-  // Reduced motion, or no motion helpers (an older bundle), swaps at once.
+  // With Reduce Motion on, it swaps at once.
   function canAnimate() {
-    return typeof panel.animate === 'function'
-      && typeof root.readMotionMs === 'function'
-      && !(typeof root.isMotionReduced === 'function' && root.isMotionReduced());
+    return typeof panel.animate === 'function' && !root.isMotionReduced();
   }
 
   // The panel's own motion; a new one takes over from wherever the last
@@ -217,17 +215,11 @@
   let press = null;
   let peekedUntil = 0;
 
-  // haptics.js may be missing, or older than this file; then nothing plays.
-  function feel(moment) {
-    const haptics = root.AppHaptics;
-    if (haptics && typeof haptics[moment] === 'function') haptics[moment]();
-  }
-
   function startPeek() {
     press.isPeeking = true;
-    feel('snap');
+    root.AppHaptics.snap();
     // The let-go's lighter bump comes next (endPress).
-    feel('prepareTap');
+    root.AppHaptics.prepareTap();
     root.switchMobileTab(RHYMES_TAB, 'peek');
     if (!canAnimate()) return;
     // Starts from below and clear, not from where the hidden panel sat.
@@ -246,7 +238,7 @@
     if (event.pointerType !== 'touch' || !isPhone() || isDismissing) return;
     press = { x: event.clientX, y: event.clientY, isPeeking: false };
     // Readies the peek's snap now, so it lands with the rhymes.
-    feel('prepareSnap');
+    root.AppHaptics.prepareSnap();
     press.timer = setTimeout(startPeek, readMotionMs(PEEK_HOLD_TOKEN));
   }
 
@@ -276,7 +268,7 @@
     if (!ended.isPeeking) return;
     peekedUntil = event.timeStamp + readMotionMs(AFTER_PEEK_TOKEN);
     // A firmer bump as the peek opens, a light one as it lets go.
-    feel('tap');
+    root.AppHaptics.tap();
     dismissToLyrics('peek');
   }
 

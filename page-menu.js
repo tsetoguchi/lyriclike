@@ -24,12 +24,6 @@
 
   const byId = id => document.getElementById(id);
 
-  // haptics.js may be missing, or older than this file; then nothing plays.
-  function feel(moment) {
-    const haptics = window.AppHaptics;
-    if (haptics && typeof haptics[moment] === 'function') haptics[moment]();
-  }
-
   function hasMovedTooFar(start, event) {
     return Math.hypot(event.clientX - start.x, event.clientY - start.y) > readMotionNumber(SLOP_TOKEN);
   }
@@ -53,7 +47,7 @@
       if (picking) picking.classList.remove(PICKING_CLASS);
       if (item) item.classList.add(PICKING_CLASS);
       // A tick each time the finger slides onto another item.
-      if (item) feel('tick');
+      if (item) window.AppHaptics.tick();
       picking = item;
     }
 
@@ -61,7 +55,7 @@
       const picked = picking;
       markPicking(null);
       isSliding = false;
-      feel('endTicks');
+      window.AppHaptics.endTicks();
       return picked;
     }
 
@@ -72,7 +66,7 @@
       isSliding = true;
       swallowLiftClick();
       // The snap lands with the menu, as the press gives way to it.
-      feel('snap');
+      window.AppHaptics.snap();
       onHold();
     };
 
@@ -83,8 +77,8 @@
       if (!isTouch) return;
       start = { x: event.clientX, y: event.clientY };
       // Readies the ticks and the snap now, so each plays at once.
-      feel('startTicks');
-      feel('prepareSnap');
+      window.AppHaptics.startTicks();
+      window.AppHaptics.prepareSnap();
       timer = setTimeout(hold, readMotionMs(HOLD_TOKEN));
     });
     row.addEventListener('pointermove', event => {
@@ -95,13 +89,13 @@
       cancel();
       if (!isTouch) return;
       const picked = isSliding ? endSlide() : null;
-      if (!isHeld) feel('endTicks');
+      if (!isHeld) window.AppHaptics.endTicks();
       if (picked) pickItem(picked);
     });
     row.addEventListener('pointercancel', () => {
       cancel();
       if (isSliding) endSlide();
-      else if (isTouch) feel('endTicks');
+      else if (isTouch) window.AppHaptics.endTicks();
     });
     // While sliding, the finger is choosing, so the list under it must not
     // scroll away. Not passive, or it couldn't stop the scroll.
