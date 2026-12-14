@@ -2331,12 +2331,7 @@ document.addEventListener('mouseup', handleResizeEnd);
 
 // ── Mobile tabs ──
 
-const MOBILE_BREAKPOINT = 768;
 const LYRICS_TAB = 'lyrics';
-
-function isMobileView() {
-  return window.innerWidth <= MOBILE_BREAKPOINT;
-}
 
 // Hiding the editor while iOS is still building a selection leaves the OS
 // hunting for somewhere to put it, and it lands on the header — the page

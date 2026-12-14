@@ -1901,7 +1901,7 @@ function openOnLinkedWord(word) {
   textarea.value = word;
   textarea.dispatchEvent(new Event('input'));
   window.showRhymesForWord(word, { start: 0, end: word.length });
-  if (window.isMobileView && window.isMobileView()) return;
+  if (isMobileView()) return;
   textarea.focus();
   textarea.setSelectionRange(0, word.length);
 }

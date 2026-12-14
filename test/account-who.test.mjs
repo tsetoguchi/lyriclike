@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import vm from 'node:vm';
+import { loadMobileView } from './support/mobile-view.mjs';
 
 const SOURCE = readFileSync(new URL('../auth.js', import.meta.url), 'utf8');
 const RELAY_EMAIL = '57z6wh72p5@privaterelay.appleid.com';
@@ -44,6 +45,7 @@ function loadAuth({ logo = { cloneNode: () => ({ isLogo: true }) } } = {}) {
     trackEventOnce() {},
   };
   context.window = context;
+  loadMobileView(context);
   vm.runInNewContext(SOURCE, context);
   return { context, byId };
 }

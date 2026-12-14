@@ -47,10 +47,6 @@
     return isPastShare({ dx, width });
   }
 
-  function isPhone() {
-    return typeof window.isMobileView === 'function' && window.isMobileView();
-  }
-
   function isBusy() {
     if (window.Sidebar && window.Sidebar.isOpen()) return true;
     return Boolean(window.isCoachTourOpen && window.isCoachTourOpen());
@@ -59,7 +55,7 @@
   // Whether a swipe right now is this file's: a preview on a phone with a
   // side panel waiting under it. sidebar-swipe.js asks too.
   function isActive() {
-    if (!isPhone() || !window.PagePreview || !window.PagePreview.isOpen()) return false;
+    if (!isMobileView() || !window.PagePreview || !window.PagePreview.isOpen()) return false;
     const main = document.querySelector(MAIN_SELECTOR);
     return Boolean(main) && main.classList.contains(SIDE_PANEL_CLASS);
   }

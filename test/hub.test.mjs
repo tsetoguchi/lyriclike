@@ -10,6 +10,7 @@ import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import vm from 'node:vm';
 import { motionGlobals } from './support/motion.mjs';
+import { loadMobileView } from './support/mobile-view.mjs';
 
 const HUB_SOURCE = readFileSync(new URL('../hub.js', import.meta.url), 'utf8');
 const SPLASH_SOURCE = readFileSync(new URL('../splash.js', import.meta.url), 'utf8');
@@ -92,6 +93,7 @@ function fakePage({ htmlClasses, currentUser }) {
 
 function loadHub(options) {
   const page = fakePage(options);
+  loadMobileView(page.window);
   vm.runInNewContext(HUB_SOURCE, page.window);
   page.isHubShowing = () => page.document.documentElement.classList.contains('is-hub');
   page.isHubLeaving = () => page.document.documentElement.classList.contains('is-hub-leaving');

@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import vm from 'node:vm';
+import { loadMobileView } from './support/mobile-view.mjs';
 
 const TOUR_SOURCE = readFileSync(new URL('../coach-tour.js', import.meta.url), 'utf8');
 const VERSE_SOURCE = readFileSync(new URL('../sample-verse.js', import.meta.url), 'utf8');
@@ -120,6 +121,7 @@ function loadTour({ isTouch = false, isPhone = false, isRhymesTabOpen = false } 
   sandbox.window.switchMobileTab = (tab) => sandbox.window.switchedTabs.push(tab);
   sandbox.window.window = sandbox.window;
   vm.createContext(sandbox);
+  loadMobileView(sandbox);
   vm.runInContext(VERSE_SOURCE, sandbox);
   vm.runInContext(TOUR_SOURCE, sandbox);
   return { sandbox, els, parts, events, timers, document };

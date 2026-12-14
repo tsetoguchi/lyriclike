@@ -9,6 +9,7 @@ import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import vm from 'node:vm';
 import { motionGlobals } from './support/motion.mjs';
+import { loadMobileView } from './support/mobile-view.mjs';
 
 const SOURCE = readFileSync(new URL('../preview-swipe.js', import.meta.url), 'utf8');
 const SWIPE_SOURCE = readFileSync(new URL('../swipe.js', import.meta.url), 'utf8');
@@ -61,7 +62,7 @@ function startSwipe(options = {}) {
   const timers = [];
   const state = { isPreviewOpen };
   const window = {
-    isMobileView: () => isPhone,
+    matchMedia: () => ({ matches: isPhone }),
     PagePreview: {
       isOpen: () => state.isPreviewOpen,
       close: () => {
@@ -84,6 +85,7 @@ function startSwipe(options = {}) {
   const setTimeout = (run, ms) => timers.push({ run, ms });
   // swipe.js runs first, as in index.html: the finger's side is shared.
   const context = vm.createContext({ window, document, setTimeout, readMotionNumber: motionGlobals.readMotionNumber });
+  loadMobileView(context);
   vm.runInContext(SWIPE_SOURCE, context);
   vm.runInContext(SOURCE, context);
   const runTimers = () => timers.splice(0).forEach(timer => timer.run());

@@ -13,6 +13,7 @@ import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import vm from 'node:vm';
 import { motionGlobals } from './support/motion.mjs';
+import { loadMobileView } from './support/mobile-view.mjs';
 
 const SOURCE = readFileSync(new URL('../tab-swipe.js', import.meta.url), 'utf8');
 const SPRING_SOURCE = readFileSync(new URL('../spring.js', import.meta.url), 'utf8');
@@ -104,6 +105,7 @@ function startTabs(options = {}) {
     cancelAnimationFrame: id => { clock.frames[id - 1] = null; },
     performance: { now: () => clock.now },
   });
+  loadMobileView(context);
   vm.runInContext(SPRING_SOURCE, context);
   vm.runInContext(SWIPE_SOURCE, context);
   vm.runInContext(SOURCE, context);

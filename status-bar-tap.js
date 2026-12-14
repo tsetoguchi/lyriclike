@@ -7,7 +7,6 @@
   'use strict';
 
   const STATUS_TAP_EVENT = 'statusTap';
-  const PHONE_QUERY = '(max-width: 768px)';
   const SIDEBAR = 'sidebar';
   const RHYMES = 'rhymes';
   const LYRICS = 'lyrics';
@@ -42,7 +41,7 @@
     const list = frontList({
       isHubShowing: Boolean(window.isHubShowing && window.isHubShowing()),
       hasSidebarOpen: Boolean(window.Sidebar && window.Sidebar.isOpen()),
-      isRhymesTab: window.matchMedia(PHONE_QUERY).matches
+      isRhymesTab: isMobileView()
         && Boolean(mainEl) && mainEl.classList.contains('show-rhymes'),
     });
     const scroller = scrollerFor(list);

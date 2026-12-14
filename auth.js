@@ -22,7 +22,6 @@ const accountMenu = document.getElementById('account-menu');
 // and at the foot of the folded rail otherwise. The phone start screen
 // (hub.js) keeps it in its top bar, which is the header. Phones always show
 // the sidebar's, since they have no rail.
-const PHONE_QUERY = window.matchMedia('(max-width: 768px)');
 const HUB_CLASS = 'is-hub';
 const SIDEBAR_OPEN_CLASS = 'sidebar-open';
 
@@ -30,7 +29,7 @@ function accountHome() {
   if (document.documentElement.classList.contains(HUB_CLASS)) {
     return document.getElementById('user-area');
   }
-  const isSidebarShowing = PHONE_QUERY.matches
+  const isSidebarShowing = isMobileView()
     || document.body.classList.contains(SIDEBAR_OPEN_CLASS);
   return document.getElementById(isSidebarShowing ? 'sidebar-account-slot' : 'rail-account-slot');
 }
@@ -44,7 +43,7 @@ function placeAccountMenu() {
   home.appendChild(userInfo);
   document.dispatchEvent(new Event('account-placed'));
 }
-PHONE_QUERY.addEventListener('change', placeAccountMenu);
+MOBILE_VIEW_QUERY.addEventListener('change', placeAccountMenu);
 document.addEventListener('sidebar-change', placeAccountMenu);
 placeAccountMenu();
 

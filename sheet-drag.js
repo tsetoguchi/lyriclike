@@ -67,10 +67,6 @@
     return isPastShare({ dy, height });
   }
 
-  function isPhone() {
-    return typeof window.isMobileView === 'function' && window.isMobileView();
-  }
-
   // motion.js may be missing (an older bundle); then motion is full.
   function isMotionCalm() {
     return typeof isMotionReduced === 'function' && isMotionReduced();
@@ -79,7 +75,7 @@
   function onTouchStart(event) {
     drag = null;
     // Sliding away or back, it is gone or home in a moment: left be.
-    if (event.touches.length !== 1 || !isPhone() || spring || !event.target.closest) return;
+    if (event.touches.length !== 1 || !isMobileView() || spring || !event.target.closest) return;
     let sheet = null;
     const kind = KINDS.find(each => (sheet = event.target.closest(each.sheet)));
     if (!kind) return;
@@ -270,7 +266,7 @@
   function raiseForTyping(event) {
     const touched = touchedField;
     touchedField = null;
-    if (!touched || !isPhone()) return;
+    if (!touched || !isMobileView()) return;
     const lift = event.changedTouches && event.changedTouches[0];
     if (!lift || window.Swipe.isPastSlop(lift.clientX - touched.x, lift.clientY - touched.y)) return;
     const overlay = touched.field.closest(TYPING_OVERLAY);

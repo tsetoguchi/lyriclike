@@ -11,6 +11,7 @@ import { readFileSync } from 'node:fs';
 import { describe, it, mock } from 'node:test';
 import vm from 'node:vm';
 import { motionGlobals } from './support/motion.mjs';
+import { loadMobileView } from './support/mobile-view.mjs';
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const SOURCE = read('sheet-drag.js');
@@ -77,7 +78,7 @@ function load(options = {}) {
     sheet.querySelector = wanted => (wanted === '.modal-close' ? x : null);
   }
   const window = {
-    isMobileView: () => isPhone,
+    matchMedia: () => ({ matches: isPhone }),
     closeDefinition: () => {
       state.closed += 1;
       sheet.isConnected = false;
@@ -103,6 +104,7 @@ function load(options = {}) {
     cancelAnimationFrame: id => { clock.frames[id - 1] = null; },
     performance: { now: () => clock.now },
   });
+  loadMobileView(context);
   vm.runInContext(SPRING_SOURCE, context);
   vm.runInContext(SWIPE_SOURCE, context);
   vm.runInContext(SOURCE, context);

@@ -13,6 +13,7 @@ import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import vm from 'node:vm';
 import { motionGlobals } from './support/motion.mjs';
+import { loadMobileView } from './support/mobile-view.mjs';
 
 const STORAGE_KEY = 'rhymes_panel_open';
 const CLOSED_CLASS = 'rhymes-closed';
@@ -125,8 +126,8 @@ function loadPage({ stored = null, storageThrows = false, phone = false, motion 
   const felt = [];
   context.AppHaptics = new Proxy({}, { get: (_, moment) => () => felt.push(moment) });
   Object.assign(context, motionGlobals);
+  context.matchMedia = () => ({ matches: phone });
   if (phone) {
-    context.matchMedia = () => ({ matches: true });
     context.switchMobileTab = (tab, via) => switched.push({ tab, via });
   }
   const animations = [];
@@ -159,6 +160,7 @@ function loadPage({ stored = null, storageThrows = false, phone = false, motion 
   context.clearTimeout = () => { timers.length = 0; };
   const runTimers = () => { for (const callback of timers.splice(0)) callback(); };
   vm.createContext(context);
+  loadMobileView(context);
   vm.runInContext(readFile('rhymes-close.js'), context);
   const pressKey = (target, key) => document.dispatch('keydown', { key, target });
   const showWord = (detail) => document.dispatch(WORD_SHOWN_EVENT, { detail });
