@@ -102,21 +102,35 @@
   --bubble-from: 0.6;
   --ease-bubble: linear(0, 0.042, 0.15, 0.296, 0.459, 0.621, 0.769, 0.896, 0.996, 1.07, 1.117, 1.143, 1.15, 1.143, 1.127, 1.105, 1.08, 1.056, 1.034, 1.015, 1, 0.989, 0.982, 0.978, 0.978, 0.979, 0.981, 0.984, 0.988, 0.992, 1);
   /* A finger on a button (press-state.js). Apple: "Always include a press
-     state for a custom button." Buttons that do something when held (the
-     rhymes chip, the bar switches) sink to --press-scale over the hold, so
-     they reach the bottom just as the hold lands and the haptic plays; the
-     curve does most of it in the first 100ms, so even a quick tap shows.
-     The hold is the one the scripts wait (they read --duration-hold).
-     Letting go springs back on Apple's Spring(duration: 0.3, bounce: 0.15):
-     0.6% over, at rest by 320ms. Icon buttons dim instead of sinking, like
-     iOS bar buttons, and list rows and rhyme words take a wash: those are
-     tapped all the time, and the HIG asks for no motion on frequent taps. */
+     state for a custom button." Glass buttons do what iOS 26's glass does,
+     measured frame by frame from iPhone screen recordings of Notes and the
+     Claude app: pressed, the glass grows at once and lights up, and
+     letting go springs it back. iPhone glass grows 16-23%. Ours grows a
+     little less, so a pressed button doesn't cover its neighbour: a glass
+     circle the most, glass with words less, and a switch inside a bar pill
+     a little, while the pill swells under it. List rows and rhyme words
+     take a wash and don't move: they are tapped all the time, and the HIG
+     asks for no motion on frequent taps.
+     The press is Apple's Spring(duration: 0.15, bounce: 0): no bounce, 95%
+     of the way by 115ms (iPhone glass takes 67-130ms). Letting go, a
+     switch's on pill and a held switch's name, both growing from
+     --glass-grow-from, take Spring(duration: 0.26, bounce: 0.29): 4% past,
+     at rest by 300ms, the spring Notes' "…" button reshapes on. Safari
+     before 17.2 can't read linear(), and drops a whole transition that
+     holds one, so these two start as the nearest cubic-bezier (within 3%),
+     and the springs replace them where linear() works (just after this
+     block).
+     The hold is the one the scripts wait (they read --duration-hold). */
   --duration-hold: 350ms;
-  --press-scale: 0.94;
-  --press-dim: 0.45;
-  --ease-press: cubic-bezier(0.2, 0.9, 0.3, 1);
-  --duration-press-release: 320ms;
-  --ease-press-release: linear(0, 0.033, 0.114, 0.218, 0.332, 0.443, 0.547, 0.64, 0.719, 0.786, 0.841, 0.885, 0.919, 0.946, 0.966, 0.98, 0.99, 0.997, 1.002, 1.004, 1.006, 1.006, 1.006, 1.006, 1);
+  --glass-grow-icon: 1.2;
+  --glass-grow-word: 1.12;
+  --glass-grow-item: 1.06;
+  --glass-grow-bar: 1.03;
+  --glass-grow-from: 0.6;
+  --duration-glass-press: 180ms;
+  --ease-glass-press: cubic-bezier(0.28, 0.36, 0.14, 1);
+  --duration-glass-reshape: 300ms;
+  --ease-glass-reshape: cubic-bezier(0.33, 0.5, 0.12, 1.23);
   /* A click this soon after a hold ends is that hold's, not a new tap. */
   --duration-after-hold: 500ms;
   /* Long enough to outlast the gap between words, short enough to feel like
@@ -401,6 +415,12 @@
   --bar-switch-on-fill: var(--glass-on);
   --bar-switch-on-ink: var(--glass-on-ink);
   --glass-off-ink: #b3bdca;
+  /* Pressed glass lights up (press-state.js). iPhone glass turns 48-60%
+     grey, which would drop our icons under 3:1. So an icon takes a light
+     white wash behind it, and glass with words lights only its rim: a wash
+     under words would drop them under 4.5:1. */
+  --glass-press-light: rgb(255 255 255 / 0.15);
+  --glass-press-rim: inset 0 0 0 1.5px rgb(255 255 255 / 0.55);
   /* The chip's quiet words, a step brighter than --ink-faded: they sit on
      glass, not on the desk. */
   --glass-quiet-ink: #d3dae4;
@@ -489,6 +509,28 @@
   --font-display: 'Montserrat', 'Futura', 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif;
   --font-editor: 'iA Writer Quattro', -apple-system, 'SF Pro Text', 'Helvetica Neue', 'Segoe UI', system-ui, sans-serif;
   --font-ui: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
+
+/* The glass springs themselves, where the browser can read linear(). Each
+   is sampled every 1/24 of its length from the Spring named at the press
+   tokens above. */
+@supports (transition-timing-function: linear(0, 1)) {
+  :root {
+    --ease-glass-press: linear(0, 0.04, 0.131, 0.243, 0.358, 0.466, 0.562, 0.645, 0.715, 0.774, 0.821, 0.859, 0.89, 0.914, 0.934, 0.949, 0.96, 0.97, 0.977, 0.982, 0.986, 0.99, 0.992, 0.994, 1);
+    --ease-glass-reshape: linear(0, 0.039, 0.136, 0.262, 0.399, 0.532, 0.653, 0.758, 0.844, 0.911, 0.962, 0.997, 1.021, 1.034, 1.041, 1.042, 1.04, 1.035, 1.03, 1.024, 1.018, 1.014, 1.009, 1.006, 1);
+  }
+}
+
+/* Reduce Motion: no glass grows, and nothing grows in. The light alone
+   shows a press. The HIG asks for scaling to give way to fades. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --glass-grow-icon: 1;
+    --glass-grow-word: 1;
+    --glass-grow-item: 1;
+    --glass-grow-bar: 1;
+    --glass-grow-from: 1;
+  }
 }
 
 /* ── Light: the notepad by day ──
@@ -593,6 +635,11 @@
   --glass-on-ink: var(--ink);
   --glass-off-ink: oklch(45% 0.02 255);
   --glass-quiet-ink: oklch(35% 0.02 255);
+  /* White light doesn't show on white glass, and over an on switch's darker
+     pill it reads as the switch going off. So by day a press shades a
+     little, in the on pill's ink. */
+  --glass-press-light: oklch(27% 0.02 255 / 0.06);
+  --glass-press-rim: inset 0 0 0 1.5px oklch(27% 0.02 255 / 0.16);
   /* Amber words are 1.8:1 on a light chip, so the chip names the picked
      word in a deep amber: 6.3:1 at worst over the amber highlight. */
   --chip-word: oklch(40% 0.11 70);

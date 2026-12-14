@@ -1,6 +1,6 @@
 // A finger on a button shows at once: the button gets .is-pressing while
-// the finger is down, and styles.css decides how it looks (it sinks, dims
-// or takes a wash; tokens.css says which and why). Apple: "Always include a
+// the finger is down, and styles.css decides how it looks (glass grows and
+// lights up, rows take a wash; tokens.css says why). Apple: "Always include a
 // press state for a custom button. Without a press state, a button can feel
 // unresponsive." Touch only: a mouse already has hover.
 //
@@ -18,6 +18,10 @@
     '.bar-switches > .toggle-btn',
     '.bar-places > .toggle-btn',
     '.rhymes-close-btn',
+    '.invite-btn-panel',
+    '.page-meta .toggle-btn:not(.sign-in-btn-phone)',
+    // Glass buttons an extension marks, such as on the versions screens.
+    '[data-glass-press]',
     '.rhyme-word',
     '.lyrics-list-item',
     '.sidebar-item',

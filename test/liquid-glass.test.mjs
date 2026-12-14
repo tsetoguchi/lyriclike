@@ -106,6 +106,17 @@ describe('solid glass (Reduce Transparency, Increase Contrast)', () => {
       const ratio = contrast(parseColor(token(block, 'glass-on-ink')), onPill);
       assert.ok(ratio >= ICONS, `${ratio.toFixed(2)}:1`);
     });
+
+    // A press lays its light over the glass, and over an on switch's pill.
+    it(`a pressed icon still reads under the press light (${theme})`, () => {
+      const light = parseColor(token(block, 'glass-press-light'));
+      for (const ink of ['glass-off-ink', 'glass-quiet-ink', 'ink']) {
+        const ratio = contrast(parseColor(token(block, ink)), over(light, solid));
+        assert.ok(ratio >= ICONS, `${ink}: ${ratio.toFixed(2)}:1`);
+      }
+      const ratio = contrast(parseColor(token(block, 'glass-on-ink')), over(light, onPill));
+      assert.ok(ratio >= ICONS, `an on switch: ${ratio.toFixed(2)}:1`);
+    });
   }
 
   it('the setting, Increase Contrast and the app\'s mark all drop the blur and the see-through tint', () => {
@@ -133,6 +144,24 @@ describe('glass buttons', () => {
     // The bar's two pills, the chip, Invite, Share and History, the rhymes X.
     assert.ok(plain.length >= 5, String(plain.length));
     assert.deepEqual(prefixed, plain, 'Safari needs the -webkit- copy of each');
+  });
+
+  it('glass with words lights only its rim: a wash under words would drop them under 4.5:1', () => {
+    const rules = [...styles.matchAll(/([^{};]*)\{([^{}]*)\}/g)];
+    for (const light of ['.rhymes-chip::before', '.invite-btn-panel::before', '[data-glass-press="word"]::before']) {
+      const bodies = rules.filter(([, selector]) => selector.split(',').map((s) => s.trim()).includes(light))
+        .map(([, , body]) => body);
+      assert.ok(bodies.some((body) => /box-shadow: var\(--glass-press-rim\)/.test(body)), `${light} has no rim`);
+      assert.ok(!bodies.some((body) => /background:/.test(body)), `${light} washes its words`);
+    }
+  });
+
+  it('high contrast shows an on switch in the system highlight alone', () => {
+    const at = styles.indexOf('@media (max-width: 768px) and (forced-colors: active)');
+    assert.ok(at > 0);
+    const block = styles.slice(at, styles.indexOf('\n}', at));
+    assert.match(block, /\.bar-switches > \.toggle-btn\.active \{[^}]*background: Highlight;/);
+    assert.match(block, /\.bar-switches > \.toggle-btn::before \{\s*display: none;/, 'the on pill would tint the highlight');
   });
 
   it('keeps the old switch names: the versions screens (paid add-on) still use them', () => {
