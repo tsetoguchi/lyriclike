@@ -203,6 +203,28 @@ describe('Apple on the website: coming back', () => {
     assert.equal(await userCount(), 1);
   });
 
+  it('a friend invite rides from the start in a cookie, and the new account takes it', async () => {
+    await env.lyricalmiracle_db.batch([
+      env.lyricalmiracle_db.prepare(
+        'INSERT INTO users (id, email, email_normalized, name, created_at) VALUES (?, ?, ?, ?, ?)'
+      ).bind('inviter', 'ann@example.com', 'ann@example.com', 'Ann', 1),
+      env.lyricalmiracle_db.prepare('INSERT INTO invite_codes (user_id, code, created_at) VALUES (?, ?, ?)')
+        .bind('inviter', 'abcdef0123', 1),
+    ]);
+    const started = await startRoute.onRequestGet({
+      request: new Request(`${BASE_URL}${START}?invite=abcdef0123`), env,
+    });
+    const inviteCookie = started.headers.getSetCookie().find(line => line.startsWith('apple_oauth_invite='));
+    assert.match(inviteCookie, /^apple_oauth_invite=abcdef0123; HttpOnly; Secure; SameSite=None; /);
+    assert.equal((await start()).headers.getSetCookie().some(line => line.startsWith('apple_oauth_invite=')),
+      false);
+
+    const response = await comeBack({}, `${GOOD_COOKIES}; apple_oauth_invite=abcdef0123`);
+    const [row] = await query(env, 'SELECT inviter_id FROM friend_invites');
+    assert.equal(row.inviter_id, 'inviter');
+    assert.ok(response.headers.getSetCookie().some(line => line.startsWith('apple_oauth_invite=; ')));
+  });
+
   it('goes home without signing in when the person cancels at Apple', async () => {
     const response = await comeBack({ error: 'user_cancelled_authorize', code: undefined });
 

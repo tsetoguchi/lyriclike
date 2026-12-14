@@ -1,3 +1,4 @@
+import { isCodeShaped } from '../../../_friend-invites.js';
 import {
   base64Url, cookieHeader, randomHex, sha256Bytes,
 } from '../../../_shared.js';
@@ -50,6 +51,12 @@ export async function onRequestGet({ request, env }) {
   const appChallenge = appChallengeFrom(url);
   if (appChallenge) {
     headers.append('Set-Cookie', cookieHeader('oauth_app_challenge', appChallenge, url, { maxAge }));
+  }
+  // The invite the person arrived with, so the account takes it as Google's
+  // answer makes it, even when that answer lands in the system browser.
+  const invite = url.searchParams.get('invite');
+  if (isCodeShaped(invite)) {
+    headers.append('Set-Cookie', cookieHeader('oauth_invite', invite, url, { maxAge }));
   }
 
   return new Response(null, { status: 302, headers });

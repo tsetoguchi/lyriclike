@@ -3,7 +3,8 @@
 // &to= the address it was shared with) or
 // /#stop_token=… (stop invite mail) or /#reminder_stop=… (stop the "your song
 // is waiting" mail). A song reminder opens its page as /#shared=…&from=reminder,
-// so the visit can be counted. The value rides in the fragment so it
+// so the visit can be counted. A confirm link from an invited sign-up carries
+// &invite= too. The value rides in the fragment so it
 // never reaches request logs, and this script takes it out of the address bar
 // and history before anything else runs, analytics included, since analytics
 // reports the page URL. auth-forms.js picks the sign-in links up from
@@ -32,6 +33,7 @@
     return {
       kind: LINK_KINDS[found], token: params.get(found), signup: params.get('signup') === '1',
       to: params.get('to') || '', from: params.get('from') || '',
+      invite: params.get('invite') || '',
     };
   }
 

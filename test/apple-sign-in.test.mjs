@@ -210,6 +210,32 @@ describe('Sign in with Apple: a new account', () => {
   });
 });
 
+describe('Sign in with Apple: a friend invite from the app', () => {
+  async function addInviter() {
+    await env.lyricalmiracle_db.batch([
+      env.lyricalmiracle_db.prepare(
+        'INSERT INTO users (id, email, email_normalized, name, created_at) VALUES (?, ?, ?, ?, ?)'
+      ).bind('inviter', 'ann@example.com', 'ann@example.com', 'Ann', 1),
+      env.lyricalmiracle_db.prepare('INSERT INTO invite_codes (user_id, code, created_at) VALUES (?, ?, ?)')
+        .bind('inviter', 'abcdef0123', 1),
+    ]);
+  }
+
+  it('the new account takes it', async () => {
+    await addInviter();
+    assert.equal((await signInWith(await identityToken(), { invite: 'abcdef0123' })).status, 200);
+    const [row] = await query(env, 'SELECT inviter_id FROM friend_invites');
+    assert.equal(row.inviter_id, 'inviter');
+    assert.ok((await events(env)).includes('friend_invite_claimed'));
+  });
+
+  it('a badly shaped one is dropped, and the sign-in still works', async () => {
+    await addInviter();
+    assert.equal((await signInWith(await identityToken(), { invite: 42 })).status, 200);
+    assert.deepEqual(await query(env, 'SELECT * FROM friend_invites'), []);
+  });
+});
+
 describe('Sign in with Apple: an account that exists', () => {
   it('signs a returning person in, with no second account and no address complaint', async () => {
     await signInWith(await identityToken());

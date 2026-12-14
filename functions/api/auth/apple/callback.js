@@ -10,7 +10,7 @@ import {
 } from '../../../_apple.js';
 import { saveAppleGrant } from '../../../_apple-grants.js';
 import {
-  NONCE_COOKIE, STATE_COOKIE, appleReturnUrl, clearAppleCookies,
+  INVITE_COOKIE, NONCE_COOKIE, STATE_COOKIE, appleReturnUrl, clearAppleCookies,
 } from '../../../_apple-web.js';
 import { resolveOauthUser } from '../../../_oauth-accounts.js';
 import { MINUTE_MS, checkRateLimit, clientIpKey, rateLimitedResponse } from '../../../_ratelimit.js';
@@ -128,7 +128,8 @@ export async function onRequestPost(context) {
   if (!answer) return refuse(env, request);
 
   const profile = appleProfile(answer.claims, nameFrom(form.get('user')));
-  const userId = await resolveOauthUser(context, PROVIDER, profile, answer.claims.sub);
+  const userId = await resolveOauthUser(context, PROVIDER, profile, answer.claims.sub,
+    { inviteCode: cookies[INVITE_COOKIE] });
   if (!userId) return problemPage(HTTP_FORBIDDEN, NO_EMAIL);
 
   if (answer.refreshToken) {

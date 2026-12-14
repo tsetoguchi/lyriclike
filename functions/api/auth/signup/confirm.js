@@ -1,12 +1,15 @@
-// POST /api/auth/signup/confirm { token, password }
+// POST /api/auth/signup/confirm { token, password, invite? }
 //
 // The emailed link only opens a page; this is what turns a pending signup into
 // an account. It needs the token (only the mailbox has it) and the password
 // chosen at signup, so a mail scanner that fetches the link, or a victim who
 // clicks a mail they never asked for, cannot complete an attacker's signup.
+// The invite code, when the confirm link carried one, is taken as the
+// account is made.
 
 import { findUserByEmail, isTokenShaped, signedInResponse } from '../../../_accounts.js';
 import { sendPasswordChangedEmail } from '../../../_email.js';
+import { claimInviteAtSignup } from '../../../_friend-invites.js';
 import { verifyPassword } from '../../../_password.js';
 import {
   HOUR_MS, checkRateLimit, clientIpKey, rateLimitedResponse,
@@ -93,7 +96,7 @@ async function confirmIntoExistingUser(context, pending, tokenHash) {
   return signedInResponse(env, request, user.id, HTTP_CREATED);
 }
 
-async function confirmNewUser(context, pending, tokenHash) {
+async function confirmNewUser(context, pending, tokenHash, invite) {
   const { env, request } = context;
   const existing = await findUserByEmail(env, pending.email_normalized);
   if (existing) return confirmIntoExistingUser(context, pending, tokenHash);
@@ -108,6 +111,7 @@ async function confirmNewUser(context, pending, tokenHash) {
   }
   await writeLog(env, request, { userId, event: 'signup_password' });
   await claimShares(env, request, userId, pending.email_normalized);
+  await claimInviteAtSignup(env, request, userId, invite);
   return signedInResponse(env, request, userId, HTTP_CREATED);
 }
 
@@ -134,5 +138,5 @@ export async function onRequestPost(context) {
   if (!await verifyPassword(body.password, pending.password_hash, env)) {
     return recordWrongPassword(env, tokenHash);
   }
-  return confirmNewUser(context, pending, tokenHash);
+  return confirmNewUser(context, pending, tokenHash, body.invite);
 }

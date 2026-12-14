@@ -14,6 +14,7 @@ function clearOauthCookies(headers, url) {
   headers.append('Set-Cookie', cookieHeader('oauth_state', '', url, { maxAge: 0 }));
   headers.append('Set-Cookie', cookieHeader('oauth_verifier', '', url, { maxAge: 0 }));
   headers.append('Set-Cookie', cookieHeader('oauth_app_challenge', '', url, { maxAge: 0 }));
+  headers.append('Set-Cookie', cookieHeader('oauth_invite', '', url, { maxAge: 0 }));
 }
 
 // The app opened this sign-in in the system browser. A page, not a redirect:
@@ -85,7 +86,8 @@ export async function onRequestGet(context) {
   const profile = {
     email, name, emailNormalized: normalizeEmail(email), emailVerified: emailVerified === true,
   };
-  const userId = await resolveOauthUser(context, PROVIDER, profile, sub);
+  const userId = await resolveOauthUser(context, PROVIDER, profile, sub,
+    { inviteCode: cookies.oauth_invite });
   if (!userId) return unverifiedEmailPage(url);
   await saveAvatar(env, userId, googlePhotoUrl(picture));
 

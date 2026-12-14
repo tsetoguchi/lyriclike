@@ -5,10 +5,12 @@
 // A profile is { email, name, emailNormalized, emailVerified, canCompareEmail }.
 // canCompareEmail is false when the address says nothing about the stored one,
 // as with Apple's private relay addresses, so the "address differs" log is
-// skipped.
+// skipped. An invite code that came with the sign-in is taken only when this
+// sign-in makes the account.
 
 import { findUserByEmail, issueResetToken } from './_accounts.js';
 import { sendProviderAddedEmail } from './_email.js';
+import { claimInviteAtSignup } from './_friend-invites.js';
 import { runInBackground } from './_request.js';
 import { claimShares } from './_shares.js';
 import { writeLog } from './_shared.js';
@@ -74,7 +76,7 @@ async function linkToLocalAccount(context, provider, local, subject) {
   return local.id;
 }
 
-async function createOauthUser(env, request, provider, profile, subject) {
+async function createOauthUser(env, request, provider, profile, subject, inviteCode) {
   const userId = crypto.randomUUID();
   await env.lyricalmiracle_db.batch([
     insertUser(env, userId, profile),
@@ -82,13 +84,14 @@ async function createOauthUser(env, request, provider, profile, subject) {
   ]);
   await writeLog(env, request, { userId, event: 'signup' });
   await claimShares(env, request, userId, profile.emailNormalized);
+  await claimInviteAtSignup(env, request, userId, inviteCode);
   return userId;
 }
 
 // Works out which account this sign-in belongs to and returns its id, or null
 // when the provider has not verified the address and there is no identity yet
 // to vouch for the person instead.
-export async function resolveOauthUser(context, provider, profile, subject) {
+export async function resolveOauthUser(context, provider, profile, subject, { inviteCode } = {}) {
   const { env, request } = context;
   const known = await findIdentityUser(env, provider, subject);
   if (known) return signInKnownIdentity(env, request, known, profile);
@@ -98,7 +101,7 @@ export async function resolveOauthUser(context, provider, profile, subject) {
   try {
     return local
       ? await linkToLocalAccount(context, provider, local, subject)
-      : await createOauthUser(env, request, provider, profile, subject);
+      : await createOauthUser(env, request, provider, profile, subject, inviteCode);
   } catch (err) {
     // A concurrent sign-in for the same person got there first, so the identity
     // or the address is now taken. Whatever it made is what this request wants.

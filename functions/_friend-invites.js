@@ -4,7 +4,7 @@
 // INVITE_BONUS_PAGES sets the pages per friend; 0 turns the bonus off.
 
 import { DAY_MS } from './_ratelimit.js';
-import { randomHex } from './_shared.js';
+import { randomHex, writeLog } from './_shared.js';
 
 export const DEFAULT_BONUS_PAGES_PER_FRIEND = 2;
 export const MAX_REWARDED_FRIENDS = 5;
@@ -59,8 +59,10 @@ export async function countRewardedFriends(env, userId) {
 }
 
 // Records who invited a new account. A friend who already saved a page is
-// rewarded at once. Returns whether the code was taken, whether the reward
-// came with it, and who the inviter is.
+// rewarded at once. Returns whether the code is this account's (isNew when
+// this call took it), whether the reward has come, and who the inviter is.
+// The same code a second time answers as taken: sign-up takes it on the
+// server, and the browser's own copy arrives after.
 export async function claimInvite(env, friendId, code, now) {
   const created = await env.lyricalmiracle_db.prepare(`
     INSERT INTO friend_invites (friend_id, inviter_id, created_at, rewarded_at)
@@ -72,11 +74,32 @@ export async function claimInvite(env, friendId, code, now) {
     ON CONFLICT(friend_id) DO NOTHING
     RETURNING inviter_id, rewarded_at
   `).bind(friendId, now, friendId, now, code, friendId, friendId, now - CLAIM_WINDOW_MS).first();
+  const row = created || await env.lyricalmiracle_db.prepare(`
+    SELECT friend_invites.inviter_id, friend_invites.rewarded_at FROM friend_invites
+    JOIN invite_codes ON invite_codes.user_id = friend_invites.inviter_id
+    WHERE friend_invites.friend_id = ? AND invite_codes.code = ?
+  `).bind(friendId, code).first();
   return {
-    isClaimed: Boolean(created),
-    isRewarded: Boolean(created && created.rewarded_at),
-    inviterId: created ? created.inviter_id : null,
+    isClaimed: Boolean(row),
+    isNew: Boolean(created),
+    isRewarded: Boolean(row && row.rewarded_at),
+    inviterId: row ? row.inviter_id : null,
   };
+}
+
+// Takes the code a new account was made with, as it is made. The code rides
+// through sign-up on the server (the confirm link, the sign-in cookie, the
+// app's request), so it holds even when sign-up ends in another browser than
+// the one the invite opened in. A new account has no page yet, so no reward
+// comes with it. A failure never stops the sign-up.
+export async function claimInviteAtSignup(env, request, userId, code) {
+  if (!isCodeShaped(code)) return;
+  try {
+    const { isNew } = await claimInvite(env, userId, code, Date.now());
+    if (isNew) await writeLog(env, request, { userId, event: 'friend_invite_claimed' });
+  } catch (err) {
+    console.error('invite claim at sign-up', err);
+  }
 }
 
 // Runs on every new page; only a friend's first one changes anything.

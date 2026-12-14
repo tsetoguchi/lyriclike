@@ -30,7 +30,7 @@ const RETIRED_WINDOW_NAMES = ['closeFeedbackBox'];
 // Modules that still set names on window, and the names each one sets.
 const WINDOW_SETTERS = {
   'limits.js': ['SiteLimits'],
-  'friend-invite.js': ['isTourHeld', 'setInviteOffer'],
+  'friend-invite.js': ['isTourHeld', 'setInviteOffer', 'pendingInviteCode', 'rememberInviteCode'],
   'slot-inputs.js': ['SlotInputs'],
   'panel-tabs.js': ['PanelTabs'],
   'extensions.js': ['siteExtensions'],

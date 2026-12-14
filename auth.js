@@ -254,16 +254,28 @@ document.addEventListener('native-sign-in-failed', () => {
   PageNotice.show('Sign-in did not finish. Try again.');
 });
 
+// The invite code this visitor came with (friend-invite.js), or null. It goes
+// to the server with the sign-in, so the account takes it as it is made even
+// if the sign-in ends in another browser.
+function pendingInvite() {
+  return typeof window.pendingInviteCode === 'function' ? window.pendingInviteCode() : null;
+}
+
+function withInvite(url) {
+  const invite = pendingInvite();
+  return invite ? `${url}?invite=${invite}` : url;
+}
+
 // Signing in with Google is also how an account is made: the first visit
 // creates it.
 function startSignIn() {
   trackEvent('google_sign_in_started');
   // The system browser runs Google sign-in in the apps; a webview can't.
   if (window.NativeShell.isNative) {
-    window.NativeShell.startGoogleSignIn();
+    window.NativeShell.startGoogleSignIn({ invite: pendingInvite() });
     return;
   }
-  window.location.href = GOOGLE_SIGN_IN_URL;
+  window.location.href = withInvite(GOOGLE_SIGN_IN_URL);
 }
 
 // Sign in with Apple. The iOS app shows the system sheet; the website goes to
@@ -271,10 +283,10 @@ function startSignIn() {
 function startAppleSignIn() {
   trackEvent('apple_sign_in_started');
   if (window.NativeShell.isNative) {
-    window.NativeShell.startAppleSignIn();
+    window.NativeShell.startAppleSignIn({ invite: pendingInvite() });
     return;
   }
-  window.location.href = APPLE_SIGN_IN_URL;
+  window.location.href = withInvite(APPLE_SIGN_IN_URL);
 }
 
 // The modal (auth-forms.js) offers Google and, when it is switched on, email

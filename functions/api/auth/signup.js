@@ -1,12 +1,14 @@
-// POST /api/auth/signup { email, password, name?, turnstile }
+// POST /api/auth/signup { email, password, name?, turnstile, invite? }
 //
 // A signup is pending until its email is confirmed: nothing here creates a
 // users row. A new address and an address that already has an account get the
 // same 202, after the same hashing work, so the answer says nothing about who
 // has an account. What differs (a pending row, or the "you already have an
-// account" mail) happens after the response.
+// account" mail) happens after the response. An invite code rides on in the
+// confirm link, so the account takes it in whatever browser confirms.
 
 import { findUserByEmail } from '../../_accounts.js';
+import { isCodeShaped } from '../../_friend-invites.js';
 import {
   EMAIL_POOL, gateEmailPool, sendConfirmSignupEmail, sendExistingAccountEmail,
 } from '../../_email.js';
@@ -34,8 +36,9 @@ const HTTP_ACCEPTED = 202;
 
 const CHECK_YOUR_EMAIL = 'Check your email to finish signing up.';
 
-// Returns { email, password, name, turnstile }, or null for a body that is not
-// shaped like a signup.
+// Returns { email, password, name, turnstile, invite }, or null for a body
+// that is not shaped like a signup. A badly shaped invite is dropped, not
+// refused: the sign-up matters more than the invite.
 function readSignup(body) {
   if (!body || typeof body.email !== 'string' || typeof body.password !== 'string') return null;
   if (body.name !== undefined && body.name !== null && typeof body.name !== 'string') return null;
@@ -47,6 +50,7 @@ function readSignup(body) {
     password: body.password,
     name: name || null,
     turnstile: body.turnstile,
+    invite: isCodeShaped(body.invite) ? body.invite : null,
   };
 }
 
@@ -73,7 +77,7 @@ async function startPendingSignup(context, signup, emailNormalized, passwordHash
     passwordHash, now + PENDING_LIFETIME_MS, now).run();
 
   await writeLog(env, request, { event: 'signup_started' });
-  await sendConfirmSignupEmail(context, { to: signup.email.trim(), token });
+  await sendConfirmSignupEmail(context, { to: signup.email.trim(), token, invite: signup.invite });
 }
 
 async function tellExistingAccount(context, signup, emailNormalized) {

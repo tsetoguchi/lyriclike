@@ -242,6 +242,15 @@ describe('Google sign-in', () => {
     assert.notEqual(url.searchParams.get('challenge'), verifier);
   });
 
+  it('hands a friend invite on to the server, and drops one that is badly shaped', async () => {
+    const api = await makeApi();
+    await shell.startGoogleSignIn({ preferences: api.preferences, browser, invite: 'abcdef0123' });
+    await shell.startGoogleSignIn({ preferences: api.preferences, browser, invite: 'x&client=web' });
+    assert.equal(new URL(browser.opened[0]).searchParams.get('invite'), 'abcdef0123');
+    assert.equal(new URL(browser.opened[1]).searchParams.has('invite'), false);
+    assert.equal(new URL(browser.opened[1]).searchParams.get('client'), 'app');
+  });
+
   it('ignores addresses that are not the sign-in coming back', async () => {
     const api = await makeApi();
     const context = { ...api, browser };
@@ -363,6 +372,15 @@ describe('Apple sign-in', () => {
     assert.equal(api.preferences.values.get(TOKEN_KEY), 'fresh');
     assert.equal(reloads, 1);
     assert.equal(failures, 0);
+  });
+
+  it('sends a friend invite with the sign-in, and no invite field without one', async () => {
+    const api = await makeApi({ answer: () => Response.json({ user: {}, token: 'fresh' }) });
+    await shell.startAppleSignIn({ appleSignIn: fakeSheet(SHEET), apiFetch: api.apiFetch, invite: 'abcdef0123' });
+    await shell.startAppleSignIn({ appleSignIn: fakeSheet(SHEET), apiFetch: api.apiFetch, invite: 'nope' });
+    const [withCode, badCode] = api.network.calls;
+    assert.equal((await withCode.json()).invite, 'abcdef0123');
+    assert.equal('invite' in await badCode.json(), false);
   });
 
   it('uses a new nonce each time', async () => {

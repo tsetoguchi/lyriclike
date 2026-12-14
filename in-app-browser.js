@@ -10,7 +10,7 @@ const IN_APP_BROWSERS = [
   { name: 'LINE', pattern: /\bLine\// },
 ];
 
-function detectInAppBrowser(userAgent) {
+export function detectInAppBrowser(userAgent) {
   const match = IN_APP_BROWSERS.find(({ pattern }) => pattern.test(userAgent));
   return match ? match.name : null;
 }

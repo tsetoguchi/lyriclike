@@ -5,6 +5,7 @@ import { crossSiteCookieHeader } from './_shared.js';
 
 export const STATE_COOKIE = 'apple_oauth_state';
 export const NONCE_COOKIE = 'apple_oauth_nonce';
+export const INVITE_COOKIE = 'apple_oauth_invite';
 const RETURN_PATH = '/api/auth/apple/callback';
 
 // Must match a Return URL on the Services ID, letter for letter.
@@ -13,11 +14,15 @@ export function appleReturnUrl(requestUrl) {
 }
 
 // Apple comes back with a cross-site form POST, which Lax cookies do not ride.
-export function appendAppleCookies(headers, { state, nonce, maxAge }) {
+// The invite cookie is only set when the person arrived with one.
+export function appendAppleCookies(headers, { state, nonce, invite, maxAge }) {
   headers.append('Set-Cookie', crossSiteCookieHeader(STATE_COOKIE, state, { maxAge }));
   headers.append('Set-Cookie', crossSiteCookieHeader(NONCE_COOKIE, nonce, { maxAge }));
+  if (invite !== undefined) {
+    headers.append('Set-Cookie', crossSiteCookieHeader(INVITE_COOKIE, invite, { maxAge }));
+  }
 }
 
 export function clearAppleCookies(headers) {
-  appendAppleCookies(headers, { state: '', nonce: '', maxAge: 0 });
+  appendAppleCookies(headers, { state: '', nonce: '', invite: '', maxAge: 0 });
 }
