@@ -9,6 +9,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { describe, it } from 'node:test';
 import vm from 'node:vm';
+import { loadMobileView } from './support/mobile-view.mjs';
 
 const require = createRequire(import.meta.url);
 const {
@@ -72,6 +73,8 @@ function runGate({ localStorage, sessionStorage, href = 'https://lyriclike.com/'
     URLSearchParams,
   });
   context.globalThis = context;
+  context.window = context;
+  loadMobileView(context);
   vm.runInContext(SOURCE, context);
   return classes;
 }

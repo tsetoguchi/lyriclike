@@ -11,6 +11,7 @@ import { createRequire } from 'node:module';
 import { describe, it, mock } from 'node:test';
 import vm from 'node:vm';
 import { motionGlobals } from './support/motion.mjs';
+import { loadMobileView } from './support/mobile-view.mjs';
 
 const require = createRequire(import.meta.url);
 const { createHaptics } = require('../haptics.js');
@@ -311,7 +312,7 @@ function loadSheet() {
   const inside = { closest: selector => (selector === '.def-popup' ? sheet : null) };
   const counter = countingHaptics();
   const window = {
-    isMobileView: () => true,
+    matchMedia: () => ({ matches: true }),
     closeDefinition: () => { sheet.isConnected = false; },
     AppHaptics: counter.haptics,
   };
@@ -326,6 +327,7 @@ function loadSheet() {
     window, document, setTimeout, String, Math, ...motionGlobals,
     requestAnimationFrame: () => 1, cancelAnimationFrame: () => {}, performance: { now: () => 0 },
   });
+  loadMobileView(sheetContext);
   vm.runInContext(SPRING_SOURCE, sheetContext);
   vm.runInContext(SWIPE_SOURCE, sheetContext);
   vm.runInContext(SHEET_SOURCE, sheetContext);

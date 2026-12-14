@@ -33,7 +33,6 @@
   const NONE_NOTE = 'No perfect rhymes';
   const OPEN_LABEL = 'Open rhymes';
   // Matches styles.css's phone breakpoint.
-  const PHONE_QUERY = '(max-width: 768px)';
   const LYRICS_TAB = 'lyrics';
   const RHYMES_TAB = 'rhymes';
 
@@ -80,14 +79,9 @@
     remember(open);
   }
 
-  function isPhone() {
-    if (typeof root.matchMedia !== 'function' || typeof root.switchMobileTab !== 'function') return false;
-    return root.matchMedia(PHONE_QUERY).matches;
-  }
-
   // The X disappears once pressed, so focus goes back to the words.
   function closeFromPanel(via) {
-    if (isPhone()) {
+    if (root.isMobileView()) {
       root.switchMobileTab(LYRICS_TAB, via);
       return;
     }
@@ -103,7 +97,7 @@
   // Space and the shortcut (no event) keep it.
   function openFromChip(event) {
     const focusOptions = event && event.detail > 0 ? { focusVisible: false } : undefined;
-    if (isPhone()) {
+    if (root.isMobileView()) {
       root.switchMobileTab(RHYMES_TAB, 'chip');
       closeBtn.focus(focusOptions);
       return;
@@ -124,8 +118,7 @@
   function showInChip(detail) {
     const word = detail && detail.word;
     chipWord.textContent = word || EMPTY_TITLE;
-    const isPhoneWide = typeof root.matchMedia === 'function' && root.matchMedia(PHONE_QUERY).matches;
-    const emptyNote = isPhoneWide ? EMPTY_NOTE_PHONE : EMPTY_NOTE;
+    const emptyNote = root.isMobileView() ? EMPTY_NOTE_PHONE : EMPTY_NOTE;
     chipNote.textContent = word ? noteFor(detail) : emptyNote;
     chip.setAttribute('aria-label', word ? `${OPEN_LABEL} for ${word}` : OPEN_LABEL);
     chip.classList.toggle(EMPTY_CLASS, !word);
@@ -134,7 +127,7 @@
   // Esc only counts inside the panel: pressed while writing, it would make
   // the rhymes vanish mid-line. The sort menu handles its own Esc.
   function handleKey(event) {
-    if (event.key !== 'Escape' || (!isPhone() && !isOpen())) return;
+    if (event.key !== 'Escape' || (!root.isMobileView() && !isOpen())) return;
     if (!panel.contains(event.target)) return;
     if (sortEl && sortEl.contains(event.target)) return;
     closeFromPanel('esc');
@@ -146,7 +139,7 @@
   // the keyboard up, the first tap only puts it away; with the sort menu
   // open, that tap is the menu's to close.
   function handleBlankTap(event) {
-    if (!isPhone()) return;
+    if (!root.isMobileView()) return;
     if (event.target !== panel && event.target !== resultsEl) return;
     if (sortEl && sortEl.querySelector && sortEl.querySelector('[role="menu"]:not([hidden])')) return;
     if (lookupEl && document.activeElement === lookupEl) {
@@ -235,7 +228,7 @@
 
   function onChipPointerDown(event) {
     press = null;
-    if (event.pointerType !== 'touch' || !isPhone() || isDismissing) return;
+    if (event.pointerType !== 'touch' || !root.isMobileView() || isDismissing) return;
     press = { x: event.clientX, y: event.clientY, isPeeking: false };
     // Readies the peek's snap now, so it lands with the rhymes.
     root.AppHaptics.prepareSnap();

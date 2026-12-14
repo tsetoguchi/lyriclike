@@ -32,7 +32,6 @@
   // Once the chip is tapped, the rhymes it opened are lit instead.
   const RHYMES_TAB = '#rhymes-chip';
   // Matches styles.css's phone breakpoint.
-  const PHONE_QUERY = '(max-width: 768px)';
   const OPEN_RHYMES = '.main.show-rhymes #rhymes-panel';
   const LYRICS_TAB_NAME = 'lyrics';
   // tour_ended's trigger when the page goes away with the tour still open.
@@ -236,12 +235,8 @@
     return phoneRectOf(step) || rectOf(step.target);
   }
 
-  function isTabLayout() {
-    return window.matchMedia(PHONE_QUERY).matches;
-  }
-
   function phoneRectOf(step) {
-    return step.phoneTarget && isTabLayout() ? rectOf(step.phoneTarget) : null;
+    return step.phoneTarget && isMobileView() ? rectOf(step.phoneTarget) : null;
   }
 
   function textFor(step) {
@@ -458,7 +453,7 @@
   // of the lyrics the next steps are about, so the lyrics come back before
   // the steps are counted again.
   function returnToLyricsTab() {
-    if (!isTabLayout() || document.querySelector(OPEN_RHYMES) === null) return;
+    if (!isMobileView() || document.querySelector(OPEN_RHYMES) === null) return;
     if (typeof window.switchMobileTab !== 'function') return;
     window.switchMobileTab(LYRICS_TAB_NAME);
   }

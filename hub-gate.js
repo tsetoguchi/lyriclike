@@ -13,7 +13,6 @@
   // splash.js sets this when a signed-in visit is expected; the app's
   // signed-out launches splash too, but never open on the hub.
   const EXPECTS_ACCOUNT_CLASS = 'expects-account';
-  const PHONE_QUERY = '(max-width: 768px)';
   // Read here, owned elsewhere: coach-tour.js, sharing.js, friend-invite.js.
   const TOUR_SEEN_KEY = 'tour_seen';
   const PENDING_SHARE_KEY = 'pending_shared';
@@ -51,7 +50,7 @@
   function readVisit(win) {
     const local = win.localStorage;
     return {
-      isPhone: win.matchMedia(PHONE_QUERY).matches,
+      isPhone: win.isMobileView(),
       expectsAccount: win.document.documentElement.classList.contains(EXPECTS_ACCOUNT_CLASS),
       isTourSeen: local.getItem(TOUR_SEEN_KEY) !== null,
       hasDestination: hasLinkDestination(win.location.href, {

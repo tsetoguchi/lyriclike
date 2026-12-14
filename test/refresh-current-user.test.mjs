@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import vm from 'node:vm';
+import { loadMobileView } from './support/mobile-view.mjs';
 
 const SOURCE = readFileSync(new URL('../auth.js', import.meta.url), 'utf8');
 const EMAIL = 'ann@example.com';
@@ -41,6 +42,7 @@ async function loadAuth(answers) {
     trackEventOnce() {},
   };
   context.window = context;
+  loadMobileView(context);
   vm.runInNewContext(SOURCE, context);
   await new Promise(resolve => setImmediate(resolve));
   return { context, calls };

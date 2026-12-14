@@ -13,6 +13,7 @@ import { googlePhotoUrl } from '../functions/_avatar.js';
 import { describeAccount } from '../functions/_accounts.js';
 import * as callback from '../functions/api/auth/google/callback.js';
 import { createFakeD1 } from './support/fake-d1.mjs';
+import { loadMobileView } from './support/mobile-view.mjs';
 
 const BASE_URL = 'https://lyriclike.com';
 const PHOTO = 'https://lh3.googleusercontent.com/a/ACg8ocK-photo=s96-c';
@@ -165,6 +166,7 @@ function loadAuth() {
     trackEventOnce() {},
   };
   context.window = context;
+  loadMobileView(context);
   vm.runInNewContext(readFileSync(new URL('../auth.js', import.meta.url), 'utf8'), context);
   return { context, slot: byId('account-initial') };
 }

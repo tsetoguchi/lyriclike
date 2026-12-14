@@ -13,7 +13,6 @@
 
   const LYRICS_TAB = 'lyrics';
   const RHYMES_TAB = 'rhymes';
-  const PHONE_QUERY = '(max-width: 768px)';
   // The same edge strip as sidebar-swipe.js. A drag is sideways past the
   // sideways ratio, and the screen under the rhymes shifts by the under
   // shift (tokens.css).
@@ -105,7 +104,7 @@
 
   // Whether a sideways swipe from here is the page's to take, on a phone.
   function canSwipeFrom(target) {
-    if (!window.matchMedia(PHONE_QUERY).matches || !mainEl.contains(target)) return false;
+    if (!isMobileView() || !mainEl.contains(target)) return false;
     return !isInSidewaysScroller(target) && !hasTextSelected();
   }
 

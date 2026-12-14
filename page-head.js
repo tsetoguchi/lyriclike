@@ -12,7 +12,6 @@
 (function definePageHead() {
   'use strict';
 
-  const PHONE_QUERY = window.matchMedia('(max-width: 768px)');
   const HEIGHT_PROPERTY = '--page-head-height';
 
   const panelEl = document.querySelector('.lyrics-panel');
@@ -24,12 +23,8 @@
 
   let moveFrame = null;
 
-  function isPhone() {
-    return PHONE_QUERY.matches;
-  }
-
   function belongsInEditor() {
-    return isPhone() && !editorEl.hidden;
+    return isMobileView() && !editorEl.hidden;
   }
 
   function placeHead() {
@@ -41,7 +36,7 @@
   }
 
   function setHeadHeight() {
-    if (!isPhone()) {
+    if (!isMobileView()) {
       panelEl.style.removeProperty(HEIGHT_PROPERTY);
       return;
     }
@@ -52,7 +47,7 @@
   // It goes up exactly as far as the words, so it reads as their top.
   function moveHead() {
     moveFrame = null;
-    const followsPreview = isPhone() && headEl.parentElement === panelEl &&
+    const followsPreview = isMobileView() && headEl.parentElement === panelEl &&
       previewEl && !previewEl.hidden;
     if (!followsPreview) {
       headEl.style.removeProperty('transform');
@@ -76,6 +71,6 @@
   // The preview hides the editor while it is open.
   new MutationObserver(fitToLayout).observe(editorEl, { attributeFilter: ['hidden'] });
   if (previewEl) previewEl.addEventListener('scroll', scheduleMove, { passive: true });
-  PHONE_QUERY.addEventListener('change', fitToLayout);
+  MOBILE_VIEW_QUERY.addEventListener('change', fitToLayout);
   fitToLayout();
 })();

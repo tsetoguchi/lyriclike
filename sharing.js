@@ -346,7 +346,7 @@
     // Not on a phone: iOS brings up no keyboard for it, and a box that
     // already has the cursor can't tell the Share sheet a tap on it is the
     // start of typing (sheet-drag.js).
-    const isPhone = typeof window.isMobileView === 'function' && window.isMobileView();
+    const isPhone = isMobileView();
     if (data.can_share && !isPhone) setTimeout(() => emailInput.focus(), FOCUS_DELAY_MS);
   }
 

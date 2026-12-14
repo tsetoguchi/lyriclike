@@ -17,7 +17,6 @@
   const SPLASH_CLASS = 'is-splashing';
   const SPLASH_FADING_CLASS = 'is-splash-fading';
   const SPLASH_LIFTED_EVENT = 'splash-lifted';
-  const PHONE_QUERY = '(max-width: 768px)';
   const inviteButton = document.getElementById('invite-btn');
   // Where Invite sits off the start screen, beside Share above the words.
   const inviteHome = { parent: inviteButton.parentElement, next: inviteButton.nextSibling };
@@ -87,7 +86,7 @@
   // On a phone the notebook's wordmark leads back to the start screen in
   // place, so the page being written stays open behind it.
   function reopenHubFromWordmark(event) {
-    if (!window.matchMedia(PHONE_QUERY).matches) return;
+    if (!isMobileView()) return;
     if (!document.body.classList.contains('signed-in')) return;
     event.preventDefault();
     Sidebar.close();
@@ -122,7 +121,7 @@
   document.querySelector('.sidebar-wordmark').addEventListener('click', reopenHubFromWordmark);
   document.addEventListener('auth-checked', hideIfSignedOut);
   document.addEventListener(SPLASH_LIFTED_EVENT, hideIfUnanswered);
-  window.matchMedia(PHONE_QUERY).addEventListener('change', hideIfWide);
+  MOBILE_VIEW_QUERY.addEventListener('change', hideIfWide);
   // Either answer can come before this script, which loads late in the body.
   hideIfSignedOut();
   if (isSplashLifted()) hideIfUnanswered();

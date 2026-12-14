@@ -12,7 +12,6 @@
   const MAX_AGE_MS = 6 * 60 * 60 * 1000;
   const LYRICS_TAB = 'lyrics';
   const RHYMES_TAB = 'rhymes';
-  const PHONE_QUERY = '(max-width: 768px)';
   const NOTEBOOK_OPENED_EVENT = 'notebook-opened';
   // Rhyme words are short; anything longer is not one of ours.
   const MAX_WORD_LENGTH = 64;
@@ -95,7 +94,7 @@
       area.scrollTop = spot.scrollTop;
       lyricsScrollTop = Math.round(area.scrollTop);
     }
-    const isPhone = window.matchMedia(PHONE_QUERY).matches;
+    const isPhone = isMobileView();
     if (isPhone && spot.tab === RHYMES_TAB && typeof switchMobileTab === 'function') {
       switchMobileTab(RHYMES_TAB);
     }
