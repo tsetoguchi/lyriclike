@@ -8,6 +8,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
+import vm from 'node:vm';
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const SWIPES = ['sidebar-swipe.js', 'tab-swipe.js', 'sheet-drag.js'];
@@ -45,5 +46,57 @@ describe('one spring for every swipe', () => {
     const swipe = html.indexOf('src="swipe.js"');
     assert.ok(spring >= 0 && spring < swipe);
     for (const path of FINGER_SWIPES) assert.ok(swipe < html.indexOf(`src="${path}"`), `before ${path}`);
+  });
+});
+
+// spring.js on its own, with the motion tokens it reads stubbed.
+function loadSpring() {
+  const tokens = {
+    '--spring-response': 400, '--spring-rubber-band': 0.55,
+    '--swipe-flick': 0.5, '--swipe-velocity-window': 100,
+  };
+  const window = {};
+  vm.runInNewContext(read('spring.js'), {
+    window, queueMicrotask, performance,
+    readMotionNumber: token => tokens[token],
+    requestAnimationFrame: () => 0,
+    cancelAnimationFrame: () => {},
+    getComputedStyle: () => ({}),
+  });
+  return window.Spring;
+}
+
+function layer() {
+  const el = { style: {}, animate: () => ({ finished: new Promise(() => {}), cancel() {} }) };
+  return { el, frameAt: at => ({ transform: `translateX(${at}px)` }) };
+}
+
+describe('Spring.start', () => {
+  it('rests only after start() returns, even with nowhere to go, and hands back its own handle', async () => {
+    const Spring = loadSpring();
+    const rested = [];
+    const handle = Spring.start({ from: 0, to: 0, velocity: 0, layers: [layer()], onRest: h => rested.push(h) });
+    assert.deepEqual(rested, [], 'not before start() returns');
+    await Promise.resolve();
+    assert.equal(rested.length, 1);
+    assert.equal(rested[0], handle);
+  });
+
+  it('never rests once stopped', async () => {
+    const Spring = loadSpring();
+    let rests = 0;
+    const handle = Spring.start({ from: 0, to: 0, velocity: 0, layers: [layer()], onRest: () => { rests += 1; } });
+    handle.stop();
+    await Promise.resolve();
+    assert.equal(rests, 0);
+  });
+});
+
+describe('a swipe holds its spring', () => {
+  it('keeps the handle start() returns, with no wait for a spring that rested at once', () => {
+    for (const path of SWIPES) {
+      assert.match(read(path), /spring = window\.Spring\.start\(/, `${path} keeps the handle`);
+      assert.doesNotMatch(read(path), /hasRested/, `${path} has no rested-at-once dance`);
+    }
   });
 });

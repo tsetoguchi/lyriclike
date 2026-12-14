@@ -92,7 +92,8 @@
   }
 
   // Springs the layers from `from` to `to`, starting at `velocity`, and calls
-  // onRest once there. The whole spring goes at once as keyframes the
+  // onRest(handle) once there: always after start() has returned, even for a
+  // spring with nowhere to go, so the caller holds the handle by then. The whole spring goes at once as keyframes the
   // compositor plays on its own, the way iOS hands a released swipe to Core
   // Animation. The keyframes are the spring's own curve, so no easing is
   // named: the default runs straight between them, and this close together
@@ -136,7 +137,7 @@
       },
     };
     const rest = () => {
-      if (!moving.isStopped) onRest();
+      if (!moving.isStopped) onRest(handle);
     };
     if (typeof layers[0].el.animate !== 'function') {
       const startedAt = performance.now();
@@ -157,7 +158,7 @@
     const path = springPath({ from, to, velocity });
     if (path.length < 2) {
       moving.offset = to;
-      rest();
+      queueMicrotask(rest);
       return handle;
     }
     const timing = { duration: (path.length - 1) * KEYFRAME_STEP_MS, fill: 'forwards' };
