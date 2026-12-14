@@ -28,7 +28,25 @@
     };
   }
 
-  const RhymeLookupCount = { createLookupCounter, TRIGGER };
+  // Counted lookups waiting to go to the signed-in person's daily activity
+  // row (functions/api/activity.js). The page sends them as one number when
+  // it hides, never the words.
+  function createLookupTally(send) {
+    let waiting = 0;
+    return {
+      add() {
+        waiting += 1;
+      },
+      flush() {
+        if (waiting === 0) return;
+        const count = waiting;
+        waiting = 0;
+        send(count);
+      },
+    };
+  }
+
+  const RhymeLookupCount = { createLookupCounter, createLookupTally, TRIGGER };
 
   if (typeof module === 'object' && module.exports) {
     module.exports = RhymeLookupCount;

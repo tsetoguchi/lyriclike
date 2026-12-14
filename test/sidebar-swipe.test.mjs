@@ -709,6 +709,56 @@ describe('opening and shutting by tap', () => {
     swipe.handlers['sidebar-change']();
   }
 
+  // sidebar.js says so when told to shut even if it was shut: opening a page
+  // or an extension's panel closes it. Sprung from the other end anyway, it
+  // flashed fully open and sprang shut, over the screen sliding in.
+  it('told to shut while shut and still, moves nothing', () => {
+    const swipe = startSwipe();
+    swipe.document.body.classList.add('sidebar-animate');
+    tapTo(swipe, false);
+    assert.equal(offsetOf(swipe), null);
+    assert.equal(runFrame(swipe), 0);
+    assert.equal(swipe.document.body.classList.contains('sidebar-dragging'), false);
+  });
+
+  it('told to open while open and still, moves nothing', () => {
+    const swipe = startSwipe({ isOpen: true });
+    swipe.document.body.classList.add('sidebar-animate');
+    tapTo(swipe, true);
+    assert.equal(offsetOf(swipe), null);
+    assert.equal(runFrame(swipe), 0);
+  });
+
+  it('shut by tap and at rest, told to shut again, moves nothing', () => {
+    const swipe = startSwipe();
+    swipe.document.body.classList.add('sidebar-animate');
+    tapTo(swipe, true);
+    runToRest(swipe);
+    tapTo(swipe, false);
+    runToRest(swipe);
+    tapTo(swipe, false);
+    assert.equal(offsetOf(swipe), null);
+    assert.equal(runFrame(swipe), 0);
+  });
+
+  // After a swipe sidebar.js learns the end only at rest, so while the
+  // spring still carries it open, a close changes nothing there yet: the
+  // sidebar must still turn and head shut.
+  it('told to shut while a swipe still springs it open, heads shut', () => {
+    const swipe = startSwipe();
+    swipe.document.body.classList.add('sidebar-animate');
+    swipe.handlers.touchstart(at(swipe, 0, touchEvent(5, 200, 0, swipe.pageEl)));
+    swipe.handlers.touchmove(at(swipe, 10, touchEvent(25, 200, 10, swipe.pageEl)));
+    swipe.handlers.touchmove(at(swipe, 100, touchEvent(205, 200, 100, swipe.pageEl)));
+    swipe.handlers.touchend(at(swipe, 100, touchEvent(205, 200, 100, swipe.pageEl)));
+    runFrame(swipe);
+    tapTo(swipe, false);
+    // At rest the inline style goes, so the last spot it was moved to counts.
+    const offsets = runToRest(swipe).filter(offset => offset !== null);
+    assert.ok(Math.abs(offsets.at(-1) + SIDEBAR_WIDTH) < 1, `came to rest at ${offsets.at(-1)}`);
+    assert.equal(swipe.window.Sidebar.isOpen(), false);
+  });
+
   it('springs open from shut, on the same curve as a release', () => {
     const swipe = startSwipe();
     swipe.document.body.classList.add('sidebar-animate');

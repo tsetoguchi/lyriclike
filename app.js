@@ -530,6 +530,25 @@ const RHYMES_PICKED_EVENT = 'rhymes-picked';
 
 const lookupTrigger = RhymeLookupCount.createLookupCounter();
 
+// A signed-in person's lookups also go to their own daily activity row, as
+// one number when the page hides (functions/api/activity.js). Signed out,
+// the count is dropped: there is no row to add it to.
+function sendLookupCount(lookups) {
+  if (!window.currentUser) return;
+  fetch('/api/activity', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ lookups }),
+    keepalive: true,
+  }).catch(() => {});
+}
+
+const lookupTally = RhymeLookupCount.createLookupTally(sendLookupCount);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') lookupTally.flush();
+});
+window.addEventListener('pagehide', () => lookupTally.flush());
+
 // The word goes along only when it came up empty: those are the dictionary's
 // gaps. A tapped word that did rhyme stays on the device.
 function trackRhymeLookup(word, results, trigger) {
@@ -537,6 +556,7 @@ function trackRhymeLookup(word, results, trigger) {
   const params = { result, trigger };
   if (result !== LOOKUP_FOUND) params.word = RhymeCore.normalizeWord(word);
   trackEvent('rhyme_lookup', params);
+  lookupTally.add();
 }
 
 // ── Rhyme sort ──
@@ -1154,8 +1174,13 @@ function rhymeSkeletonHtml() {
 // word again and scroll back to it.
 // A tap that lands while the writing is still gliding from a flick only stops
 // it; the caret stays put, so it is no pick either.
+// A sideways swipe scrolls nothing but is no tap either: it pulls out the
+// sidebar or the rhymes and leaves the caret where it was, and picking the
+// old word again would scroll the writing under them. A finger held and
+// dragged to move the caret moves too, but it moves the caret, so it picks.
 const STILL_SCROLLING_MS = 120;
 let touchStartScrollTop = null;
+let touchStart = null;
 let lastEditorScrollAt = 0;
 let touchStartedWhileScrolling = false;
 
@@ -1163,14 +1188,33 @@ lyricsAreaEl.addEventListener('scroll', function noteEditorScroll() {
   lastEditorScrollAt = Date.now();
 }, { passive: true });
 
-textareaEl.addEventListener('touchstart', function noteTouchStart() {
+textareaEl.addEventListener('touchstart', function noteTouchStart(event) {
   touchStartScrollTop = lyricsAreaEl.scrollTop;
   touchStartedWhileScrolling = Date.now() - lastEditorScrollAt < STILL_SCROLLING_MS;
+  const touch = event.touches && event.touches[0];
+  touchStart = touch ? {
+    x: touch.clientX,
+    y: touch.clientY,
+    selectionStart: textareaEl.selectionStart,
+    selectionEnd: textareaEl.selectionEnd,
+  } : null;
 }, { passive: true });
 
 function isSwipeEnd(event) {
   if (event.type !== 'touchend' || touchStartScrollTop === null) return false;
-  return touchStartedWhileScrolling || lyricsAreaEl.scrollTop !== touchStartScrollTop;
+  return touchStartedWhileScrolling
+    || lyricsAreaEl.scrollTop !== touchStartScrollTop
+    || isDragThatLeftCaret(event);
+}
+
+// swipe.js loads after this file, so it is looked up at the touch's end.
+function isDragThatLeftCaret(event) {
+  const touch = event.changedTouches && event.changedTouches[0];
+  if (!touch || !touchStart || !window.Swipe) return false;
+  const hasMoved = window.Swipe.isPastSlop(touch.clientX - touchStart.x, touch.clientY - touchStart.y);
+  const isCaretKept = textareaEl.selectionStart === touchStart.selectionStart
+    && textareaEl.selectionEnd === touchStart.selectionEnd;
+  return hasMoved && isCaretKept;
 }
 
 // pickHighlightWord() has no way to know what triggered it once this is
@@ -1966,6 +2010,20 @@ if (document.fonts && document.fonts.ready) {
 lyricsAreaEl.addEventListener('scroll', handleEditorScrollForNav, { passive: true });
 lyricsAreaEl.addEventListener('scroll', updateEditorFade, { passive: true });
 
+// Another page starts at its top. The editor box stays the same box from page
+// to page, so without this it kept the last page's scroll. Reopening the app
+// on a page puts its old spot back after this (reopen-spot.js). Behind the
+// phone's Rhymes tab the box is hidden, and a hidden box can't be scrolled
+// but keeps its old spot, so it shows for the moment of the scroll; nothing
+// paints in between.
+document.addEventListener('page-changed', function scrollNewPageToTop() {
+  const lyricsPanel = lyricsAreaEl.closest('.lyrics-panel');
+  const isHidden = lyricsAreaEl.getClientRects().length === 0;
+  if (isHidden) lyricsPanel.style.display = 'flex';
+  lyricsAreaEl.scrollTop = 0;
+  if (isHidden) lyricsPanel.style.display = '';
+});
+
 resultsEl.addEventListener('click', function handleResultsClick(event) {
   const clicked = event.target;
 
@@ -2576,6 +2634,23 @@ window.addEventListener('resize', handleWindowResize);
 if (window.ResizeObserver) {
   new ResizeObserver(publishBottomNavHeight).observe(bottomNavEl);
 }
+// The observer answers a frame late. An extension's buttons coming or going
+// come with a screen change, so the bar is measured at once and the rhymes
+// chip resting on it takes the new height as part of the new screen, with no
+// slide: it was shown again with the old height (measuring lays the page
+// out), and sliding to the new one moved it while the screen slid in.
+function placeOnNewBarHeight() {
+  const chip = document.getElementById('rhymes-chip');
+  if (!chip) {
+    publishBottomNavHeight();
+    return;
+  }
+  chip.style.transition = 'none';
+  publishBottomNavHeight();
+  getComputedStyle(chip).translate;
+  chip.style.transition = '';
+}
+document.addEventListener('bottom-bar-change', placeOnNewBarHeight);
 
 // The scroller keeps its size while a margin eases open, so its observer never
 // hears the text column beside it narrowing. Placed once, the rhyme letters

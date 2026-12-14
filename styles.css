@@ -5637,10 +5637,12 @@ body.sidebar-open #sidebar-scrim {
 }
 
 /* On a phone the sidebar is the whole notebook, as in Gemini: wider, with
-   bigger type and taller rows a thumb can hit. */
+   bigger type and taller rows a thumb can hit. The dim behind it marks its
+   edge, so it has no edge line. */
 @media (max-width: 768px) {
   #sidebar {
     width: var(--sidebar-width-phone);
+    border-right: 0;
   }
 
   .sidebar-item,
@@ -6489,8 +6491,8 @@ body.signed-in .sidebar-links {
   }
 
   /* While a finger swipes between them (tab-swipe.js), both show, stacked:
-     the rhymes lie over the lyrics and follow the finger at once, with a
-     hairline down their leading edge, as an iOS screen pushed over another.
+     the rhymes lie over the lyrics and follow the finger at once, as an iOS
+     screen pushed over another.
      Their arrival fade is held off: the slide is how they arrive. */
   .main.is-tab-swiping .lyrics-panel,
   .main.is-tab-swiping .rhymes-panel {
@@ -6506,7 +6508,6 @@ body.signed-in .sidebar-links {
      under it, bar and all. */
   .main.is-tab-swiping .rhymes-panel {
     z-index: calc(var(--z-bar) + 1);
-    border-left: var(--hairline) solid var(--margin-line);
   }
 
   /* The lyrics' chip and bar fade as the rhymes cover them (tab-swipe.js
@@ -7303,9 +7304,15 @@ body.signed-in .sidebar-links {
     user-select: none;
   }
 
-  /* When the bar slides away, under the keyboard or while scrolling, the
-     chip drops into its place instead of floating over the words. */
-  body:not(.quiet-start):has(.bottom-nav.keyboard-up, .bottom-nav.ducked, .bottom-nav.off-screen) .main.show-lyrics .rhymes-chip {
+  /* When a scroll sends the bar away, the chip drops only part of the way,
+     to where the thumb still reaches it (tokens.css says why there). */
+  body:not(.quiet-start):has(.bottom-nav.ducked, .bottom-nav.off-screen) .main.show-lyrics .rhymes-chip {
+    translate: -50% calc(var(--space-3) - var(--chip-rest-low));
+  }
+
+  /* Under the keyboard it sits just over the keys, already in reach, rather
+     than over the line being typed. Last, so it wins over a scroll. */
+  body:not(.quiet-start):has(.bottom-nav.keyboard-up) .main.show-lyrics .rhymes-chip {
     translate: -50% 0;
   }
 
