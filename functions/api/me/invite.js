@@ -1,4 +1,5 @@
-// GET  /api/me/invite  this account's invite link and how many friends joined
+// GET  /api/me/invite  this account's invite link (/invite/<code>, which opens
+//                      the iOS app where it is installed) and how many friends joined
 // POST /api/me/invite  a new account says which invite link brought it here
 //
 // A friend counts once they save a page; then both sides get extra pages, and
@@ -12,7 +13,6 @@ import { queueInviteRewarded } from '../../_page-events.js';
 import { readJsonObject } from '../../_pages.js';
 import { jsonError, requireUser, writeLog } from '../../_shared.js';
 
-const INVITE_PARAM = 'invite';
 const HTTP_BAD_REQUEST = 400;
 
 export async function onRequestGet({ request, env }) {
@@ -20,8 +20,7 @@ export async function onRequestGet({ request, env }) {
   if (response) return response;
 
   const code = await findOrCreateInviteCode(env, user.id);
-  const link = new URL('/', request.url);
-  link.searchParams.set(INVITE_PARAM, code);
+  const link = new URL(`/invite/${code}`, request.url);
   return Response.json({
     url: link.href,
     friends_joined: await countRewardedFriends(env, user.id),
