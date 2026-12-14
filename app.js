@@ -530,6 +530,25 @@ const RHYMES_PICKED_EVENT = 'rhymes-picked';
 
 const lookupTrigger = RhymeLookupCount.createLookupCounter();
 
+// A signed-in person's lookups also go to their own daily activity row, as
+// one number when the page hides (functions/api/activity.js). Signed out,
+// the count is dropped: there is no row to add it to.
+function sendLookupCount(lookups) {
+  if (!window.currentUser) return;
+  fetch('/api/activity', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ lookups }),
+    keepalive: true,
+  }).catch(() => {});
+}
+
+const lookupTally = RhymeLookupCount.createLookupTally(sendLookupCount);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') lookupTally.flush();
+});
+window.addEventListener('pagehide', () => lookupTally.flush());
+
 // The word goes along only when it came up empty: those are the dictionary's
 // gaps. A tapped word that did rhyme stays on the device.
 function trackRhymeLookup(word, results, trigger) {
@@ -537,6 +556,7 @@ function trackRhymeLookup(word, results, trigger) {
   const params = { result, trigger };
   if (result !== LOOKUP_FOUND) params.word = RhymeCore.normalizeWord(word);
   trackEvent('rhyme_lookup', params);
+  lookupTally.add();
 }
 
 // ── Rhyme sort ──
