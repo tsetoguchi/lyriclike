@@ -215,6 +215,45 @@ function passwordChangedMessage(env) {
   };
 }
 
+// "December 28, 2026", in UTC, the day the nightly run counts in.
+export function deletionDateText(deleteAfter) {
+  return new Date(deleteAfter).toLocaleDateString('en-US', {
+    timeZone: 'UTC', month: 'long', day: 'numeric', year: 'numeric',
+  });
+}
+
+function deletionScheduledMessage(env, deleteAfter) {
+  const date = deletionDateText(deleteAfter);
+  return {
+    subject: `Your LyricLike account will be deleted on ${date}`,
+    ...renderEmail(env, {
+      heading: `Your account will be deleted on ${date}`,
+      paragraphs: [
+        'You asked to delete your LyricLike account. It and every page saved to it ' +
+          `will be gone for good on ${date}.`,
+        'To keep it, sign in before then. Everything will be just as you left it.',
+      ],
+      button: { label: 'Sign in to keep it', url: linkTo(env) },
+      footer: "If you didn't ask for this, sign in now and change your password.",
+    }),
+  };
+}
+
+function accountDeletedMessage(env) {
+  return {
+    subject: 'Your LyricLike account is deleted',
+    ...renderEmail(env, {
+      heading: 'Your account is deleted',
+      paragraphs: [
+        'Your LyricLike account and every page saved to it are now gone, as you asked.',
+        'You can make a new account any time.',
+      ],
+      button: { label: 'Go to LyricLike', url: linkTo(env) },
+      footer: 'This is the last email this account will get from us.',
+    }),
+  };
+}
+
 const PROVIDER_LABELS = Object.freeze({ google: 'Google', apple: 'Apple' });
 
 function providerAddedMessage(env, token, provider) {
@@ -648,6 +687,14 @@ export function sendSetPasswordEmail(context, { to, token }) {
 
 export function sendPasswordChangedEmail(context, { to }) {
   return deliverEmail(context, EMAIL_POOL.ACCOUNT, to, env => passwordChangedMessage(env));
+}
+
+export function sendDeletionScheduledEmail(context, { to, deleteAfter }) {
+  return deliverEmail(context, EMAIL_POOL.ACCOUNT, to, env => deletionScheduledMessage(env, deleteAfter));
+}
+
+export function sendAccountDeletedEmail(context, { to }) {
+  return deliverEmail(context, EMAIL_POOL.ACCOUNT, to, env => accountDeletedMessage(env));
 }
 
 export function sendProviderAddedEmail(context, { to, token, provider }) {

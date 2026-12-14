@@ -14,6 +14,7 @@ import * as account from '../functions/api/account.js';
 import * as welcome from '../functions/api/welcome.js';
 import { BASE_URL, addGoogleUser, addSession, makeEnv, query } from './support/auth-harness.mjs';
 import { motionGlobals } from './support/motion.mjs';
+import { purgeAfterGrace } from './support/account-purge.mjs';
 
 const TOKEN = 'a'.repeat(64);
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -114,6 +115,7 @@ describe('POST /api/welcome', () => {
     });
 
     const response = await account.onRequestDelete({ request, env, waitUntil() {} });
+    await purgeAfterGrace(env);
 
     assert.equal(response.status, 200);
     assert.deepEqual(await query(env, 'SELECT * FROM welcome_answers'), []);

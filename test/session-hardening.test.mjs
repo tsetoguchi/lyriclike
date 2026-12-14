@@ -184,7 +184,7 @@ describe('session cookies', () => {
     const deleted = await account.onRequestDelete({
       request: new Request(LOCAL_URL + '/api/account', {
         method: 'DELETE', headers: { Cookie: `sid=${second}` },
-      }), env,
+      }), env, waitUntil() {},
     });
     assert.equal(deleted.headers.get('Set-Cookie'),
       'sid=; HttpOnly; SameSite=Lax; Max-Age=0; Path=/');

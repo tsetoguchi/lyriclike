@@ -18,6 +18,7 @@ import { runReminders } from '../reminders/src/index.js';
 import {
   addGoogleUser, addSession, BASE_URL, makeEnv, post, query, stubServices,
 } from './support/auth-harness.mjs';
+import { purgeAfterGrace } from './support/account-purge.mjs';
 
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
@@ -261,6 +262,7 @@ describe('deleting the account', () => {
     });
     const response = await account.onRequestDelete({ request, env, waitUntil: () => {} });
     assert.equal(response.status, 200);
+    await purgeAfterGrace(env);
     assert.deepEqual(await query(env, 'SELECT * FROM reminder_emails'), []);
     assert.deepEqual(await query(env, 'SELECT * FROM reminder_opt_outs'), []);
   });
@@ -273,6 +275,7 @@ describe('deleting the account', () => {
       method: 'DELETE', headers: { Cookie: `sid=${ANN.token}` },
     });
     await account.onRequestDelete({ request, env, waitUntil: () => {} });
+    await purgeAfterGrace(env);
     assert.deepEqual(await query(env, 'SELECT * FROM reminder_holds'), []);
   });
 });
@@ -442,6 +445,7 @@ describe('the first-song email', () => {
       method: 'DELETE', headers: { Cookie: `sid=${ANN.token}` },
     });
     await account.onRequestDelete({ request, env, waitUntil: () => {} });
+    await purgeAfterGrace(env);
     assert.deepEqual(await query(env, 'SELECT * FROM first_song_emails'), []);
   });
 });

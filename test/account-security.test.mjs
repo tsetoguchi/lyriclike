@@ -17,6 +17,7 @@ import {
   BASE_URL, GOOD_PASSWORD, OTHER_PASSWORD, addGoogleUser, addPasswordUser, addSession, events,
   latestToken, makeEnv, post, query, stubServices,
 } from './support/auth-harness.mjs';
+import { purgeAfterGrace } from './support/account-purge.mjs';
 
 const CHANGE = '/api/me/password';
 const LINK = '/api/me/password-link';
@@ -50,7 +51,9 @@ function deleteAccount(body, { cookie = 'sid=tok' } = {}) {
     headers['Content-Type'] = 'application/json';
     init.body = JSON.stringify(body);
   }
-  return account.onRequestDelete({ request: new Request(BASE_URL + '/api/account', init), env });
+  return account.onRequestDelete({
+    request: new Request(BASE_URL + '/api/account', init), env, waitUntil() {},
+  });
 }
 
 async function errorCode(response) {
@@ -212,6 +215,7 @@ describe('deleting an account that has a password', () => {
   it('deletes the account with the right password', async () => {
     const response = await deleteAccount({ password: GOOD_PASSWORD });
     assert.equal(response.status, 200);
+    await purgeAfterGrace(env);
     assert.deepEqual(await userIds(), []);
     assert.deepEqual(await sessionIds(), []);
   });
@@ -236,6 +240,7 @@ describe('deleting an account that has only Google', () => {
     await addSession(env, 'google-1', 'tok');
     const response = await deleteAccount();
     assert.equal(response.status, 200);
+    await purgeAfterGrace(env);
     assert.deepEqual(await userIds(), []);
   });
 });

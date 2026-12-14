@@ -1,6 +1,7 @@
 // Account lookups and the session hand-off shared by the password routes, the
 // Google callback and /api/me.
 
+import { cancelPendingDeletion } from './_account-deletion.js';
 import { findAvatar } from './_avatar.js';
 import { bonusPagesPerFriend } from './_friend-invites.js';
 import { findLimits, isLimitsEnforced } from './_limits.js';
@@ -72,7 +73,24 @@ export async function describeAccount(env, userId) {
     reminders_on: await isRemindersOn(env, row.id),
     // "What brings you to LyricLike?" is still to be asked (welcome-question.js).
     welcome_due: await isWelcomeDue(env, row),
+    // When a sign-in last kept this account from deletion, so the page can
+    // say so once (account-security.js). Null if it never has.
+    deletion_cancelled_at: await findDeletionCancelledAt(env, row.id),
   };
+}
+
+// Its own query, like isRemindersOn: a database not yet migrated (no
+// deletion_cancelled_at column) has never kept an account.
+async function findDeletionCancelledAt(env, userId) {
+  try {
+    const row = await env.lyricalmiracle_db.prepare(
+      'SELECT deletion_cancelled_at FROM users WHERE id = ?'
+    ).bind(userId).first();
+    return row ? row.deletion_cancelled_at : null;
+  } catch (err) {
+    console.error('deletion notice read failed', err);
+    return null;
+  }
 }
 
 // The answers "What brings you to LyricLike?" takes, Skip included.
@@ -132,6 +150,7 @@ export async function signedInResponse(env, request, userId, status) {
   }
 
   const token = await createSession(env, userId);
+  await cancelPendingDeletion(env, request, userId);
   const account = await describeAccount(env, userId);
   if (isFromApp(request)) return Response.json({ user: account, token }, { status });
 

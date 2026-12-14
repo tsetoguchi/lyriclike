@@ -12,6 +12,7 @@ import * as lyricById from '../functions/api/lyrics/[id].js';
 import * as invite from '../functions/api/me/invite.js';
 import * as me from '../functions/api/me.js';
 import { addGoogleUser, addSession, BASE_URL, makeEnv, query } from './support/auth-harness.mjs';
+import { purgeAfterGrace } from './support/account-purge.mjs';
 
 const INVITER = { id: 'inviter-1', email: 'ann@example.com', token: 'inviter-token' };
 const FRIEND = { id: 'friend-1', email: 'bea@example.com', token: 'friend-token' };
@@ -216,6 +217,7 @@ describe('invites and account delete', () => {
     await createPage(env, FRIEND, 'friend-page');
     const response = await call(account, env, FRIEND, 'DELETE', '/api/account');
     assert.equal(response.status, 200);
+    await purgeAfterGrace(env);
     assert.deepEqual(await query(env, 'SELECT * FROM friend_invites'), []);
     assert.equal(await pageLimit(env, INVITER), 5);
   });
@@ -225,6 +227,7 @@ describe('invites and account delete', () => {
     await claim(env, FRIEND, (await inviteCode(env)).code);
     const response = await call(account, env, INVITER, 'DELETE', '/api/account');
     assert.equal(response.status, 200);
+    await purgeAfterGrace(env);
     assert.deepEqual(await query(env, 'SELECT * FROM invite_codes'), []);
     assert.deepEqual(await query(env, 'SELECT * FROM friend_invites'), []);
   });

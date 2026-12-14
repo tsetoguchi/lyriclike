@@ -20,6 +20,7 @@ import {
   BASE_URL, GOOD_PASSWORD, addSession, events, latestToken, makeEnv, post, query, stubServices,
   turnstileToken,
 } from './support/auth-harness.mjs';
+import { purgeAfterGrace } from './support/account-purge.mjs';
 
 const PAGE = 'alice-page';
 const TITLE = 'Our song';
@@ -68,7 +69,12 @@ const savePage = (sid, json, id = PAGE) => call(lyricById, 'PUT', `/api/lyrics/$
 const renamePage = (sid, title) => call(lyricById, 'PATCH', `/api/lyrics/${PAGE}`, { sid, json: { title } });
 const deletePage = sid => call(lyricById, 'DELETE', `/api/lyrics/${PAGE}`, { sid });
 const listPages = sid => call(lyricList, 'GET', '/api/lyrics', { sid });
-const deleteAccount = sid => call(account, 'DELETE', '/api/account', { sid });
+// Asks for the deletion, then runs the nightly wipe as if the 14 days had passed.
+async function deleteAccount(sid) {
+  const response = await call(account, 'DELETE', '/api/account', { sid });
+  await purgeAfterGrace(env);
+  return response;
+}
 
 async function storedPage() {
   return (await query(env, 'SELECT * FROM lyrics WHERE id = ?', PAGE))[0] || null;

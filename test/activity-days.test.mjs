@@ -13,6 +13,7 @@ import * as account from '../functions/api/account.js';
 import * as page from '../functions/api/lyrics/[id].js';
 import * as me from '../functions/api/me.js';
 import { BASE_URL, addGoogleUser, addSession, makeEnv, query } from './support/auth-harness.mjs';
+import { purgeAfterGrace } from './support/account-purge.mjs';
 
 const TOKEN = 'a'.repeat(64);
 const IOS_APP = { Origin: 'capacitor://localhost', 'X-LyricLike-Client': 'app', Authorization: `Bearer ${TOKEN}` };
@@ -149,6 +150,7 @@ describe('daily activity', () => {
     });
 
     const response = await run(account.onRequestDelete, request);
+    await purgeAfterGrace(env);
 
     assert.equal(response.status, 200);
     assert.deepEqual(await query(env, 'SELECT * FROM activity_days'), []);

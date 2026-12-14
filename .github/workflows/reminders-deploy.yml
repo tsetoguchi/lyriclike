@@ -1,8 +1,9 @@
 name: Deploy the reminders Worker
 
-# Deploys reminders/, the daily "your song is waiting" email, when anything it
-# is built from changes on main, once the tests pass. It has no preview copy:
-# its cron would email real people from the preview database's accounts.
+# Deploys reminders/, the daily account wipe and "your song is waiting"
+# email, when anything it is built from changes on main, once the tests pass.
+# It has no preview copy: its cron would email real people from the preview
+# database's accounts.
 #
 # Uses the same repo secret and variable as the room's deploy:
 # CLOUDFLARE_WORKERS_TOKEN and CLOUDFLARE_ACCOUNT_ID.
@@ -13,6 +14,9 @@ on:
     paths:
       - 'reminders/**'
       - 'functions/_reminders.js'
+      - 'functions/_account-deletion.js'
+      - 'functions/_event-hook.js'
+      - 'functions/_event-outbox.js'
       - 'functions/_email.js'
       - 'functions/_ratelimit.js'
       - 'functions/_shared.js'
