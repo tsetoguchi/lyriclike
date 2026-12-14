@@ -700,14 +700,12 @@ header .nav-icon circle {
   display: none;
 }
 
-/* Copy link, and Leave for a co-writer, sit on the left like the link button
-   in Google Docs; Done or Share sits on the right. */
+/* Leave, for a co-writer, sits on the left; Done or Share sits on the right. */
 .share-actions #share-done,
 .share-actions #share-submit {
   margin-left: auto;
 }
 
-.share-copy[hidden],
 .share-actions [hidden] {
   display: none;
 }
@@ -989,8 +987,7 @@ header .nav-icon circle {
   transition: opacity var(--duration-fast) var(--ease-standard);
 }
 
-.tip-btn:focus-visible .tip-btn-label,
-.tip-btn.is-copied .tip-btn-label {
+.tip-btn:focus-visible .tip-btn-label {
   opacity: 1;
 }
 

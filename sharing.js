@@ -29,14 +29,13 @@
   const TYPING_QUIET_MS = 5 * 1000;
   const SLOW_AFTER_MS = 2 * 60 * 1000;
   const STOP_AFTER_MS = 15 * 60 * 1000;
-  const COPIED_LABEL_MS = 2000;
   // How long the dialog waits for its people list before showing anyway, so
   // a slow connection still answers the click.
   const OPEN_WAIT_MS = 600;
   const HTTP_OK = 200;
 
   const TEXT = Object.freeze({
-    LOG_IN_TO_SEE: 'Log in to see the page that was shared with you.',
+    LOG_IN_TO_SEE: 'Log in or sign up with the email this page was shared with, to see it.',
     SIGN_UP_TO_SEE: 'Create a free account with the email the page was shared with, to see it.',
     NOT_AVAILABLE: "This page isn't available to this account. If it was shared with you "
       + 'under another email, log in with that one.',
@@ -44,9 +43,10 @@
       + 'email to see it.',
     signUpWith: to => `This page was shared with ${to}. Sign up with that email to see it.`,
     logInWith: to => `This page was shared with ${to}. Log in with that email to see it.`,
-    NOT_EMAILED: "Shared, but we couldn't email them today. "
-      + 'Copy the link and send it to them yourself.',
-    SEND_IT_YOURSELF: 'Copy the link and send it to them yourself.',
+    // The page opens only for the account with that address, so the words
+    // name the address instead of offering a link to pass on.
+    notEmailed: (email, site) => "They're added, but we couldn't email them today. "
+      + `Tell them to log in at ${site} with ${email}.`,
     LOAD_FAILED: "Couldn't load who has this page.",
     FAILED: 'Something went wrong. Try again.',
     STOP_QUESTION: "You won't get an email when someone shares a LyricLike page with this "
@@ -153,7 +153,6 @@
   const form = byId('share-form');
   const emailInput = byId('share-email');
   const submitButton = byId('share-submit');
-  const copyButton = byId('share-copy');
 
   const noteElement = byId('share-note');
   let shareNote = '';
@@ -177,7 +176,6 @@
   }
 
   let dialogPage = null;
-  let copyLink = '';
   let returnFocusTo = null;
 
   // What happened after Share or Remove. Errors read in red; a success is a
@@ -193,28 +191,9 @@
     submitButton.classList.toggle('is-ready', Boolean(emailInput.value.trim()));
   }
 
-  // The link only opens for people on the page, so it is offered once
-  // someone is.
-  function showCopyLink(page, hasPeople) {
-    copyLink = hasPeople ? `${window.NativeShell.siteOrigin}/#shared=${page.id}` : '';
-    copyButton.hidden = !hasPeople;
-    byId('share-copy-label').textContent = 'Copy link';
-  }
-
-  // Names the daily limit that stopped the invite email. The number comes from
-  // the server, so the words never drift from the real limit.
-  function notEmailedText(limit) {
-    const perDay = limit && limit.per_day;
-    if (!perDay) return TEXT.NOT_EMAILED;
-    if (limit.reason === 'address') {
-      return `Shared, but we didn't email them. They've already gotten ${perDay} invite `
-        + `emails today, the daily limit. ${TEXT.SEND_IT_YOURSELF}`;
-    }
-    if (limit.reason === 'sender') {
-      return `Shared, but we didn't email them. You've sent ${perDay} invite emails `
-        + `today, the daily limit. ${TEXT.SEND_IT_YOURSELF}`;
-    }
-    return TEXT.NOT_EMAILED;
+  // "lyriclike.com" on the live site: the host this app is served from.
+  function siteName() {
+    return new URL(window.NativeShell.siteOrigin).host.replace(/^www\./, '');
   }
 
   // Shows once the people list is in, so the dialog opens at its full size
@@ -227,7 +206,6 @@
     emailInput.value = '';
     submitButton.disabled = false;
     updateActions();
-    showCopyLink(dialogPage, false);
     showResult('');
     setInviteFormHidden(true);
     setHidden('share-leave', true);
@@ -328,7 +306,6 @@
     setHidden('share-people-label', !isOwner);
     setHidden('share-leave', isOwner);
     setHidden('share-people-block', data.people.length === 0);
-    showCopyLink(page, data.people.length > 0);
 
     const myEmail = window.currentUser ? String(window.currentUser.email || '').toLowerCase() : '';
     list.innerHTML = '';
@@ -407,7 +384,7 @@
         trackEvent('page_shared');
         window.AppHaptics.success();
         if (data.emailed) showResult(`Shared with ${data.email}.`);
-        else showResult(notEmailedText(data.email_limit));
+        else showResult(TEXT.notEmailed(data.email, siteName()));
         // The page on the owner's screen goes live now, without a reload.
         const isOpenPageLive = data.live && page.id === openPage.id;
         if (isOpenPageLive) await openPage.goLiveAfterShare(page.id);
@@ -450,24 +427,8 @@
     OpenPage.remove({ id: page.id, title: page.title, shared: true, owner_name: page.ownerName });
   }
 
-  async function copyShareLink() {
-    try {
-      await navigator.clipboard.writeText(copyLink);
-      byId('share-copy-label').textContent = 'Copied';
-      copyButton.classList.add('is-copied');
-      setTimeout(() => {
-        byId('share-copy-label').textContent = 'Copy link';
-        copyButton.classList.remove('is-copied');
-      }, COPIED_LABEL_MS);
-    } catch {
-      // Shown in the message instead, for copying by hand.
-      showResult(copyLink);
-    }
-  }
-
   form.addEventListener('submit', sharePage);
   emailInput.addEventListener('input', updateActions);
-  copyButton.addEventListener('click', copyShareLink);
   byId('share-leave').addEventListener('click', leavePage);
   byId('share-done').addEventListener('click', closeShareDialog);
   byId('share-close').addEventListener('click', closeShareDialog);
