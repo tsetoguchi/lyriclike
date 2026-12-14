@@ -148,16 +148,14 @@ const randomSortOptionEl = rhymeSortMenuEl.querySelector('[data-order="random"]'
 // ── Restore session state ──
 
 // A switch flipping plays the light tap the system's own switches play.
-// haptics.js may be missing, or older than this file; then nothing plays.
 function tapSwitch() {
-  if (window.AppHaptics) window.AppHaptics.tap();
+  window.AppHaptics.tap();
 }
 
 // Readied as the finger touches, the tap plays the moment the click lands.
 // (The bar's switches are readied by switch-name-hold.js.)
 function readyTap() {
-  const haptics = window.AppHaptics;
-  if (haptics && typeof haptics.prepareTap === 'function') haptics.prepareTap();
+  window.AppHaptics.prepareTap();
 }
 
 // The bar's two places, the sidebar and a new page, tap the same way, so
