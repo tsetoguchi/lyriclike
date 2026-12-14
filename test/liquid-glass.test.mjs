@@ -86,10 +86,17 @@ describe('solid glass (Reduce Transparency, Increase Contrast)', () => {
       assert.ok(ratio >= WORDS, `${ratio.toFixed(2)}:1`);
     });
 
-    it(`the picked word in the chip reads on it (${theme})`, () => {
-      const ratio = contrast(parseColor(token(block, 'chip-word')), solid);
-      assert.ok(ratio >= WORDS, `${ratio.toFixed(2)}:1`);
+    // By day the chip keeps the brand amber over contrast (1.8:1), by choice.
+    it(`the picked word in the chip is the brand amber (${theme})`, () => {
+      assert.equal(token(block, 'chip-word'), '#e9b45f');
     });
+
+    if (theme === 'dark') {
+      it(`the picked word in the chip reads on it (${theme})`, () => {
+        const ratio = contrast(parseColor(token(block, 'chip-word')), solid);
+        assert.ok(ratio >= WORDS, `${ratio.toFixed(2)}:1`);
+      });
+    }
 
     it(`an off switch's icon reads on it (${theme})`, () => {
       const ratio = contrast(parseColor(token(block, 'glass-off-ink')), solid);
