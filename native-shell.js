@@ -42,6 +42,9 @@
   // follows the same rule as sharing.js's PAGE_ID_PATTERN.
   const OPEN_PATH_PATTERN = /^\/open\/([A-Za-z0-9-]{1,64})\/?$/;
   const FROM_PATTERN = /^[a-z]{1,20}$/;
+  // iOS's Reduce Transparency, as the ReduceTransparency plugin reports it.
+  const REDUCE_TRANSPARENCY_EVENT = 'reduceTransparencyChange';
+  const REDUCE_TRANSPARENCY_CLASS = 'reduce-transparency';
 
   function isSameSite(url, pageUrl) {
     return url.protocol === pageUrl.protocol && url.host === pageUrl.host;
@@ -305,6 +308,24 @@
     };
   }
 
+  // WebKit has no media query for Reduce Transparency, so the app asks iOS
+  // and marks the page; tokens.css turns the glass solid under the mark. It
+  // follows the switch while the app is open. A build without the plugin
+  // keeps the glass.
+  function followReduceTransparency(plugin, rootElement) {
+    if (!plugin) return;
+    const mark = (state) => {
+      rootElement.classList.toggle(REDUCE_TRANSPARENCY_CLASS, Boolean(state && state.reduceTransparency));
+    };
+    Promise.resolve()
+      .then(() => plugin.reduceTransparency())
+      .then(mark)
+      .catch(() => {});
+    Promise.resolve()
+      .then(() => plugin.addListener(REDUCE_TRANSPARENCY_EVENT, mark))
+      .catch(() => {});
+  }
+
   function isNativeApp() {
     const { Capacitor } = globalThis;
     return Boolean(Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
@@ -327,6 +348,7 @@
     openLinksInSystemBrowser({ document: globalThis.document, pageUrl, browser });
     app.addListener('appUrlOpen', event => finishGoogleSignIn(event.url, context));
     app.addListener('appUrlOpen', event => openPageLink(event.url));
+    followReduceTransparency(globalThis.Capacitor.Plugins.ReduceTransparency, globalThis.document.documentElement);
     const platform = globalThis.Capacitor.getPlatform();
     root.NativeShell = {
       isNative: true,
@@ -390,6 +412,7 @@
   const NativeShell = {
     API_ORIGIN, toApiUrl, externalTargetFor, createTokenStore, createApiFetch, rememberSession,
     startGoogleSignIn, finishGoogleSignIn, startAppleSignIn, openLiveSocket, pageLinkHash,
+    followReduceTransparency,
   };
   if (typeof module === 'object' && module.exports) {
     module.exports = NativeShell;

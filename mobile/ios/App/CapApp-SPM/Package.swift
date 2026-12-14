@@ -19,7 +19,8 @@ let package = Package(
         .package(name: "CapacitorPreferences", path: "../../../node_modules/@capacitor/preferences"),
         .package(name: "CapacitorStatusBar", path: "../../../node_modules/@capacitor/status-bar"),
         .package(name: "LyriclikeAppStore", path: "../../../plugins/app-store"),
-        .package(name: "LyriclikeAppleSignIn", path: "../../../plugins/apple-sign-in")
+        .package(name: "LyriclikeAppleSignIn", path: "../../../plugins/apple-sign-in"),
+        .package(name: "LyriclikeReduceTransparency", path: "../../../plugins/reduce-transparency")
     ],
     targets: [
         .target(
@@ -34,7 +35,8 @@ let package = Package(
                 .product(name: "CapacitorPreferences", package: "CapacitorPreferences"),
                 .product(name: "CapacitorStatusBar", package: "CapacitorStatusBar"),
                 .product(name: "LyriclikeAppStore", package: "LyriclikeAppStore"),
-                .product(name: "LyriclikeAppleSignIn", package: "LyriclikeAppleSignIn")
+                .product(name: "LyriclikeAppleSignIn", package: "LyriclikeAppleSignIn"),
+                .product(name: "LyriclikeReduceTransparency", package: "LyriclikeReduceTransparency")
             ]
         )
     ]

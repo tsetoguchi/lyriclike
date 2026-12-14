@@ -23,10 +23,6 @@
   --accent-wash: rgba(233, 180, 95, 0.10);  /* active-page tint */
   --accent-wash-strong: rgba(233, 180, 95, 0.16);  /* behind the picked word */
   --accent-border: rgba(233, 180, 95, 0.45);  /* the rim of a switch that is on */
-  /* A phone bar switch that is on: a solid amber chip (10.3:1 on the desk)
-     with dark ink on it (9.4:1). */
-  --bar-switch-on-fill: var(--accent);
-  --bar-switch-on-ink: var(--on-accent);
   --hover-dim: brightness(0.85); /* an amber button under the pointer */
   --on-accent: #141922;         /* text on solid amber (9.6:1) */
   --picked-fill: var(--accent-wash-strong);  /* the box behind the picked word */
@@ -374,6 +370,46 @@
   --bar-chip-hover: #242b38;
   --bar-ink-off: #8b96a6;
   --bar-ink-on: #eef1f6;
+  /* Liquid glass: the phone's floating buttons (the bottom bar's two pills,
+     the rhymes chip, Invite, Share, History, the rhymes screen's X and the
+     versions screens' buttons) are clear glass, as in iOS 26, so the words
+     behind show through, softly blurred. The blur is
+     light on purpose: a strong one turns thin letters into flat grey and the
+     glass looks solid. Glass that holds words takes a thicker tint. The shine
+     is a sheen that is brighter at the top and an edge that catches light on
+     two corners. Reduce Transparency and Increase Contrast swap in the solid
+     fill (the end of this file). */
+  --glass-tint: rgb(20 25 34 / 0.22);
+  --glass-tint-text: rgb(20 25 34 / 0.45);
+  --glass-solid: var(--bar-fill);
+  --glass-blur: blur(3px) saturate(180%);
+  --glass-blur-text: blur(4px) saturate(180%);
+  --glass-sheen: linear-gradient(180deg, rgb(255 255 255 / 0.10), rgb(255 255 255 / 0.02) 55%, rgb(255 255 255 / 0.05));
+  --glass-edge: linear-gradient(135deg, rgb(255 255 255 / 0.50), rgb(255 255 255 / 0.10) 32%, rgb(255 255 255 / 0.04) 68%, rgb(255 255 255 / 0.30));
+  --glass-depth: inset 0 1px 1px rgb(255 255 255 / 0.14), inset 0 -1px 2px rgb(0 0 0 / 0.22), 0 8px 24px rgb(0 0 0 / 0.38);
+  /* Glass drops the hairline a button had: the edge light draws its rim.
+     The versions screens come from the paid add-on, which loads live, so
+     they fall back to the hairline in an app build that lacks this. */
+  --glass-line: transparent;
+  /* The one main action on a screen (Restore) is amber glass, as iOS tints
+     its main button, with dark words on it. */
+  --glass-prominent: rgb(233 180 95 / 0.88);
+  /* A bar switch that is on: a lighter pill inside the glass and an amber
+     icon, as Apple Music marks its picked tab. The dots fill in too. */
+  --glass-on: rgb(255 255 255 / 0.12);
+  --glass-on-ink: var(--accent);
+  --bar-switch-on-fill: var(--glass-on);
+  --bar-switch-on-ink: var(--glass-on-ink);
+  --glass-off-ink: #b3bdca;
+  /* The chip's quiet words, a step brighter than --ink-faded: they sit on
+     glass, not on the desk. */
+  --glass-quiet-ink: #d3dae4;
+  /* The picked word named in the rhymes chip. */
+  --chip-word: var(--accent);
+  /* The page under the phone bar fades only part way, so the words still
+     show behind the glass, the way Apple's bars soften what scrolls under. */
+  --bar-fade-mid: color-mix(in srgb, var(--paper) 40%, transparent);
+  --bar-fade-end: color-mix(in srgb, var(--paper) 55%, transparent);
   /* A step under --text-subhead: the bar's words sit quieter than the lyrics. */
   --bar-text: calc(14 * var(--type-unit));
   --panel-radius: 24px;
@@ -504,10 +540,6 @@
   --picked-fill: var(--accent);
   --picked-ink: var(--on-accent);
   --accent-border: rgba(233, 180, 95, 0.9);
-  /* Solid amber is only 1.8:1 on the light page, too faint to read as on,
-     so a bar switch that is on is a slate chip by day (12:1), paper icon. */
-  --bar-switch-on-fill: var(--ink);
-  --bar-switch-on-ink: var(--desk);
   --hover-dim: brightness(0.92);
   --on-accent: #141922;
 
@@ -549,6 +581,21 @@
   --bar-chip-hover: oklch(97.6% 0.006 85);
   --bar-ink-off: oklch(50% 0.02 255);
   --bar-ink-on: var(--ink);
+  /* Daylight glass is white. Amber is only 1.8:1 on it, so a switch that
+     is on keeps the ink colour and a darker pill. */
+  --glass-tint: rgb(255 255 255 / 0.32);
+  --glass-tint-text: rgb(255 255 255 / 0.55);
+  --glass-solid: var(--paper-card);
+  --glass-sheen: linear-gradient(180deg, rgb(255 255 255 / 0.45), rgb(255 255 255 / 0.08) 60%, rgb(255 255 255 / 0.18));
+  --glass-edge: linear-gradient(135deg, rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.40) 35%, rgb(255 255 255 / 0.25) 65%, rgb(255 255 255 / 0.85));
+  --glass-depth: inset 0 1px 1px rgb(255 255 255 / 0.7), 0 0 0 0.5px oklch(27% 0.02 255 / 0.14), 0 6px 20px oklch(30% 0.02 70 / 0.16);
+  --glass-on: oklch(27% 0.02 255 / 0.10);
+  --glass-on-ink: var(--ink);
+  --glass-off-ink: oklch(45% 0.02 255);
+  --glass-quiet-ink: oklch(35% 0.02 255);
+  /* Amber words are 1.8:1 on a light chip, so the chip names the picked
+     word in a deep amber: 6.3:1 at worst over the amber highlight. */
+  --chip-word: oklch(40% 0.11 70);
 
   /* Rhyme words and scheme letters: the same hues, deepened until each
      reads as a letter on a rhyme chip, hovered too (4.5:1 on the hover
@@ -590,4 +637,38 @@
   --google-text: #1f1f1f;
   --apple-fill: #000000;
   --apple-text: #ffffff;
+}
+
+/* Reduce Transparency (iOS Settings > Accessibility > Display & Text Size)
+   and Increase Contrast turn the glass solid: no blur, no sheen. Browsers
+   that know the setting say so in the media query; WebKit doesn't, so the
+   iPhone app reads it from iOS and marks the page (native-shell.js). The
+   class rule comes last so it outranks the light theme's glass. */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :root,
+  :root[data-theme="light"] {
+    --glass-tint: var(--glass-solid);
+    --glass-tint-text: var(--glass-solid);
+    --glass-blur: none;
+    --glass-blur-text: none;
+    --glass-sheen: none;
+    --glass-prominent: var(--accent);
+  }
+}
+
+:root.reduce-transparency,
+:root.reduce-transparency[data-theme="light"] {
+  --glass-tint: var(--glass-solid);
+  --glass-tint-text: var(--glass-solid);
+  --glass-blur: none;
+  --glass-blur-text: none;
+  --glass-sheen: none;
+  --glass-prominent: var(--accent);
+}
+
+/* Increase Contrast also draws a real line round each glass button. */
+@media (prefers-contrast: more) {
+  :root {
+    --glass-line: var(--ink-border);
+  }
 }
