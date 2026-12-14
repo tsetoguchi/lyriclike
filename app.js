@@ -1966,6 +1966,20 @@ if (document.fonts && document.fonts.ready) {
 lyricsAreaEl.addEventListener('scroll', handleEditorScrollForNav, { passive: true });
 lyricsAreaEl.addEventListener('scroll', updateEditorFade, { passive: true });
 
+// Another page starts at its top. The editor box stays the same box from page
+// to page, so without this it kept the last page's scroll. Reopening the app
+// on a page puts its old spot back after this (reopen-spot.js). Behind the
+// phone's Rhymes tab the box is hidden, and a hidden box can't be scrolled
+// but keeps its old spot, so it shows for the moment of the scroll; nothing
+// paints in between.
+document.addEventListener('page-changed', function scrollNewPageToTop() {
+  const lyricsPanel = lyricsAreaEl.closest('.lyrics-panel');
+  const isHidden = lyricsAreaEl.getClientRects().length === 0;
+  if (isHidden) lyricsPanel.style.display = 'flex';
+  lyricsAreaEl.scrollTop = 0;
+  if (isHidden) lyricsPanel.style.display = '';
+});
+
 resultsEl.addEventListener('click', function handleResultsClick(event) {
   const clicked = event.target;
 
