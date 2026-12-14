@@ -63,6 +63,15 @@ describe('privacy page', () => {
     assert.match(findSection(html, DELETING_HEADING), /without your name/);
   });
 
+  // Regression: ISSUE-001 — privacy page put the account menu top right; on the website it's in the sidebar
+  // Found by /qa on 2026-12-14
+  // Report: qa-2026-12-14/run-20261214T055722Z/qa-report-lyriclike-com-2026-12-14.md
+  it('gives the same delete path as the delete-account page, with no stale menu spot', () => {
+    const section = findSection(html, DELETING_HEADING);
+    assert.doesNotMatch(section, /top right/);
+    assert.match(section, /<strong>Account<\/strong>, then <strong>Delete account<\/strong>/);
+  });
+
   it('names the iOS and Android apps', () => {
     assert.match(html, /iOS/);
     assert.match(html, /Android/);
