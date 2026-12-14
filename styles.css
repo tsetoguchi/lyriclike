@@ -7193,10 +7193,42 @@ body.signed-in .sidebar-links {
     border-radius: var(--radius-pill);
     font-size: var(--text-callout);
     font-weight: var(--weight-bold);
+    border: var(--hairline) solid var(--glass-line);
+    -webkit-backdrop-filter: var(--glass-blur-text);
+    backdrop-filter: var(--glass-blur-text);
+    box-shadow: var(--glass-depth);
   }
 
+  /* Glass, like every other phone button. Nothing scrolls under the start
+     screen, so the glass shows only its shine and edge; it is here so the
+     first screen of the day matches the editor that follows. Notebook is
+     word glass, as Changes is on the versions screen. */
   #hub-notebook-btn {
-    background: var(--ink-wash);
+    background: var(--glass-sheen), var(--glass-tint-text);
+    color: var(--glass-quiet-ink);
+  }
+
+  /* Create is the screen's one main action, so it is amber glass with dark
+     words, as Restore is. Amber words on an amber wash were 1.6:1 in
+     daylight. */
+  #hub-create-btn {
+    background: var(--glass-sheen), var(--glass-prominent);
+    color: var(--on-accent);
+  }
+
+  /* The glass's bright edge, as on the bottom bar's pills. ::after is
+     taken by the tap target below. */
+  .hub-pill::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    padding: var(--hairline);
+    border-radius: inherit;
+    background: var(--glass-edge);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
   }
 
   /* Each gets at least a full tap target, whatever height it is drawn at. */
