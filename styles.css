@@ -2227,8 +2227,9 @@ header .nav-icon circle {
     border-radius: var(--radius-pill);
     color: var(--ink-faded);
     cursor: pointer;
+    /* The scale is its press (press-state.js, at the end of this file). */
     transition: background var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard),
-      opacity var(--duration-base) var(--ease-standard);
+      opacity var(--duration-base) var(--ease-standard), scale var(--duration-press-now) var(--ease-press-now);
   }
 
   .rhymes-close-btn:hover {
@@ -2307,6 +2308,8 @@ header .nav-icon circle {
     font-family: var(--font-ui);
     cursor: pointer;
     animation: rhymes-chip-arrive var(--duration-base) var(--ease-pop);
+    /* A finger on a touch screen grows it (press-state.js). */
+    transition: scale var(--duration-press-now) var(--ease-press-now);
   }
 
   .rhymes-chip-text {
@@ -3555,6 +3558,9 @@ body:not(.signed-in) .invite-btn {
     backdrop-filter: var(--glass-blur-text);
     border-color: var(--glass-line);
     box-shadow: var(--glass-depth);
+    /* The scale is its press (press-state.js, at the end of this file). */
+    transition: all var(--duration-fast) var(--ease-standard),
+      scale var(--duration-press-now) var(--ease-press-now);
   }
 }
 
@@ -6482,6 +6488,9 @@ body.signed-in .sidebar-links {
     backdrop-filter: var(--glass-blur-text);
     border-color: var(--glass-line);
     box-shadow: var(--glass-depth);
+    /* The scale is its press (press-state.js, at the end of this file). */
+    transition: all var(--duration-fast) var(--ease-standard),
+      scale var(--duration-press-now) var(--ease-press-now);
   }
 
   .page-actions-phone:not([hidden]) {
@@ -6845,6 +6854,8 @@ body.signed-in .sidebar-links {
     -webkit-backdrop-filter: var(--glass-blur);
     backdrop-filter: var(--glass-blur);
     box-shadow: var(--glass-depth);
+    /* A pill swells while a button in it is pressed (at the end of this file). */
+    transition: scale var(--duration-press-now) var(--ease-press-now);
   }
 
   /* The glass's bright edge: a 1px ring cut out of the edge's light, which
@@ -6897,10 +6908,16 @@ body.signed-in .sidebar-links {
   }
 
   .bar-places > .toggle-btn {
+    position: relative;
+    /* Its press light sits behind the icon (at the end of this file). */
+    isolation: isolate;
     width: var(--bar-switch-width);
     min-width: var(--tap-target);
     padding: 0;
     color: var(--ink);
+    /* The scale is its press (press-state.js, at the end of this file). */
+    transition: all var(--duration-fast) var(--ease-standard),
+      scale var(--duration-press-now) var(--ease-press-now);
   }
 
   .bar-places .nav-label {
@@ -6939,6 +6956,9 @@ body.signed-in .sidebar-links {
      list; their names stay for screen readers, and holding one shows its
      name (switch-name-hold.js). */
   .bar-switches > .toggle-btn {
+    position: relative;
+    /* Its on pill and press light sit behind the icon. */
+    isolation: isolate;
     width: var(--bar-switch-width);
     padding: 0;
     /* A held press shows the name, so the page mustn't scroll or show the
@@ -6974,8 +6994,32 @@ body.signed-in .sidebar-links {
   }
 
   .bar-switches > .toggle-btn.active {
-    background: var(--bar-switch-on-fill);
     color: var(--bar-switch-on-ink);
+  }
+
+  /* The on pill is a layer of its own, so it can grow without the icon: as
+     a switch turns on, the pill grows in from --glass-grow-from on the
+     reshape spring, the way iOS glass changes shape, and turning off it
+     shrinks away quicker. */
+  .bar-switches > .toggle-btn::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: var(--bar-switch-on-fill);
+    opacity: 0;
+    scale: var(--glass-grow-from);
+    pointer-events: none;
+    transition: scale var(--duration-fast) var(--ease-exit),
+      opacity var(--duration-fast) var(--ease-standard);
+  }
+
+  .bar-switches > .toggle-btn.active::before {
+    opacity: 1;
+    scale: 1;
+    transition: scale var(--duration-glass-reshape) var(--ease-glass-reshape),
+      opacity var(--duration-fast) var(--ease-standard);
   }
 
   /* A second sign that needs no color: the dots are hollow while off and
@@ -7006,10 +7050,29 @@ body.signed-in .sidebar-links {
     font-size: var(--text-footnote);
     white-space: nowrap;
     pointer-events: none;
+    /* It grows up out of the switch on the reshape spring, the way iOS
+       glass grows into a menu, and fades in. iOS also unblurs the words;
+       a blur here cost 2-3 slow frames each time with the CPU slowed 4x
+       (tools/glass-press-check.mjs), so it only fades. */
+    transform-origin: 50% 100%;
+    animation: switch-name-grow var(--duration-glass-reshape) var(--ease-glass-reshape),
+      switch-name-fade var(--duration-glass-press) var(--ease-standard);
   }
 
   .switch-name[hidden] {
     display: none;
+  }
+
+  @keyframes switch-name-grow {
+    from {
+      scale: var(--glass-grow-from);
+    }
+  }
+
+  @keyframes switch-name-fade {
+    from {
+      opacity: 0;
+    }
   }
 
   .bottom-nav .toggle-btn:not(.active):hover {
@@ -7024,6 +7087,11 @@ body.signed-in .sidebar-links {
     forced-color-adjust: none;
     background: Highlight;
     color: HighlightText;
+  }
+
+  /* The on pill would tint the highlight. */
+  .bar-switches > .toggle-btn::before {
+    display: none;
   }
 }
 
@@ -7189,6 +7257,8 @@ body.signed-in .sidebar-links {
     align-items: center;
     gap: var(--space-2);
     height: var(--hub-pill-height);
+    /* A full tap target, whatever height the pill is drawn at. */
+    min-height: var(--tap-target);
     padding: 0 var(--space-5);
     border-radius: var(--radius-pill);
     font-size: var(--text-callout);
@@ -7216,9 +7286,9 @@ body.signed-in .sidebar-links {
     color: var(--on-accent);
   }
 
-  /* The glass's bright edge, as on the bottom bar's pills. ::after is
-     taken by the tap target below. */
-  .hub-pill::before {
+  /* The glass's bright edge, as on the bottom bar's pills. ::before is the
+     press light (data-glass-press in index.html). */
+  .hub-pill::after {
     content: "";
     position: absolute;
     inset: 0;
@@ -7229,17 +7299,6 @@ body.signed-in .sidebar-links {
     -webkit-mask-composite: xor;
     mask-composite: exclude;
     pointer-events: none;
-  }
-
-  /* Each gets at least a full tap target, whatever height it is drawn at. */
-  .hub-pill::after {
-    content: "";
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 50%;
-    height: var(--tap-target);
-    transform: translateY(-50%);
   }
 
   .hub-pill-icon {
@@ -7497,6 +7556,8 @@ body.signed-in .sidebar-links {
     border-radius: var(--radius-pill);
     box-shadow: var(--glass-depth);
     color: var(--glass-quiet-ink);
+    /* The scale is its press (press-state.js, at the end of this file). */
+    transition: scale var(--duration-press-now) var(--ease-press-now);
   }
 
   .main.show-rhymes .rhymes-close-btn svg,
@@ -7549,33 +7610,156 @@ body.signed-in .sidebar-links {
 .bar-switches > .toggle-btn,
 .bar-places > .toggle-btn,
 .rhymes-close-btn,
+.invite-btn-panel,
+.page-meta .toggle-btn:not(.sign-in-btn-phone),
+[data-glass-press],
 .rhyme-word,
 .lyrics-list-item,
 .sidebar-item {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Held buttons sink over the hold and spring back on letting go. Their own
-   rules time the scale from these two: the spring at rest, the hold while
-   pressed. */
+/* Glass grows on the press spring the moment a finger lands, and springs
+   back on letting go. Each button's own rule times its scale from these
+   two, which swap when the finger lands. A bar pill swells under a
+   pressed button. An extension's own glass buttons (the versions screens)
+   take the same look from data-glass-press: "icon" for a circle, "word"
+   for glass with words. Each must be positioned, for its light. */
 .rhymes-chip,
-.bar-switches > .toggle-btn {
-  --duration-press-now: var(--duration-press-release);
-  --ease-press-now: var(--ease-press-release);
+.bar-switches,
+.bar-switches > .toggle-btn,
+.bar-places,
+.bar-places > .toggle-btn,
+.rhymes-close-btn,
+.invite-btn-panel,
+.page-meta .toggle-btn:not(.sign-in-btn-phone),
+[data-glass-press] {
+  --duration-press-now: var(--duration-glass-reshape);
+  --ease-press-now: var(--ease-glass-reshape);
 }
 
 .rhymes-chip.is-pressing,
-.bar-switches > .toggle-btn.is-pressing {
-  --duration-press-now: var(--duration-hold);
-  --ease-press-now: var(--ease-press);
-  scale: var(--press-scale);
+.bar-switches > .toggle-btn.is-pressing,
+.bar-places > .toggle-btn.is-pressing,
+.rhymes-close-btn.is-pressing,
+.invite-btn-panel.is-pressing,
+.page-meta .toggle-btn:not(.sign-in-btn-phone).is-pressing,
+[data-glass-press].is-pressing {
+  --duration-press-now: var(--duration-glass-press);
+  --ease-press-now: var(--ease-glass-press);
 }
 
-/* Icon buttons dim at once and fade back, like iOS bar buttons. */
-.bar-places > .toggle-btn.is-pressing,
-.main .rhymes-close-btn.is-pressing {
-  opacity: var(--press-dim);
-  transition: none;
+[data-glass-press] {
+  isolation: isolate;
+  transition: scale var(--duration-press-now) var(--ease-press-now);
+}
+
+.rhymes-close-btn.is-pressing,
+[data-glass-press="icon"].is-pressing {
+  scale: var(--glass-grow-icon);
+}
+
+.rhymes-chip.is-pressing,
+[data-glass-press="word"].is-pressing {
+  scale: var(--glass-grow-word);
+}
+
+.bar-switches > .toggle-btn.is-pressing,
+.bar-places > .toggle-btn.is-pressing {
+  scale: var(--glass-grow-item);
+}
+
+/* Apart from the rest: Safari before 15.4 can't read :has(), and would
+   drop every selector in a rule that holds one. */
+.bar-switches:has(> .is-pressing),
+.bar-places:has(> .is-pressing) {
+  --duration-press-now: var(--duration-glass-press);
+  --ease-press-now: var(--ease-glass-press);
+  scale: var(--glass-grow-bar);
+}
+
+/* The press light (tokens.css says why it is low): a layer behind the icon
+   or words, lit with the press and faded off a little slower. Icons take a
+   wash; glass with words lights only its rim. */
+[data-glass-press]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--duration-base) var(--ease-standard);
+}
+
+[data-glass-press="icon"]::before {
+  background: var(--glass-press-light);
+}
+
+[data-glass-press="word"]::before {
+  box-shadow: var(--glass-press-rim);
+}
+
+[data-glass-press].is-pressing::before {
+  opacity: 1;
+  transition: opacity var(--duration-glass-press) var(--ease-glass-press);
+}
+
+/* The phone's own glass. On a wider screen these are not glass, and a
+   finger only grows the chip and the X. */
+@media (max-width: 768px) {
+  .page-meta .toggle-btn:not(.sign-in-btn-phone).is-pressing {
+    scale: var(--glass-grow-icon);
+  }
+
+  .invite-btn-panel.is-pressing {
+    scale: var(--glass-grow-word);
+  }
+
+  .rhymes-chip,
+  .rhymes-close-btn,
+  .invite-btn-panel,
+  .page-meta .toggle-btn:not(.sign-in-btn-phone) {
+    isolation: isolate;
+  }
+
+  .rhymes-chip::before,
+  .rhymes-close-btn::before,
+  .invite-btn-panel::before,
+  .page-meta .toggle-btn:not(.sign-in-btn-phone)::before,
+  .bar-switches > .toggle-btn::after,
+  .bar-places > .toggle-btn::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--duration-base) var(--ease-standard);
+  }
+
+  .rhymes-close-btn::before,
+  .page-meta .toggle-btn:not(.sign-in-btn-phone)::before,
+  .bar-switches > .toggle-btn::after,
+  .bar-places > .toggle-btn::after {
+    background: var(--glass-press-light);
+  }
+
+  .rhymes-chip::before,
+  .invite-btn-panel::before {
+    box-shadow: var(--glass-press-rim);
+  }
+
+  .rhymes-chip.is-pressing::before,
+  .rhymes-close-btn.is-pressing::before,
+  .invite-btn-panel.is-pressing::before,
+  .page-meta .toggle-btn:not(.sign-in-btn-phone).is-pressing::before,
+  .bar-switches > .toggle-btn.is-pressing::after,
+  .bar-places > .toggle-btn.is-pressing::after {
+    opacity: 1;
+    transition: opacity var(--duration-glass-press) var(--ease-glass-press);
+  }
 }
 
 /* Rows and rhyme words take the wash at once and fade it off, like an iOS
@@ -7587,13 +7771,11 @@ body.signed-in .sidebar-links {
   transition: none;
 }
 
-/* Reduce Motion: a held button dims instead of sinking. The HIG asks for
-   scaling to give way to fades. */
+/* Reduce Motion: nothing grows (tokens.css sets every grow to 1), and a
+   held switch's name only fades in. The light still shows the press. */
 @media (prefers-reduced-motion: reduce) {
-  .rhymes-chip.is-pressing,
-  .bar-switches > .toggle-btn.is-pressing {
-    scale: none;
-    opacity: var(--press-dim);
+  .switch-name {
+    animation: switch-name-fade var(--duration-glass-press) var(--ease-standard);
   }
 }
 
