@@ -230,6 +230,8 @@ function loadFixtures() {
 }
 
 const api = () => startSwipe().window.SidebarSwipe;
+// The spring's own math is spring.js's; the sidebar springs on it.
+const springApi = () => startSwipe().window.Spring;
 
 // Samples every frame from t=0 at a steady speed, as [{ x, t }].
 function steady({ fromX = 0, speed, fromMs = 0, toMs }) {
@@ -242,18 +244,18 @@ describe('releaseVelocity', () => {
   it('reads the speed of the last 100ms, not the whole drag', () => {
     const slow = steady({ speed: 0.05, toMs: 500 });
     const flick = steady({ fromX: slow.at(-1).x, speed: 1.5, fromMs: 500, toMs: 600 });
-    const velocity = api().releaseVelocity([...slow, ...flick], 600);
+    const velocity = springApi().releaseVelocity([...slow, ...flick], 600);
     assert.ok(velocity > 1.2, `velocity ${velocity}`);
   });
 
   it('is zero when the finger stopped before letting go', () => {
     const fast = steady({ speed: 1.5, toMs: 100 });
-    const velocity = api().releaseVelocity([...fast, { x: fast.at(-1).x, t: 300 }], 300);
+    const velocity = springApi().releaseVelocity([...fast, { x: fast.at(-1).x, t: 300 }], 300);
     assert.equal(velocity, 0);
   });
 
   it('is negative for a drag left', () => {
-    assert.ok(api().releaseVelocity(steady({ speed: -0.8, toMs: 200 }), 200) < -0.7);
+    assert.ok(springApi().releaseVelocity(steady({ speed: -0.8, toMs: 200 }), 200) < -0.7);
   });
 });
 
@@ -290,7 +292,7 @@ describe('isOpenAfterRelease', () => {
 
 describe('springAt', () => {
   it('starts at the release speed, so the hand-off has no jump', () => {
-    const springAt = api().springAt;
+    const { springAt } = springApi();
     const first = springAt({ from: -150, to: 0, velocity: 0.9, elapsedMs: 0 });
     assert.equal(first.offset, -150);
     assert.equal(first.velocity, 0.9);
@@ -299,7 +301,7 @@ describe('springAt', () => {
   });
 
   it('comes to rest at its target without passing it from a standstill', () => {
-    const springAt = api().springAt;
+    const { springAt } = springApi();
     let peak = -Infinity;
     for (let t = 0; t <= 1000; t += FRAME_MS) peak = Math.max(peak, springAt({ from: -200, to: 0, velocity: 0, elapsedMs: t }).offset);
     assert.ok(peak <= 0);
@@ -309,7 +311,7 @@ describe('springAt', () => {
 
 describe('rubberBand', () => {
   it('gives less the further it is pulled, from nothing at the edge', () => {
-    const { rubberBand } = api();
+    const { rubberBand } = springApi();
     assert.equal(rubberBand(0, SIDEBAR_WIDTH), 0);
     const pulls = [20, 60, 120].map(over => rubberBand(over, SIDEBAR_WIDTH));
     assert.ok(pulls[0] < 20 && pulls[1] < 60 / 2 && pulls[2] < 120 / 2);
@@ -603,7 +605,7 @@ describe('the released spring on the compositor', () => {
     // No easing: the default runs straight between the spring's own keyframes.
     assert.equal(timing.easing, undefined);
     const stepMs = timing.duration / (shown.length - 1);
-    const fingerSpeed = swipe.window.SidebarSwipe.releaseVelocity(
+    const fingerSpeed = swipe.window.Spring.releaseVelocity(
       [...VIDEO.moves, VIDEO.end], VIDEO.end.t,
     );
     const firstSpeed = (shown[1] - shown[0]) / stepMs;
@@ -658,7 +660,7 @@ describe('the released spring on the compositor', () => {
     const swipe = releaseVideoSwipe();
     const spring = swipe.sidebarEl.slides[0];
     swipe.clock.now += 60;
-    const expected = swipe.window.SidebarSwipe.springAt({
+    const expected = swipe.window.Spring.springAt({
       from: translateOf(spring.keyframes[0]), to: 0, velocity: (translateOf(spring.keyframes[1]) - translateOf(spring.keyframes[0])) / (spring.timing.duration / (spring.keyframes.length - 1)),
       elapsedMs: 60,
     }).offset;
@@ -671,7 +673,7 @@ describe('the released spring on the compositor', () => {
     const swipe = releaseVideoSwipe();
     const spring = swipe.sidebarEl.slides[0];
     swipe.clock.now += 60;
-    const spot = swipe.window.SidebarSwipe.springAt({
+    const spot = swipe.window.Spring.springAt({
       from: translateOf(spring.keyframes[0]), to: 0,
       velocity: (translateOf(spring.keyframes[1]) - translateOf(spring.keyframes[0])) / (spring.timing.duration / (spring.keyframes.length - 1)),
       elapsedMs: 60,

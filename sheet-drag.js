@@ -185,17 +185,12 @@
       return;
     }
     ended.layers = makeLayers(ended, isClosed ? -Infinity : Math.min(0, from));
-    // A spring with nowhere to go rests at once, before start() returns.
-    let moving = null;
-    let hasRested = false;
-    moving = window.Spring.start({
+    spring = window.Spring.start({
       from, to: isClosed ? ended.height : 0, velocity, layers: ended.layers,
-      onRest: () => {
-        hasRested = true;
-        if (!moving || spring === moving) finish(ended, isClosed);
+      onRest: rested => {
+        if (spring === rested) finish(ended, isClosed);
       },
     });
-    if (!hasRested) spring = moving;
   }
 
   function onTouchEnd(event) {

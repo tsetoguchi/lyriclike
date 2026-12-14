@@ -19,9 +19,7 @@
   const LEAVE_TOKEN = '--sidebar-leave-share';
   // The spring is spring.js's and the finger's side swipe.js's, shared with
   // the rhymes' swipe (tab-swipe.js) so the two feel alike.
-  const {
-    releaseVelocity, isFlick, restingEnd, rubberBand, springAt, springPath,
-  } = window.Spring;
+  const { isFlick, restingEnd, rubberBand } = window.Spring;
   const DRAGGING_CLASS = 'sidebar-dragging';
 
   const sidebarEl = document.getElementById('sidebar');
@@ -281,17 +279,12 @@
   function settle(isOpen, velocity, isFromTap = false) {
     isEndOpen = isOpen;
     scrimEl.style.pointerEvents = isOpen ? 'auto' : 'none';
-    // A spring with nowhere to go rests at once, before start() returns.
-    let moving = null;
-    let hasRested = false;
-    moving = window.Spring.start({
+    spring = window.Spring.start({
       from: offset, to: isOpen ? 0 : -width, velocity, layers,
-      onRest: () => {
-        hasRested = true;
-        if (!moving || spring === moving) finish(isOpen, isFromTap);
+      onRest: rested => {
+        if (spring === rested) finish(isOpen, isFromTap);
       },
     });
-    if (!hasRested) spring = moving;
   }
 
   function onTouchEnd(event) {
@@ -322,6 +315,6 @@
   document.addEventListener('sidebar-change', springToTap);
 
   window.SidebarSwipe = {
-    releaseVelocity, isOpenAfterRelease, rubberBand, springAt, springPath, isShutting,
+    isOpenAfterRelease, isShutting,
   };
 })();
