@@ -11,7 +11,9 @@
 //   4. Nothing moving steps back.
 // Each was seen on an iPhone: closing a sidebar already shut flashed it
 // open and sprang it shut (making a page, opening an extension's panel),
-// and the rhymes chip rode up 54px after an extension's panel shut.
+// and the rhymes chip rode up 54px after an extension's panel shut, and the
+// Invite sheet jumped up whole and shook, as focusing its Copy button while
+// the sheet was still under the screen scrolled the dim behind it.
 // Frames in a headless browser come unevenly, so holds aren't judged here:
 // a phone recording is the check for those.
 //
@@ -55,12 +57,15 @@ const PAGE = {
 const ACCOUNT = {
   id: 'u1', email: 'tester@example.com', name: 'Tester', avatar_url: null, has_password: true, providers: [],
   can_share: false, page_count: 1, page_limit: 5, people_limit: 3, limits_enforced: false,
-  invite_pages_per_friend: 0, extension_script_url: null, reminders_on: false,
+  invite_pages_per_friend: 2, extension_script_url: null, reminders_on: false,
 };
 
 async function answerApi(route, path, method) {
   const json = (body, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
   if (path === '/api/me') return json(ACCOUNT);
+  if (path === '/api/me/invite') {
+    return json({ url: 'https://lyriclike.com/?invite=abc123', friends_joined: 0, max_friends: 5, pages_per_friend: 2 });
+  }
   if (path === '/api/lyrics') return json([{ id: PAGE.id, title: PAGE.title, updated_at: NOW, created_at: NOW, is_empty: 0, share_count: 0 }]);
   if (path === `/api/lyrics/${PAGE.id}`) return json(PAGE);
   if (path.startsWith('/api/lyrics/') && method === 'PUT') {
@@ -104,6 +109,7 @@ function installRecorder() {
     rec.running = true;
     const sidebar = document.getElementById('sidebar');
     const chip = document.getElementById('rhymes-chip');
+    const sheet = document.getElementById('invite-panel');
     const tick = () => {
       if (!rec.running) return;
       const index = rec.frames.length;
@@ -112,6 +118,7 @@ function installRecorder() {
       rec.frames.push({
         sidebarEdge: getComputedStyle(sidebar).visibility === 'visible' ? Math.round(sidebar.getBoundingClientRect().right) : 0,
         chipLift: chipLift === null ? null : Math.round(parseFloat(chipLift)),
+        sheetTop: sheet.parentElement.hidden ? null : Math.round(sheet.getBoundingClientRect().top),
         sliding: document.getAnimations().some(a => (a.effect && a.effect.pseudoElement || '').includes('view-transition')),
       });
       for (const animation of document.getAnimations()) {
@@ -160,6 +167,14 @@ function brokenRules(run, { sidebar = null } = {}) {
   if (lifts.length && Math.max(...lifts) - Math.min(...lifts) > TOLERANCE_PX) {
     broken.push(`the rhymes chip slid into place (${lifts[0]}px to ${lifts.at(-1)}px)`);
   }
+  // A sheet rises the whole way up over its slide: never more than half of
+  // it in one frame, and never back down.
+  const tops = run.frames.map(frame => frame.sheetTop).filter(top => top !== null);
+  const travel = tops.length ? tops[0] - Math.min(...tops) : 0;
+  const steps = tops.slice(1).map((top, i) => tops[i] - top);
+  const path = tops.filter((top, i) => top !== tops[i - 1]).join(' ');
+  if (steps.some(step => step > travel / 2)) broken.push(`the sheet jumped up (${path})`);
+  if (steps.some(step => step < -TOLERANCE_PX)) broken.push(`the sheet stepped back (${path})`);
   return broken;
 }
 
@@ -212,6 +227,9 @@ await change('the notebook opens', () => page.locator('#notebook-btn').tap(), { 
 await change('a page picked in the notebook', () => page.locator('.lyrics-list-open').first().tap(), { sidebar: 'shut' });
 await change('the rhymes, full screen', () => page.locator('#rhymes-chip').tap());
 await change('back to the lyrics', () => page.evaluate(() => window.switchMobileTab('lyrics')));
+await change('the Invite sheet slides up', () => page.locator('#invite-btn-panel').tap());
+await page.locator('#invite-done').tap();
+await page.waitForTimeout(SETTLE_MS);
 await change('a new page, sidebar shut', () => page.locator('#create-btn').tap());
 check(pageErrors.length === 0, `no page errors${pageErrors.length ? ` (${pageErrors.join(' | ')})` : ''}`);
 await browser.close();
