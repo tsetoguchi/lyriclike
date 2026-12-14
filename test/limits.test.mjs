@@ -13,6 +13,7 @@ import * as me from '../functions/api/me.js';
 import {
   addGoogleUser, addSession, BASE_URL, makeEnv, query, stubServices,
 } from './support/auth-harness.mjs';
+import { purgeAfterGrace } from './support/account-purge.mjs';
 
 const OWNER_ID = 'owner-1';
 const OWNER_TOKEN = 'owner-token';
@@ -325,9 +326,10 @@ describe('limits and account delete', () => {
     const env = await setUp();
     await setOwnerLimits(env, 20, null);
     const response = await account.onRequestDelete({
-      request: ownerRequest('/api/account', 'DELETE'), env,
+      request: ownerRequest('/api/account', 'DELETE'), env, waitUntil() {},
     });
     assert.equal(response.status, 200);
+    await purgeAfterGrace(env);
     assert.deepEqual(await query(env, 'SELECT * FROM user_limits'), []);
   });
 });

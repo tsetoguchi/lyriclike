@@ -17,6 +17,7 @@ import {
   BASE_URL, addPasswordUser, addSession, events, makeEnv, post, query,
   stubServices,
 } from './support/auth-harness.mjs';
+import { purgeAfterGrace } from './support/account-purge.mjs';
 
 const CLIENT_ID = 'com.lyriclike.app';
 const TEAM_ID = 'TEAM123456';
@@ -411,6 +412,7 @@ describe('deleting an account that signed in with Apple', () => {
     assert.equal(call.form.token_type_hint, 'refresh_token');
     assert.equal(call.form.client_id, CLIENT_ID);
     assert.deepEqual(await query(env, 'SELECT * FROM apple_grants'), []);
+    await purgeAfterGrace(env);
     assert.deepEqual(await query(env, 'SELECT * FROM users'), []);
   });
 
@@ -420,8 +422,9 @@ describe('deleting an account that signed in with Apple', () => {
     const response = await deleteAccount();
 
     assert.equal(response.status, 200);
-    assert.deepEqual(await query(env, 'SELECT * FROM users'), []);
     assert.ok((await events(env)).includes('apple_revoke_failed'));
+    await purgeAfterGrace(env);
+    assert.deepEqual(await query(env, 'SELECT * FROM users'), []);
   });
 
   it('has nothing to revoke when the sign-in never gave a refresh token', async () => {

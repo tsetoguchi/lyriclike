@@ -27,11 +27,14 @@ async function readValidSessions(db, sessionIds, now) {
 }
 
 // The owner's email and every shared email: the same people CAN_OPEN lets in.
+// Nobody, while the owner's account waits to be deleted.
 async function readAllowedEmails(db, lyricId) {
   const { results } = await db.prepare(`
     SELECT users.email_normalized AS email FROM lyrics JOIN users ON users.id = lyrics.user_id
-    WHERE lyrics.id = ?
-    UNION SELECT email_normalized AS email FROM lyric_shares WHERE lyric_id = ?
+    WHERE lyrics.id = ? AND users.delete_after IS NULL
+    UNION SELECT lyric_shares.email_normalized AS email FROM lyric_shares
+    JOIN lyrics ON lyrics.id = lyric_shares.lyric_id JOIN users ON users.id = lyrics.user_id
+    WHERE lyric_shares.lyric_id = ? AND users.delete_after IS NULL
   `).bind(lyricId, lyricId).all();
   return new Set(results.map(row => row.email));
 }

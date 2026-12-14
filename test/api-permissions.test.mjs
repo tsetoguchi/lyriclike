@@ -14,6 +14,7 @@ import * as account from '../functions/api/account.js';
 import * as me from '../functions/api/me.js';
 import { sha256Hex } from '../functions/_shared.js';
 import { createFakeD1 } from './support/fake-d1.mjs';
+import { purgeAfterGrace } from './support/account-purge.mjs';
 
 const BASE_URL = 'https://lyriclike.com';
 const HOUR_MS = 60 * 60 * 1000;
@@ -126,8 +127,12 @@ async function getMe(sid) {
   return response;
 }
 
-function deleteAccount(sid) {
-  return account.onRequestDelete({ request: makeRequest('/api/account', { method: 'DELETE', sid }), env });
+// Asks for the deletion, then runs the nightly wipe as if the 14 days had passed.
+async function deleteAccount(sid) {
+  const request = makeRequest('/api/account', { method: 'DELETE', sid });
+  const response = await account.onRequestDelete({ request, env, waitUntil() {} });
+  await purgeAfterGrace(env);
+  return response;
 }
 
 function logOut(sid) {

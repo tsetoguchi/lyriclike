@@ -1,6 +1,8 @@
-// The reminders Worker: a daily cron that sends the "your song is waiting"
-// emails, then the "write your first line" ones. The work is the site's own code (functions/_reminders.js), bundled
-// in by wrangler, so the rules live in one place.
+// The reminders Worker: a daily cron that first wipes the accounts whose
+// 14 days are up (functions/_account-deletion.js), then sends the "your song
+// is waiting" emails, then the "write your first line" ones. The work is the
+// site's own code, bundled in by wrangler, so the rules live in one place.
+import { purgeDueAccounts } from '../../functions/_account-deletion.js';
 import { sendDueFirstSongs, sendDueReminders } from '../../functions/_reminders.js';
 
 const HTTP_NOT_FOUND = 404;
@@ -28,11 +30,29 @@ export async function runReminders(env, now = Date.now()) {
   return result;
 }
 
+// Runs whatever mail is set up: a deletion is due on its date even if the
+// "your account is deleted" email cannot go out.
+export async function runDeletions(env, now = Date.now()) {
+  const result = await purgeDueAccounts(cronContext(env), now);
+  console.log('account deletions', JSON.stringify(result));
+  return result;
+}
+
+// A failed wipe must not cost the night's reminder emails.
+async function runNightly(env, now) {
+  try {
+    await runDeletions(env, now);
+  } catch (err) {
+    console.error('account deletions failed', err);
+  }
+  await runReminders(env, now);
+}
+
 export default {
   fetch() {
     return new Response(null, { status: HTTP_NOT_FOUND });
   },
   scheduled(controller, env, ctx) {
-    ctx.waitUntil(runReminders(env, controller.scheduledTime));
+    ctx.waitUntil(runNightly(env, controller.scheduledTime));
   },
 };

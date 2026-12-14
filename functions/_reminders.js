@@ -44,6 +44,7 @@ const DUE_SQL = `
     SELECT id FROM lyrics WHERE user_id = u.id ORDER BY updated_at DESC LIMIT 1
   )
   WHERE u.created_at < ?
+    AND u.delete_after IS NULL
     AND l.updated_at BETWEEN ? AND ?
     AND NOT EXISTS (SELECT 1 FROM reminder_opt_outs o WHERE o.user_id = u.id)
     AND NOT EXISTS (
@@ -134,6 +135,7 @@ const FIRST_SONG_DUE_SQL = `
     SELECT id FROM lyrics WHERE user_id = u.id ORDER BY updated_at DESC LIMIT 1
   )
   WHERE (u.created_at BETWEEN ? AND ? OR u.created_at < ?)
+    AND u.delete_after IS NULL
     AND NOT EXISTS (SELECT 1 FROM reminder_opt_outs o WHERE o.user_id = u.id)
     AND NOT EXISTS (SELECT 1 FROM first_song_emails f WHERE f.user_id = u.id)
     AND NOT EXISTS (SELECT 1 FROM reminder_emails r WHERE r.user_id = u.id)

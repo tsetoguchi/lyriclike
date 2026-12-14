@@ -21,6 +21,7 @@ export async function onRequestGet({ request, env }) {
       JOIN lyrics ON lyrics.id = lyric_shares.lyric_id
       JOIN users ON users.id = lyrics.user_id
       WHERE lyric_shares.email_normalized = ? AND lyrics.user_id != ?
+        AND users.delete_after IS NULL
       ORDER BY lyrics.updated_at DESC
     `).bind(user.email_normalized, user.id).all(),
   ]);

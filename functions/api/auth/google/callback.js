@@ -1,3 +1,4 @@
+import { cancelPendingDeletion } from '../../../_account-deletion.js';
 import { SIGNIN_TICKET, issueAppTicket } from '../../../_app-tickets.js';
 import { googlePhotoUrl, saveAvatar } from '../../../_avatar.js';
 import { resolveOauthUser } from '../../../_oauth-accounts.js';
@@ -93,6 +94,7 @@ export async function onRequestGet(context) {
   }
 
   const sessionToken = await createSession(env, userId);
+  await cancelPendingDeletion(env, request, userId);
 
   const headers = new Headers({ Location: '/' });
   headers.append('Set-Cookie',

@@ -5,6 +5,7 @@
 // session token back. Another app that grabbed the code from the URL does not
 // have that secret.
 import { SIGNIN_TICKET, redeemAppTicket } from '../../_app-tickets.js';
+import { cancelPendingDeletion } from '../../_account-deletion.js';
 import { describeAccount } from '../../_accounts.js';
 import { createSession, jsonError, sha256Hex } from '../../_shared.js';
 import { readJsonBody } from '../../_request.js';
@@ -26,5 +27,6 @@ export async function onRequestPost({ request, env }) {
   if (!row || row.challenge !== await sha256Hex(body.verifier)) return rejectExchange();
 
   const token = await createSession(env, row.user_id);
+  await cancelPendingDeletion(env, request, row.user_id);
   return Response.json({ user: await describeAccount(env, row.user_id), token });
 }

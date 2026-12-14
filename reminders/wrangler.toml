@@ -8,6 +8,11 @@
 #   EMAIL_FROM               the sender line, the same as the site's
 #   REMINDER_SIGNING_SECRET  signs the "turn off" link; the same value as the
 #                            Pages setting, whose stop route checks it
+#
+# It also wipes the accounts whose 14-day wait is over
+# (functions/_account-deletion.js). To tell the event hook, give it the
+# site's two values too; without them the wipe still runs:
+#   EVENT_HOOK_URL, EVENT_HOOK_SECRET
 name = "lyricalmiracle-reminders"
 main = "src/index.js"
 compatibility_date = "2026-09-01"

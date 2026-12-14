@@ -1,12 +1,12 @@
 // Reading the account and deleting it live apart, so the read every page
 // load makes (GET /api/me) stays simple.
 
+import { queueDeletionScheduled, scheduleDeletion } from '../_account-deletion.js';
 import { checkCurrentPassword } from '../_accounts.js';
 import { isAppleConfigured, revokeRefreshToken } from '../_apple.js';
 import { readAppleGrant } from '../_apple-grants.js';
-import { isEventHookSet } from '../_event-hook.js';
+import { sendDeletionScheduledEmail } from '../_email.js';
 import { closeRoom, evictFromRoom } from '../_live.js';
-import { queueAccountDeleted } from '../_page-events.js';
 import { readJsonBody, runInBackground } from '../_request.js';
 import { clearedSessionCookie, requireUser, writeLog } from '../_shared.js';
 
@@ -39,22 +39,24 @@ async function roomsToLeave(env, user) {
   return { owned: owned.results.map(row => row.id), joined: joined.results.map(row => row.id) };
 }
 
-// Every page the account owns, for the event hook. Read only when it's set.
-async function ownedPageIds(env, user) {
-  if (!isEventHookSet(env)) return [];
-  const owned = await env.lyricalmiracle_db.prepare('SELECT id FROM lyrics WHERE user_id = ?')
-    .bind(user.id).all();
-  return owned.results.map(row => row.id);
-}
-
-// Apple wants the app's grant revoked when the account goes, so the app leaves
-// the person's Apple ID settings. A failure is logged with no user, since the
-// user is gone, and does not undo the deletion.
-async function revokeAppleGrant(env, request, { refreshToken, clientId }) {
+// Apple wants the app's grant revoked when the account is deleted, so the app
+// leaves the person's Apple ID settings. It goes when deletion is asked for:
+// signing back in with Apple in the 14 days makes a new grant. A failure is
+// logged and does not stop the deletion.
+async function revokeAppleGrant(env, request, userId, { refreshToken, clientId }) {
   if (await revokeRefreshToken(env, refreshToken, clientId)) return;
-  await writeLog(env, request, { userId: null, event: 'apple_revoke_failed' });
+  await writeLog(env, request, { userId, event: 'apple_revoke_failed' });
 }
 
+// Its shared pages close to the people on them until the account is kept or
+// gone (functions/_shares.js), so their live rooms close now.
+function leaveRooms(context, user, rooms) {
+  for (const id of rooms.owned) closeRoom(context, id);
+  for (const id of rooms.joined) evictFromRoom(context, id, user.email_normalized);
+}
+
+// Asks for the deletion; the nightly run does it 14 days later
+// (functions/_account-deletion.js). The answer says when.
 export async function onRequestDelete(context) {
   const { request, env } = context;
   const { user, response } = await requireUser(request, env);
@@ -65,57 +67,18 @@ export async function onRequestDelete(context) {
 
   await writeLog(env, request, { userId: user.id, event: 'delete_account' });
 
-  // Read before the rows go, since revoking the grant needs it.
+  // Read before the grant row goes.
   const appleGrant = isAppleConfigured(env) ? await readAppleGrant(env, user.id) : null;
   const rooms = await roomsToLeave(env, user);
-  const pageIds = await ownedPageIds(env, user);
-  await env.lyricalmiracle_db.batch([
-    env.lyricalmiracle_db.prepare('DELETE FROM sessions WHERE user_id = ?').bind(user.id),
-    // Shares on this user's pages, then this user's access to other pages.
-    // Both hold foreign keys, so they go before the lyrics and the user.
-    env.lyricalmiracle_db.prepare(
-      'DELETE FROM lyric_shares WHERE lyric_id IN (SELECT id FROM lyrics WHERE user_id = ?)'
-    ).bind(user.id),
-    env.lyricalmiracle_db.prepare(
-      'DELETE FROM lyric_shares WHERE user_id = ? OR email_normalized = ' +
-      '(SELECT email_normalized FROM users WHERE id = ?)'
-    ).bind(user.id, user.id),
-    // Parked event hook saves hold the pages' words, so they go too.
-    env.lyricalmiracle_db.prepare(
-      'DELETE FROM event_outbox WHERE page_id IN (SELECT id FROM lyrics WHERE user_id = ?)'
-    ).bind(user.id),
-    env.lyricalmiracle_db.prepare('DELETE FROM lyrics WHERE user_id = ?').bind(user.id),
-    env.lyricalmiracle_db.prepare('DELETE FROM logs WHERE user_id = ?').bind(user.id),
-    env.lyricalmiracle_db.prepare('DELETE FROM activity_days WHERE user_id = ?').bind(user.id),
-    env.lyricalmiracle_db.prepare('DELETE FROM welcome_answers WHERE user_id = ?').bind(user.id),
-    env.lyricalmiracle_db.prepare('DELETE FROM identities WHERE user_id = ?').bind(user.id),
-    env.lyricalmiracle_db.prepare('DELETE FROM apple_grants WHERE user_id = ?').bind(user.id),
-    env.lyricalmiracle_db.prepare('DELETE FROM reset_tokens WHERE user_id = ?').bind(user.id),
-    env.lyricalmiracle_db.prepare(
-      'DELETE FROM pending_signups WHERE email_normalized = ' +
-      '(SELECT email_normalized FROM users WHERE id = ?)'
-    ).bind(user.id),
-    env.lyricalmiracle_db.prepare('DELETE FROM user_limits WHERE user_id = ?').bind(user.id),
-    // A friend who leaves takes the inviter's bonus for them with it, so an
-    // account made and deleted again can't farm pages.
-    env.lyricalmiracle_db.prepare(
-      'DELETE FROM friend_invites WHERE friend_id = ? OR inviter_id = ?'
-    ).bind(user.id, user.id),
-    env.lyricalmiracle_db.prepare('DELETE FROM invite_codes WHERE user_id = ?').bind(user.id),
-    env.lyricalmiracle_db.prepare('DELETE FROM reminder_emails WHERE user_id = ?').bind(user.id),
-    env.lyricalmiracle_db.prepare('DELETE FROM reminder_opt_outs WHERE user_id = ?').bind(user.id),
-    env.lyricalmiracle_db.prepare('DELETE FROM reminder_holds WHERE user_id = ?').bind(user.id),
-    env.lyricalmiracle_db.prepare('DELETE FROM first_song_emails WHERE user_id = ?').bind(user.id),
-    env.lyricalmiracle_db.prepare('DELETE FROM users WHERE id = ?').bind(user.id),
-  ]);
-  for (const id of rooms.owned) closeRoom(context, id);
-  for (const id of rooms.joined) evictFromRoom(context, id, user.email_normalized);
-  queueAccountDeleted(context, user.id, pageIds);
+  const deleteAfter = await scheduleDeletion(env, user, Date.now());
+  leaveRooms(context, user, rooms);
+  queueDeletionScheduled(context, user.id, deleteAfter);
+  context.waitUntil(sendDeletionScheduledEmail(context, { to: user.email, deleteAfter }));
   if (appleGrant) {
-    runInBackground(context, 'apple revoke', () => revokeAppleGrant(env, request, appleGrant));
+    runInBackground(context, 'apple revoke', () => revokeAppleGrant(env, request, user.id, appleGrant));
   }
 
   const headers = new Headers();
   headers.append('Set-Cookie', clearedSessionCookie(new URL(request.url)));
-  return new Response(null, { status: 200, headers });
+  return Response.json({ delete_after: deleteAfter }, { headers });
 }

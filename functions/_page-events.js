@@ -40,11 +40,6 @@ export function queuePageDeleted(context, pageId) {
   queue(context, 'page.deleted', { page_id: pageId });
 }
 
-export function queueAccountDeleted(context, userId, pageIds) {
-  if (!isEventHookSet(context.env)) return;
-  queue(context, 'account.deleted', { user_id: userId, page_ids: pageIds });
-}
-
 // A friend's first page has rewarded their invite. Sent once per friend.
 export function queueInviteRewarded(context, inviterId, friendId) {
   if (!isEventHookSet(context.env)) return;

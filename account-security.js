@@ -1,6 +1,7 @@
 // The account menu's password and delete items: changing the password in its
 // own box, emailing a Google-only account a link to set one, and deleting
-// the account.
+// the account. A deletion waits 14 days; signing in before then keeps the
+// account, and the page says so once.
 
 (function initAccountSecurity() {
   const MIN_PASSWORD_LENGTH = 8;
@@ -9,6 +10,10 @@
   const HTTP_FORBIDDEN = 403;
   const HTTP_TOO_MANY_REQUESTS = 429;
   const NETWORK_FAILURE = 0;
+  // A sign-in that kept the account says so only if the page hears of it soon
+  // after, and only once per sign-in.
+  const KEPT_NOTICE_WINDOW_MS = 60 * 60 * 1000;
+  const KEPT_NOTICE_KEY = 'lyriclike.deletionKeptNoticeShown';
 
   const TEXT = Object.freeze({
     ENTER_CURRENT: 'Enter your current password.',
@@ -21,9 +26,11 @@
     JUNK: 'Not there? Check your junk folder.',
     OFFLINE: "Couldn't reach the server. Check your connection and try again.",
     FAILED: 'Something went wrong. Try again.',
-    DELETE_WITH_PASSWORD:
-      'This deletes your account and every page saved to it. It cannot be undone. '
-      + 'Enter your password to confirm.',
+    DELETE_WARNING:
+      'This deletes your account and every page saved to it in 14 days. '
+      + 'Sign in before then to keep it.',
+    DELETE_WITH_PASSWORD: 'Enter your password to confirm.',
+    KEPT: "Welcome back. Your account won't be deleted.",
     WRONG_PASSWORD: "That password isn't right.",
     TOO_MANY: 'Too many tries. Wait a few minutes, then try again.',
   });
@@ -238,7 +245,7 @@
     if (user.has_password) {
       return Dialog.open({
         heading: 'Delete account',
-        message: note ? `${note} ${TEXT.DELETE_WITH_PASSWORD}` : TEXT.DELETE_WITH_PASSWORD,
+        message: [note, TEXT.DELETE_WARNING, TEXT.DELETE_WITH_PASSWORD].filter(Boolean).join(' '),
         notice: deleteNotice,
         confirmLabel: 'Delete account',
         danger: true,
@@ -250,12 +257,56 @@
       : { label: 'Email address', word: user.email };
     return Dialog.open({
       heading: 'Delete account',
-      message: `This deletes your account and every page saved to it. It cannot be undone. Type ${typed.word} to confirm.`,
+      message: `${TEXT.DELETE_WARNING} Type ${typed.word} to confirm.`,
       notice: deleteNotice,
       confirmLabel: 'Delete account',
       danger: true,
       field: { label: typed.label, value: '', mustMatch: typed.word },
     });
+  }
+
+  // "December 28, 2026", in UTC, as the email says it.
+  function dateText(time) {
+    return new Date(time).toLocaleDateString('en-US', {
+      timeZone: 'UTC', month: 'long', day: 'numeric', year: 'numeric',
+    });
+  }
+
+  function tellDeletionDate(data) {
+    if (!data || typeof data.delete_after !== 'number' || !window.PageNotice) return;
+    window.PageNotice.show(
+      `Your account will be deleted on ${dateText(data.delete_after)}. Sign in before then to keep it.`);
+  }
+
+  function readShownKeptNotice() {
+    try {
+      return localStorage.getItem(KEPT_NOTICE_KEY);
+    } catch {
+      return null;
+    }
+  }
+
+  function rememberShownKeptNotice(time) {
+    try {
+      localStorage.setItem(KEPT_NOTICE_KEY, String(time));
+    } catch {
+      // Private browsing: the notice may show again on this sign-in's next load.
+    }
+  }
+
+  // The sign-in that kept the account set deletion_cancelled_at (/api/me).
+  function isKeptNoticeDue(user) {
+    const keptAt = user && user.deletion_cancelled_at;
+    if (typeof keptAt !== 'number') return false;
+    if (Date.now() - keptAt > KEPT_NOTICE_WINDOW_MS) return false;
+    return readShownKeptNotice() !== String(keptAt);
+  }
+
+  function showKeptNotice() {
+    const user = window.currentUser;
+    if (!isKeptNoticeDue(user) || !window.PageNotice) return;
+    rememberShownKeptNotice(user.deletion_cancelled_at);
+    window.PageNotice.show(TEXT.KEPT);
   }
 
   // A wrong password asks again; any other failure says so and stops.
@@ -273,7 +324,7 @@
       const result = user.has_password
         ? await sendJson('/api/account', 'DELETE', { password: answer })
         : await sendJson('/api/account', 'DELETE');
-      if (isOk(result)) { endSession(); return; }
+      if (isOk(result)) { endSession(); tellDeletionDate(result.data); return; }
       if (result.status === HTTP_UNAUTHORIZED) { endExpiredSession(); return; }
       if (result.status === HTTP_FORBIDDEN && errorCode(result) === 'wrong_password') {
         note = TEXT.WRONG_PASSWORD;
@@ -296,6 +347,8 @@
   form.addEventListener('submit', submitChange);
   addButton.addEventListener('click', sendPasswordLink);
   document.getElementById('settings-delete-account-btn').addEventListener('click', deleteAccount);
+  // After the page is in place: opening a page clears the notice strip.
+  document.addEventListener('notebook-opened', showKeptNotice);
 
   window.showAccountSecurity = showAccountSecurity;
   window.closePasswordBox = closePasswordBox;

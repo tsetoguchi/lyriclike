@@ -11,6 +11,8 @@ import * as page from '../functions/api/lyrics/[id].js';
 import * as replace from '../functions/api/lyrics/[id]/replace.js';
 import { BASE_URL, addSession, makeEnv } from './support/auth-harness.mjs';
 import { fakeRoomBinding } from './support/fake-room-binding.mjs';
+import { purgeAfterGrace } from './support/account-purge.mjs';
+import { cancelPendingDeletion } from '../functions/_account-deletion.js';
 
 const HOOK = { EVENT_HOOK_URL: 'https://hooks.example.com/events', EVENT_HOOK_SECRET: 'hook-secret' };
 const SOLO = 'solo-page';
@@ -297,6 +299,7 @@ describe('parked saves on delete', () => {
     const request = new Request(`${BASE_URL}/api/account`, { method: 'DELETE', headers: { Cookie: 'sid=sid-ann' } });
     await account.onRequestDelete({ request, env, waitUntil: p => pending.push(p) });
     await Promise.all(pending);
+    await purgeAfterGrace(env);
     assert.deepEqual(await parkedPages(), ['bo-page']);
   });
 
@@ -322,20 +325,38 @@ describe('account.deleted', () => {
     return response;
   }
 
-  it('sends every page the account owned', async () => {
+  it('waits for the wipe, then sends every page the account owned', async () => {
     await exec("INSERT INTO lyrics (id, user_id, title, body, revision, updated_at, created_at) VALUES ('bo-page', 'bo', '', 'x', 0, 1, 1)");
     const response = await deleteAccount('sid-ann');
     assert.equal(response.status, 200);
-    const [event] = events();
-    assert.equal(event.type, 'account.deleted');
+    assert.ok(!events().some(event => event.type === 'account.deleted'));
+
+    await purgeAfterGrace(env);
+    const event = events().find(sent => sent.type === 'account.deleted');
     assert.equal(event.data.user_id, 'ann');
     assert.deepEqual([...event.data.page_ids].sort(), [SHARED, SOLO]);
+  });
+
+  it('says when the account is due to go, as soon as it is asked', async () => {
+    await deleteAccount('sid-ann');
+    const [event] = events();
+    assert.equal(event.type, 'account.deletion_scheduled');
+    assert.equal(event.data.user_id, 'ann');
+    assert.equal(typeof event.data.delete_after, 'number');
+  });
+
+  it('says when a sign-in keeps the account', async () => {
+    await deleteAccount('sid-ann');
+    assert.equal(await cancelPendingDeletion(env, new Request(BASE_URL), 'ann'), true);
+    assert.equal(events().at(-1).type, 'account.deletion_cancelled');
+    assert.equal(events().at(-1).data.user_id, 'ann');
   });
 
   it('reads no page ids with the hook unset', async () => {
     delete env.EVENT_HOOK_SECRET;
     const log = recordSql();
     await deleteAccount('sid-ann');
+    await purgeAfterGrace(env);
     assert.equal(log.sql.filter(sql => sql === 'SELECT id FROM lyrics WHERE user_id = ?').length, 0);
     assert.equal(sent.length, 0);
   });

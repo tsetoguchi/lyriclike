@@ -5,9 +5,12 @@
 import { writeLog } from './_shared.js';
 
 // Used as `... WHERE id = ? AND ${CAN_OPEN}`, bound with canOpenParams(user)
-// after the page id.
+// after the page id. A page whose owner asked to delete their account is
+// closed to everyone else until the owner keeps it or it is gone.
 export const CAN_OPEN =
-  '(user_id = ? OR id IN (SELECT lyric_id FROM lyric_shares WHERE email_normalized = ?))';
+  '(user_id = ? OR id IN (SELECT s.lyric_id FROM lyric_shares s ' +
+  'JOIN lyrics sl ON sl.id = s.lyric_id JOIN users so ON so.id = sl.user_id ' +
+  'WHERE s.email_normalized = ? AND so.delete_after IS NULL))';
 
 export function canOpenParams(user) {
   return [user.id, user.email_normalized];

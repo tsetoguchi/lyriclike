@@ -4,6 +4,7 @@
 // one-time code. The code is traded for an identity token, and a good token
 // signs the person in with a session cookie, as the Google sign-in does.
 
+import { cancelPendingDeletion } from '../../../_account-deletion.js';
 import {
   appleProfile, exchangeWebCode, isAppleWebConfigured, verifyIdentityToken,
 } from '../../../_apple.js';
@@ -101,6 +102,7 @@ async function refuse(env, request) {
 
 async function signedInAnswer(env, request, userId) {
   const sessionToken = await createSession(env, userId);
+  await cancelPendingDeletion(env, request, userId);
   return backHome(
     sessionCookie(sessionToken, new URL(request.url), { maxAge: SESSION_COOKIE_MAX_AGE }));
 }

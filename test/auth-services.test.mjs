@@ -25,6 +25,7 @@ import {
   BASE_URL, GOOD_PASSWORD, addGoogleUser, addPasswordUser, addSession, events, makeEnv, post, query,
   stubServices, turnstileToken,
 } from './support/auth-harness.mjs';
+import { purgeAfterGrace } from './support/account-purge.mjs';
 
 let env;
 let services;
@@ -97,7 +98,7 @@ describe('/api/me', () => {
       id: 'google-1', email: 'ann@example.com', name: 'Ann', avatar_url: null, has_password: false, providers: ['google'],
       can_share: false, page_count: 0, page_limit: null, people_limit: null,
       limits_enforced: false, invite_pages_per_friend: 2, extension_script_url: null, reminders_on: true,
-      welcome_due: false,
+      welcome_due: false, deletion_cancelled_at: null,
     });
     assert.strictEqual(body.has_password, false);
   });
@@ -176,8 +177,11 @@ describe('deleting an account', () => {
       headers: { Cookie: 'sid=tok', 'Content-Type': 'application/json' },
       body: JSON.stringify({ password: GOOD_PASSWORD }),
     });
-    const response = await account.onRequestDelete({ request, env });
+    const pending = [];
+    const response = await account.onRequestDelete({ request, env, waitUntil: p => pending.push(p) });
+    await Promise.all(pending);
     assert.equal(response.status, 200);
+    await purgeAfterGrace(env);
 
     for (const table of ['sessions', 'lyrics', 'logs', 'identities', 'reset_tokens']) {
       assert.deepEqual(await query(env, `SELECT * FROM ${table} WHERE user_id = ?`, 'user-1'), [], table);
