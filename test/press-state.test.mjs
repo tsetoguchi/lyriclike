@@ -1,6 +1,7 @@
 // press-state.js: a finger on a button marks it .is-pressing at once, and
 // lifting, scrolling or wandering off lets go. styles.css gives each button
-// a look, and the held ones sink over the same 350ms their scripts wait.
+// a look: glass grows and lights up on the springs measured from iPhone
+// recordings, and grows not at all under Reduce Motion.
 //
 //   node --test test/press-state.test.mjs
 
@@ -8,7 +9,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import vm from 'node:vm';
-import { motionGlobals } from './support/motion.mjs';
+import { motionGlobals, readMotionMs } from './support/motion.mjs';
 
 const ROOT = new URL('..', import.meta.url);
 const read = path => readFileSync(new URL(path, ROOT), 'utf8');
@@ -119,38 +120,67 @@ describe('a finger on a button', () => {
 });
 
 describe('press looks in the styles', () => {
-  const pressable = SOURCE.match(/const PRESSABLE = \[([\s\S]*?)\]/)[1]
+  const pressable = SOURCE.match(/const PRESSABLE = \[([\s\S]*?)\]\.join/)[1]
     .match(/'([^']+)'/g).map(s => s.slice(1, -1));
   const section = STYLES.slice(STYLES.indexOf('/* ── Press states ──'), STYLES.indexOf('/* ── Reduced motion ──'));
+  const TOKENS = read('tokens.css');
+  const escape = text => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const curve = name => TOKENS.match(new RegExp(`--${name}: linear\\(([^)]+)\\)`))[1].split(',').map(Number);
 
   it('gives every pressable button a look, and drops iOS\'s grey tap box', () => {
     for (const selector of pressable) {
-      const pressed = new RegExp(`${selector.replace(/[.>]/g, m => `\\${m}`)}\\.is-pressing`);
-      assert.match(section, pressed, `${selector} has no .is-pressing look`);
+      assert.match(section, new RegExp(`${escape(selector)}\\.is-pressing`), `${selector} has no .is-pressing look`);
       assert.ok(section.includes(`${selector},`) || section.includes(`${selector} {`), `${selector} keeps the grey tap box`);
     }
   });
 
-  it('sinks the held buttons over the hold their scripts wait', () => {
-    assert.match(read('rhymes-close.js'), /PEEK_HOLD_TOKEN = '--duration-hold'/, 'the chip sinks over its peek hold');
-    assert.match(read('switch-name-hold.js'), /HOLD_TOKEN = '--duration-hold'/, 'a bar switch sinks over its name hold');
-    assert.match(section, /--duration-press-now: var\(--duration-hold\)/);
+  it('grows glass the moment a finger lands, not over the hold', () => {
+    assert.match(section, /--duration-press-now: var\(--duration-glass-press\)/);
+    assert.doesNotMatch(section, /var\(--duration-hold\)/);
+    // The hold itself is unchanged: the scripts still wait it out.
+    assert.match(read('rhymes-close.js'), /PEEK_HOLD_TOKEN = '--duration-hold'/);
+    assert.match(read('switch-name-hold.js'), /HOLD_TOKEN = '--duration-hold'/);
   });
 
-  it('times both held buttons\' scale from the press tokens', () => {
-    const scaleTimed = /scale var\(--duration-press-now\) var\(--ease-press-now\)/g;
-    assert.equal((STYLES.match(scaleTimed) || []).length, 2);
+  it('times every glass button\'s scale from the swapping press tokens', () => {
+    const css = STYLES.replace(/\/\*[\s\S]*?\*\//g, '');
+    const timed = [...css.matchAll(/([^{};]*)\{([^{}]*)\}/g)]
+      .filter(([, , body]) => /scale var\(--duration-press-now\) var\(--ease-press-now\)/.test(body))
+      .map(([, selector]) => selector);
+    const glass = ['.rhymes-chip', '.rhymes-close-btn', '.invite-btn-panel', '.page-meta .toggle-btn',
+      '.bar-switches > .toggle-btn', '.bar-places > .toggle-btn', '.bar-switches,', '[data-glass-press]'];
+    for (const selector of glass) {
+      assert.ok(timed.some(rule => rule.includes(selector)), `${selector} has no timed scale`);
+    }
   });
 
-  it('springs back with a small overshoot that settles by its duration', () => {
-    const curve = read('tokens.css').match(/--ease-press-release: linear\(([^)]+)\)/)[1].split(',').map(Number);
-    assert.equal(curve.at(-1), 1);
-    const peak = Math.max(...curve);
-    assert.ok(peak > 1 && peak < 1.02, `peak ${peak}`);
+  it('presses on Spring(0.15, no bounce) and lets go on Spring(0.26, bounce 0.29), as measured', () => {
+    const press = curve('ease-glass-press');
+    assert.equal(press.at(-1), 1);
+    assert.ok(press.every((v, i) => i === 0 || v >= press[i - 1]), 'the press never turns back');
+    const reshape = curve('ease-glass-reshape');
+    assert.equal(reshape.at(-1), 1);
+    const peak = Math.max(...reshape);
+    assert.ok(peak > 1.03 && peak < 1.05, `peak ${peak}: Notes overshoots 4%`);
+    assert.ok(readMotionMs('--duration-glass-reshape') <= 300, 'settles by the 300ms fold cap');
   });
 
-  it('dims instead of sinking under Reduce Motion', () => {
-    const reduced = section.slice(section.indexOf('@media (prefers-reduced-motion: reduce)'));
-    assert.match(reduced, /scale: none;\s*opacity: var\(--press-dim\);/);
+  it('starts each spring as a cubic-bezier, for Safari before 17.2', () => {
+    const main = TOKENS.slice(TOKENS.indexOf(':root {'), TOKENS.indexOf('@supports (transition-timing-function: linear(0, 1))'));
+    assert.match(main, /--ease-glass-press: cubic-bezier\(/);
+    assert.match(main, /--ease-glass-reshape: cubic-bezier\(/);
+    // A linear() a transition reads would drop that whole transition there.
+    const unguarded = [...main.matchAll(/--([\w-]+): linear\(/g)].map(m => m[1])
+      .filter(name => STYLES.includes(`var(--${name})`));
+    assert.deepEqual(unguarded, []);
+  });
+
+  it('grows nothing under Reduce Motion', () => {
+    const reduced = TOKENS.slice(TOKENS.indexOf('@media (prefers-reduced-motion: reduce)'));
+    const grows = [...new Set(TOKENS.match(/--glass-grow-[\w-]+(?=:)/g))];
+    for (const name of grows) assert.match(reduced, new RegExp(`${name}: 1;`), `${name} still grows`);
+    const scales = [...STYLES.matchAll(/\bscale: ([^;]+);/g)].map(m => m[1])
+      .filter(value => value !== 'none' && value !== '1' && !value.startsWith('var(--glass-grow-'));
+    assert.deepEqual(scales, [], 'a scale outside the grow tokens would move under Reduce Motion');
   });
 });

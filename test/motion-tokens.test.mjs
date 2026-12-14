@@ -30,7 +30,8 @@ const RAW_TIME = /(?<![\w.-])\d*\.?\d+m?s\b/g;
 function motionItems() {
   const items = [];
   for (const file of STYLE_FILES) {
-    const css = read(file).replace(COMMENT, '');
+    // An @supports test asks what the browser can read; it times nothing.
+    const css = read(file).replace(COMMENT, '').replace(/@supports[^{]*\{/g, '{');
     const declaration = /(?<![\w-])(transition|animation)(-[\w-]+)?\s*:([^;}]*)/g;
     for (const match of css.matchAll(declaration)) {
       const where = `${file}: ${match[0].replace(/\s+/g, ' ').trim()}`;
