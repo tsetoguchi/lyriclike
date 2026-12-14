@@ -156,6 +156,14 @@ describe('glass buttons', () => {
     }
   });
 
+  it('high contrast shows an on switch in the system highlight alone', () => {
+    const at = styles.indexOf('@media (max-width: 768px) and (forced-colors: active)');
+    assert.ok(at > 0);
+    const block = styles.slice(at, styles.indexOf('\n}', at));
+    assert.match(block, /\.bar-switches > \.toggle-btn\.active \{[^}]*background: Highlight;/);
+    assert.match(block, /\.bar-switches > \.toggle-btn::before \{\s*display: none;/, 'the on pill would tint the highlight');
+  });
+
   it('keeps the old switch names: the versions screens (paid add-on) still use them', () => {
     assert.match(darkBlock, /--bar-switch-on-fill: var\(--glass-on\);/);
     assert.match(darkBlock, /--bar-switch-on-ink: var\(--glass-on-ink\);/);

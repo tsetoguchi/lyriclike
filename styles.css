@@ -7088,6 +7088,11 @@ body.signed-in .sidebar-links {
     background: Highlight;
     color: HighlightText;
   }
+
+  /* The on pill would tint the highlight. */
+  .bar-switches > .toggle-btn::before {
+    display: none;
+  }
 }
 
 /* After the phone rules, or their transition would bring the margin ease back.
