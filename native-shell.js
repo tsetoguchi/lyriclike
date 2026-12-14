@@ -37,11 +37,6 @@
   const ABNORMAL_CLOSE = 1006;
   const APP_STORE_PLATFORM = 'ios';
   const TRANSACTION_EVENT = 'transaction';
-  // Links like https://lyriclike.com/open/<page>?from=reminder open the app
-  // (Universal Links, .well-known/apple-app-site-association). The page id
-  // follows the same rule as sharing.js's PAGE_ID_PATTERN.
-  const OPEN_PATH_PATTERN = /^\/open\/([A-Za-z0-9-]{1,64})\/?$/;
-  const FROM_PATTERN = /^[a-z]{1,20}$/;
   // A share email's link adds the address it went to and whether that
   // address has an account yet (functions/open/[id].js reads them the same way).
   const MAX_EMAIL_LENGTH = 254;
@@ -49,6 +44,11 @@
   // A friend's invite link (functions/invite/[code].js).
   const INVITE_PATH_PATTERN = /^\/invite\/([0-9a-f]{10})\/?$/;
   const INVITE_LINK_EVENT = 'invite-link';
+  // Links like https://lyriclike.com/open/<page>?from=reminder open the app
+  // (Universal Links, .well-known/apple-app-site-association). The page id
+  // follows the same rule as sharing.js's PAGE_ID_PATTERN.
+  const OPEN_PATH_PATTERN = /^\/open\/([A-Za-z0-9-]{1,64})\/?$/;
+  const FROM_PATTERN = /^[a-z]{1,20}$/;
   // iOS's Reduce Transparency, as the ReduceTransparency plugin reports it.
   const REDUCE_TRANSPARENCY_EVENT = 'reduceTransparencyChange';
   const REDUCE_TRANSPARENCY_CLASS = 'reduce-transparency';
