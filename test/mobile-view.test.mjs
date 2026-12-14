@@ -6,10 +6,11 @@
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { describe, it } from 'node:test';
+import vm from 'node:vm';
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const SCRIPTS = readdirSync(new URL('../', import.meta.url)).filter(name => name.endsWith('.js'));
-const QUERY = read('mobile-view.js').match(/matchMedia\('([^']+)'\)/)[1];
+const QUERY = read('mobile-view.js').match(/MOBILE_VIEW_MEDIA = '([^']+)'/)[1];
 const USES = /\b(isMobileView|MOBILE_VIEW_QUERY)\b/;
 
 describe('mobile-view.js', () => {
@@ -32,5 +33,16 @@ describe('mobile-view.js', () => {
     const early = SCRIPTS.filter(name => name !== 'mobile-view.js' && USES.test(read(name)))
       .filter(name => html.indexOf(`src="${name}"`) >= 0 && html.indexOf(`src="${name}"`) < at);
     assert.deepEqual(early, []);
+  });
+
+  it('asks the browser afresh each time, not a kept answer', () => {
+    // Inside a resize event Safari still gives a kept query's old answer.
+    const state = { isPhone: false };
+    const context = vm.createContext({});
+    context.window = { matchMedia: () => ({ matches: state.isPhone }) };
+    vm.runInContext(read('mobile-view.js'), context);
+    assert.equal(vm.runInContext('isMobileView()', context), false);
+    state.isPhone = true;
+    assert.equal(vm.runInContext('isMobileView()', context), true);
   });
 });
