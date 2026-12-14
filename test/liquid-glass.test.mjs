@@ -148,9 +148,37 @@ describe('glass buttons', () => {
     const glass = [...styles.matchAll(/(-webkit-)?backdrop-filter:\s*(var\(--glass-blur[^;]*);/g)];
     const plain = glass.filter((m) => !m[1]).map((m) => m[2]);
     const prefixed = glass.filter((m) => m[1]).map((m) => m[2]);
-    // The bar's two pills, the chip, Invite, Share and History, the rhymes X.
-    assert.ok(plain.length >= 5, String(plain.length));
+    // The bar's two pills, the chip, Invite, Share and History, the rhymes X,
+    // the start screen's two pills.
+    assert.ok(plain.length >= 6, String(plain.length));
     assert.deepEqual(prefixed, plain, 'Safari needs the -webkit- copy of each');
+  });
+
+  // Amber words on an amber wash were 1.6:1 on a light page; the dark words
+  // on amber glass are what the Restore check above measures.
+  it('the start screen\'s Create is amber glass with dark words, as Restore is', () => {
+    const rule = styles.match(/#hub-create-btn \{([^}]*)\}/);
+    assert.ok(rule, 'missing the #hub-create-btn rule');
+    assert.match(rule[1], /background: var\(--glass-sheen\), var\(--glass-prominent\);/);
+    assert.match(rule[1], /color: var\(--on-accent\);/);
+  });
+
+  it('the start screen\'s Notebook is word glass, with the chip\'s words', () => {
+    const rule = styles.match(/#hub-notebook-btn \{([^}]*)\}/);
+    assert.ok(rule, 'missing the #hub-notebook-btn rule');
+    assert.match(rule[1], /background: var\(--glass-sheen\), var\(--glass-tint-text\);/);
+    assert.match(rule[1], /color: var\(--glass-quiet-ink\);/);
+  });
+
+  // Their edge ring is on ::after because the press light takes ::before.
+  it('the start screen\'s pills grow and light up when pressed, like the rest of the glass', () => {
+    const html = read('index.html');
+    for (const id of ['hub-notebook-btn', 'hub-create-btn']) {
+      const tag = html.match(new RegExp(`<button[^>]*id="${id}"[^>]*>`));
+      assert.ok(tag, `missing #${id}`);
+      assert.match(tag[0], /data-glass-press="word"/);
+    }
+    assert.ok(!/\.hub-pill::before/.test(styles), 'the press light needs ::before');
   });
 
   it('glass with words lights only its rim: a wash under words would drop them under 4.5:1', () => {
