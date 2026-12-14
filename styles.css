@@ -4222,6 +4222,12 @@ a.account-menu-item {
   display: none;
 }
 
+/* The panel takes the focus when it asks with a list (dialog.js), and is
+   not itself something to press. */
+.modal-panel:focus {
+  outline: none;
+}
+
 .modal-choice {
   width: 100%;
   box-sizing: border-box;

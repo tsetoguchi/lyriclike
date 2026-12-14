@@ -148,7 +148,7 @@ class FakeElement {
   addEventListener(type, listener) { this.listeners.set(type, listener); }
   setAttribute() {}
   removeAttribute() {}
-  focus() {}
+  focus() { FakeElement.focused = this.id; }
   select() {}
   appendChild(child) { this.children.push(child); }
   click() { this.listeners.get('click')({ target: this }); }
@@ -205,6 +205,13 @@ describe('the question on the page', () => {
     assert.equal(page.document.getElementById('dialog-title').textContent, 'What brings you to LyricLike?');
     assert.equal(page.document.getElementById('dialog-cancel').textContent, 'Skip');
     assert.equal(page.document.getElementById('dialog-confirm').hidden, true);
+  });
+
+  // A lit-up Skip would point at the one answer we least want.
+  it('puts the focus on the panel, not on Skip', () => {
+    const page = loadPage();
+    page.runTimers();
+    assert.equal(FakeElement.focused, 'dialog-panel');
   });
 
   it('sends the tapped answer once', async () => {

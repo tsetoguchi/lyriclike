@@ -26,6 +26,7 @@
   const fieldEl = document.getElementById('dialog-field');
   const closeButton = document.getElementById('dialog-close');
   const choicesEl = document.getElementById('dialog-choices');
+  const panel = document.getElementById('dialog-panel');
 
   let resolveDialog = null;
   let requiredAnswer = null;
@@ -61,6 +62,14 @@
       choicesEl.appendChild(button);
     }
     return true;
+  }
+
+  // A list of answers starts with none of them lit, and not Skip either, so
+  // the ring points at nothing. Tab still reaches the answers.
+  function focusPanel() {
+    if (!panel) { cancel.focus(); return; }
+    panel.tabIndex = -1;
+    panel.focus();
   }
 
   // Case doesn't count: email addresses ignore it, and so does typing DELETE.
@@ -104,7 +113,7 @@
 
     // Focus once the panel is on its way in, so iOS raises the keyboard for it.
     setTimeout(() => {
-      if (field) { input.focus(); input.select(); } else if (!confirm.hidden) { confirm.focus(); } else { cancel.focus(); }
+      if (field) { input.focus(); input.select(); } else if (!confirm.hidden) { confirm.focus(); } else { focusPanel(); }
     }, FOCUS_DELAY_MS);
 
     return new Promise(resolve => { resolveDialog = resolve; });
