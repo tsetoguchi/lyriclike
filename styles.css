@@ -5592,10 +5592,12 @@ body.sidebar-open #sidebar-scrim {
 }
 
 /* On a phone the sidebar is the whole notebook, as in Gemini: wider, with
-   bigger type and taller rows a thumb can hit. */
+   bigger type and taller rows a thumb can hit. The dim behind it marks its
+   edge, so it has no edge line. */
 @media (max-width: 768px) {
   #sidebar {
     width: var(--sidebar-width-phone);
+    border-right: 0;
   }
 
   .sidebar-item,
@@ -6444,8 +6446,8 @@ body.signed-in .sidebar-links {
   }
 
   /* While a finger swipes between them (tab-swipe.js), both show, stacked:
-     the rhymes lie over the lyrics and follow the finger at once, with a
-     hairline down their leading edge, as an iOS screen pushed over another.
+     the rhymes lie over the lyrics and follow the finger at once, as an iOS
+     screen pushed over another.
      Their arrival fade is held off: the slide is how they arrive. */
   .main.is-tab-swiping .lyrics-panel,
   .main.is-tab-swiping .rhymes-panel {
@@ -6461,7 +6463,6 @@ body.signed-in .sidebar-links {
      under it, bar and all. */
   .main.is-tab-swiping .rhymes-panel {
     z-index: calc(var(--z-bar) + 1);
-    border-left: var(--hairline) solid var(--margin-line);
   }
 
   /* The lyrics' chip and bar fade as the rhymes cover them (tab-swipe.js
