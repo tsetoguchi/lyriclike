@@ -260,7 +260,10 @@
     await loadInvite();
     overlay.hidden = false;
     overlay.classList.add('open');
-    copyButton.focus();
+    // No scroll: on a phone the sheet starts under the screen, so WebKit
+    // scrolled the dim to show Copy, and the sheet jumped up whole and shook
+    // as the slide undid that scroll.
+    copyButton.focus({ preventScroll: true });
   }
 
   function closeInviteDialog() {
