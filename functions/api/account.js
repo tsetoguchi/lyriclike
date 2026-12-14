@@ -86,6 +86,7 @@ export async function onRequestDelete(context) {
     ).bind(user.id),
     env.lyricalmiracle_db.prepare('DELETE FROM lyrics WHERE user_id = ?').bind(user.id),
     env.lyricalmiracle_db.prepare('DELETE FROM logs WHERE user_id = ?').bind(user.id),
+    env.lyricalmiracle_db.prepare('DELETE FROM activity_days WHERE user_id = ?').bind(user.id),
     env.lyricalmiracle_db.prepare('DELETE FROM identities WHERE user_id = ?').bind(user.id),
     env.lyricalmiracle_db.prepare('DELETE FROM apple_grants WHERE user_id = ?').bind(user.id),
     env.lyricalmiracle_db.prepare('DELETE FROM reset_tokens WHERE user_id = ?').bind(user.id),

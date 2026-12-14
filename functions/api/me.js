@@ -1,4 +1,5 @@
 import { describeAccount, extensionScriptUrl } from '../_accounts.js';
+import { recordOpen } from '../_activity.js';
 import { isEventHookSet } from '../_event-hook.js';
 import { sendParkedEvents } from '../_event-resend.js';
 import { DAY_MS } from '../_ratelimit.js';
@@ -66,6 +67,7 @@ export async function onRequestGet({ request, env, waitUntil }) {
     env.lyricalmiracle_db.prepare('DELETE FROM rate_limits WHERE window_start < ?').bind(now - DAY_MS),
   ]));
   waitUntil(logDailyVisit(env, request, user.id, now));
+  waitUntil(recordOpen(env, request, user.id, now));
   if (isEventHookSet(env)) {
     const onDropped = () => writeLog(env, request, { userId: null, event: EVENT_HOOK_DROPPED });
     waitUntil(sendParkedEvents(env, { onDropped }));
