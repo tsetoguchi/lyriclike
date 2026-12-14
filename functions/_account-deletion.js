@@ -58,6 +58,8 @@ async function announceDeletionCancelled(env, request, userId) {
 
 // Returns how many rows changed. A database not yet migrated (no
 // delete_after column) has nothing pending, and sign-in must still work.
+// Any other error fails the sign-in: otherwise the nightly run would delete
+// an account its owner was told is kept.
 async function clearDeleteAfter(env, userId, now) {
   try {
     const kept = await db(env).prepare(
@@ -66,8 +68,8 @@ async function clearDeleteAfter(env, userId, now) {
     ).bind(now, userId).run();
     return kept.meta.changes;
   } catch (err) {
-    console.error('pending deletion not checked', err);
-    return 0;
+    if (/no such column/i.test(String(err && err.message))) return 0;
+    throw err;
   }
 }
 
@@ -80,37 +82,47 @@ export async function cancelPendingDeletion(env, request, userId, now = Date.now
   return true;
 }
 
-// Every row tied to the account. Shares and parked hook messages hold foreign
-// keys or page words, so they go before the pages and the user.
-function wipeStatements(env, userId) {
-  const run = (sql, ...params) => db(env).prepare(sql).bind(...params);
+// Every row tied to the account, as [table, condition, ...params]. Shares and
+// parked hook messages hold foreign keys or page words, so they go before the
+// pages and the user.
+function accountRows(userId) {
   return [
-    run('DELETE FROM sessions WHERE user_id = ?', userId),
-    run('DELETE FROM lyric_shares WHERE lyric_id IN (SELECT id FROM lyrics WHERE user_id = ?)', userId),
-    run('DELETE FROM lyric_shares WHERE user_id = ? OR email_normalized = ' +
-      '(SELECT email_normalized FROM users WHERE id = ?)', userId, userId),
-    run('DELETE FROM event_outbox WHERE page_id IN (SELECT id FROM lyrics WHERE user_id = ?)', userId),
-    run('DELETE FROM lyrics WHERE user_id = ?', userId),
-    run('DELETE FROM logs WHERE user_id = ?', userId),
-    run('DELETE FROM activity_days WHERE user_id = ?', userId),
-    run('DELETE FROM welcome_answers WHERE user_id = ?', userId),
-    run('DELETE FROM identities WHERE user_id = ?', userId),
-    run('DELETE FROM apple_grants WHERE user_id = ?', userId),
-    run('DELETE FROM app_tickets WHERE user_id = ?', userId),
-    run('DELETE FROM reset_tokens WHERE user_id = ?', userId),
-    run('DELETE FROM pending_signups WHERE email_normalized = ' +
-      '(SELECT email_normalized FROM users WHERE id = ?)', userId),
-    run('DELETE FROM user_limits WHERE user_id = ?', userId),
+    ['sessions', 'user_id = ?', userId],
+    ['lyric_shares', 'lyric_id IN (SELECT id FROM lyrics WHERE user_id = ?)', userId],
+    ['lyric_shares', 'user_id = ? OR email_normalized = ' +
+      '(SELECT email_normalized FROM users WHERE id = ?)', userId, userId],
+    ['event_outbox', 'page_id IN (SELECT id FROM lyrics WHERE user_id = ?)', userId],
+    ['lyrics', 'user_id = ?', userId],
+    ['logs', 'user_id = ?', userId],
+    ['activity_days', 'user_id = ?', userId],
+    ['welcome_answers', 'user_id = ?', userId],
+    ['identities', 'user_id = ?', userId],
+    ['apple_grants', 'user_id = ?', userId],
+    ['app_tickets', 'user_id = ?', userId],
+    ['reset_tokens', 'user_id = ?', userId],
+    ['pending_signups', 'email_normalized = (SELECT email_normalized FROM users WHERE id = ?)', userId],
+    ['user_limits', 'user_id = ?', userId],
     // A friend who leaves takes the inviter's bonus for them with it, so an
     // account made and deleted again can't farm pages.
-    run('DELETE FROM friend_invites WHERE friend_id = ? OR inviter_id = ?', userId, userId),
-    run('DELETE FROM invite_codes WHERE user_id = ?', userId),
-    run('DELETE FROM reminder_emails WHERE user_id = ?', userId),
-    run('DELETE FROM reminder_opt_outs WHERE user_id = ?', userId),
-    run('DELETE FROM reminder_holds WHERE user_id = ?', userId),
-    run('DELETE FROM first_song_emails WHERE user_id = ?', userId),
-    run('DELETE FROM users WHERE id = ?', userId),
+    ['friend_invites', 'friend_id = ? OR inviter_id = ?', userId, userId],
+    ['invite_codes', 'user_id = ?', userId],
+    ['reminder_emails', 'user_id = ?', userId],
+    ['reminder_opt_outs', 'user_id = ?', userId],
+    ['reminder_holds', 'user_id = ?', userId],
+    ['first_song_emails', 'user_id = ?', userId],
+    ['users', 'id = ?', userId],
   ];
+}
+
+// Every delete also asks that the account is still due. A batch is one
+// transaction, so a sign-in that kept the account after the nightly run
+// listed it leaves every row in place, not some.
+const STILL_DUE = 'EXISTS (SELECT 1 FROM users WHERE id = ? AND delete_after <= ?)';
+
+function wipeStatements(env, userId, now) {
+  return accountRows(userId).map(([table, condition, ...params]) =>
+    db(env).prepare(`DELETE FROM ${table} WHERE (${condition}) AND ${STILL_DUE}`)
+      .bind(...params, userId, now));
 }
 
 export async function findDueDeletions(env, now) {
@@ -126,17 +138,21 @@ async function readOwnedPageIds(env, userId) {
   return results.map(row => row.id);
 }
 
-// The email goes first, while the address is still known. The hook message
-// goes last, so the event hook hears of it only once the rows are gone.
-async function purgeAccount(context, account) {
+// Returns whether the account went: a sign-in since it was listed keeps it.
+// The hook message and the email wait for the wipe, so neither goes out for
+// an account that stayed. Neither of their senders throws, so the log, which
+// can, goes last.
+export async function purgeIfStillDue(context, account, now) {
   const { env, request } = context;
   const pageIds = isEventHookSet(env) ? await readOwnedPageIds(env, account.id) : [];
-  await sendAccountDeletedEmail(context, { to: account.email });
-  await db(env).batch(wipeStatements(env, account.id));
-  await writeLog(env, request, { userId: null, event: 'account_purged' });
+  const results = await db(env).batch(wipeStatements(env, account.id, now));
+  if (results.at(-1).meta.changes === 0) return false;
   if (isEventHookSet(env)) {
     await sendEvent(env, { type: 'account.deleted', data: { user_id: account.id, page_ids: pageIds } });
   }
+  await sendAccountDeletedEmail(context, { to: account.email });
+  await writeLog(env, request, { userId: null, event: 'account_purged' });
+  return true;
 }
 
 // One account failing must not keep the rest waiting another night.
@@ -145,8 +161,7 @@ export async function purgeDueAccounts(context, now = Date.now()) {
   let purged = 0;
   for (const account of due) {
     try {
-      await purgeAccount(context, account);
-      purged += 1;
+      if (await purgeIfStillDue(context, account, now)) purged += 1;
     } catch (err) {
       console.error('account purge failed', err);
     }

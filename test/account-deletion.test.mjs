@@ -9,7 +9,9 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { afterEach, beforeEach, describe, it } from 'node:test';
 
-import { DELETION_GRACE_MS, purgeDueAccounts } from '../functions/_account-deletion.js';
+import {
+  DELETION_GRACE_MS, cancelPendingDeletion, findDueDeletions, purgeDueAccounts, purgeIfStillDue,
+} from '../functions/_account-deletion.js';
 import { findDueFirstSongs, findDueReminders } from '../functions/_reminders.js';
 import * as account from '../functions/api/account.js';
 import * as login from '../functions/api/auth/login.js';
@@ -283,6 +285,36 @@ describe('the nightly run', () => {
     const mailCount = services.mail.length;
     assert.deepEqual(await purgeDueAccounts(cronContext(), after), { due: 0, purged: 0 });
     assert.equal(services.mail.length, mailCount);
+  });
+
+  it('keeps an account whose sign-in lands after the run listed it', async () => {
+    await fillAnnsRows();
+    await askToDelete();
+    const now = (await deleteAfter()) + 1;
+    const [listed] = await findDueDeletions(env, now);
+    const mailCount = services.mail.length;
+    await cancelPendingDeletion(env, new Request(BASE_URL), ANN.id);
+
+    assert.equal(await purgeIfStillDue(cronContext(), listed, now), false);
+    assert.equal((await query(env, 'SELECT id FROM lyrics WHERE user_id = ?', ANN.id)).length, 2);
+    assert.equal((await query(env, 'SELECT id FROM users WHERE id = ?', ANN.id)).length, 1);
+    assert.equal((await query(env, 'SELECT * FROM identities WHERE user_id = ?', ANN.id)).length, 1);
+    assert.equal(services.mail.length, mailCount);
+  });
+
+  it('fails the sign-in when the account cannot be kept', async () => {
+    await askToDelete();
+    const broken = {
+      ...env,
+      lyricalmiracle_db: {
+        prepare(sql) {
+          if (sql.startsWith('UPDATE users SET delete_after = NULL')) throw new Error('D1_ERROR: network');
+          return env.lyricalmiracle_db.prepare(sql);
+        },
+      },
+    };
+    await assert.rejects(cancelPendingDeletion(broken, new Request(BASE_URL), ANN.id), /network/);
+    assert.notEqual(await deleteAfter(), null);
   });
 
   it('logs the wipe without a user', async () => {
