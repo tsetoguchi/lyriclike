@@ -2,8 +2,10 @@
 // a question with a field (naming a page), a question without one (deleting
 // a page), and a question whose field has to be typed correctly before the
 // answer counts (deleting an account with only Google). A field can also be a
-// password (deleting an account that has one). open resolves with the field's
-// contents, or true when there is no field, or null if the person backed out.
+// password (deleting an account that has one). A question can instead offer
+// a short list of answers, each one tap ("What brings you to LyricLike?").
+// open resolves with the field's contents, or true when there is no field,
+// or the tapped answer's value, or null if the person backed out.
 //
 // window.openDialog stays as well: the closed extension script calls it by
 // that name.
@@ -23,6 +25,8 @@
   const noticeEl = document.getElementById('dialog-notice');
   const fieldEl = document.getElementById('dialog-field');
   const closeButton = document.getElementById('dialog-close');
+  const choicesEl = document.getElementById('dialog-choices');
+  const panel = document.getElementById('dialog-panel');
 
   let resolveDialog = null;
   let requiredAnswer = null;
@@ -42,6 +46,32 @@
     else input.removeAttribute('autocapitalize');
   }
 
+  // One button per answer; a tap answers with its value. Returns whether the
+  // list is showing. A cached page from before the list has no element.
+  function showChoices(choices) {
+    if (!choicesEl) return false;
+    choicesEl.textContent = '';
+    choicesEl.hidden = !choices;
+    if (!choices) return false;
+    for (const { label, value } of choices) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'modal-choice';
+      button.textContent = label;
+      button.addEventListener('click', () => close(value));
+      choicesEl.appendChild(button);
+    }
+    return true;
+  }
+
+  // A list of answers starts with none of them lit, and not Skip either, so
+  // the ring points at nothing. Tab still reaches the answers.
+  function focusPanel() {
+    if (!panel) { cancel.focus(); return; }
+    panel.tabIndex = -1;
+    panel.focus();
+  }
+
   // Case doesn't count: email addresses ignore it, and so does typing DELETE.
   function isAnswerMatching(text) {
     return text.trim().toLowerCase() === requiredAnswer.toLowerCase();
@@ -58,7 +88,7 @@
 
   function open({
     heading, message, confirmLabel, danger, field, noCancel = false, cancelLabel = 'Cancel',
-    notice,
+    notice, choices,
   }) {
     document.getElementById('dialog-title').textContent = heading;
     // A dialog that only tells something has nothing to cancel, so the X
@@ -74,6 +104,8 @@
     showNotice(notice);
 
     showField(field);
+    // A list of answers is its own way to answer, so there is no OK.
+    confirm.hidden = showChoices(choices);
     updateConfirmState();
 
     overlay.hidden = false;
@@ -81,7 +113,7 @@
 
     // Focus once the panel is on its way in, so iOS raises the keyboard for it.
     setTimeout(() => {
-      if (field) { input.focus(); input.select(); } else { confirm.focus(); }
+      if (field) { input.focus(); input.select(); } else if (!confirm.hidden) { confirm.focus(); } else { focusPanel(); }
     }, FOCUS_DELAY_MS);
 
     return new Promise(resolve => { resolveDialog = resolve; });

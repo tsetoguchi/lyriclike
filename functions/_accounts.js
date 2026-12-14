@@ -43,7 +43,7 @@ export function findUserByEmail(env, emailNormalized) {
 // never match otherwise.
 export async function describeAccount(env, userId) {
   const row = await env.lyricalmiracle_db.prepare(`
-    SELECT id, email, name, password_hash IS NOT NULL AS has_password,
+    SELECT id, email, name, created_at, password_hash IS NOT NULL AS has_password,
       (SELECT group_concat(provider) FROM identities WHERE user_id = users.id) AS providers,
       (SELECT count(*) FROM lyrics WHERE user_id = users.id) AS page_count
     FROM users WHERE id = ?
@@ -70,7 +70,30 @@ export async function describeAccount(env, userId) {
     extension_script_url: extensionScriptUrl(env),
     // The "your song is waiting" email, on unless turned off.
     reminders_on: await isRemindersOn(env, row.id),
+    // "What brings you to LyricLike?" is still to be asked (welcome-question.js).
+    welcome_due: await isWelcomeDue(env, row),
   };
+}
+
+// The answers "What brings you to LyricLike?" takes, Skip included.
+export const WELCOME_ANSWERS = Object.freeze(['one_song', 'often', 'trying', 'rhymes', 'skipped']);
+// Asked only in an account's first week, so nobody who has used LyricLike for
+// months is asked why they came.
+const WELCOME_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+
+// Its own query, like isRemindersOn: a database not yet migrated (no
+// welcome_answers table) asks nobody.
+async function isWelcomeDue(env, row) {
+  if (Date.now() - row.created_at > WELCOME_WINDOW_MS) return false;
+  try {
+    const answered = await env.lyricalmiracle_db.prepare(
+      'SELECT 1 FROM welcome_answers WHERE user_id = ?'
+    ).bind(row.id).first();
+    return !answered;
+  } catch (err) {
+    console.error('welcome answer read failed', err);
+    return false;
+  }
 }
 
 // Its own query, so a database not yet migrated (no reminder_opt_outs table)
