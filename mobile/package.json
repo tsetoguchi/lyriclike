@@ -20,7 +20,8 @@
     "@capacitor/preferences": "^8.0.1",
     "@capacitor/status-bar": "^8.0.4",
     "lyriclike-app-store": "file:plugins/app-store",
-    "lyriclike-apple-sign-in": "file:plugins/apple-sign-in"
+    "lyriclike-apple-sign-in": "file:plugins/apple-sign-in",
+    "lyriclike-reduce-transparency": "file:plugins/reduce-transparency"
   },
   "devDependencies": {
     "@capacitor/cli": "^8.6.0",
