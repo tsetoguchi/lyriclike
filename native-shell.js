@@ -311,18 +311,25 @@
   // WebKit has no media query for Reduce Transparency, so the app asks iOS
   // and marks the page; tokens.css turns the glass solid under the mark. It
   // follows the switch while the app is open. A build without the plugin
-  // keeps the glass.
+  // keeps the glass. It listens before it asks, so a switch flipped during
+  // launch can't fall between the two; a change heard first outranks the
+  // answer to the ask, which may have been read before it.
   function followReduceTransparency(plugin, rootElement) {
     if (!plugin) return;
+    let heardChange = false;
     const mark = (state) => {
       rootElement.classList.toggle(REDUCE_TRANSPARENCY_CLASS, Boolean(state && state.reduceTransparency));
     };
     Promise.resolve()
+      .then(() => plugin.addListener(REDUCE_TRANSPARENCY_EVENT, (state) => {
+        heardChange = true;
+        mark(state);
+      }))
+      .catch(() => {})
       .then(() => plugin.reduceTransparency())
-      .then(mark)
-      .catch(() => {});
-    Promise.resolve()
-      .then(() => plugin.addListener(REDUCE_TRANSPARENCY_EVENT, mark))
+      .then((state) => {
+        if (!heardChange) mark(state);
+      })
       .catch(() => {});
   }
 

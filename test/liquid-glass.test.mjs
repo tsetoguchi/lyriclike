@@ -174,6 +174,43 @@ describe('iOS Reduce Transparency reaches the page', () => {
     assert.ok(root.classes.has('reduce-transparency'));
   });
 
+  // A switch flipped during launch: the listener must already be there, and
+  // the answer to the first ask, read before the flip, must not undo it.
+  it('listens before it asks, and a change heard first outranks the ask', async () => {
+    const order = [];
+    let listener = null;
+    let answer = null;
+    const plugin = {
+      addListener: async (event, callback) => {
+        order.push('listen');
+        listener = callback;
+        return { remove() {} };
+      },
+      reduceTransparency: () => {
+        order.push('ask');
+        return new Promise((resolve) => { answer = resolve; });
+      },
+    };
+    const root = fakeRoot();
+    shell.followReduceTransparency(plugin, root);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    assert.deepEqual(order, ['listen', 'ask']);
+    listener({ reduceTransparency: true });
+    answer({ reduceTransparency: false });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    assert.ok(root.classes.has('reduce-transparency'));
+  });
+
+  it('still asks when listening fails', async () => {
+    const root = fakeRoot();
+    shell.followReduceTransparency({
+      addListener: () => Promise.reject(new Error('no')),
+      reduceTransparency: async () => ({ reduceTransparency: true }),
+    }, root);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    assert.ok(root.classes.has('reduce-transparency'));
+  });
+
   it('keeps the glass on an app build without the plugin, or when the plugin fails', async () => {
     const root = fakeRoot();
     assert.doesNotThrow(() => shell.followReduceTransparency(undefined, root));

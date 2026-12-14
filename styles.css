@@ -4392,7 +4392,7 @@ a.account-menu-item {
   height: var(--field-action-height);
   padding: 0 var(--space-3);
   background: var(--panel-fill-hover);
-  border: var(--hairline) solid var(--glass-line);
+  border: var(--hairline) solid transparent;
   border-radius: var(--field-action-radius);
   color: var(--ink-faded);
   font-family: var(--font-ui);
@@ -6876,7 +6876,7 @@ body.signed-in .sidebar-links {
     min-height: var(--tap-target);
     padding: 0 var(--space-3);
     background: transparent;
-    border: var(--hairline) solid var(--glass-line);
+    border: var(--hairline) solid transparent;
     border-radius: var(--radius-pill);
     color: var(--ink-faded);
     font-family: var(--font-ui);
@@ -6890,9 +6890,15 @@ body.signed-in .sidebar-links {
   }
 
   /* The places are icons alone; their names stay for screen readers. As
-     wide as a switch, so both pills keep one rhythm. */
+     wide as a switch, so both pills keep one rhythm, down to a tap target
+     on the narrowest phones (320pt), where the two pills fill the width. */
+  .bar-places {
+    min-width: 0;
+  }
+
   .bar-places > .toggle-btn {
     width: var(--bar-switch-width);
+    min-width: var(--tap-target);
     padding: 0;
     color: var(--ink);
   }
