@@ -18,6 +18,7 @@
   --paper: var(--desk);         /* header, sidebar, tabs, bottom bar, menus */
   --rule: #2c3441;              /* soft hairlines within the paper */
   --margin-line: #3b4553;       /* where chrome meets paper: header, tabs, bar */
+  --swipe-under-dim: rgb(0 0 0 / 0.45);  /* a screen slid over: what dims the one under it */
   --accent: #e9b45f;            /* amber lamp accents (grips, focus, marks) */
   --accent-wash: rgba(233, 180, 95, 0.10);  /* active-page tint */
   --accent-wash-strong: rgba(233, 180, 95, 0.16);  /* behind the picked word */
@@ -484,6 +485,7 @@
      meets paper. */
   --rule: oklch(90.5% 0.009 85);
   --margin-line: oklch(85.5% 0.011 85);
+  --swipe-under-dim: rgb(0 0 0 / 0.12);
 
   /* Ink: soft slate, and its pencil grey. */
   --ink: oklch(27% 0.02 255);

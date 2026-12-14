@@ -4814,6 +4814,17 @@ a.account-menu-item {
   display: none;
 }
 
+/* What dims the screen under one a finger slides over it, on a phone
+   (tab-swipe.js, preview-swipe.js). Shown only while one moves. */
+.swipe-dim {
+  display: none;
+  position: absolute;
+  inset: 0;
+  background: var(--swipe-under-dim);
+  opacity: 0;
+  pointer-events: none;
+}
+
 /* ── Sidebar: the notebook ──
 
    The notebook as a sidebar, as in Gemini or ChatGPT: the wordmark, New
@@ -6510,6 +6521,16 @@ body.signed-in .sidebar-links {
     z-index: calc(var(--z-bar) + 1);
   }
 
+  /* The lyrics dim as the rhymes cover them (tab-swipe.js sets each step),
+     as iOS dims the screen under one pushed over it, so the rhymes' edge
+     shows without a line. It lies over the lyrics' bar too and under the
+     rhymes, which come after it. */
+  .main.is-tab-swiping .swipe-dim {
+    display: block;
+    z-index: calc(var(--z-bar) + 1);
+    will-change: opacity;
+  }
+
   /* The lyrics' chip and bar fade as the rhymes cover them (tab-swipe.js
      sets each step inline); their own fades would trail the finger. */
   body.is-tab-swiping .rhymes-chip,
@@ -6560,12 +6581,24 @@ body.signed-in .sidebar-links {
     will-change: transform;
   }
 
-  /* The fill and edge are the page's, not the panel's, so nothing covers
-     the strip above it where the side panel's own bar shows through. */
+  /* The fill is the page's, not the panel's, so nothing covers the strip
+     above it where the side panel's own bar shows through. */
   .main.is-previewing.has-side-panel.is-preview-swiping .page-head,
   .main.is-previewing.has-side-panel.is-preview-swiping .page-preview {
     background: var(--paper);
-    border-left: var(--hairline) solid var(--margin-line);
+  }
+
+  /* The side panel under it dims as the preview covers it, as iOS dims the
+     screen under one pushed over it. Its bar stays clear, as the bars in
+     iOS do: preview-swipe.js starts the dim below it. */
+  .main.is-previewing.has-side-panel.is-preview-swiping .swipe-dim {
+    display: block;
+    z-index: 1;
+    opacity: var(--preview-swipe-fade, 1);
+  }
+
+  .main.is-previewing.has-side-panel.is-preview-settling .swipe-dim {
+    transition: opacity var(--duration-slow) var(--ease-standard);
   }
 
   .main.is-previewing.has-side-panel.is-preview-settling .lyrics-panel {

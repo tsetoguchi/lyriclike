@@ -20,6 +20,8 @@
   const EDGE_TOKEN = '--touch-edge';
   const SIDEWAYS_TOKEN = '--swipe-sideways';
   const UNDER_SHIFT_TOKEN = '--rhymes-under-shift';
+  // Lies over the lyrics and under the rhymes while they move (styles.css).
+  const DIM_SELECTOR = '.swipe-dim';
   // On .main and <body> while a finger drags or the spring runs: both
   // screens show, stacked.
   const SWIPING_CLASS = 'is-tab-swiping';
@@ -118,7 +120,8 @@
   }
 
   // The rhymes lie over the lyrics; the lyrics move back a share of what the
-  // rhymes cover, and the lyrics' chip and bar fade as they are covered.
+  // rhymes cover, and dim as they are covered, while their chip and bar
+  // fade.
   function makeScene() {
     const width = mainEl.offsetWidth;
     const coverAt = at => (width > 0 ? 1 - at / width : 1);
@@ -133,6 +136,8 @@
       const el = document.querySelector(selector);
       if (el) layers.push({ el, frameAt: at => ({ opacity: String(1 - coverAt(at)) }) });
     }
+    const dim = document.querySelector(DIM_SELECTOR);
+    if (dim) layers.push({ el: dim, frameAt: at => ({ opacity: String(coverAt(at)) }) });
     return { width, layers };
   }
 

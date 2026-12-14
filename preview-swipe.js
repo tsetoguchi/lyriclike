@@ -25,6 +25,9 @@
   const SWIPING_CLASS = 'is-preview-swiping';
   // On .main: the finger has let go and the transition carries it on.
   const SETTLING_CLASS = 'is-preview-settling';
+  // Dims the side panel as the preview covers it, from below its bar.
+  const DIM_SELECTOR = '.swipe-dim';
+  const SIDE_BAR_SELECTOR = '.side-panel > * > :first-child';
   // The settle's length in styles.css, so the clean-up waits it out.
   const SETTLE_TOKEN = '--duration-slow';
 
@@ -94,6 +97,16 @@
     drag.width = drag.panel.offsetWidth;
     drag.main.classList.remove(SETTLING_CLASS);
     drag.main.classList.add(SWIPING_CLASS);
+    startDimBelowSideBar(drag.main);
+  }
+
+  // The side panel shows once the class is on, so its bar can be measured.
+  function startDimBelowSideBar(main) {
+    const dim = document.querySelector(DIM_SELECTOR);
+    const bar = document.querySelector(SIDE_BAR_SELECTOR);
+    if (!dim || !bar) return;
+    const top = bar.getBoundingClientRect().bottom - main.getBoundingClientRect().top;
+    dim.style.top = `${Math.max(0, top)}px`;
   }
 
   // The panel moves; its bar moves back the same, so on screen it stays.
@@ -134,6 +147,8 @@
     panel.style.removeProperty('transform');
     if (bar) bar.style.removeProperty('transform');
     document.body.style.removeProperty(FADE_PROPERTY);
+    const dim = document.querySelector(DIM_SELECTOR);
+    if (dim) dim.style.removeProperty('top');
   }
 
   // Closed the same way as the phone's Back button, so whatever opened the
