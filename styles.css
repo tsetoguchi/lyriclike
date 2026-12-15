@@ -7959,16 +7959,17 @@ body.signed-in .sidebar-links {
   }
 }
 
-/* ── Phone glass: every button, and the panels they sit on ──
-   On the phone every button is liquid glass, as in iOS 26. Glass with words
-   takes the chip's thicker tint; the one main action of a popup is amber
-   glass with dark words, as Restore is; a close mark is a small glass
-   circle. Rows in a menu, the sidebar's pages and the rhyme words are not
-   buttons in this sense and stay plain: as in iOS, the panel they sit on is
-   the glass. The sidebar's hide button stays plain too: the owner asked
-   for it. Each button also takes the glass press (data-glass-press in
-   index.html). The selectors match the rules they replace, hover included:
-   a tap on a phone leaves :hover stuck. */
+/* ── Phone glass: popup buttons, and the panels they sit on ──
+   On the phone the buttons of popups and the tour are liquid glass, as in
+   iOS 26. Glass with words takes the chip's thicker tint; the one main
+   action of a popup is amber glass with dark words, as Restore is; a close
+   mark is a small glass circle. Rows in a menu, the sidebar's pages and the
+   rhyme words are not buttons in this sense and stay plain: as in iOS, the
+   panel they sit on is the glass. Buttons in a list or the sidebar (the
+   hide button, the account pill, the rhymes sort, Show all) stay plain too:
+   the owner asked for it. Each button also takes the glass press
+   (data-glass-press in index.html). The selectors match the rules they
+   replace, hover included: a tap on a phone leaves :hover stuck. */
 @media (max-width: 768px) {
   .modal-panel .toggle-btn:not(.modal-confirm),
   .modal-panel .google-btn,
@@ -7978,8 +7979,6 @@ body.signed-in .sidebar-links {
   .coach-card .coach-head .modal-close,
   .coach-next,
   .coach-back,
-  .rhyme-sort-btn,
-  .show-more-btn,
   .field-action,
   .page-meta .sign-in-btn-phone:not([hidden]) {
     border: var(--hairline) solid var(--glass-line);
@@ -7994,7 +7993,6 @@ body.signed-in .sidebar-links {
   .modal-panel .apple-btn,
   .coach-next,
   .coach-back,
-  .rhyme-sort-btn,
   .field-action,
   .page-meta .sign-in-btn-phone:not([hidden]) {
     position: relative;
@@ -8012,9 +8010,6 @@ body.signed-in .sidebar-links {
   .coach-card .coach-head .modal-close:hover,
   .coach-back,
   .coach-back:hover,
-  .rhyme-sort-btn,
-  .rhyme-sort-btn[aria-expanded="true"],
-  .show-more-btn,
   .field-action:not(.is-ready) {
     background: var(--glass-sheen), var(--glass-tint-text);
     color: var(--glass-quiet-ink);
@@ -8039,14 +8034,13 @@ body.signed-in .sidebar-links {
     color: var(--danger);
   }
 
-  /* The glass's bright edge, where ::after is free. The close marks and
-     Show all keep ::after for their tap room. */
+  /* The glass's bright edge, where ::after is free. The close marks keep
+     ::after for their tap room. */
   .modal-panel .toggle-btn::after,
   .modal-panel .google-btn::after,
   .modal-panel .apple-btn::after,
   .coach-next::after,
   .coach-back::after,
-  .rhyme-sort-btn::after,
   .field-action::after,
   .page-meta .sign-in-btn-phone:not([hidden])::after {
     content: "";
@@ -8059,17 +8053,6 @@ body.signed-in .sidebar-links {
     -webkit-mask-composite: xor;
     mask-composite: exclude;
     pointer-events: none;
-  }
-
-  /* The account button and the new-page pen at the sidebar's foot share
-     one glass pill, as the bottom bar's buttons do. */
-  .sidebar-capsule {
-    position: relative;
-    border-color: var(--glass-line);
-    background: var(--glass-sheen), var(--glass-tint);
-    -webkit-backdrop-filter: var(--glass-blur);
-    backdrop-filter: var(--glass-blur);
-    box-shadow: var(--glass-depth);
   }
 }
 

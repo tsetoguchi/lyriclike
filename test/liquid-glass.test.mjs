@@ -192,13 +192,29 @@ describe('glass buttons', () => {
     const byClass = tags.filter((tag) => /class="[^"]*\b(modal-confirm|modal-close|google-btn|apple-btn)\b/.test(tag));
     assert.ok(byClass.length >= 10, String(byClass.length));
     const byId = ['dialog-cancel', 'feedback-cancel', 'share-done', 'share-submit', 'invite-copy', 'invite-done',
-      'cancel-password-btn', 'sign-in-btn-phone', 'rhyme-sort-btn', 'coach-next', 'coach-back']
+      'cancel-password-btn', 'sign-in-btn-phone', 'coach-next', 'coach-back']
       .map((id) => tags.find((tag) => tag.includes(`id="${id}"`)));
     for (const tag of [...byClass, ...byId]) {
       assert.ok(tag, 'a listed button is missing');
       assert.match(tag, /data-glass-press="(word|icon|wide)"/, tag);
     }
-    assert.match(read('app.js'), /<button class="show-more-btn"[^>]*data-glass-press="wide"/);
+  });
+
+  // Glass is for buttons that float over the page. The owner asked for the
+  // rhymes sort, Show all and the sidebar's account pill to stay plain.
+  it('the rhymes sort, Show all and the account pill are not glass', () => {
+    const sort = read('index.html').match(/<button[^>]*id="rhyme-sort-btn"[^>]*>/);
+    assert.ok(sort, 'missing #rhyme-sort-btn');
+    assert.doesNotMatch(sort[0], /data-glass-press/);
+    const more = read('app.js').match(/<button class="show-more-btn"[^>]*>/);
+    assert.ok(more, 'missing Show all');
+    assert.doesNotMatch(more[0], /data-glass-press/);
+    const glassRules = styles.split('}').filter((rule) => /--glass-(line|tint|edge|sheen|blur)/.test(rule));
+    for (const rule of glassRules) {
+      for (const sel of ['.rhyme-sort-btn', '.show-more-btn', '.sidebar-capsule']) {
+        assert.ok(!rule.includes(sel), `${sel} turned glass again`);
+      }
+    }
   });
 
   // The owner asked for the sidebar's hide button to stay plain.
