@@ -37,6 +37,13 @@
   const ABNORMAL_CLOSE = 1006;
   const APP_STORE_PLATFORM = 'ios';
   const TRANSACTION_EVENT = 'transaction';
+  // A share email's link adds the address it went to and whether that
+  // address has an account yet (functions/open/[id].js reads them the same way).
+  const MAX_EMAIL_LENGTH = 254;
+  const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  // A friend's invite link (functions/invite/[code].js).
+  const INVITE_PATH_PATTERN = /^\/invite\/([0-9a-f]{10})\/?$/;
+  const INVITE_LINK_EVENT = 'invite-link';
   // Links like https://lyriclike.com/open/<page>?from=reminder open the app
   // (Universal Links, .well-known/apple-app-site-association). The page id
   // follows the same rule as sharing.js's PAGE_ID_PATTERN.
@@ -214,22 +221,50 @@
     return true;
   }
 
+  // The site's own link, parsed, or null for any other address.
+  function siteUrl(url) {
+    try {
+      const parsed = new URL(url);
+      return parsed.origin === API_ORIGIN ? parsed : null;
+    } catch {
+      return null;
+    }
+  }
+
   // The same fragment an emailed page link carries, so auth-link.js and
   // sharing.js open the page as they would on the website. Returns null for
   // any other link, including the sign-in return.
   function pageLinkHash(url) {
-    let parsed;
-    try {
-      parsed = new URL(url);
-    } catch {
-      return null;
-    }
-    if (parsed.origin !== API_ORIGIN) return null;
-    const match = OPEN_PATH_PATTERN.exec(parsed.pathname);
+    const parsed = siteUrl(url);
+    const match = parsed && OPEN_PATH_PATTERN.exec(parsed.pathname);
     if (!match) return null;
-    const from = parsed.searchParams.get('from');
-    const fromPart = from && FROM_PATTERN.test(from) ? `&from=${from}` : '';
-    return `#shared=${match[1]}${fromPart}`;
+    const { searchParams } = parsed;
+    const from = searchParams.get('from');
+    const to = searchParams.get('to');
+    const isAddress = Boolean(to) && to.length <= MAX_EMAIL_LENGTH && EMAIL_SHAPE.test(to);
+    return `#shared=${match[1]}`
+      + (from && FROM_PATTERN.test(from) ? `&from=${from}` : '')
+      + (searchParams.get('signup') === '1' ? '&signup=1' : '')
+      + (isAddress ? `&to=${encodeURIComponent(to)}` : '');
+  }
+
+  // The code in a friend's invite link, or null for any other link.
+  function inviteLinkCode(url) {
+    const parsed = siteUrl(url);
+    const match = parsed && INVITE_PATH_PATTERN.exec(parsed.pathname);
+    return match ? match[1] : null;
+  }
+
+  // Puts the code where the website's invite link has it, ?invite=, and says
+  // so. friend-invite.js keeps it and opens sign-up: as it loads when the
+  // link started the app, or on the event when the app was already open.
+  function openInviteLink(url) {
+    const code = inviteLinkCode(url);
+    if (!code) return false;
+    const { pathname, hash } = globalThis.location;
+    globalThis.history.replaceState(globalThis.history.state, '', `${pathname}?invite=${code}${hash}`);
+    globalThis.document.dispatchEvent(new globalThis.CustomEvent(INVITE_LINK_EVENT));
+    return true;
   }
 
   // Setting the fragment works whether the app was already open (auth-forms.js
@@ -368,6 +403,7 @@
     openLinksInSystemBrowser({ document: globalThis.document, pageUrl, browser });
     app.addListener('appUrlOpen', event => finishGoogleSignIn(event.url, context));
     app.addListener('appUrlOpen', event => openPageLink(event.url));
+    app.addListener('appUrlOpen', event => openInviteLink(event.url));
     followReduceTransparency(globalThis.Capacitor.Plugins.ReduceTransparency, globalThis.document.documentElement);
     const platform = globalThis.Capacitor.getPlatform();
     root.NativeShell = {
@@ -432,6 +468,7 @@
   const NativeShell = {
     API_ORIGIN, toApiUrl, externalTargetFor, createTokenStore, createApiFetch, rememberSession,
     startGoogleSignIn, finishGoogleSignIn, startAppleSignIn, openLiveSocket, pageLinkHash,
+    inviteLinkCode, openInviteLink,
     followReduceTransparency,
   };
   if (typeof module === 'object' && module.exports) {

@@ -54,7 +54,7 @@ async function inviteCode(env, person = INVITER) {
   const response = await call(invite, env, person, 'GET', '/api/me/invite');
   assert.equal(response.status, 200);
   const body = await response.json();
-  return { body, code: new URL(body.url).searchParams.get('invite') };
+  return { body, code: new URL(body.url).pathname.split('/')[2] };
 }
 
 async function claim(env, person, code) {
@@ -72,11 +72,11 @@ async function pageLimit(env, person) {
 }
 
 describe('the invite link', () => {
-  it('is the home page with a 10-letter code, the same each time', async () => {
+  it('is /invite/ with a 10-letter code, the same each time', async () => {
     const env = await setUp();
     const first = await inviteCode(env);
     const second = await inviteCode(env);
-    assert.match(first.body.url, /^https:\/\/lyriclike\.com\/\?invite=[0-9a-f]{10}$/);
+    assert.match(first.body.url, /^https:\/\/lyriclike\.com\/invite\/[0-9a-f]{10}$/);
     assert.equal(first.code, second.code);
     assert.deepEqual(
       { ...first.body, url: undefined },

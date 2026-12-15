@@ -298,6 +298,35 @@ import { detectInAppBrowser } from './in-app-browser.js';
   // Only a visitor who arrived on the link this load is greeted, and once.
   let isFreshArrival = false;
 
+  // The sign-up window opens once the sign-in check answers; the first-visit
+  // tour waits for it.
+  function awaitSignInCheck() {
+    isFreshArrival = true;
+    window.isTourHeld = true;
+  }
+
+  // Keeps a code the address holds. Returns whether there was one.
+  function takeCodeFromAddress() {
+    const arrived = readCodeFromAddress();
+    if (!arrived) return false;
+    window.trackEvent(EVENT.LINK_VISIT);
+    rememberPendingInvite(arrived);
+    return true;
+  }
+
+  // An invite link opened the app while it was running (native-shell.js
+  // put the code in the address): the same as arriving on it, at once.
+  function onInviteLink() {
+    if (!takeCodeFromAddress()) return;
+    if (window.currentUser) {
+      claimPendingInvite();
+    } else if (window.currentUser === null) {
+      welcomeInvitedVisitor();
+    } else {
+      awaitSignInCheck();
+    }
+  }
+
   function onAuthChecked() {
     showInviteButtons();
     if (window.currentUser) {
@@ -308,14 +337,7 @@ import { detectInAppBrowser } from './in-app-browser.js';
     }
   }
 
-  const code = readCodeFromAddress();
-  if (code) {
-    window.trackEvent(EVENT.LINK_VISIT);
-    rememberPendingInvite(code);
-    isFreshArrival = true;
-    // The sign-up window is about to open; the first-visit tour waits.
-    window.isTourHeld = true;
-  }
+  if (takeCodeFromAddress()) awaitSignInCheck();
 
   window.setInviteOffer = setInviteOffer;
   // Sign-in sends the code to the server (auth.js, auth-forms.js), and a
@@ -326,6 +348,7 @@ import { detectInAppBrowser } from './in-app-browser.js';
   };
   document.addEventListener('auth-checked', onAuthChecked);
   document.addEventListener('page-created', onPageCreated);
+  document.addEventListener('invite-link', onInviteLink);
   // The sign-in check may have answered before this script ran.
   if (window.currentUser !== undefined) onAuthChecked();
   for (const button of inviteButtons) button.addEventListener('click', openInviteDialog);

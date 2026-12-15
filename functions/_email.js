@@ -326,17 +326,25 @@ export function inviteSenderName(user) {
 }
 
 // The invited address rides in the link, so the sign-in box can start with
-// it: the page opens only for the account with that address.
+// it: the page opens only for the account with that address. The link is an
+// /open/ link, like the song reminder's: on an iPhone with the app it opens
+// the app, and anywhere else functions/open/[id].js sends it on to the
+// website's /#shared= link with the same to= and signup=.
+function sharedPageUrl(env, lyricId, { to, signup }) {
+  const signupPart = signup ? 'signup=1&' : '';
+  return `${baseUrl(env)}/open/${encodeURIComponent(lyricId)}?${signupPart}`
+    + `to=${encodeURIComponent(to.trim())}`;
+}
+
 function inviteMessage(env, { to, senderName, title, lyricId, hasAccount, stopUrl }) {
   const sender = oneLine(senderName, INVITE_NAME_MAX);
   const pageTitle = oneLine(title, INVITE_TITLE_MAX) || 'Untitled';
   const stopLink = { label: STOP_LINK_LABEL, url: stopUrl };
-  const invited = `to=${encodeURIComponent(to.trim())}`;
   const content = hasAccount
     ? {
       heading: `${sender} shared a page with you`,
       paragraphs: [`${sender} shared "${pageTitle}" with you on LyricLike. You can read it and edit it.`],
-      button: { label: 'Open the page', url: linkTo(env, 'shared', lyricId, invited) },
+      button: { label: 'Open the page', url: sharedPageUrl(env, lyricId, { to, signup: false }) },
       footer: `You got this because ${sender} shared a page with this address.`,
     }
     : {
@@ -345,7 +353,7 @@ function inviteMessage(env, { to, senderName, title, lyricId, hasAccount, stopUr
         `${sender} is writing on LyricLike and wants you in on "${pageTitle}".`,
         'Create a free account with this email to read it and write with them.',
       ],
-      button: { label: 'Sign up to see it', url: linkTo(env, 'shared', lyricId, `signup=1&${invited}`) },
+      button: { label: 'Sign up to see it', url: sharedPageUrl(env, lyricId, { to, signup: true }) },
       footer: 'Not interested?',
     };
   return {
