@@ -6752,6 +6752,67 @@ body.signed-in .sidebar-links {
     transition: opacity var(--duration-slow) var(--ease-standard);
   }
 
+  /* While a finger swipes the side panel away (preview-swipe.js), the page
+     it goes back to shows under it, the tab it will show once the panel
+     shuts, and the panel lies over it and follows at once. The page keeps
+     its stacking to itself, so nothing in it rises over the dim or the
+     panel. Once let go, the transition carries it the rest of the way. */
+  .main.has-side-panel.is-side-panel-swiping.show-lyrics .lyrics-panel,
+  .main.has-side-panel.is-side-panel-swiping.show-rhymes .rhymes-panel {
+    display: flex;
+    flex: 1;
+    isolation: isolate;
+  }
+
+  .main.has-side-panel.is-side-panel-swiping .side-panel {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    transition: none;
+    will-change: transform;
+  }
+
+  .main.has-side-panel.is-side-panel-settling .side-panel {
+    transition: transform var(--duration-slow) var(--ease-standard);
+  }
+
+  /* The page under dims as the panel covers it. It has no bar to keep
+     clear: its buttons are in the bottom bar. */
+  .main.has-side-panel.is-side-panel-swiping .swipe-dim {
+    display: block;
+    z-index: 1;
+    opacity: var(--preview-swipe-fade, 1);
+  }
+
+  .main.has-side-panel.is-side-panel-settling .swipe-dim {
+    transition: opacity var(--duration-slow) var(--ease-standard);
+  }
+
+  /* The bottom bar's own buttons come back as the panel's fade, as iOS
+     trades toolbars. The panel's are lifted out of the row meanwhile, so
+     the bar's own sit where they will rest. */
+  .main.has-side-panel.is-side-panel-swiping ~ .bottom-nav .bottom-bar-slot {
+    position: absolute;
+    left: var(--space-4);
+    right: var(--space-4);
+    bottom: max(var(--space-2), env(safe-area-inset-bottom));
+    opacity: var(--preview-swipe-fade, 1);
+    transition: none;
+  }
+
+  .main.has-side-panel.is-side-panel-swiping ~ .bottom-nav.has-bar-slot > .bar-switches,
+  .main.has-side-panel.is-side-panel-swiping ~ .bottom-nav.has-bar-slot > .bar-places {
+    display: flex;
+    opacity: calc(1 - var(--preview-swipe-fade, 1));
+    transition: none;
+  }
+
+  .main.has-side-panel.is-side-panel-settling ~ .bottom-nav .bottom-bar-slot,
+  .main.has-side-panel.is-side-panel-settling ~ .bottom-nav.has-bar-slot > .bar-switches,
+  .main.has-side-panel.is-side-panel-settling ~ .bottom-nav.has-bar-slot > .bar-places {
+    transition: opacity var(--duration-slow) var(--ease-standard);
+  }
+
   /* Editor metrics shrink together: one token change keeps the text,
      overlay, and gutters in lockstep.
 
@@ -7523,8 +7584,11 @@ body.signed-in .sidebar-links {
   }
 
   /* The chip waits for a picked word, and for the writer to stop typing on
-     a quiet first visit, like the bar under it. */
-  body:not(.quiet-start) .main.show-lyrics:not(.has-side-panel):not(.is-previewing) .rhymes-chip {
+     a quiet first visit, like the bar under it. A side panel hides it,
+     except while a swipe shows the page under the panel (preview-swipe.js).
+     The :is() weighs one class either way, so the two rules after this one,
+     which move the chip, still win over it. */
+  body:not(.quiet-start) .main.show-lyrics:is(:not(.has-side-panel), .is-side-panel-swiping):not(.is-previewing) .rhymes-chip {
     position: absolute;
     left: 50%;
     bottom: var(--space-3);

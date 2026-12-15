@@ -1,43 +1,77 @@
-// On a phone, a preview opened from the side panel swipes back to it, as
-// iOS's own Back swipe does. A drag right anywhere on the preview slides it
-// off with the finger and shows the side panel waiting under it. Let go past
-// half the width, or flick it, and it closes as the phone's Back button
-// would (page-preview.js); otherwise it springs back. While a preview is up
-// this is the only swipe right, so the sidebar stays put (sidebar-swipe.js).
-// As in iOS Notes, only the page slides: the preview's bar holds still over
-// it, its Back stays as it is, and its other buttons and the bottom bar's
-// fade as the side panel's own take their place.
+// On a phone, a swipe right goes back a screen, as iOS's own Back swipe
+// does, from two screens:
+//   - a preview opened from the side panel goes back to the side panel
+//     (an old version back to the versions list);
+//   - the side panel goes back to the page under it (the versions list back
+//     to the lyrics).
+// A drag right anywhere on the screen slides it off with the finger and
+// shows the one it goes back to waiting under it. Let go past half the
+// width, or flick it, and it closes as the phone's Back button would
+// (back-button.js); otherwise it springs back. While either is up this is
+// the only swipe right, so the sidebar stays put (sidebar-swipe.js).
+// As in iOS Notes, a preview's bar holds still while its page slides: its
+// Back stays as it is, and its other buttons and the bottom bar's fade as
+// the side panel's own take their place. The side panel's bar goes with it,
+// as the page under it has none; the bottom bar's buttons trade places.
 (function definePreviewSwipe() {
   'use strict';
 
   // Let go past the close share of the width, or flicked at the dismiss
-  // speed, the preview closes (tokens.css).
+  // speed, the screen closes (tokens.css).
   const CLOSE_TOKEN = '--preview-close-share';
   const FLICK_TOKEN = '--dismiss-flick';
-  const PANEL_SELECTOR = '.lyrics-panel';
-  // The bar an extension gave the preview: whatever in it isn't the words.
-  const BAR_SELECTOR = '#page-preview > :not(.preview-sheet)';
-  // On <body>, 1 to 0 as the preview goes: how much of its buttons shows.
+  // On <body>, 1 to 0 as the screen goes: how much of its buttons shows.
   const FADE_PROPERTY = '--preview-swipe-fade';
   const MAIN_SELECTOR = '.main';
   const SIDE_PANEL_CLASS = 'has-side-panel';
-  // On .main: the side panel shows under the preview while it moves.
-  const SWIPING_CLASS = 'is-preview-swiping';
-  // On .main: the finger has let go and the transition carries it on.
-  const SETTLING_CLASS = 'is-preview-settling';
-  // Dims the side panel as the preview covers it, from below its bar.
+  // Dims the screen under as the one going covers it.
   const DIM_SELECTOR = '.swipe-dim';
-  const SIDE_BAR_SELECTOR = '.side-panel > * > :first-child';
   // The settle's length in styles.css, so the clean-up waits it out.
   const SETTLE_TOKEN = '--duration-slow';
 
+  // The screens a swipe right goes back from, topmost first. mover slides
+  // with the finger; bar, if any, is moved back as far, so it holds still;
+  // dimFrom is the bar of the screen under, which the dim starts below. On
+  // .main, swiping is on while the screen under shows, and settling once
+  // the finger has let go and the transition carries it on.
+  const SCREENS = [
+    {
+      mover: '.lyrics-panel',
+      // The bar an extension gave the preview: whatever in it isn't the words.
+      bar: '#page-preview > :not(.preview-sheet)',
+      dimFrom: '.side-panel > * > :first-child',
+      swiping: 'is-preview-swiping',
+      settling: 'is-preview-settling',
+      isUp: () => Boolean(window.PagePreview && window.PagePreview.isOpen()),
+      // As the phone's Back button does, so whatever opened the preview
+      // hears it close just as it would from there.
+      close: () => window.PagePreview.close(),
+    },
+    {
+      mover: '.side-panel',
+      bar: null,
+      dimFrom: null,
+      swiping: 'is-side-panel-swiping',
+      settling: 'is-side-panel-settling',
+      isUp: () => Boolean(window.SidePanel && window.SidePanel.isOpen()),
+      // As the phone's Back button does: the extension hears the side panel
+      // close, and the bottom bar gives its buttons back (bottom-bar.js).
+      close: () => window.SidePanel.close(),
+    },
+  ];
+
   let drag = null;
+  // The last release's clean-up, until it runs. A drag that catches the
+  // screen as it settles takes over from it, so it never runs under the
+  // finger.
+  let settleTimer = null;
+
   // Pure: whether a drag has gone far enough right that letting go closes.
   function isPastShare({ dx, width }) {
     return dx > width * readMotionNumber(CLOSE_TOKEN);
   }
 
-  // Pure: whether a drag let go here closes the preview. A flick back left
+  // Pure: whether a drag let go here closes the screen. A flick back left
   // keeps it however far it went.
   function isClosedAfterRelease({ dx, elapsedMs, width }) {
     const speed = elapsedMs > 0 ? dx / elapsedMs : 0;
@@ -52,30 +86,41 @@
     return Boolean(window.isCoachTourOpen && window.isCoachTourOpen());
   }
 
-  // Whether a swipe right now is this file's: a preview on a phone with a
-  // side panel waiting under it. sidebar-swipe.js asks too.
-  function isActive() {
-    if (!isMobileView() || !window.PagePreview || !window.PagePreview.isOpen()) return false;
+  // The screen a swipe right now goes back from: a preview over the side
+  // panel, or else the side panel over the page, on a phone. Null if none.
+  function screenNow() {
+    if (!isMobileView()) return null;
     const main = document.querySelector(MAIN_SELECTOR);
-    return Boolean(main) && main.classList.contains(SIDE_PANEL_CLASS);
+    if (!main || !main.classList.contains(SIDE_PANEL_CLASS)) return null;
+    return SCREENS.find(screen => screen.isUp()) || null;
   }
 
-  // A row that scrolls sideways, or a selection's ends, keep their drags.
-  function canStartAt(target) {
-    const panel = target.closest && target.closest(PANEL_SELECTOR);
-    if (!panel) return false;
+  // Whether a swipe right now is this file's. sidebar-swipe.js and
+  // tab-swipe.js ask too.
+  function isActive() {
+    return screenNow() !== null;
+  }
+
+  // On the screen itself; a row that scrolls sideways, or a selection's
+  // ends, keep their drags.
+  function moverAt(target, screen) {
+    const mover = target.closest && target.closest(screen.mover);
+    if (!mover) return null;
     const tabs = window.TabSwipe;
-    return !tabs || tabs.canSwipeFrom(target);
+    return !tabs || tabs.canSwipeFrom(target) ? mover : null;
   }
 
   function onTouchStart(event) {
     drag = null;
-    if (event.touches.length !== 1 || !isActive() || isBusy()) return;
-    if (!canStartAt(event.target)) return;
+    if (event.touches.length !== 1 || isBusy()) return;
+    const screen = screenNow();
+    if (!screen) return;
+    const mover = moverAt(event.target, screen);
+    if (!mover) return;
     const touch = event.touches[0];
     drag = {
-      panel: event.target.closest(PANEL_SELECTOR), main: document.querySelector(MAIN_SELECTOR),
-      bar: document.querySelector(BAR_SELECTOR),
+      screen, mover, main: document.querySelector(MAIN_SELECTOR),
+      bar: screen.bar ? document.querySelector(screen.bar) : null,
       startX: touch.clientX, startY: touch.clientY, startedAt: event.timeStamp,
       isDragging: false, dx: 0,
     };
@@ -89,25 +134,29 @@
   }
 
   function beginDrag() {
+    const { screen, main } = drag;
     drag.isDragging = true;
-    drag.width = drag.panel.offsetWidth;
-    drag.main.classList.remove(SETTLING_CLASS);
-    drag.main.classList.add(SWIPING_CLASS);
-    startDimBelowSideBar(drag.main);
+    drag.width = drag.mover.offsetWidth;
+    clearTimeout(settleTimer);
+    settleTimer = null;
+    main.classList.remove(screen.settling);
+    main.classList.add(screen.swiping);
+    if (screen.dimFrom) startDimBelow(main, screen.dimFrom);
   }
 
-  // The side panel shows once the class is on, so its bar can be measured.
-  function startDimBelowSideBar(main) {
+  // The screen under shows once the class is on, so its bar can be
+  // measured. That bar stays clear, as the bars in iOS do.
+  function startDimBelow(main, barSelector) {
     const dim = document.querySelector(DIM_SELECTOR);
-    const bar = document.querySelector(SIDE_BAR_SELECTOR);
+    const bar = document.querySelector(barSelector);
     if (!dim || !bar) return;
     const top = bar.getBoundingClientRect().bottom - main.getBoundingClientRect().top;
     dim.style.top = `${Math.max(0, top)}px`;
   }
 
-  // The panel moves; its bar moves back the same, so on screen it stays.
-  function placeAt({ panel, bar }, offset, width) {
-    panel.style.transform = `translateX(${offset}px)`;
+  // The screen moves; its bar moves back the same, so on screen it stays.
+  function placeAt({ mover, bar }, offset, width) {
+    mover.style.transform = `translateX(${offset}px)`;
     if (bar) bar.style.transform = `translateX(${-offset}px)`;
     const fade = width > 0 ? 1 - offset / width : 1;
     document.body.style.setProperty(FADE_PROPERTY, String(fade));
@@ -138,32 +187,38 @@
     return window.readMotionMs(SETTLE_TOKEN);
   }
 
-  function clearDrag({ panel, main, bar }) {
-    main.classList.remove(SWIPING_CLASS, SETTLING_CLASS);
-    panel.style.removeProperty('transform');
+  function afterSettle(run) {
+    settleTimer = setTimeout(() => {
+      settleTimer = null;
+      run();
+    }, readSettleMs());
+  }
+
+  function clearDrag({ screen, mover, main, bar }) {
+    main.classList.remove(screen.swiping, screen.settling);
+    mover.style.removeProperty('transform');
     if (bar) bar.style.removeProperty('transform');
     document.body.style.removeProperty(FADE_PROPERTY);
     const dim = document.querySelector(DIM_SELECTOR);
     if (dim) dim.style.removeProperty('top');
   }
 
-  // Closed the same way as the phone's Back button, so whatever opened the
-  // preview hears it close just as it would from there.
+  // Unless something else closed it during the slide.
   function finishClose(ended) {
-    if (window.PagePreview && window.PagePreview.isOpen()) window.PagePreview.close();
+    if (ended.screen.isUp()) ended.screen.close();
     clearDrag(ended);
   }
 
-  // The panel's transition carries it on from where the finger left it.
+  // The screen's transition carries it on from where the finger left it.
   function settle(ended, isClosed) {
-    ended.main.classList.add(SETTLING_CLASS);
+    ended.main.classList.add(ended.screen.settling);
     if (isClosed) {
       placeAt(ended, ended.width, ended.width);
-      setTimeout(() => finishClose(ended), readSettleMs());
+      afterSettle(() => finishClose(ended));
       return;
     }
     placeAt(ended, 0, ended.width);
-    setTimeout(() => clearDrag(ended), readSettleMs());
+    afterSettle(() => clearDrag(ended));
   }
 
   function onTouchEnd(event) {
