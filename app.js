@@ -319,7 +319,7 @@ function buildGroupBodyHtml(key, entries) {
   let html = buildChipsHtml(key, shown.slice(0, INITIAL_RESULTS_PER_GROUP));
   const hasMore = shown.length > INITIAL_RESULTS_PER_GROUP || buried.length > 0;
   if (hasMore) {
-    html += `<button class="show-more-btn" data-type="${key}">Show all ${entries.length}</button>`;
+    html += `<button class="show-more-btn" data-type="${key}" data-glass-press="wide">Show all ${entries.length}</button>`;
   }
   return html;
 }

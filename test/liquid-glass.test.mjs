@@ -137,6 +137,8 @@ describe('solid glass (Reduce Transparency, Increase Contrast)', () => {
       assert.match(body, /--glass-blur-text: none;/);
       assert.match(body, /--glass-sheen: none;/);
       assert.match(body, /--glass-prominent: var\(--accent\);/);
+      assert.match(body, /--glass-panel-solid: 100%;/);
+      assert.match(body, /--glass-panel-blur: none;/);
     }
     // After the light theme, so its glass doesn't win on a light page.
     assert.ok(tokens.indexOf(':root.reduce-transparency') > lightStart);
@@ -179,6 +181,44 @@ describe('glass buttons', () => {
       assert.match(tag[0], /data-glass-press="word"/);
     }
     assert.ok(!/\.hub-pill::before/.test(styles), 'the press light needs ::before');
+  });
+
+  // Every button on the phone is glass; rows in menus, the sidebar's pages
+  // and rhyme words stay plain on glass panels. A tag missed here leaves a
+  // glass button with no press.
+  it('every phone popup and corner button takes the glass press', () => {
+    const html = read('index.html');
+    const tags = [...html.matchAll(/<(?:button|a)\b[^>]*>/g)].map((m) => m[0]);
+    const byClass = tags.filter((tag) => /class="[^"]*\b(modal-confirm|modal-close|google-btn|apple-btn)\b/.test(tag));
+    assert.ok(byClass.length >= 10, String(byClass.length));
+    const byId = ['dialog-cancel', 'feedback-cancel', 'share-done', 'share-submit', 'invite-copy', 'invite-done',
+      'cancel-password-btn', 'sign-in-btn-phone', 'sidebar-close-btn', 'rhyme-sort-btn', 'coach-next', 'coach-back']
+      .map((id) => tags.find((tag) => tag.includes(`id="${id}"`)));
+    for (const tag of [...byClass, ...byId]) {
+      assert.ok(tag, 'a listed button is missing');
+      assert.match(tag, /data-glass-press="(word|icon|wide)"/, tag);
+    }
+    assert.match(read('app.js'), /<button class="show-more-btn"[^>]*data-glass-press="wide"/);
+  });
+
+  // At the word grow (1.12) a button as wide as its panel would pass the
+  // panel's edge.
+  it('a panel-wide button grows only as much as a bar button', () => {
+    assert.match(styles, /\[data-glass-press="wide"\]\.is-pressing \{\s*scale: var\(--glass-grow-item\);/);
+  });
+
+  // color-mix() needs Safari 16.2; the app runs on iOS 15, where a panel
+  // must keep its solid colour rather than turn see-through.
+  it('glass panels mix through the panel tokens, only where color-mix() works', () => {
+    const at = styles.indexOf('@supports (background: color-mix(in srgb, red 50%, transparent))');
+    assert.ok(at > 0, 'missing the color-mix() guard');
+    const block = styles.slice(at);
+    for (const panel of ['.modal-panel', '.account-menu-popover', '.rhyme-sort-menu', '#sidebar']) {
+      assert.ok(block.includes(panel), `${panel} is not a glass panel`);
+    }
+    const mixes = block.match(/color-mix\(in srgb, var\(--[\w-]+\) var\(--glass-panel-solid\), transparent\)/g) || [];
+    assert.ok(mixes.length >= 3, String(mixes.length));
+    assert.ok(!/backdrop-filter: blur\(/.test(block), 'a panel blurs past the token, so Reduce Transparency misses it');
   });
 
   it('glass with words lights only its rim: a wash under words would drop them under 4.5:1', () => {

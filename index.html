@@ -67,7 +67,7 @@
   <aside id="sidebar" aria-label="Notebook">
     <div class="sidebar-top">
       <a class="sidebar-wordmark wordmark-text" href="/">Lyric<span>Like</span></a>
-      <button id="sidebar-close-btn" class="icon-btn sidebar-toggle" aria-label="Hide sidebar" title="Hide sidebar"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="9" y1="4" x2="9" y2="20"/></svg></button>
+      <button id="sidebar-close-btn" class="icon-btn sidebar-toggle" aria-label="Hide sidebar" title="Hide sidebar" data-glass-press="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="9" y1="4" x2="9" y2="20"/></svg></button>
     </div>
     <div class="sidebar-nav">
       <button id="new-lyric-btn" class="sidebar-item"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/><path d="M17.5 3.5a2.1 2.1 0 0 1 3 3L12 15l-4 1 1-4z"/></svg>Create page</button>
@@ -232,7 +232,7 @@
           <span id="page-actions-phone" class="page-actions page-actions-phone" hidden></span>
           <button type="button" id="invite-btn" class="toggle-btn invite-btn invite-btn-phone" aria-haspopup="dialog"
                   aria-label="Invite a friend" hidden><svg class="invite-btn-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C9.5 3 12 5.5 12 8c0-2.5 2.5-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg><span class="invite-btn-label">Invite</span></button>
-          <button type="button" id="sign-in-btn-phone" class="toggle-btn sign-in-btn-phone" data-sign-in="log_in_page" hidden>Log in</button>
+          <button type="button" id="sign-in-btn-phone" class="toggle-btn sign-in-btn-phone" data-sign-in="log_in_page" hidden data-glass-press="word">Log in</button>
         </div>
         <div class="page-notice" id="page-notice" role="status" hidden>
           <span class="page-notice-text" id="page-notice-text"></span>
@@ -293,7 +293,7 @@
         <div class="rhyme-sort" id="rhyme-sort">
           <button type="button" class="rhyme-sort-btn" id="rhyme-sort-btn"
                   aria-haspopup="menu" aria-expanded="false" aria-controls="rhyme-sort-menu"
-                  aria-label="Sort rhymes"><span class="rhyme-sort-label"
+                  aria-label="Sort rhymes" data-glass-press="word"><span class="rhyme-sort-label"
                   id="rhyme-sort-label">Closest</span><svg class="sort-icon" viewBox="0 0 24 24"
                   aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"/><line x1="7"
                   y1="12" x2="17" y2="12"/><line x1="10" y1="17" x2="14" y2="17"/></svg></button>
@@ -356,15 +356,15 @@
         </div>
         <div id="security-error" class="auth-error" aria-live="polite"></div>
         <div class="modal-actions">
-          <button id="cancel-password-btn" class="toggle-btn" type="button">Cancel</button>
-          <button id="save-password-btn" class="toggle-btn modal-confirm" type="submit">Save password</button>
+          <button id="cancel-password-btn" class="toggle-btn" type="button" data-glass-press="word">Cancel</button>
+          <button id="save-password-btn" class="toggle-btn modal-confirm" type="submit" data-glass-press="word">Save password</button>
         </div>
       </form>
     </div>
   </div>
   <div id="dialog-overlay" class="modal-overlay" hidden>
     <div id="dialog-panel" class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="dialog-title">
-      <button type="button" id="dialog-close" class="icon-btn modal-close" aria-label="Close" hidden>&#x2715;</button>
+      <button type="button" id="dialog-close" class="icon-btn modal-close" aria-label="Close" hidden data-glass-press="icon">&#x2715;</button>
       <h2 id="dialog-header" class="modal-header"><span id="dialog-title"></span></h2>
       <p id="dialog-message" class="modal-subtext" hidden></p>
       <p id="dialog-notice" class="modal-subtext" hidden></p>
@@ -377,14 +377,14 @@
         <div id="dialog-choices" class="modal-choices" hidden></div>
       </div>
       <div id="dialog-actions" class="modal-actions">
-        <button id="dialog-cancel" class="toggle-btn">Cancel</button>
-        <button id="dialog-confirm" class="toggle-btn modal-confirm">OK</button>
+        <button id="dialog-cancel" class="toggle-btn" data-glass-press="word">Cancel</button>
+        <button id="dialog-confirm" class="toggle-btn modal-confirm" data-glass-press="word">OK</button>
       </div>
     </div>
   </div>
   <div id="shortcuts-overlay" class="modal-overlay" hidden>
     <div id="shortcuts-panel" class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="shortcuts-title" tabindex="-1">
-      <button type="button" id="shortcuts-close" class="icon-btn modal-close" aria-label="Close">&#x2715;</button>
+      <button type="button" id="shortcuts-close" class="icon-btn modal-close" aria-label="Close" data-glass-press="icon">&#x2715;</button>
       <h2 id="shortcuts-title" class="modal-header">Keyboard shortcuts</h2>
       <ul class="shortcuts-list">
         <li><span>Show or hide the sidebar</span><span class="shortcuts-keys"><kbd data-mod>Ctrl</kbd><kbd>\</kbd></span></li>
@@ -414,20 +414,20 @@
       <div class="coach-head">
         <p id="coach-title" class="coach-title"></p>
         <button type="button" id="coach-skip" class="icon-btn modal-close"
-                aria-label="Skip the tour">&#x2715;</button>
+                aria-label="Skip the tour" data-glass-press="icon">&#x2715;</button>
       </div>
       <p id="coach-text" class="coach-text" aria-live="polite"></p>
       <div class="coach-actions">
         <span class="coach-steps" aria-hidden="true"></span>
         <span class="coach-count visually-hidden"></span>
-        <button type="button" id="coach-back" class="coach-back">Back</button>
-        <button type="button" id="coach-next" class="coach-next">Next</button>
+        <button type="button" id="coach-back" class="coach-back" data-glass-press="word">Back</button>
+        <button type="button" id="coach-next" class="coach-next" data-glass-press="word">Next</button>
       </div>
     </div>
   </div>
   <div id="share-overlay" class="modal-overlay sheet-overlay" hidden>
     <div id="share-panel" class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="share-title">
-      <button type="button" id="share-close" class="icon-btn modal-close" aria-label="Close">&#x2715;</button>
+      <button type="button" id="share-close" class="icon-btn modal-close" aria-label="Close" data-glass-press="icon">&#x2715;</button>
       <h2 class="modal-header"><span id="share-title">Share page</span></h2>
       <p id="share-subtext" class="modal-subtext" hidden>People you add can read and edit this page.</p>
       <div class="modal-body">
@@ -436,7 +436,7 @@
           <input id="share-email" class="modal-input" type="email" maxlength="254"
                  placeholder="Add people by email" aria-label="Add people by email"
                  autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
-          <button type="submit" id="share-submit" class="field-action">Add</button>
+          <button type="submit" id="share-submit" class="field-action" data-glass-press="word">Add</button>
         </form>
         <div id="share-result" class="share-result" role="status" hidden>
           <p id="share-result-text" class="share-result-text"></p>
@@ -447,20 +447,20 @@
         </div>
       </div>
       <div class="modal-actions share-actions">
-        <button type="button" id="share-leave" class="toggle-btn tip-btn" hidden>
+        <button type="button" id="share-leave" class="toggle-btn tip-btn" hidden data-glass-press="word">
           <svg class="tip-btn-icon" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M4.2 20.9A2 2 0 0 0 6 22h12a2 2 0 0 0 2-2V8a2.4 2.4 0 0 0-.7-1.7l-3.6-3.6A2.4 2.4 0 0 0 14 2H6a2 2 0 0 0-2 2v3.1"/>
             <path d="M14 2v5a1 1 0 0 0 1 1h5"/>
             <path d="M5 11l-3 3 3 3M2 14h10"/>
           </svg><span class="tip-btn-label">Leave this page</span>
         </button>
-        <button type="button" id="share-done" class="toggle-btn">Done</button>
+        <button type="button" id="share-done" class="toggle-btn" data-glass-press="word">Done</button>
       </div>
     </div>
   </div>
   <div id="invite-overlay" class="modal-overlay sheet-overlay" hidden>
     <div id="invite-panel" class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="invite-title">
-      <button type="button" id="invite-close" class="icon-btn modal-close" aria-label="Close">&#x2715;</button>
+      <button type="button" id="invite-close" class="icon-btn modal-close" aria-label="Close" data-glass-press="icon">&#x2715;</button>
       <h2 class="modal-header"><span id="invite-title">Invite a friend</span></h2>
       <p id="invite-subtext" class="modal-subtext"></p>
       <div class="modal-body">
@@ -468,12 +468,12 @@
           <label class="visually-hidden" for="invite-link">Your invite link</label>
           <input id="invite-link" class="modal-input" type="text" readonly
                  autocomplete="off" autocorrect="off" spellcheck="false">
-          <button type="button" id="invite-copy" class="field-action is-ready">Copy</button>
+          <button type="button" id="invite-copy" class="field-action is-ready" data-glass-press="word">Copy</button>
         </div>
         <p id="invite-progress" class="invite-progress" role="status"></p>
       </div>
       <div class="modal-actions">
-        <button type="button" id="invite-done" class="toggle-btn">Done</button>
+        <button type="button" id="invite-done" class="toggle-btn" data-glass-press="word">Done</button>
       </div>
     </div>
   </div>
@@ -491,8 +491,8 @@
           <div id="feedback-error" class="auth-error" aria-live="polite"></div>
         </div>
         <div class="modal-actions">
-          <button type="button" id="feedback-cancel" class="toggle-btn">Cancel</button>
-          <button type="submit" id="feedback-send" class="toggle-btn modal-confirm" disabled>Send</button>
+          <button type="button" id="feedback-cancel" class="toggle-btn" data-glass-press="word">Cancel</button>
+          <button type="submit" id="feedback-send" class="toggle-btn modal-confirm" disabled data-glass-press="word">Send</button>
         </div>
       </form>
       <div id="feedback-sent" hidden>
@@ -500,14 +500,14 @@
           <p class="modal-message">Thanks! I read every one.</p>
         </div>
         <div class="modal-actions">
-          <button type="button" id="feedback-done" class="toggle-btn modal-confirm">Done</button>
+          <button type="button" id="feedback-done" class="toggle-btn modal-confirm" data-glass-press="word">Done</button>
         </div>
       </div>
     </div>
   </div>
   <div id="auth-overlay" class="modal-overlay" hidden>
     <div id="auth-panel" class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="auth-title">
-      <button type="button" id="auth-close" class="icon-btn modal-close" aria-label="Close">&#x2715;</button>
+      <button type="button" id="auth-close" class="icon-btn modal-close" aria-label="Close" data-glass-press="icon">&#x2715;</button>
       <div class="auth-heading">
         <h2 id="auth-title" class="modal-header">Log in or sign up</h2>
         <p id="auth-email-shown" class="auth-email-shown" hidden>
@@ -517,11 +517,11 @@
         <p id="auth-message" class="auth-message" aria-live="polite" hidden></p>
       </div>
       <div class="modal-body auth-body">
-        <button id="auth-apple" class="apple-btn" type="button" hidden>
+        <button id="auth-apple" class="apple-btn" type="button" hidden data-glass-press="wide">
           <svg class="apple-btn-logo" viewBox="20.5 16 15 19" width="15" height="19" aria-hidden="true"><path d="M28.2226562,20.3846154 C29.0546875,20.3846154 30.0976562,19.8048315 30.71875,19.0317864 C31.28125,18.3312142 31.6914062,17.352829 31.6914062,16.3744437 C31.6914062,16.2415766 31.6796875,16.1087095 31.65625,16 C30.7304687,16.0362365 29.6171875,16.640178 28.9492187,17.4494596 C28.421875,18.06548 27.9414062,19.0317864 27.9414062,20.0222505 C27.9414062,20.1671964 27.9648438,20.3121424 27.9765625,20.3604577 C28.0351562,20.3725366 28.1289062,20.3846154 28.2226562,20.3846154 Z M25.2929688,35 C26.4296875,35 26.9335938,34.214876 28.3515625,34.214876 C29.7929688,34.214876 30.109375,34.9758423 31.375,34.9758423 C32.6171875,34.9758423 33.4492188,33.792117 34.234375,32.6325493 C35.1132812,31.3038779 35.4765625,29.9993643 35.5,29.9389701 C35.4179688,29.9148125 33.0390625,28.9122695 33.0390625,26.0979021 C33.0390625,23.6579784 34.9140625,22.5588048 35.0195312,22.474253 C33.7773438,20.6382708 31.890625,20.5899555 31.375,20.5899555 C29.9804688,20.5899555 28.84375,21.4596313 28.1289062,21.4596313 C27.3554688,21.4596313 26.3359375,20.6382708 25.1289062,20.6382708 C22.8320312,20.6382708 20.5,22.5950413 20.5,26.2911634 C20.5,28.5861411 21.3671875,31.013986 22.4335938,32.5842339 C23.3476562,33.9129053 24.1445312,35 25.2929688,35 Z"/></svg>
           <span>Continue with Apple</span>
         </button>
-        <button id="auth-google" class="google-btn" type="button">
+        <button id="auth-google" class="google-btn" type="button" data-glass-press="wide">
           <img src="assets/icons/google-g.svg" alt="" width="18" height="18">
           <span>Continue with Google</span>
         </button>
@@ -549,9 +549,9 @@
           </div>
           <div id="auth-turnstile" class="auth-turnstile"></div>
           <div id="auth-error" class="auth-error" aria-live="polite"></div>
-          <button id="auth-submit" class="toggle-btn modal-confirm auth-submit" type="submit">Continue</button>
+          <button id="auth-submit" class="toggle-btn modal-confirm auth-submit" type="submit" data-glass-press="wide">Continue</button>
         </form>
-        <a id="auth-open-mail" class="toggle-btn modal-confirm auth-open-mail" hidden>Open mail app</a>
+        <a id="auth-open-mail" class="toggle-btn modal-confirm auth-open-mail" hidden data-glass-press="wide">Open mail app</a>
         <div id="auth-links" class="auth-links">
           <button class="auth-link" type="button" data-auth-link="forgot">Forgot password?</button>
           <button class="auth-link auth-link-button" type="button" data-auth-link="resend">Send it again</button>

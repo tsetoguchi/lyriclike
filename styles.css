@@ -7744,6 +7744,12 @@ body.signed-in .sidebar-links {
   scale: var(--glass-grow-word);
 }
 
+/* A button as wide as its panel grows only as much as a bar button: at the
+   word grow it would pass the panel's edge. */
+[data-glass-press="wide"].is-pressing {
+  scale: var(--glass-grow-item);
+}
+
 .bar-switches > .toggle-btn.is-pressing,
 .bar-places > .toggle-btn.is-pressing {
   scale: var(--glass-grow-item);
@@ -7776,7 +7782,8 @@ body.signed-in .sidebar-links {
   background: var(--glass-press-light);
 }
 
-[data-glass-press="word"]::before {
+[data-glass-press="word"]::before,
+[data-glass-press="wide"]::before {
   box-shadow: var(--glass-press-rim);
 }
 
@@ -7949,5 +7956,150 @@ body.signed-in .sidebar-links {
   .rhymes-panel {
     position: relative;
     z-index: 1;
+  }
+}
+
+/* ── Phone glass: every button, and the panels they sit on ──
+   On the phone every button is liquid glass, as in iOS 26. Glass with words
+   takes the chip's thicker tint; the one main action of a popup is amber
+   glass with dark words, as Restore is; a close mark is a small glass
+   circle. Rows in a menu, the sidebar's pages and the rhyme words are not
+   buttons in this sense and stay plain: as in iOS, the panel they sit on is
+   the glass. Each button also takes the glass press (data-glass-press in
+   index.html). The selectors match the rules they replace, hover included:
+   a tap on a phone leaves :hover stuck. */
+@media (max-width: 768px) {
+  .modal-panel .toggle-btn:not(.modal-confirm),
+  .modal-panel .google-btn,
+  .modal-panel .apple-btn,
+  .modal-panel .toggle-btn.modal-confirm,
+  .modal-panel .icon-btn.modal-close,
+  .coach-card .coach-head .modal-close,
+  .coach-next,
+  .coach-back,
+  .rhyme-sort-btn,
+  .show-more-btn,
+  .field-action,
+  .page-meta .sign-in-btn-phone:not([hidden]),
+  #sidebar-close-btn {
+    border: var(--hairline) solid var(--glass-line);
+    -webkit-backdrop-filter: var(--glass-blur-text);
+    backdrop-filter: var(--glass-blur-text);
+    box-shadow: var(--glass-depth);
+  }
+
+  /* A place for the edge ring. The close marks keep their own corner. */
+  .modal-panel .toggle-btn,
+  .modal-panel .google-btn,
+  .modal-panel .apple-btn,
+  .coach-next,
+  .coach-back,
+  .rhyme-sort-btn,
+  .field-action,
+  .page-meta .sign-in-btn-phone:not([hidden]),
+  #sidebar-close-btn {
+    position: relative;
+  }
+
+  .modal-panel .toggle-btn:not(.modal-confirm),
+  .modal-panel .toggle-btn:not(.modal-confirm):hover,
+  .modal-panel .google-btn,
+  .modal-panel .google-btn:hover,
+  .modal-panel .apple-btn,
+  .modal-panel .apple-btn:hover,
+  .modal-panel .icon-btn.modal-close,
+  .modal-panel .icon-btn.modal-close:hover,
+  .coach-card .coach-head .modal-close,
+  .coach-card .coach-head .modal-close:hover,
+  .coach-back,
+  .coach-back:hover,
+  .rhyme-sort-btn,
+  .rhyme-sort-btn[aria-expanded="true"],
+  .show-more-btn,
+  .field-action:not(.is-ready),
+  #sidebar-close-btn,
+  #sidebar-close-btn:hover {
+    background: var(--glass-sheen), var(--glass-tint-text);
+    color: var(--glass-quiet-ink);
+  }
+
+  .modal-panel .toggle-btn.modal-confirm,
+  .modal-panel .toggle-btn.modal-confirm:not(:disabled):hover,
+  .coach-next,
+  .coach-next:hover,
+  .field-action.is-ready,
+  .field-action.is-ready:hover,
+  .page-meta .sign-in-btn-phone:not([hidden]) {
+    background: var(--glass-sheen), var(--glass-prominent);
+    color: var(--on-accent);
+  }
+
+  /* A button that deletes keeps its red words, on plain glass: iOS tints
+     only the words of a destructive action. */
+  .modal-panel .toggle-btn.modal-confirm.danger-btn,
+  .modal-panel .toggle-btn.modal-confirm.danger-btn:not(:disabled):hover {
+    background: var(--glass-sheen), var(--glass-tint-text);
+    color: var(--danger);
+  }
+
+  /* The glass's bright edge, where ::after is free. The close marks and
+     Show all keep ::after for their tap room. */
+  .modal-panel .toggle-btn::after,
+  .modal-panel .google-btn::after,
+  .modal-panel .apple-btn::after,
+  .coach-next::after,
+  .coach-back::after,
+  .rhyme-sort-btn::after,
+  .field-action::after,
+  .page-meta .sign-in-btn-phone:not([hidden])::after,
+  #sidebar-close-btn::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    padding: var(--hairline);
+    border-radius: inherit;
+    background: var(--glass-edge);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+  }
+
+  /* The account button and the new-page pen at the sidebar's foot share
+     one glass pill, as the bottom bar's buttons do. */
+  .sidebar-capsule {
+    position: relative;
+    border-color: var(--glass-line);
+    background: var(--glass-sheen), var(--glass-tint);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    box-shadow: var(--glass-depth);
+  }
+}
+
+/* Panels are thick glass. color-mix() needs Safari 16.2 and the app runs on
+   iOS 15, where a panel keeps its solid colour. */
+@supports (background: color-mix(in srgb, red 50%, transparent)) {
+  @media (max-width: 768px) {
+    .modal-panel,
+    .coach-card {
+      background: color-mix(in srgb, var(--panel-card) var(--glass-panel-solid), transparent);
+      -webkit-backdrop-filter: var(--glass-panel-blur);
+      backdrop-filter: var(--glass-panel-blur);
+    }
+
+    .account-menu-popover,
+    .page-menu {
+      background: color-mix(in srgb, var(--paper-card) var(--glass-panel-solid), transparent);
+      -webkit-backdrop-filter: var(--glass-panel-blur);
+      backdrop-filter: var(--glass-panel-blur);
+    }
+
+    .rhyme-sort-menu,
+    #sidebar {
+      background: color-mix(in srgb, var(--paper) var(--glass-panel-solid), transparent);
+      -webkit-backdrop-filter: var(--glass-panel-blur);
+      backdrop-filter: var(--glass-panel-blur);
+    }
   }
 }
