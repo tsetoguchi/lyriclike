@@ -192,13 +192,24 @@ describe('glass buttons', () => {
     const byClass = tags.filter((tag) => /class="[^"]*\b(modal-confirm|modal-close|google-btn|apple-btn)\b/.test(tag));
     assert.ok(byClass.length >= 10, String(byClass.length));
     const byId = ['dialog-cancel', 'feedback-cancel', 'share-done', 'share-submit', 'invite-copy', 'invite-done',
-      'cancel-password-btn', 'sign-in-btn-phone', 'sidebar-close-btn', 'rhyme-sort-btn', 'coach-next', 'coach-back']
+      'cancel-password-btn', 'sign-in-btn-phone', 'rhyme-sort-btn', 'coach-next', 'coach-back']
       .map((id) => tags.find((tag) => tag.includes(`id="${id}"`)));
     for (const tag of [...byClass, ...byId]) {
       assert.ok(tag, 'a listed button is missing');
       assert.match(tag, /data-glass-press="(word|icon|wide)"/, tag);
     }
     assert.match(read('app.js'), /<button class="show-more-btn"[^>]*data-glass-press="wide"/);
+  });
+
+  // The owner asked for the sidebar's hide button to stay plain.
+  it('the sidebar hide button is not glass', () => {
+    const tag = read('index.html').match(/<button id="sidebar-close-btn"[^>]*>/);
+    assert.ok(tag, 'missing #sidebar-close-btn');
+    assert.doesNotMatch(tag[0], /data-glass-press/);
+    const glassRules = styles.split('}').filter((rule) => /--glass-(line|tint|edge|sheen)/.test(rule));
+    for (const rule of glassRules) {
+      assert.ok(!rule.includes('#sidebar-close-btn'), 'the hide button turned glass again');
+    }
   });
 
   // At the word grow (1.12) a button as wide as its panel would pass the

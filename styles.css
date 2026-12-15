@@ -7965,7 +7965,8 @@ body.signed-in .sidebar-links {
    glass with dark words, as Restore is; a close mark is a small glass
    circle. Rows in a menu, the sidebar's pages and the rhyme words are not
    buttons in this sense and stay plain: as in iOS, the panel they sit on is
-   the glass. Each button also takes the glass press (data-glass-press in
+   the glass. The sidebar's hide button stays plain too: the owner asked
+   for it. Each button also takes the glass press (data-glass-press in
    index.html). The selectors match the rules they replace, hover included:
    a tap on a phone leaves :hover stuck. */
 @media (max-width: 768px) {
@@ -7980,8 +7981,7 @@ body.signed-in .sidebar-links {
   .rhyme-sort-btn,
   .show-more-btn,
   .field-action,
-  .page-meta .sign-in-btn-phone:not([hidden]),
-  #sidebar-close-btn {
+  .page-meta .sign-in-btn-phone:not([hidden]) {
     border: var(--hairline) solid var(--glass-line);
     -webkit-backdrop-filter: var(--glass-blur-text);
     backdrop-filter: var(--glass-blur-text);
@@ -7996,8 +7996,7 @@ body.signed-in .sidebar-links {
   .coach-back,
   .rhyme-sort-btn,
   .field-action,
-  .page-meta .sign-in-btn-phone:not([hidden]),
-  #sidebar-close-btn {
+  .page-meta .sign-in-btn-phone:not([hidden]) {
     position: relative;
   }
 
@@ -8016,9 +8015,7 @@ body.signed-in .sidebar-links {
   .rhyme-sort-btn,
   .rhyme-sort-btn[aria-expanded="true"],
   .show-more-btn,
-  .field-action:not(.is-ready),
-  #sidebar-close-btn,
-  #sidebar-close-btn:hover {
+  .field-action:not(.is-ready) {
     background: var(--glass-sheen), var(--glass-tint-text);
     color: var(--glass-quiet-ink);
   }
@@ -8051,8 +8048,7 @@ body.signed-in .sidebar-links {
   .coach-back::after,
   .rhyme-sort-btn::after,
   .field-action::after,
-  .page-meta .sign-in-btn-phone:not([hidden])::after,
-  #sidebar-close-btn::after {
+  .page-meta .sign-in-btn-phone:not([hidden])::after {
     content: "";
     position: absolute;
     inset: 0;
