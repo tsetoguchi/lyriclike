@@ -8088,7 +8088,8 @@ body.signed-in .sidebar-links {
       backdrop-filter: var(--glass-panel-blur);
     }
 
-    .account-menu-popover,
+    /* The account menu stays solid: through glass its long list of rows
+       read as too see-through. */
     .page-menu {
       background: color-mix(in srgb, var(--paper-card) var(--glass-panel-solid), transparent);
       -webkit-backdrop-filter: var(--glass-panel-blur);

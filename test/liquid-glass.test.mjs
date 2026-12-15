@@ -213,9 +213,11 @@ describe('glass buttons', () => {
     const at = styles.indexOf('@supports (background: color-mix(in srgb, red 50%, transparent))');
     assert.ok(at > 0, 'missing the color-mix() guard');
     const block = styles.slice(at);
-    for (const panel of ['.modal-panel', '.account-menu-popover', '.rhyme-sort-menu', '#sidebar']) {
+    for (const panel of ['.modal-panel', '.page-menu', '.rhyme-sort-menu', '#sidebar']) {
       assert.ok(block.includes(panel), `${panel} is not a glass panel`);
     }
+    // The owner asked for a solid account menu.
+    assert.ok(!block.includes('.account-menu-popover'), 'the account menu turned glass again');
     const mixes = block.match(/color-mix\(in srgb, var\(--[\w-]+\) var\(--glass-panel-solid\), transparent\)/g) || [];
     assert.ok(mixes.length >= 3, String(mixes.length));
     assert.ok(!/backdrop-filter: blur\(/.test(block), 'a panel blurs past the token, so Reduce Transparency misses it');
