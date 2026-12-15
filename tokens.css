@@ -389,12 +389,14 @@
      versions screens' buttons) are clear glass, as in iOS 26, so the words
      behind show through, softly blurred. The blur is
      light on purpose: a strong one turns thin letters into flat grey and the
-     glass looks solid. Glass that holds words takes a thicker tint. The shine
+     glass looks solid. The tint is a dark smoke, as Instagram's glass, so a
+     button reads as a button over busy words. Glass that holds words takes a
+     thicker tint. The shine
      is a sheen that is brighter at the top and an edge that catches light on
      two corners. Reduce Transparency and Increase Contrast swap in the solid
      fill (the end of this file). */
-  --glass-tint: rgb(20 25 34 / 0.22);
-  --glass-tint-text: rgb(20 25 34 / 0.45);
+  --glass-tint: rgb(10 12 17 / 0.50);
+  --glass-tint-text: rgb(10 12 17 / 0.64);
   --glass-solid: var(--bar-fill);
   --glass-blur: blur(3px) saturate(180%);
   --glass-blur-text: blur(4px) saturate(180%);
