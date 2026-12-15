@@ -10,11 +10,12 @@
 // --engine chromium they go through the browser's own touch input instead,
 // so an up-and-down drag really scrolls the list.
 //
-//   node tools/back-swipe-check.mjs --root . [--engine webkit|chromium] [--history path/to/history.js]
+//   node tools/back-swipe-check.mjs --root . --extension path/to/script.js [--engine webkit|chromium]
 //
 // --root serves the site's own files from that folder (serve-from-root.mjs).
-// The versions list is the live site's /ext/history.js unless --history
-// names a copy. Needs playwright-core and a browser Playwright has
+// --extension is the site's extension script, the one that draws the
+// versions list; the check serves it as the extension a visitor gets.
+// Needs playwright-core and a browser Playwright has
 // installed. Point PLAYWRIGHT_CORE at the package folder if it isn't
 // installed here.
 import { readFile } from 'node:fs/promises';
@@ -26,7 +27,12 @@ const option = (name, fallback) => (args.includes(name) ? args[args.indexOf(name
 const siteUrl = option('--url', 'https://lyriclike.com/');
 const engine = option('--engine', 'webkit');
 const root = option('--root', null);
-const historyPath = option('--history', null);
+const extensionPath = option('--extension', null);
+const EXTENSION_URL = '/back-swipe-check-extension.js';
+if (!extensionPath) {
+  console.error('Name the extension script that draws the versions list: --extension path/to/script.js');
+  process.exit(2);
+}
 // Moves against the slide smaller than this are rounding, not a jump.
 const TOLERANCE_PX = 1;
 const PAGE_ID = 'check-page';
@@ -59,11 +65,9 @@ function json(route, body, status = 200) {
 async function fakeServer(context) {
   const origin = new URL(siteUrl).origin;
   if (root) await serveFromRoot(context, siteUrl, root);
-  if (historyPath) {
-    const body = await readFile(historyPath);
-    await context.route(`${origin}/ext/history.js`, route => route.fulfill({ body, contentType: 'text/javascript' }));
-  }
-  await context.route(`${origin}/api/me`, route => json(route, { extension_script_url: '/ext/history.js' }, 401));
+  const script = await readFile(extensionPath);
+  await context.route(`${origin}${EXTENSION_URL}`, route => route.fulfill({ body: script, contentType: 'text/javascript' }));
+  await context.route(`${origin}/api/me`, route => json(route, { extension_script_url: EXTENSION_URL }, 401));
   await context.route(`${origin}/api/history/**`, route => {
     const parts = new URL(route.request().url()).pathname.split('/').filter(Boolean);
     if (parts.length > 3) return json(route, { title: 'Old', body: 'an old line\nanother old line' });
@@ -204,7 +208,7 @@ async function fromList(label, gesture, expect) {
   return { run, at };
 }
 
-console.log(`${engine} at ${siteUrl}${root ? ` from ${root}` : ''}${historyPath ? `, history from ${historyPath}` : ''}`);
+console.log(`${engine} at ${siteUrl}${root ? ` from ${root}` : ''}, extension from ${extensionPath}`);
 await fromList('full swipe', { x: 60, dx: 20, steps: 15 }, 'lyrics');
 // Short of half the width, so only its speed closes it.
 await fromList('flick', { x: 120, dx: 40, steps: 3 }, 'lyrics');
