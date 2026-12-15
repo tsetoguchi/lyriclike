@@ -21,6 +21,7 @@
     "@capacitor/status-bar": "^8.0.4",
     "lyriclike-app-store": "file:plugins/app-store",
     "lyriclike-apple-sign-in": "file:plugins/apple-sign-in",
+    "lyriclike-glass-bar": "file:plugins/glass-bar",
     "lyriclike-reduce-transparency": "file:plugins/reduce-transparency"
   },
   "devDependencies": {
