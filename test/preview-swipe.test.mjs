@@ -1,6 +1,6 @@
 // preview-swipe.js: on a phone, a drag right on a preview opened from the
-// side panel slides it off and closes it, settling by distance or a flick,
-// and springs back otherwise.
+// side panel, or on the side panel itself, slides it off and closes it,
+// settling by distance or a flick, and springs back otherwise.
 //
 //   node --test "test/*.test.mjs"
 
@@ -46,21 +46,27 @@ class FakeStyle {
 }
 
 // options: { isPhone, isPreviewOpen, hasSidePanel, isSidebarOpen, isTourOpen,
-// canSwipeFrom, isOnPanel }.
+// canSwipeFrom, isOnPanel, isOnSidePanel }. isOnPanel: the finger is on the
+// lyrics panel, where a preview shows; isOnSidePanel: on the side panel.
 function startSwipe(options = {}) {
   const {
     isPhone = true, isPreviewOpen = true, hasSidePanel = true, isSidebarOpen = false,
-    isTourOpen = false, canSwipeFrom = true, isOnPanel = true,
+    isTourOpen = false, canSwipeFrom = true, isOnPanel = true, isOnSidePanel = false,
   } = options;
   const panelEl = { style: new FakeStyle(), offsetWidth: PANEL_WIDTH };
+  const sidePanelEl = { style: new FakeStyle(), offsetWidth: PANEL_WIDTH };
   const barEl = { style: new FakeStyle() };
   const bodyEl = { style: new FakeStyle() };
   const mainEl = { classList: new FakeClassList(hasSidePanel ? ['has-side-panel'] : []) };
-  const targetEl = { closest: selector => (selector === '.lyrics-panel' && isOnPanel ? panelEl : null) };
+  const targetEl = {
+    closest: selector => ({
+      '.lyrics-panel': isOnPanel ? panelEl : null, '.side-panel': isOnSidePanel ? sidePanelEl : null,
+    })[selector] || null,
+  };
   const handlers = {};
   const calls = [];
   const timers = [];
-  const state = { isPreviewOpen };
+  const state = { isPreviewOpen, isSidePanelOpen: hasSidePanel };
   const window = {
     matchMedia: () => ({ matches: isPhone }),
     PagePreview: {
@@ -68,6 +74,13 @@ function startSwipe(options = {}) {
       close: () => {
         state.isPreviewOpen = false;
         calls.push('close');
+      },
+    },
+    SidePanel: {
+      isOpen: () => state.isSidePanelOpen,
+      close: () => {
+        state.isSidePanelOpen = false;
+        calls.push('close-side-panel');
       },
     },
     Sidebar: { isOpen: () => isSidebarOpen },
@@ -89,7 +102,7 @@ function startSwipe(options = {}) {
   vm.runInContext(SWIPE_SOURCE, context);
   vm.runInContext(SOURCE, context);
   const runTimers = () => timers.splice(0).forEach(timer => timer.run());
-  return { window, handlers, calls, timers, runTimers, panelEl, mainEl, targetEl, barEl, bodyEl };
+  return { window, handlers, calls, timers, runTimers, panelEl, sidePanelEl, mainEl, targetEl, barEl, bodyEl };
 }
 
 function touchEvent(x, y, timeStamp, target) {
@@ -232,8 +245,8 @@ describe('swiping a preview away', () => {
     assert.equal(swipe.timers.length, 0);
   });
 
-  it('takes no swipe off a phone, with no preview, or with no side panel under it', () => {
-    for (const options of [{ isPhone: false }, { isPreviewOpen: false }, { hasSidePanel: false }]) {
+  it('takes no swipe off a phone, or with no side panel under it', () => {
+    for (const options of [{ isPhone: false }, { hasSidePanel: false }]) {
       const swipe = startSwipe(options);
       drag(swipe, { fromX: 50, path: [100, 300] });
       swipe.runTimers();
@@ -255,5 +268,96 @@ describe('swiping a preview away', () => {
 
   it('is active for a preview over the side panel on a phone', () => {
     assert.equal(startSwipe().window.PreviewSwipe.isActive(), true);
+  });
+});
+
+// The versions list on a phone: the side panel, with no preview over it.
+const ON_SIDE_PANEL = { isPreviewOpen: false, isOnPanel: false, isOnSidePanel: true };
+
+describe('swiping the side panel away', () => {
+  it('slides the side panel, not the page, and shows the page under it', () => {
+    const swipe = startSwipe(ON_SIDE_PANEL);
+    swipe.handlers.touchstart(touchEvent(100, 200, 0, swipe.targetEl));
+    const move = touchEvent(200, 200, 10, swipe.targetEl);
+    swipe.handlers.touchmove(move);
+    assert.equal(move.isPrevented, true);
+    assert.equal(swipe.sidePanelEl.style.transform, 'translateX(100px)');
+    assert.equal(swipe.panelEl.style.transform, undefined);
+    assert.equal(swipe.barEl.style.transform, undefined);
+    assert.equal(swipe.bodyEl.style['--preview-swipe-fade'], '0.75');
+    assert.equal(swipe.mainEl.classList.contains('is-side-panel-swiping'), true);
+    assert.equal(swipe.mainEl.classList.contains('is-preview-swiping'), false);
+  });
+
+  it('closes the side panel after a full slow swipe, as the phone\'s Back does', () => {
+    const swipe = startSwipe(ON_SIDE_PANEL);
+    drag(swipe, { fromX: 50, path: [80, 200, 300] });
+    assert.equal(swipe.sidePanelEl.style.transform, 'translateX(400px)');
+    assert.deepEqual(swipe.calls, []);
+    assert.equal(swipe.mainEl.classList.contains('is-side-panel-settling'), true);
+    swipe.runTimers();
+    assert.deepEqual(swipe.calls, ['close-side-panel']);
+    assert.equal(swipe.sidePanelEl.style.transform, undefined);
+    assert.equal(swipe.bodyEl.style['--preview-swipe-fade'], undefined);
+    assert.equal(swipe.mainEl.classList.contains('is-side-panel-swiping'), false);
+    assert.equal(swipe.mainEl.classList.contains('is-side-panel-settling'), false);
+  });
+
+  it('closes it after a short fast flick, from the left edge too', () => {
+    for (const fromX of [100, 2]) {
+      const swipe = startSwipe(ON_SIDE_PANEL);
+      drag(swipe, { fromX, path: [fromX + 20, fromX + 40, fromX + 60], endMs: 40 });
+      swipe.runTimers();
+      assert.deepEqual(swipe.calls, ['close-side-panel'], `from ${fromX}`);
+    }
+  });
+
+  it('springs back after a short slow swipe, or a cancelled one', () => {
+    const swipe = startSwipe(ON_SIDE_PANEL);
+    drag(swipe, { fromX: 100, path: [130, 200] });
+    assert.equal(swipe.sidePanelEl.style.transform, 'translateX(0px)');
+    swipe.runTimers();
+    assert.deepEqual(swipe.calls, []);
+    assert.equal(swipe.sidePanelEl.style.transform, undefined);
+    const cancelled = startSwipe(ON_SIDE_PANEL);
+    cancelled.handlers.touchstart(touchEvent(100, 200, 0, cancelled.targetEl));
+    cancelled.handlers.touchmove(touchEvent(350, 200, 10, cancelled.targetEl));
+    cancelled.handlers.touchcancel();
+    cancelled.runTimers();
+    assert.deepEqual(cancelled.calls, []);
+  });
+
+  it('leaves an up-and-down drag to scroll the list, and a drag left alone', () => {
+    for (const gesture of [{ fromX: 100, path: [105, 110, 115], dy: 40 }, { fromX: 300, path: [280, 200, 100] }]) {
+      const swipe = startSwipe(ON_SIDE_PANEL);
+      const moves = drag(swipe, gesture);
+      swipe.runTimers();
+      assert.equal(moves.some(move => move.isPrevented), false);
+      assert.deepEqual(swipe.calls, []);
+    }
+  });
+
+  it('takes no swipe off the side panel, from a sideways row, or with the sidebar open', () => {
+    const cases = [{ isOnSidePanel: false }, { canSwipeFrom: false }, { isSidebarOpen: true }];
+    for (const options of cases) {
+      const swipe = startSwipe({ ...ON_SIDE_PANEL, ...options });
+      drag(swipe, { fromX: 50, path: [100, 300] });
+      swipe.runTimers();
+      assert.deepEqual(swipe.calls, [], JSON.stringify(options));
+    }
+  });
+
+  it('is active for the side panel on a phone, so the sidebar and tabs stand down', () => {
+    assert.equal(startSwipe(ON_SIDE_PANEL).window.PreviewSwipe.isActive(), true);
+    assert.equal(startSwipe({ ...ON_SIDE_PANEL, isPhone: false }).window.PreviewSwipe.isActive(), false);
+    assert.equal(startSwipe({ ...ON_SIDE_PANEL, hasSidePanel: false }).window.PreviewSwipe.isActive(), false);
+  });
+
+  it('with a preview over the side panel, the preview goes, not the side panel', () => {
+    const swipe = startSwipe({ isOnSidePanel: true });
+    drag(swipe, { fromX: 50, path: [80, 200, 300] });
+    swipe.runTimers();
+    assert.deepEqual(swipe.calls, ['close']);
+    assert.equal(swipe.window.SidePanel.isOpen(), true);
   });
 });

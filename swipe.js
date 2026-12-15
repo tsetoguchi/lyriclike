@@ -1,5 +1,5 @@
 // The finger side every phone swipe shares: the sidebar (sidebar-swipe.js),
-// the rhymes (tab-swipe.js), a preview's Back swipe (preview-swipe.js) and the
+// the rhymes (tab-swipe.js), the Back swipe (preview-swipe.js) and the
 // meaning sheet (sheet-drag.js). Each file keeps its own rules for where a
 // drag may start and where it rests; this holds what they all did alike:
 // hearing the touches, the slop before a drag picks a direction, and the

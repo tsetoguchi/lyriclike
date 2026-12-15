@@ -81,8 +81,8 @@
 
   function isBusy() {
     if (isSidebarInTheWay()) return true;
-    // The tabs are out of sight under a preview or a side panel; a preview
-    // has its own swipe.
+    // The tabs are out of sight under a preview or a side panel, and each
+    // has its own swipe back (preview-swipe.js).
     if (window.PreviewSwipe && window.PreviewSwipe.isActive()) return true;
     if (mainEl.classList.contains('has-side-panel')) return true;
     return Boolean(window.isCoachTourOpen && window.isCoachTourOpen());

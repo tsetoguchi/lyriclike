@@ -57,7 +57,7 @@
     if (!sidebar || sidebar.isDocked()) return false;
     // The start screen has no sidebar to pull out (hub.js).
     if (window.isHubShowing && window.isHubShowing()) return false;
-    // A preview's swipe right goes back to the side panel (preview-swipe.js).
+    // On a preview or a side panel, a swipe right goes back a screen (preview-swipe.js).
     if (window.PreviewSwipe && window.PreviewSwipe.isActive()) return false;
     // On the rhymes, a swipe right goes back to the lyrics (tab-swipe.js),
     // and so does one while they still move, before the tab has switched.
