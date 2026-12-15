@@ -389,18 +389,19 @@
      versions screens' buttons) are clear glass, as in iOS 26, so the words
      behind show through, softly blurred. The blur is
      light on purpose: a strong one turns thin letters into flat grey and the
-     glass looks solid. The tint is a dark smoke, as Instagram's glass, so a
-     button reads as a button over busy words. Glass that holds words takes a
-     thicker tint. The shine
+     glass looks solid. The tint is Instagram's: its tab bar, measured from
+     iPhone screenshots, is rgb(16 20 24) and close to solid, with only a soft
+     band of what lies behind showing through. Glass that holds words takes a
+     thicker tint still. The shine
      is a sheen that is brighter at the top and an edge that catches light on
      two corners. Reduce Transparency and Increase Contrast swap in the solid
      fill (the end of this file). */
-  --glass-tint: rgb(10 12 17 / 0.50);
-  --glass-tint-text: rgb(10 12 17 / 0.64);
+  --glass-tint: rgb(16 20 24 / 0.86);
+  --glass-tint-text: rgb(16 20 24 / 0.92);
   --glass-solid: var(--bar-fill);
   --glass-blur: blur(3px) saturate(180%);
   --glass-blur-text: blur(4px) saturate(180%);
-  --glass-sheen: linear-gradient(180deg, rgb(255 255 255 / 0.10), rgb(255 255 255 / 0.02) 55%, rgb(255 255 255 / 0.05));
+  --glass-sheen: linear-gradient(180deg, rgb(255 255 255 / 0.04), rgb(255 255 255 / 0) 40%, rgb(255 255 255 / 0.02));
   --glass-edge: linear-gradient(135deg, rgb(255 255 255 / 0.50), rgb(255 255 255 / 0.10) 32%, rgb(255 255 255 / 0.04) 68%, rgb(255 255 255 / 0.30));
   --glass-depth: inset 0 1px 1px rgb(255 255 255 / 0.14), inset 0 -1px 2px rgb(0 0 0 / 0.22), 0 8px 24px rgb(0 0 0 / 0.38);
   /* Glass drops the hairline a button had: the edge light draws its rim.
