@@ -1,0 +1,82 @@
+name: Glass bar screenshots
+
+# Runs the app in Xcode 27.1's iPhone simulator with the glass bar test on
+# (Apple's own toolbar standing in for the phone bar), walks it through the
+# states the bar must follow, and keeps a screenshot of each: shown, a switch
+# on, light, the sidebar open, a popup open, scrolled, and the test switched
+# off. Run by hand from the Actions tab; it needs no secrets and signs nothing.
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: ios-glass-bar-screens
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  screens:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    env:
+      PROJECT_DIR: mobile/ios/App
+      BUNDLE_ID: com.lyriclike.app
+      SHOTS_DIR: ${{ github.workspace }}/glass-bar-screens
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - name: Install the app's dependencies
+        working-directory: mobile
+        run: npm ci
+
+      # The probe walks the states and asks for each screenshot. It goes into
+      # this test build only; the shipped app never carries it.
+      - name: Copy the site into the app, with the test probe
+        working-directory: mobile
+        run: |
+          set -euo pipefail
+          npm run copy
+          cp "$GITHUB_WORKSPACE/.github/scripts/glass-bar-probe.js" www/glass-bar-probe.js
+          sed -i '' 's#</body>#<script src="glass-bar-probe.js"></script></body>#' www/index.html
+          grep -q 'glass-bar-probe.js' www/index.html
+          npx cap sync ios
+
+      - name: Pick Xcode 27.1
+        run: sudo xcode-select -s /Applications/Xcode_27.1.app
+
+      - name: Build for the simulator
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          xcodebuild build \
+            -project App.xcodeproj -scheme App -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/derived" \
+            ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
+
+      - name: Take the screenshots
+        run: |
+          python3 "$GITHUB_WORKSPACE/.github/scripts/glass-bar-run.py" \
+            --app "$RUNNER_TEMP/derived/Build/Products/Debug-iphonesimulator/App.app" \
+            --bundle-id "$BUNDLE_ID" --shots "$SHOTS_DIR"
+
+      - name: Show the report
+        if: always()
+        run: cat "$SHOTS_DIR/report.md" >> "$GITHUB_STEP_SUMMARY" || true
+
+      - name: Keep the screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: glass-bar-screens
+          path: ${{ env.SHOTS_DIR }}
+          retention-days: 7
+          if-no-files-found: warn
