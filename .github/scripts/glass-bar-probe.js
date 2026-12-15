@@ -1,7 +1,6 @@
-// Goes into the app only in the glass bar test build, never the shipped app.
-// Walks the page through the states the native glass bar must follow (shown,
-// a switch on, light, the sidebar, a popup, scrolled, the test switched off)
-// and asks glass-bar-run.py's local server for a screenshot of each. The
+// Goes into the app only in the glass bar screenshot build, never the shipped
+// app. Walks the page through the states the native glass bar must follow
+// (shown, a switch on, light, the sidebar, a popup, scrolled) and asks glass-bar-run.py's local server for a screenshot of each. The
 // server answers once it has the screenshot, so the two stay in step.
 (() => {
   const RUNNER_URL = 'http://127.0.0.1:8724/event';
@@ -36,14 +35,12 @@
   function state() {
     const html = document.documentElement;
     const nav = byId('bottom-nav');
-    const row = byId('glass-bar-toggle-btn');
     return [
       `html="${html.className}"`,
       `nav="${nav ? nav.className : 'missing'}"`,
       `body="${document.body.className}"`,
       `theme=${html.getAttribute('data-theme') || 'dark'}`,
       `height=${html.style.getPropertyValue('--glass-bar-height') || '-'}`,
-      `row=${row ? (row.hidden ? 'hidden' : `shown:${row.getAttribute('aria-checked')}`) : 'missing'}`,
     ].join(' ');
   }
 
@@ -103,11 +100,6 @@
     await shot('scrolled');
     area.scrollTop = 0;
     await wait(STEP_MS);
-
-    // It starts on, so one click turns the test off.
-    byId('glass-bar-toggle-btn').click();
-    await post(`LOG|glassBarTest=${localStorage.getItem('glassBarTest')}`);
-    await shot('css-bar');
     await post('DONE');
   }
 

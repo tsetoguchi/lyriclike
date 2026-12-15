@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Screenshot the glass bar test in the iPhone simulator.
+"""Screenshot Apple's glass bar in the iPhone simulator.
 
 Starts an iPhone simulator (the newest iPhone on the newest iOS), installs the
-test build and runs it. The build carries glass-bar-probe.js, which posts each
+screenshot build and runs it. The build carries glass-bar-probe.js, which posts each
 step to a small server here and waits for the answer: SHOT|<name> is answered
 once the screenshot is taken, LOG|<text> is printed, DONE ends the run. Writes
 a report and exits 1 if a screenshot is missing.
@@ -24,7 +24,7 @@ ANSWER_TIMEOUT_SECONDS = 60
 STEP_TIMEOUT_SECONDS = 120
 EXPECTED_SHOTS = (
     "native-dark", "native-switch-on", "native-light", "sidebar-open",
-    "popup-open", "scrolled", "css-bar",
+    "popup-open", "scrolled",
 )
 
 

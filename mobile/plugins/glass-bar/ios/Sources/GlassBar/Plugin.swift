@@ -1,6 +1,5 @@
 import Capacitor
 import Foundation
-import StoreKit
 import UIKit
 import WebKit
 
@@ -11,9 +10,10 @@ private let HIDE_AFTER_MELT: TimeInterval = 0.4
 // Below this priority a toolbar's own height wins; 44 is only a fallback.
 private let FALLBACK_HEIGHT_PRIORITY = UILayoutPriority(200)
 
-// A test: Apple's own toolbar, with real Liquid Glass, stands in for the
-// page's bottom bar. The page says when it shows (glass-bar.js) and what is
-// on; a tap here is sent back as an id and clicks the page's own button.
+// Apple's own toolbar, with real Liquid Glass, stands in for the page's
+// bottom bar on iOS 26 and later. The page says when it shows (glass-bar.js)
+// and what is on; a tap here is sent back as an id and clicks the page's own
+// button.
 @objc(GlassBar)
 public class GlassBar: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "GlassBar"
@@ -63,32 +63,13 @@ public class GlassBar: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
+    // Liquid Glass came with iOS 26; older iPhones keep the page's own bar.
     @objc func available(_ call: CAPPluginCall) {
-        guard #available(iOS 26, *) else {
-            DispatchQueue.main.async { call.resolve(["available": false]) }
-            return
+        var isAvailable = false
+        if #available(iOS 26, *) {
+            isAvailable = true
         }
-        #if targetEnvironment(simulator) || DEBUG
-        DispatchQueue.main.async { call.resolve(["available": true]) }
-        #else
-        // TestFlight only. The receipt name answers at once with no network;
-        // AppTransaction is the newer check, and it can throw or come back
-        // empty in TestFlight, which counts as no. Neither is true for anyone
-        // who got the app from the App Store. Both are true during App Review,
-        // which runs the same build in the sandbox, so a build with this test
-        // must not be sent for review.
-        if Bundle.main.appStoreReceiptURL?.lastPathComponent == "sandboxReceipt" {
-            DispatchQueue.main.async { call.resolve(["available": true]) }
-            return
-        }
-        Task { @MainActor in
-            var isTestFlight = false
-            if let result = try? await AppTransaction.shared, case .verified(let transaction) = result {
-                isTestFlight = transaction.environment == .sandbox
-            }
-            call.resolve(["available": isTestFlight])
-        }
-        #endif
+        DispatchQueue.main.async { call.resolve(["available": isAvailable]) }
     }
 
     @objc func show(_ call: CAPPluginCall) {

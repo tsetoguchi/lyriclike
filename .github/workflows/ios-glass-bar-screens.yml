@@ -1,10 +1,10 @@
 name: Glass bar screenshots
 
-# Runs the app in Xcode 27.1's iPhone simulator with the glass bar test on
-# (Apple's own toolbar standing in for the phone bar), walks it through the
-# states the bar must follow, and keeps a screenshot of each: shown, a switch
-# on, light, the sidebar open, a popup open, scrolled, and the test switched
-# off. Run by hand from the Actions tab; it needs no secrets and signs nothing.
+# Runs the app in Xcode 27.1's iPhone simulator, where Apple's own toolbar
+# stands in for the phone bar, walks it through the states the bar must
+# follow, and keeps a screenshot of each: shown, a switch on, light, the
+# sidebar open, a popup open and scrolled. Run by hand from the Actions tab;
+# it needs no secrets and signs nothing.
 
 on:
   workflow_dispatch:
@@ -38,8 +38,8 @@ jobs:
         run: npm ci
 
       # The probe walks the states and asks for each screenshot. It goes into
-      # this test build only; the shipped app never carries it.
-      - name: Copy the site into the app, with the test probe
+      # this screenshot build only; the shipped app never carries it.
+      - name: Copy the site into the app, with the screenshot probe
         working-directory: mobile
         run: |
           set -euo pipefail
