@@ -17,6 +17,7 @@
   const MIN_PASSWORD_LENGTH = 8;
   const MAX_PASSWORD_LENGTH = 256;
   const MAX_EMAIL_LENGTH = 254;
+  const INVITE_CODE_PATTERN = /^[0-9a-f]{10}$/;
   const MIN_LOCAL_PART_LENGTH = 4;
   // While "Check your email" is up, this tab asks every so often whether the
   // account exists yet. The cap keeps it inside the lookup endpoint's limit.
@@ -160,6 +161,8 @@
   let methods = { password: false, apple: true, appleWeb: false, turnstileSiteKey: null };
   let currentView = VIEW.START;
   let linkToken = null;
+  // The invite code a confirm link carried, if any.
+  let linkInvite = null;
   let pendingSignup = null;
   let loginNeedsCheck = false;
   let lookupNeedsCheck = false;
@@ -649,8 +652,11 @@
     return showError(failureMessage(result), fieldForCode(errorCode(result)));
   }
 
+  // The invite code (friend-invite.js) rides in the confirm link the server
+  // mails, so the account takes it in whatever browser the link opens.
   async function sendSignup(signup) {
-    return postWithCheck('/api/auth/signup', signup);
+    const invite = typeof window.pendingInviteCode === 'function' ? window.pendingInviteCode() : null;
+    return postWithCheck('/api/auth/signup', invite ? { ...signup, invite } : signup);
   }
 
   async function submitSignUp() {
@@ -753,8 +759,15 @@
     const password = passwordInput.value;
     if (!password) return showError(TEXT.NEED_PASSWORD, passwordInput);
 
-    const result = await postJson('/api/auth/signup/confirm', { token: linkToken, password });
-    if (result.status === HTTP_CREATED) return finishSignIn(result.data);
+    const invite = linkInvite;
+    const result = await postJson('/api/auth/signup/confirm',
+      invite ? { token: linkToken, password, invite } : { token: linkToken, password });
+    if (result.status === HTTP_CREATED) {
+      // This browser may never have seen the invite link. Kept here too, the
+      // friend is told the invite worked once signed in.
+      if (invite && typeof window.rememberInviteCode === 'function') window.rememberInviteCode(invite);
+      return finishSignIn(result.data);
+    }
 
     const code = errorCode(result);
     // Someone already signed in has an account, so signing up again is no
@@ -942,6 +955,7 @@
   function openAuthLink(link) {
     if (!isAuthLink(link) || typeof link.token !== 'string') return;
     linkToken = link.token;
+    linkInvite = link.kind === 'confirm' && INVITE_CODE_PATTERN.test(link.invite || '') ? link.invite : null;
     openAuthModal({ view: link.kind === 'reset' ? VIEW.RESET : VIEW.CONFIRM });
   }
 

@@ -5,6 +5,7 @@
 // Services ID is set.
 
 import { isAppleWebConfigured } from '../../../_apple.js';
+import { isCodeShaped } from '../../../_friend-invites.js';
 import { appendAppleCookies, appleReturnUrl } from '../../../_apple-web.js';
 import { randomHex, sha256Hex } from '../../../_shared.js';
 
@@ -36,6 +37,10 @@ export async function onRequestGet({ request, env }) {
   });
 
   const headers = new Headers({ Location: `${AUTHORIZE_URL}?${params}` });
-  appendAppleCookies(headers, { state, nonce, maxAge: OAUTH_COOKIE_MAX_AGE_SECONDS });
+  const invite = new URL(request.url).searchParams.get('invite');
+  appendAppleCookies(headers, {
+    state, nonce, invite: isCodeShaped(invite) ? invite : '',
+    maxAge: OAUTH_COOKIE_MAX_AGE_SECONDS,
+  });
   return new Response(null, { status: HTTP_FOUND, headers });
 }

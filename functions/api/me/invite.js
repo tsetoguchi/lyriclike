@@ -32,7 +32,9 @@ export async function onRequestGet({ request, env }) {
 
 // An unknown code, the account's own, or an account too old to be new all
 // answer claimed: false. The browser forgets the code either way. rewarded
-// says the friend had already saved a page, so the pages are theirs now.
+// says the friend had already saved a page, so the pages are theirs now. A
+// code sign-up already took answers claimed again, so the friend still hears
+// it worked; only the first take is logged or rewarded.
 export async function onRequestPost(context) {
   const { request, env } = context;
   const { user, response } = await requireUser(request, env);
@@ -42,10 +44,11 @@ export async function onRequestPost(context) {
   if (!body || !isCodeShaped(body.code)) {
     return jsonError(HTTP_BAD_REQUEST, 'bad_code', 'That invite link is not valid.');
   }
-  const { isClaimed, isRewarded, inviterId } = await claimInvite(
-    env, user.id, body.code, Date.now());
-  if (isClaimed) await writeLog(env, request, { userId: user.id, event: 'friend_invite_claimed' });
-  if (isRewarded) queueInviteRewarded(context, inviterId, user.id);
+  const {
+    isClaimed, isNew, isRewarded, inviterId,
+  } = await claimInvite(env, user.id, body.code, Date.now());
+  if (isNew) await writeLog(env, request, { userId: user.id, event: 'friend_invite_claimed' });
+  if (isNew && isRewarded) queueInviteRewarded(context, inviterId, user.id);
   return Response.json({
     claimed: isClaimed, rewarded: isRewarded, pages_per_friend: bonusPagesPerFriend(env),
   });

@@ -3,6 +3,8 @@
 // counts once they save a page; then both people get extra pages. The button
 // only shows when the site has a page limit and gives pages for a friend,
 // unless an extension sets its own offer (siteExtensions.setInviteOffer).
+import { detectInAppBrowser } from './in-app-browser.js';
+
 (function initFriendInvite() {
   'use strict';
 
@@ -93,6 +95,11 @@
     const params = new URLSearchParams(location.search);
     const code = params.get(INVITE_PARAM);
     if (code === null) return null;
+    // Inside Instagram and the like, Google sign-in needs a real browser, and
+    // "Open in browser" takes the address as it is. It keeps the code there.
+    if (detectInAppBrowser(navigator.userAgent) !== null) {
+      return CODE_PATTERN.test(code) ? code : null;
+    }
     // Out of the address bar, so a copied link doesn't pass the code on.
     params.delete(INVITE_PARAM);
     const rest = params.toString();
@@ -311,6 +318,12 @@
   }
 
   window.setInviteOffer = setInviteOffer;
+  // Sign-in sends the code to the server (auth.js, auth-forms.js), and a
+  // confirm link that carried one keeps it here for the claim.
+  window.pendingInviteCode = readPendingInvite;
+  window.rememberInviteCode = code => {
+    if (CODE_PATTERN.test(code)) rememberPendingInvite(code);
+  };
   document.addEventListener('auth-checked', onAuthChecked);
   document.addEventListener('page-created', onPageCreated);
   // The sign-in check may have answered before this script ran.

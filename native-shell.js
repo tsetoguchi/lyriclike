@@ -42,6 +42,9 @@
   // follows the same rule as sharing.js's PAGE_ID_PATTERN.
   const OPEN_PATH_PATTERN = /^\/open\/([A-Za-z0-9-]{1,64})\/?$/;
   const FROM_PATTERN = /^[a-z]{1,20}$/;
+  // A friend's invite code (friend-invite.js), handed on to sign-in so the
+  // account takes it as it is made.
+  const INVITE_CODE_PATTERN = /^[0-9a-f]{10}$/;
   // iOS's Reduce Transparency, as the ReduceTransparency plugin reports it.
   const REDUCE_TRANSPARENCY_EVENT = 'reduceTransparencyChange';
   const REDUCE_TRANSPARENCY_CLASS = 'reduce-transparency';
@@ -164,13 +167,21 @@
     globalThis.document.dispatchEvent(new globalThis.CustomEvent(SIGN_IN_FAILED_EVENT));
   }
 
+  function inviteOrNull(invite) {
+    return typeof invite === 'string' && INVITE_CODE_PATTERN.test(invite) ? invite : null;
+  }
+
   // The hash goes to the server now; the secret stays here until the app is
   // handed the code, so only this app can finish the sign-in it started.
-  async function startGoogleSignIn({ preferences, browser }) {
+  async function startGoogleSignIn({ preferences, browser, invite }) {
     const verifier = randomVerifier();
     await preferences.set({ key: VERIFIER_KEY, value: verifier });
     const challenge = await sha256Hex(verifier);
-    await browser.open({ url: `${API_ORIGIN}${SIGN_IN_PATH}?client=app&challenge=${challenge}` });
+    const code = inviteOrNull(invite);
+    const invitePart = code ? `&invite=${code}` : '';
+    await browser.open({
+      url: `${API_ORIGIN}${SIGN_IN_PATH}?client=app&challenge=${challenge}${invitePart}`,
+    });
   }
 
   function exchangeRequestFor(code, verifier) {
@@ -247,24 +258,26 @@
     }
   }
 
-  function appleSignInRequest(fields, rawNonce) {
+  function appleSignInRequest(fields, rawNonce, invite) {
     const { identityToken, authorizationCode, givenName, familyName } = fields;
+    const code = inviteOrNull(invite);
     return {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         identityToken, authorizationCode, nonce: rawNonce, givenName, familyName,
+        ...(code ? { invite: code } : {}),
       }),
     };
   }
 
   // apiFetch keeps the session token the server answers with, so the page only
   // has to start again signed in.
-  async function startAppleSignIn({ appleSignIn, apiFetch }) {
+  async function startAppleSignIn({ appleSignIn, apiFetch, invite }) {
     const rawNonce = randomVerifier();
     const fields = await askApple(appleSignIn, rawNonce);
     if (!fields) return;
-    const response = await apiFetch(APPLE_SIGN_IN_PATH, appleSignInRequest(fields, rawNonce));
+    const response = await apiFetch(APPLE_SIGN_IN_PATH, appleSignInRequest(fields, rawNonce, invite));
     if (response.ok) globalThis.location.reload();
     else failSignIn();
   }
@@ -361,8 +374,8 @@
       isNative: true,
       platform,
       siteOrigin: API_ORIGIN,
-      startGoogleSignIn: () => startGoogleSignIn(context),
-      startAppleSignIn: () => startAppleSignIn(context),
+      startGoogleSignIn: ({ invite } = {}) => startGoogleSignIn({ ...context, invite }),
+      startAppleSignIn: ({ invite } = {}) => startAppleSignIn({ ...context, invite }),
       openLiveSocket: path => openLiveSocket(path, context),
       appStore: makeAppStore(globalThis.Capacitor.Plugins.AppStore, platform),
       // Read from the phone before the launch logo lifts. The webview's own

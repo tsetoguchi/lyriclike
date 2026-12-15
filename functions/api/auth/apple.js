@@ -1,8 +1,9 @@
-// POST /api/auth/apple { identityToken, authorizationCode?, nonce, givenName?, familyName? }
+// POST /api/auth/apple { identityToken, authorizationCode?, nonce, givenName?, familyName?, invite? }
 //
 // Sign in with Apple, for the iOS app. The app gets an identity token from the
 // system and posts it here with the nonce it made up. A good token signs the
 // person in, as the Google sign-in does, and the app gets a session token back.
+// An invite code the app holds is taken if this sign-in makes the account.
 // Off, with a 404, until the Apple settings are in place.
 
 import { signedInResponse } from '../../_accounts.js';
@@ -10,6 +11,7 @@ import {
   appleProfile, exchangeAuthorizationCode, isAppleConfigured, verifyIdentityToken,
 } from '../../_apple.js';
 import { saveAppleGrant } from '../../_apple-grants.js';
+import { isCodeShaped } from '../../_friend-invites.js';
 import { resolveOauthUser } from '../../_oauth-accounts.js';
 import { MINUTE_MS, checkRateLimit, clientIpKey, rateLimitedResponse } from '../../_ratelimit.js';
 import { readJsonBody, runInBackground } from '../../_request.js';
@@ -46,6 +48,7 @@ function readSignIn(body) {
     .filter(Boolean).join(' ');
   return {
     identityToken, nonce, authorizationCode: hasCode ? authorizationCode : null, name: name || null,
+    invite: isCodeShaped(body.invite) ? body.invite : null,
   };
 }
 
@@ -91,7 +94,8 @@ export async function onRequestPost(context) {
   }
 
   const profile = appleProfile(claims, signIn.name);
-  const userId = await resolveOauthUser(context, PROVIDER, profile, claims.sub);
+  const userId = await resolveOauthUser(context, PROVIDER, profile, claims.sub,
+    { inviteCode: signIn.invite });
   if (!userId) {
     return jsonError(HTTP_FORBIDDEN, 'no_email',
       "Apple didn't share your email, so we couldn't make an account. " +

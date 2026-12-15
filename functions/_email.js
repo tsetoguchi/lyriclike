@@ -137,7 +137,8 @@ ${paragraphs.map(p => `<p style="font-size:15px;line-height:1.5;margin:0 0 12px;
   return { text, html };
 }
 
-function confirmSignupMessage(env, token) {
+// An invite code, when the sign-up came from one, rides in the link too.
+function confirmSignupMessage(env, token, invite) {
   return {
     subject: 'Confirm your email for LyricLike',
     ...renderEmail(env, {
@@ -146,7 +147,9 @@ function confirmSignupMessage(env, token) {
         'Open the link and enter the password you chose to finish creating your account.',
         `The link works for ${SIGNUP_LINK_HOURS} hours.`,
       ],
-      button: { label: 'Confirm email', url: linkTo(env, 'signup_token', token) },
+      button: {
+        label: 'Confirm email', url: linkTo(env, 'signup_token', token, invite ? `invite=${invite}` : ''),
+      },
       footer: "If you didn't sign up, ignore this email. Nothing is created until you confirm.",
     }),
   };
@@ -669,8 +672,8 @@ export async function sendFeedbackEmail(context, { message, senderEmail }) {
   return { sent: ok };
 }
 
-export function sendConfirmSignupEmail(context, { to, token }) {
-  return deliverEmail(context, EMAIL_POOL.SIGNUP, to, env => confirmSignupMessage(env, token));
+export function sendConfirmSignupEmail(context, { to, token, invite }) {
+  return deliverEmail(context, EMAIL_POOL.SIGNUP, to, env => confirmSignupMessage(env, token, invite));
 }
 
 export function sendExistingAccountEmail(context, { to }) {

@@ -1,3 +1,4 @@
+import { isCodeShaped } from '../../../_friend-invites.js';
 import {
   base64Url, cookieHeader, randomHex, sha256Bytes,
 } from '../../../_shared.js';
@@ -51,6 +52,14 @@ export async function onRequestGet({ request, env }) {
   if (appChallenge) {
     headers.append('Set-Cookie', cookieHeader('oauth_app_challenge', appChallenge, url, { maxAge }));
   }
+  // The invite the person arrived with, so the account takes it as Google's
+  // answer makes it, even when that answer lands in the system browser. A
+  // start without one clears it, so an invite left by a sign-in that never
+  // finished can't go to the next account made in this browser.
+  const invite = url.searchParams.get('invite');
+  headers.append('Set-Cookie', isCodeShaped(invite)
+    ? cookieHeader('oauth_invite', invite, url, { maxAge })
+    : cookieHeader('oauth_invite', '', url, { maxAge: 0 }));
 
   return new Response(null, { status: 302, headers });
 }
