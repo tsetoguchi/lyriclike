@@ -7959,18 +7959,17 @@ body.signed-in .sidebar-links {
   }
 }
 
-/* ── Phone glass: every button, and the panels they sit on ──
-   On the phone every button is liquid glass, as in iOS 26. Glass with words
-   takes the chip's thicker tint; the one main action of a popup is amber
-   glass with dark words, as Restore is; a close mark is a small glass
-   circle. Rows in a menu, the sidebar's pages and the rhyme words are not
-   buttons in this sense and stay plain: as in iOS, the panel they sit on is
-   the glass. Glass is for the buttons that float over the page and the
-   top corner of a popup; a button inside a list or the sidebar (the hide
-   button, the account pill, the rhymes sort, Show all) stays plain: the
-   owner asked for it. Each button also takes the glass press (data-glass-press in
-   index.html). The selectors match the rules they replace, hover included:
-   a tap on a phone leaves :hover stuck. */
+/* ── Phone glass: popup buttons, and the panels they sit on ──
+   On the phone the buttons of popups and the tour are liquid glass, as in
+   iOS 26. Glass with words takes the chip's thicker tint; the one main
+   action of a popup is amber glass with dark words, as Restore is; a close
+   mark is a small glass circle. Rows in a menu, the sidebar's pages and the
+   rhyme words are not buttons in this sense and stay plain: as in iOS, the
+   panel they sit on is the glass. Buttons in a list or the sidebar (the
+   hide button, the account pill, the rhymes sort, Show all) stay plain too:
+   the owner asked for it. Each button also takes the glass press
+   (data-glass-press in index.html). The selectors match the rules they
+   replace, hover included: a tap on a phone leaves :hover stuck. */
 @media (max-width: 768px) {
   .modal-panel .toggle-btn:not(.modal-confirm),
   .modal-panel .google-btn,
