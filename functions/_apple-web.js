@@ -14,13 +14,12 @@ export function appleReturnUrl(requestUrl) {
 }
 
 // Apple comes back with a cross-site form POST, which Lax cookies do not ride.
-// The invite cookie is only set when the person arrived with one.
-export function appendAppleCookies(headers, { state, nonce, invite, maxAge }) {
+// A start without an invite clears the invite cookie, so one left by a
+// sign-in that never finished can't go to the next account made here.
+export function appendAppleCookies(headers, { state, nonce, invite = '', maxAge }) {
   headers.append('Set-Cookie', crossSiteCookieHeader(STATE_COOKIE, state, { maxAge }));
   headers.append('Set-Cookie', crossSiteCookieHeader(NONCE_COOKIE, nonce, { maxAge }));
-  if (invite !== undefined) {
-    headers.append('Set-Cookie', crossSiteCookieHeader(INVITE_COOKIE, invite, { maxAge }));
-  }
+  headers.append('Set-Cookie', crossSiteCookieHeader(INVITE_COOKIE, invite, { maxAge: invite ? maxAge : 0 }));
 }
 
 export function clearAppleCookies(headers) {

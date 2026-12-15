@@ -152,10 +152,13 @@ describe('sign-in with Google', () => {
     return response;
   }
 
-  it('keeps a well-shaped invite in a cookie beside the state, and nothing else', async () => {
+  it('keeps a well-shaped invite in a cookie beside the state, and clears it otherwise', async () => {
     assert.equal(setCookies(await start(`?invite=${CODE}`)).oauth_invite, CODE);
-    assert.equal(setCookies(await start('?invite=nope')).oauth_invite, undefined);
-    assert.equal(setCookies(await start()).oauth_invite, undefined);
+    // A start without a good code clears one an unfinished sign-in left.
+    for (const query of ['?invite=nope', '']) {
+      const line = (await start(query)).headers.getSetCookie().find(l => l.startsWith('oauth_invite='));
+      assert.match(line, /^oauth_invite=;.*Max-Age=0/);
+    }
     assert.equal(setCookies(await start(`?client=app&challenge=${'a'.repeat(64)}&invite=${CODE}`))
       .oauth_invite, CODE);
   });

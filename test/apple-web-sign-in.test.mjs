@@ -216,8 +216,9 @@ describe('Apple on the website: coming back', () => {
     });
     const inviteCookie = started.headers.getSetCookie().find(line => line.startsWith('apple_oauth_invite='));
     assert.match(inviteCookie, /^apple_oauth_invite=abcdef0123; HttpOnly; Secure; SameSite=None; /);
-    assert.equal((await start()).headers.getSetCookie().some(line => line.startsWith('apple_oauth_invite=')),
-      false);
+    // A start without one clears an invite an unfinished sign-in left.
+    const cleared = (await start()).headers.getSetCookie().find(line => line.startsWith('apple_oauth_invite='));
+    assert.match(cleared, /^apple_oauth_invite=; .*Max-Age=0/);
 
     const response = await comeBack({}, `${GOOD_COOKIES}; apple_oauth_invite=abcdef0123`);
     const [row] = await query(env, 'SELECT inviter_id FROM friend_invites');
