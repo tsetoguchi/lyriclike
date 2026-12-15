@@ -66,9 +66,12 @@
 
   // Pure: which tab a drag let go here comes to rest on. leftAt is the
   // rhymes' left edge, velocity the finger's in px per ms; as with the
-  // sidebar, a flick goes the way it was thrown, a slow let-go to the nearer end.
-  function tabAfterRelease({ leftAt, velocity, width }) {
-    const end = window.Spring.restingEnd({ from: leftAt, velocity, ends: [0, width] });
+  // sidebar, a flick goes the way it was thrown, a slow let-go to the nearer
+  // end. travel is how far the finger went sideways: short of the throw
+  // travel, a let-go is no throw (spring.js).
+  function tabAfterRelease({ leftAt, velocity, width, travel = Infinity }) {
+    const counted = window.Spring.countedSpeed(velocity, travel);
+    const end = window.Spring.restingEnd({ from: leftAt, velocity: counted, ends: [0, width] });
     return end === 0 ? RHYMES_TAB : LYRICS_TAB;
   }
 
@@ -253,7 +256,8 @@
       return;
     }
     const velocity = window.Swipe.releaseSpeed(ended.samples, event);
-    settle(tabAfterRelease({ leftAt: left, velocity, width: scene.width }), velocity);
+    const travel = window.Swipe.travelAt(ended, event);
+    settle(tabAfterRelease({ leftAt: left, velocity, width: scene.width, travel }), velocity);
   }
 
   // Cancelled, they go back to where the drag began.
