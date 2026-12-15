@@ -22,6 +22,9 @@
   const HEIGHT_PROPERTY = '--glass-bar-height';
   const NAV_ID = 'bottom-nav';
   const PILL_IDS = ['bar-switches', 'bar-places'];
+  // The tour's first step points at the switches, so while it is open the
+  // page's own pills show and the native bar stays away.
+  const TOUR_ID = 'coach-tour';
   const MAIN_SELECTOR = '.main';
   const LYRICS_SELECTOR = '.lyrics-panel';
   const LIGHT_THEME = 'light';
@@ -34,7 +37,7 @@
   const EDGE_DEPTH_PX = 4;
   const EDGE_SPOTS = [0.1, 0.5, 0.9];
   const WATCHED_ATTRIBUTES = ['class', 'hidden', 'open', 'inert', 'aria-pressed', 'data-theme'];
-  const SETTLE_EVENTS = ['transitionend', 'animationend'];
+  const SETTLE_EVENTS = ['transitionend', 'transitioncancel', 'animationend'];
   // The Settings row that turns the test on and off, kept on the phone:
   // missing or 'on' is on, so the test shows at once.
   const ROW_ID = 'glass-bar-toggle-btn';
@@ -65,17 +68,26 @@
     return on;
   }
 
+  // How far the bar's slide (its duck) has moved it from where it rests:
+  // offsetTop ignores the slide, its box doesn't.
+  function slideOffset(nav) {
+    if (!nav || !nav.offsetParent) return 0;
+    return nav.getBoundingClientRect().top - (nav.offsetParent.getBoundingClientRect().top + nav.offsetTop);
+  }
+
   // The bar's spot is uncovered when what is there is the lyrics: the page's
   // pills are invisible and its bar takes no taps, so a popup, a sheet, the
-  // sidebar or the rhymes screen is what a look finds when one is open.
+  // sidebar or the rhymes screen is what a look finds when one is open. It
+  // looks where the pills rest, so a bar still sliding back in counts as back.
   function isUncovered(document, nativeHeight) {
     const view = document.defaultView;
+    const slide = slideOffset(document.getElementById(NAV_ID));
     const spots = [];
     for (const id of PILL_IDS) {
       const pill = document.getElementById(id);
       if (!pill) continue;
       const box = pill.getBoundingClientRect();
-      spots.push([box.left + box.width / 2, box.top + box.height / 2]);
+      spots.push([box.left + box.width / 2, box.top + box.height / 2 - slide]);
     }
     if (nativeHeight > 0) {
       const y = view.innerHeight - nativeHeight + EDGE_DEPTH_PX;
@@ -113,10 +125,15 @@
       return typeof window.isMobileView === 'function' && window.isMobileView();
     }
 
+    function isTourOpen() {
+      const tour = document.getElementById(TOUR_ID);
+      return Boolean(tour) && !tour.hidden;
+    }
+
     function currentState() {
       const nav = document.getElementById(NAV_ID);
       const main = document.querySelector(MAIN_SELECTOR);
-      const visible = wantsNativeBar({
+      const visible = !isTourOpen() && wantsNativeBar({
         isMobile: isMobile(),
         nav: nav && nav.classList,
         body: document.body && document.body.classList,
@@ -157,7 +174,9 @@
 
     function refresh() {
       frame = 0;
-      if (running) send(currentState());
+      if (!running) return;
+      html.classList.toggle(NATIVE_CLASS, !isTourOpen());
+      send(currentState());
     }
 
     function schedule() {

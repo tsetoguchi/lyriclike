@@ -73,8 +73,10 @@ public class GlassBar: CAPPlugin, CAPBridgedPlugin {
         #else
         // TestFlight only. The receipt name answers at once with no network;
         // AppTransaction is the newer check, and it can throw or come back
-        // empty in TestFlight, which counts as no. Neither is ever true in an
-        // App Store build.
+        // empty in TestFlight, which counts as no. Neither is true for anyone
+        // who got the app from the App Store. Both are true during App Review,
+        // which runs the same build in the sandbox, so a build with this test
+        // must not be sent for review.
         if Bundle.main.appStoreReceiptURL?.lastPathComponent == "sandboxReceipt" {
             DispatchQueue.main.async { call.resolve(["available": true]) }
             return

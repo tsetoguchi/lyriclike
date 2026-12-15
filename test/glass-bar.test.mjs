@@ -72,13 +72,20 @@ function makePage() {
   const lyricsPanel = makeElement({ parent: main, isLyrics: true });
   const editorLine = makeElement({ parent: lyricsPanel });
   const outsider = makeElement({ parent: body });
+  // The bar rests at 750 in its positioned parent; `slide` moves its boxes
+  // (not its layout) down, as the duck's translate does.
+  let slide = 0;
+  const appContent = makeElement({ parent: body, rect: { left: 0, top: 0, width: WIDTH, height: HEIGHT } });
   const nav = makeElement({ id: 'bottom-nav', parent: body });
-  const switches = makeElement({
-    id: 'bar-switches', parent: nav, rect: { left: 16, top: 780, width: 150, height: 44 },
-  });
-  const places = makeElement({
-    id: 'bar-places', parent: nav, rect: { left: 270, top: 780, width: 104, height: 44 },
-  });
+  nav.offsetParent = appContent;
+  nav.offsetTop = 750;
+  nav.getBoundingClientRect = () => ({ left: 0, top: 750 + slide, width: WIDTH, height: 94 });
+  const switches = makeElement({ id: 'bar-switches', parent: nav });
+  switches.getBoundingClientRect = () => ({ left: 16, top: 780 + slide, width: 150, height: 44 });
+  const places = makeElement({ id: 'bar-places', parent: nav });
+  places.getBoundingClientRect = () => ({ left: 270, top: 780 + slide, width: 104, height: 44 });
+  const tour = makeElement({ id: 'coach-tour', parent: body });
+  tour.hidden = true;
   const buttons = {};
   for (const [id, parent] of [
     ['syllable-toggle', switches], ['rhyme-scheme-toggle', switches], ['internal-rhyme-toggle', switches],
@@ -89,7 +96,9 @@ function makePage() {
   for (const id of ['syllable-toggle', 'rhyme-scheme-toggle', 'internal-rhyme-toggle']) {
     buttons[id].setAttribute('aria-pressed', 'false');
   }
-  const byId = { 'bottom-nav': nav, 'bar-switches': switches, 'bar-places': places, ...buttons };
+  const byId = {
+    'bottom-nav': nav, 'bar-switches': switches, 'bar-places': places, 'coach-tour': tour, ...buttons,
+  };
 
   const frames = [];
   const listeners = { document: [], window: [] };
@@ -119,7 +128,11 @@ function makePage() {
     defaultView: window,
     getElementById: (id) => byId[id] || null,
     querySelector: (selector) => (selector === '.main' ? main : null),
-    elementFromPoint: (x, y) => { looked.push([x, y]); return cover(x, y); },
+    elementFromPoint: (x, y) => {
+      looked.push([x, y]);
+      // Nothing is found off the screen, as in a browser.
+      return x < 0 || y < 0 || x >= WIDTH || y >= HEIGHT ? null : cover(x, y);
+    },
     addEventListener: (type, handler, capture) => listeners.document.push([type, handler, capture]),
     removeEventListener: (type, handler) => {
       listeners.document = listeners.document.filter(([t, h]) => !(t === type && h === handler));
@@ -127,9 +140,10 @@ function makePage() {
   };
 
   const page = {
-    window, document, html, body, main, nav, lyricsPanel, editorLine, outsider, buttons, styles,
+    window, document, html, body, main, nav, tour, lyricsPanel, editorLine, outsider, buttons, styles,
     frames, observers, looked,
     setCover: (fn) => { cover = fn; },
+    setSlide: (px) => { slide = px; },
     // Tells the page's observer about changed nodes, as the browser would.
     mutate: (targets) => {
       const records = targets.map((target) => ({ type: 'attributes', target, attributeName: 'class' }));
@@ -286,10 +300,46 @@ describe('the glass bar controller', () => {
 
   it('checks again when a transition ends', async () => {
     const { page, glassBar } = await started();
+    await page.flush();
     page.setCover(() => page.outsider);
     page.fire('transitionend', page.outsider);
     await page.flush();
     assert.deepEqual(glassBar.names(), ['show', 'hide']);
+  });
+
+  it('checks again when a transition is cancelled', async () => {
+    const { page, glassBar } = await started();
+    await page.flush();
+    page.setCover(() => page.outsider);
+    page.fire('transitioncancel', page.outsider);
+    await page.flush();
+    assert.deepEqual(glassBar.names(), ['show', 'hide']);
+  });
+
+  it('shows again at once when the bar comes back, while it still slides in', async () => {
+    const { page, glassBar } = await started();
+    page.setClass(page.nav, 'ducked');
+    page.setSlide(94);
+    await page.flush();
+    assert.deepEqual(glassBar.names(), ['show', 'hide']);
+    // The class is off, but the bar is still below the screen, mid-slide.
+    page.setClass(page.nav, 'ducked', false);
+    await page.flush();
+    assert.deepEqual(glassBar.names(), ['show', 'hide', 'show']);
+  });
+
+  it('hands the tour the page\'s own pills while it is open', async () => {
+    const { page, glassBar } = await started();
+    page.tour.hidden = false;
+    page.mutate([page.tour]);
+    await page.flush();
+    assert.equal(page.html.classList.contains(GlassBar.NATIVE_CLASS), false);
+    assert.deepEqual(glassBar.names(), ['show', 'hide']);
+    page.tour.hidden = true;
+    page.mutate([page.tour]);
+    await page.flush();
+    assert.ok(page.html.classList.contains(GlassBar.NATIVE_CLASS));
+    assert.deepEqual(glassBar.names(), ['show', 'hide', 'show']);
   });
 
   it('ignores changes inside the lyrics area', async () => {
