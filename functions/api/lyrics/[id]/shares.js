@@ -49,13 +49,6 @@ function readEmail(body) {
   return normalized && LOOKS_LIKE_EMAIL.test(normalized) ? { email, normalized } : null;
 }
 
-// The link the sender can pass on by hand when no mail went. It only goes
-// back to the sender's own screen, never into a mail, so the site they are on
-// is the right one to point at.
-function pageLink(request, id) {
-  return `${new URL(request.url).origin}/#shared=${id}`;
-}
-
 export async function onRequestGet({ request, env, params }) {
   const { user, response } = await requireUser(request, env);
   if (response) return response;
@@ -91,7 +84,7 @@ async function inviteMailRoom(env, user, addressHash) {
     [INVITE_POOL_KEY, POOL_DAILY_LIMIT.invite, 'pool'],
   ];
   for (const [key, limit, reason] of limits) {
-    if (!(await peekRateLimit(env, key, limit, DAY_MS)).allowed) return { reason, limit };
+    if (!(await peekRateLimit(env, key, limit, DAY_MS)).allowed) return { reason };
   }
   return { keys: limits.map(([key]) => key) };
 }
@@ -203,11 +196,9 @@ export async function onRequestPost(context) {
     status: 'shared',
     email: target.email,
     emailed,
-    link: pageLink(request, lyric.id),
     // Only the owner shares, so the switch goes by this user: the page on
     // their screen is live from now on.
     live: isLiveFor(env, user.id),
-    ...(emailed ? {} : { email_limit: { reason: room.reason, per_day: room.limit } }),
   });
 }
 

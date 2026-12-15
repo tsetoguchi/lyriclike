@@ -118,7 +118,7 @@ describe('sharing a page', () => {
     const response = await share(alice.sid, 'Bob@Example.com');
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), {
-      status: 'shared', email: 'Bob@Example.com', emailed: true, link: `${BASE_URL}/#shared=${PAGE}`, live: true,
+      status: 'shared', email: 'Bob@Example.com', emailed: true, live: true,
     });
 
     const [mail] = services.mail;
@@ -227,7 +227,7 @@ describe('invite limits', () => {
 
     assert.equal(sixth.status, 'shared');
     assert.equal(sixth.emailed, false);
-    assert.deepEqual(sixth.email_limit, { reason: 'sender', per_day: 5 });
+    assert.equal(sixth.link, undefined);
     assert.equal(services.mail.length, 5);
     assert.equal((await shareRows()).length, 6);
     assert.equal((await shareRows())[5].emailed, 0);
@@ -244,7 +244,6 @@ describe('invite limits', () => {
     const third = await (await share(carol.sid, 'target@example.com', 'carol-page')).json();
 
     assert.equal(third.emailed, false);
-    assert.deepEqual(third.email_limit, { reason: 'address', per_day: 2 });
     assert.equal(services.mail.length, 2);
     assert.ok((await events(env)).includes('email_skipped_address'));
 
@@ -572,5 +571,15 @@ describe('the stop route', () => {
       body: 'a=b',
     });
     assert.equal((await apiMiddleware({ request: sameSite, next })).status, 415);
+  });
+});
+
+describe('the share dialog', () => {
+  it('has no link to copy: a page opens only for the address it was shared with', async () => {
+    const { readFile } = await import('node:fs/promises');
+    const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+    const script = await readFile(new URL('../sharing.js', import.meta.url), 'utf8');
+    assert.doesNotMatch(html, /id="share-copy"/);
+    assert.doesNotMatch(script, /clipboard/);
   });
 });
