@@ -1,8 +1,9 @@
 // Getting around the desktop page without the mouse: a skip link past the
-// sidebar to the lyrics, and three shortcuts.
+// sidebar to the lyrics, and four shortcuts.
 //   Ctrl/⌘ + \   show or hide the sidebar
 //   Ctrl/⌘ + .   open or close the rhymes panel
 //   Ctrl/⌘ + K   look up a word
+//   Ctrl/⌘ + /   show or hide the list of these (shortcuts-list.js)
 // None of them is a browser shortcut a page cannot take back (Chrome keeps
 // Ctrl+N, T and W; Safari's ⌘. only stops a page that is loading).
 (function exposeKeyboardShortcuts(root) {
@@ -19,6 +20,7 @@
     '\\': { keys: isMac ? 'Meta+\\' : 'Control+\\', run: toggleSidebar },
     '.': { keys: isMac ? 'Meta+.' : 'Control+.', run: toggleRhymes },
     k: { keys: isMac ? 'Meta+K' : 'Control+K', run: focusLookup },
+    '/': { keys: isMac ? 'Meta+/' : 'Control+/', run: toggleList },
   };
 
   function toggleSidebar() {
@@ -54,6 +56,13 @@
     return true;
   }
 
+  function toggleList() {
+    const list = root.ShortcutsList;
+    if (!list) return false;
+    list.toggle();
+    return true;
+  }
+
   // An open dialog owns the keys; the page under it stays as it is. A closed
   // one is still in the page, faded out with visibility: hidden.
   function isDialogOpen() {
@@ -69,7 +78,10 @@
     const mod = isMac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey;
     if (!mod || event.altKey || event.shiftKey || event.repeat) return;
     const shortcut = SHORTCUTS[event.key.toLowerCase()];
-    if (!shortcut || isDialogOpen()) return;
+    if (!shortcut) return;
+    // The list is a dialog too, but its own key closes it again.
+    const listOpen = shortcut.run === toggleList && root.ShortcutsList && root.ShortcutsList.isOpen();
+    if (!listOpen && isDialogOpen()) return;
     if (shortcut.run()) event.preventDefault();
   }
 
@@ -98,6 +110,7 @@
   label('rhymes-close-btn', '.');
   label('rhymes-chip', '.');
   label('rhyme-lookup', 'k');
+  label('shortcuts-open', '/');
 
   root.KeyboardShortcuts = { handleKey, MOD_LABEL };
 })(this);

@@ -83,7 +83,7 @@
       <button type="button" class="icon-btn sidebar-toggle sidebar-feedback-icon" data-feedback-open aria-haspopup="dialog"
               aria-label="Send feedback"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg><span class="hover-tip" aria-hidden="true">Send feedback</span></button>
       <button type="button" class="sidebar-feedback-text" data-feedback-open aria-haspopup="dialog">Send feedback</button>
-      <p class="sidebar-links" id="sidebar-foot-slot"><a href="/privacy/">Privacy</a></p>
+      <p class="sidebar-links"><span id="sidebar-foot-slot"><a href="/privacy/">Privacy</a></span><span class="shortcuts-link-wrap"> · <button type="button" id="shortcuts-open" class="sidebar-link-btn" aria-haspopup="dialog">Shortcuts</button></span></p>
       <div class="sidebar-capsule">
         <button type="button" id="sidebar-sign-in" class="toggle-btn sidebar-sign-in" data-sign-in="log_in_menu" hidden>Log in</button>
         <span id="sidebar-foot-action-slot" class="sidebar-foot-action-slot"></span>
@@ -379,6 +379,19 @@
       </div>
     </div>
   </div>
+  <div id="shortcuts-overlay" class="modal-overlay" hidden>
+    <div id="shortcuts-panel" class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="shortcuts-title" tabindex="-1">
+      <button type="button" id="shortcuts-close" class="icon-btn modal-close" aria-label="Close">&#x2715;</button>
+      <h2 id="shortcuts-title" class="modal-header">Keyboard shortcuts</h2>
+      <ul class="shortcuts-list">
+        <li><span>Show or hide the sidebar</span><span class="shortcuts-keys"><kbd data-mod>Ctrl</kbd><kbd>\</kbd></span></li>
+        <li><span>Open or close rhymes</span><span class="shortcuts-keys"><kbd data-mod>Ctrl</kbd><kbd>.</kbd></span></li>
+        <li><span>Look up a word</span><span class="shortcuts-keys"><kbd data-mod>Ctrl</kbd><kbd>K</kbd></span></li>
+        <li><span>Show this list</span><span class="shortcuts-keys"><kbd data-mod>Ctrl</kbd><kbd>/</kbd></span></li>
+      </ul>
+      <p class="modal-subtext shortcuts-foot">Esc closes this.</p>
+    </div>
+  </div>
   <div id="page-menu-overlay" class="page-menu-overlay" hidden>
     <div id="page-menu" class="page-menu" role="menu">
       <div id="page-menu-extra"></div>
@@ -571,6 +584,7 @@
   <script src="page-menu.js"></script>
   <script src="replace-flow.js"></script>
   <script src="sidebar.js"></script>
+  <script src="shortcuts-list.js"></script>
   <script src="keyboard-shortcuts.js"></script>
   <script src="page-head.js"></script>
   <script src="spring.js"></script>
