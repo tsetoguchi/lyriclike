@@ -11,6 +11,9 @@
   const ANSWER_WAIT_MS = 60000;
   const LINES = ['Write it down before it goes', 'Every line a little light', 'Hold the words up to the glass'];
   const MORE_LINES = 40;
+  // A short scroll, the way a writer moves down the page: the bar ducks.
+  // At the very end it comes back, with no writing left under it.
+  const SCROLL_PX = 300;
 
   // Without a runner, as in a desktop browser, the line still goes to the console.
   async function post(line) {
@@ -96,7 +99,7 @@
     const more = Array.from({ length: MORE_LINES }, (_, i) => `More words on line ${i + 1}`);
     write([...LINES, ...more].join('\n'));
     const area = document.querySelector('.lyrics-area');
-    area.scrollTop = area.scrollHeight;
+    area.scrollTop = SCROLL_PX;
     await shot('scrolled');
     area.scrollTop = 0;
     await wait(STEP_MS);
