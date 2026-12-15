@@ -17,9 +17,14 @@
   // Let go slowly, the sidebar leaves the end it started at only past this
   // share of the way to the other (tokens.css says why it isn't half).
   const LEAVE_TOKEN = '--sidebar-leave-share';
+  // How many times more across than down a drag must start to be the
+  // sidebar's, and how far a finger that started off the edge strip must go
+  // before letting go opens it (tokens.css).
+  const SIDEWAYS_TOKEN = '--sidebar-sideways';
+  const MIDDLE_TOKEN = '--sidebar-middle-travel';
   // The spring is spring.js's and the finger's side swipe.js's, shared with
   // the rhymes' swipe (tab-swipe.js) so the two feel alike.
-  const { isFlick, restingEnd, rubberBand } = window.Spring;
+  const { isFlick, countedSpeed, restingEnd, rubberBand } = window.Spring;
   const DRAGGING_CLASS = 'sidebar-dragging';
 
   const sidebarEl = document.getElementById('sidebar');
@@ -44,9 +49,16 @@
   // Pure: whether a sidebar let go here at this speed settles open. Thrown,
   // it goes the way it was thrown. Let go slowly, it leaves the end it
   // started at (wasOpen) only past the leave share; caught in motion, with no
-  // end to start from, it rests at the nearer one.
-  function isOpenAfterRelease({ offset: from, velocity, width: span, wasOpen = null }) {
-    if (wasOpen === null || isFlick(velocity)) return restingEnd({ from, velocity, ends: [-span, 0] }) === 0;
+  // end to start from, it rests at the nearer one. travel is how far the
+  // finger went sideways: short of the throw travel a let-go is no throw
+  // (spring.js), and a shut sidebar pulled from off the edge strip
+  // (isFromEdge false) opens only past the middle travel.
+  function isOpenAfterRelease({
+    offset: from, velocity, width: span, wasOpen = null, travel = Infinity, isFromEdge = true,
+  }) {
+    if (wasOpen === false && !isFromEdge && Math.abs(travel) < readMotionNumber(MIDDLE_TOKEN)) return false;
+    const counted = countedSpeed(velocity, { travel, isOpening: wasOpen === false && velocity > 0 });
+    if (wasOpen === null || isFlick(counted)) return restingEnd({ from, velocity: counted, ends: [-span, 0] }) === 0;
     const shown = 1 + from / span;
     const leave = readMotionNumber(LEAVE_TOKEN);
     return wasOpen ? shown > 1 - leave : shown >= leave;
@@ -148,17 +160,19 @@
     }
     drag = {
       wasOpen: offset > -width / 2, isCaught, isCatchPending,
+      isFromEdge: touch.clientX <= readMotionNumber(EDGE_TOKEN),
       startX: touch.clientX, startY: touch.clientY,
       startOffset: offset, anchorX: 0, isDragging: false, samples: [],
     };
   }
 
-  // The first moves past the slop decide: sideways is a swipe, otherwise
-  // the touch is the page's and this drag is dropped. The sidebar moves from
-  // where the slop is crossed, so it never jumps to catch up.
-  function isSidewaysDrag(dx, dy) {
+  // The first moves past the slop decide: sideways enough is a swipe,
+  // otherwise the touch is the page's and this drag is dropped. One caught
+  // in motion needs only more across than down. The sidebar moves from where
+  // the slop is crossed, so it never jumps to catch up.
+  function isSidewaysDrag(dx, dy, isCaught) {
     if (!window.Swipe.isPastSlop(dx, dy)) return null;
-    return Math.abs(dx) > Math.abs(dy);
+    return Math.abs(dx) > Math.abs(dy) * (isCaught ? 1 : readMotionNumber(SIDEWAYS_TOKEN));
   }
 
   function beginDrag(anchorX) {
@@ -177,7 +191,7 @@
     const touch = event.touches[0];
     if (!drag.isDragging) {
       const dx = touch.clientX - drag.startX;
-      const isSideways = isSidewaysDrag(dx, touch.clientY - drag.startY);
+      const isSideways = isSidewaysDrag(dx, touch.clientY - drag.startY, drag.isCaught);
       if (isSideways === null) return;
       // A shut sidebar only opens rightward; a drag left is tab-swipe.js's.
       // One caught in motion goes either way, and dropped it settles.
@@ -295,7 +309,8 @@
     }
     const velocity = window.Swipe.releaseSpeed(ended.samples, event);
     const wasOpen = ended.isCaught ? null : ended.wasOpen;
-    settle(isOpenAfterRelease({ offset, velocity, width, wasOpen }), velocity);
+    const travel = window.Swipe.travelAt(ended, event);
+    settle(isOpenAfterRelease({ offset, velocity, width, wasOpen, travel, isFromEdge: ended.isFromEdge }), velocity);
   }
 
   function onTouchCancel() {

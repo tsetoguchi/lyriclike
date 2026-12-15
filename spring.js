@@ -42,6 +42,17 @@
     return Math.abs(velocity) >= readMotionNumber('--swipe-flick');
   }
 
+  // Pure: the release speed a swipe's let-go is judged by. Let go before the
+  // finger has gone the throw travel sideways (travel, in px), or thrown
+  // toward opening something slower than the open flick, it was not thrown:
+  // it counts as still, and rests at the nearer end. The spring still starts
+  // at the finger's real speed.
+  function countedSpeed(velocity, { travel = Infinity, isOpening = false } = {}) {
+    if (Math.abs(travel) < readMotionNumber('--swipe-throw-travel')) return 0;
+    if (isOpening && Math.abs(velocity) < readMotionNumber('--swipe-open-flick')) return 0;
+    return velocity;
+  }
+
   // Pure: of two ends, the one a swipe let go here comes to rest at: the
   // way it was thrown, or at rest the nearer one.
   function restingEnd({ from, velocity, ends: [first, second] }) {
@@ -172,6 +183,6 @@
   }
 
   root.Spring = {
-    releaseVelocity, isFlick, restingEnd, rubberBand, springAt, springPath, paintLayers, start,
+    releaseVelocity, isFlick, countedSpeed, restingEnd, rubberBand, springAt, springPath, paintLayers, start,
   };
 })(window);

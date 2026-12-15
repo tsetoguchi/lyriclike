@@ -33,6 +33,13 @@
     return root.Spring.releaseVelocity(all, event.timeStamp);
   }
 
+  // How far, in px, the finger has gone sideways from where it touched down
+  // (drag.startX) as it lets go.
+  function travelAt(drag, event) {
+    const touch = event.changedTouches && event.changedTouches[0];
+    return touch ? touch.clientX - drag.startX : 0;
+  }
+
   // Hears a swipe's touches on the whole page. Only the move may stop the
   // page scrolling under a drag, so it alone is not passive.
   function listen({ start, move, end, cancel }) {
@@ -42,5 +49,5 @@
     document.addEventListener('touchcancel', cancel, { passive: true });
   }
 
-  root.Swipe = { isPastSlop, addSample, releaseSpeed, listen };
+  root.Swipe = { isPastSlop, addSample, releaseSpeed, travelAt, listen };
 })(window);

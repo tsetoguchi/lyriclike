@@ -20,6 +20,10 @@
   // speed, the screen closes (tokens.css).
   const CLOSE_TOKEN = '--preview-close-share';
   const FLICK_TOKEN = '--dismiss-flick';
+  // A drag is a Back swipe only this many times more across than down, and
+  // a let-go is a flick only once the finger has gone the throw travel.
+  const SIDEWAYS_TOKEN = '--back-sideways';
+  const THROW_TOKEN = '--swipe-throw-travel';
   // On <body>, 1 to 0 as the screen goes: how much of its buttons shows.
   const FADE_PROPERTY = '--preview-swipe-fade';
   const MAIN_SELECTOR = '.main';
@@ -72,9 +76,11 @@
   }
 
   // Pure: whether a drag let go here closes the screen. A flick back left
-  // keeps it however far it went.
+  // keeps it however far it went. Short of the throw travel, nothing was
+  // flicked.
   function isClosedAfterRelease({ dx, elapsedMs, width }) {
-    const speed = elapsedMs > 0 ? dx / elapsedMs : 0;
+    const isFar = Math.abs(dx) >= readMotionNumber(THROW_TOKEN);
+    const speed = elapsedMs > 0 && isFar ? dx / elapsedMs : 0;
     const flick = readMotionNumber(FLICK_TOKEN);
     if (speed >= flick) return true;
     if (speed <= -flick) return false;
@@ -126,11 +132,11 @@
     };
   }
 
-  // The first moves past the slop decide: rightward is this drag; a scroll,
-  // or a swipe left, is left alone.
+  // The first moves past the slop decide: rightward, sideways enough, is
+  // this drag; a scroll, or a swipe left, is left alone.
   function isDragRight(dx, dy) {
     if (!window.Swipe.isPastSlop(dx, dy)) return null;
-    return dx > Math.abs(dy);
+    return dx > Math.abs(dy) * readMotionNumber(SIDEWAYS_TOKEN);
   }
 
   function beginDrag() {
