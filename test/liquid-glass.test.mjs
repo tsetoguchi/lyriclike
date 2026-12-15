@@ -365,6 +365,19 @@ describe('iOS Reduce Transparency reaches the page', () => {
     assert.match(read('native-shell.js'), /Capacitor\.Plugins\.ReduceTransparency/);
   });
 
+  it('the glass bar plugin answers to the names the page calls', () => {
+    const deps = JSON.parse(read('mobile/package.json')).dependencies;
+    assert.equal(deps['lyriclike-glass-bar'], 'file:plugins/glass-bar');
+    const swift = read('mobile/plugins/glass-bar/ios/Sources/GlassBar/Plugin.swift');
+    assert.match(swift, /jsName = "GlassBar"/);
+    for (const name of ['available', 'show', 'update', 'hide']) {
+      assert.match(swift, new RegExp(`CAPPluginMethod\\(name: "${name}"`), name);
+    }
+    assert.match(swift, /"glassBarTap"/);
+    // Real glass needs iOS 26; below it the plugin must say unavailable.
+    assert.match(swift, /#available\(iOS 26/);
+  });
+
   it('every local plugin is in the iOS app\'s package list', () => {
     // cap sync writes this list, but the repo keeps a copy; a plugin missing
     // from it never loads in a local Xcode build.
