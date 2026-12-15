@@ -79,12 +79,12 @@ public class GlassBar: CAPPlugin, CAPBridgedPlugin {
             DispatchQueue.main.async { call.resolve(["available": true]) }
             return
         }
-        Task {
+        Task { @MainActor in
             var isTestFlight = false
             if let result = try? await AppTransaction.shared, case .verified(let transaction) = result {
                 isTestFlight = transaction.environment == .sandbox
             }
-            DispatchQueue.main.async { call.resolve(["available": isTestFlight]) }
+            call.resolve(["available": isTestFlight])
         }
         #endif
     }
