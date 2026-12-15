@@ -162,6 +162,24 @@ describe('hub.js', () => {
   });
 });
 
+// Leaving, the start screen's top bar is lifted out of the flow, so the page
+// under it must already clear the status bar. If it waited for is-hub to go,
+// the page rode up under the clock while the start screen faded, then
+// dropped by the status bar's height (seen on an iPhone after Create).
+describe('the page under a fading start screen', () => {
+  const CSS = readFileSync(new URL('../styles.css', import.meta.url), 'utf8')
+    .replace(/\/\*[\s\S]*?\*\//g, '');
+
+  it('already clears the status bar, as it will once the start screen is gone', () => {
+    const rule = CSS.match(/([^{}]*)\{[^}]*padding-top:\s*env\(safe-area-inset-top\);[^}]*\}/g)
+      .find(found => found.includes(':root:not(.is-hub) #app-content'));
+    assert.ok(rule, 'no rule gives the page its status bar gap off the start screen');
+    const selectors = rule.slice(0, rule.indexOf('{')).split(',').map(part => part.trim());
+    assert.ok(selectors.includes('.is-hub-leaving #app-content'),
+      'the gap must also be there while the start screen fades');
+  });
+});
+
 function runSplash({ signedInHint, isNative }) {
   const classList = fakeClassList();
   const document = { ...fakeEventTarget(), documentElement: { classList } };

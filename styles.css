@@ -7388,7 +7388,10 @@ body.signed-in .sidebar-links {
     display: none;
   }
 
-  :root:not(.is-hub) #app-content {
+  /* Also while the start screen fades: its top bar is lifted out of the flow
+     then, and waiting for it to go would drop the page by this gap. */
+  :root:not(.is-hub) #app-content,
+  .is-hub-leaving #app-content {
     box-sizing: border-box;
     padding-top: env(safe-area-inset-top);
   }
