@@ -14,7 +14,7 @@ name: Email cap
 
 on:
   schedule:
-    - cron: '0 14 * * *'
+    - cron: '13 14 * * *'  # off the hour: GitHub delays schedules at :00 and :30 the most
   workflow_dispatch:
 
 jobs:
