@@ -7585,8 +7585,10 @@ body.signed-in .sidebar-links {
 
   /* The chip waits for a picked word, and for the writer to stop typing on
      a quiet first visit, like the bar under it. A side panel hides it,
-     except while a swipe shows the page under the panel (preview-swipe.js). */
-  body:not(.quiet-start) .main.show-lyrics:not(.has-side-panel:not(.is-side-panel-swiping)):not(.is-previewing) .rhymes-chip {
+     except while a swipe shows the page under the panel (preview-swipe.js).
+     The :is() weighs one class either way, so the two rules after this one,
+     which move the chip, still win over it. */
+  body:not(.quiet-start) .main.show-lyrics:is(:not(.has-side-panel), .is-side-panel-swiping):not(.is-previewing) .rhymes-chip {
     position: absolute;
     left: 50%;
     bottom: var(--space-3);

@@ -95,9 +95,17 @@ function startSwipe(options = {}) {
       handlers[type] = handler;
     },
   };
-  const setTimeout = (run, ms) => timers.push({ run, ms });
+  const setTimeout = (run, ms) => {
+    const timer = { run, ms };
+    timers.push(timer);
+    return timer;
+  };
+  const clearTimeout = timer => {
+    const index = timers.indexOf(timer);
+    if (index !== -1) timers.splice(index, 1);
+  };
   // swipe.js runs first, as in index.html: the finger's side is shared.
-  const context = vm.createContext({ window, document, setTimeout, readMotionNumber: motionGlobals.readMotionNumber });
+  const context = vm.createContext({ window, document, setTimeout, clearTimeout, readMotionNumber: motionGlobals.readMotionNumber });
   loadMobileView(context);
   vm.runInContext(SWIPE_SOURCE, context);
   vm.runInContext(SOURCE, context);
@@ -359,5 +367,41 @@ describe('swiping the side panel away', () => {
     swipe.runTimers();
     assert.deepEqual(swipe.calls, ['close']);
     assert.equal(swipe.window.SidePanel.isOpen(), true);
+  });
+});
+
+describe('grabbing it again while it settles', () => {
+  it('keeps the new drag going when the last one\'s settle ends under it', () => {
+    const swipe = startSwipe(ON_SIDE_PANEL);
+    drag(swipe, { fromX: 100, path: [130, 200] });
+    assert.equal(swipe.timers.length, 1);
+    swipe.handlers.touchstart(touchEvent(150, 200, 2000, swipe.targetEl));
+    swipe.handlers.touchmove(touchEvent(250, 200, 2010, swipe.targetEl));
+    swipe.runTimers();
+    assert.equal(swipe.mainEl.classList.contains('is-side-panel-swiping'), true);
+    assert.equal(swipe.sidePanelEl.style.transform, 'translateX(100px)');
+    swipe.handlers.touchend({ timeStamp: 3000 });
+    swipe.runTimers();
+    assert.deepEqual(swipe.calls, []);
+    assert.equal(swipe.mainEl.classList.contains('is-side-panel-swiping'), false);
+  });
+
+  it('a closing slide caught mid-way does not close under the finger', () => {
+    const swipe = startSwipe(ON_SIDE_PANEL);
+    drag(swipe, { fromX: 50, path: [80, 200, 300] });
+    swipe.handlers.touchstart(touchEvent(300, 200, 2000, swipe.targetEl));
+    swipe.handlers.touchmove(touchEvent(320, 200, 2010, swipe.targetEl));
+    swipe.runTimers();
+    assert.deepEqual(swipe.calls, []);
+    assert.equal(swipe.mainEl.classList.contains('is-side-panel-swiping'), true);
+  });
+
+  it('a tap while it slides off lets it close', () => {
+    const swipe = startSwipe(ON_SIDE_PANEL);
+    drag(swipe, { fromX: 50, path: [80, 200, 300] });
+    swipe.handlers.touchstart(touchEvent(300, 200, 2000, swipe.targetEl));
+    swipe.handlers.touchend({ timeStamp: 2050 });
+    swipe.runTimers();
+    assert.deepEqual(swipe.calls, ['close-side-panel']);
   });
 });

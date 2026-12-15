@@ -61,6 +61,11 @@
   ];
 
   let drag = null;
+  // The last release's clean-up, until it runs. A drag that catches the
+  // screen as it settles takes over from it, so it never runs under the
+  // finger.
+  let settleTimer = null;
+
   // Pure: whether a drag has gone far enough right that letting go closes.
   function isPastShare({ dx, width }) {
     return dx > width * readMotionNumber(CLOSE_TOKEN);
@@ -132,6 +137,8 @@
     const { screen, main } = drag;
     drag.isDragging = true;
     drag.width = drag.mover.offsetWidth;
+    clearTimeout(settleTimer);
+    settleTimer = null;
     main.classList.remove(screen.settling);
     main.classList.add(screen.swiping);
     if (screen.dimFrom) startDimBelow(main, screen.dimFrom);
@@ -180,6 +187,13 @@
     return window.readMotionMs(SETTLE_TOKEN);
   }
 
+  function afterSettle(run) {
+    settleTimer = setTimeout(() => {
+      settleTimer = null;
+      run();
+    }, readSettleMs());
+  }
+
   function clearDrag({ screen, mover, main, bar }) {
     main.classList.remove(screen.swiping, screen.settling);
     mover.style.removeProperty('transform');
@@ -200,11 +214,11 @@
     ended.main.classList.add(ended.screen.settling);
     if (isClosed) {
       placeAt(ended, ended.width, ended.width);
-      setTimeout(() => finishClose(ended), readSettleMs());
+      afterSettle(() => finishClose(ended));
       return;
     }
     placeAt(ended, 0, ended.width);
-    setTimeout(() => clearDrag(ended), readSettleMs());
+    afterSettle(() => clearDrag(ended));
   }
 
   function onTouchEnd(event) {
