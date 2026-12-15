@@ -7,7 +7,7 @@ import vm from 'node:vm';
 
 const read = (name) => readFileSync(new URL(`../${name}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 
-function load({ platform = 'Win32', wide = true, dialog = false } = {}) {
+function load({ platform = 'Win32', wide = true, dialog = false, list = false } = {}) {
   const calls = [];
   const els = {};
   const el = (id, title) => {
@@ -30,9 +30,11 @@ function load({ platform = 'Win32', wide = true, dialog = false } = {}) {
   el('rhyme-lookup');
   el('skip-to-lyrics');
   el('lyrics');
+  el('shortcuts-open');
   let docKey = null;
   let sidebarOpen = true;
   let rhymesOpen = true;
+  let listOpen = list;
   const root = {
     navigator: { platform },
     matchMedia: () => ({ matches: wide }),
@@ -40,6 +42,10 @@ function load({ platform = 'Win32', wide = true, dialog = false } = {}) {
       isOpen: () => sidebarOpen,
       show() { sidebarOpen = true; calls.push('sidebar show'); },
       hide() { sidebarOpen = false; calls.push('sidebar hide'); },
+    },
+    ShortcutsList: {
+      isOpen: () => listOpen,
+      toggle() { listOpen = !listOpen; calls.push(listOpen ? 'list open' : 'list close'); },
     },
     RhymesPanel: {
       isOpen: () => rhymesOpen,
@@ -119,6 +125,29 @@ describe('keyboard shortcuts', () => {
     assert.deepEqual(t.calls, []);
   });
 
+  it('Ctrl+/ opens the list of shortcuts', () => {
+    const t = load();
+    assert.equal(t.press('/', { ctrlKey: true }).prevented, true);
+    assert.deepEqual(t.calls, ['list open']);
+  });
+
+  it('Ctrl+/ closes the list again, though the list is a dialog', () => {
+    const t = load({ dialog: true, list: true });
+    assert.equal(t.press('/', { ctrlKey: true }).prevented, true);
+    assert.deepEqual(t.calls, ['list close']);
+  });
+
+  it('Ctrl+/ does not open the list over another dialog', () => {
+    const t = load({ dialog: true });
+    assert.equal(t.press('/', { ctrlKey: true }).prevented, false);
+    assert.deepEqual(t.calls, []);
+  });
+
+  it('the Shortcuts link tells screen readers its key', () => {
+    const t = load({ platform: 'MacIntel' });
+    assert.equal(t.els['shortcuts-open'].attrs['aria-keyshortcuts'], 'Meta+/');
+  });
+
   it('leaves the phone rhymes screen to its own switch', () => {
     const t = load({ wide: false });
     assert.equal(t.press('.', { ctrlKey: true }).prevented, false);
@@ -155,5 +184,6 @@ describe('keyboard order in the page', () => {
 
   it('the script is served fresh like the others', () => {
     assert.match(read('_headers'), /\/keyboard-shortcuts\.js\n  Cache-Control: no-cache/);
+    assert.match(read('_headers'), /\/shortcuts-list\.js\n  Cache-Control: no-cache/);
   });
 });

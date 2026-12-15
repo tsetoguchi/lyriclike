@@ -5868,6 +5868,7 @@ body.sidebar-open #sidebar-scrim {
 }
 
 .sidebar-links a,
+.sidebar-links .sidebar-link-btn,
 .auth-fine-print a {
   color: var(--ink-faded);
   text-decoration: underline;
@@ -5876,11 +5877,13 @@ body.sidebar-open #sidebar-scrim {
 }
 
 /* The dots between them already set the links apart. */
-.sidebar-links a {
+.sidebar-links a,
+.sidebar-links .sidebar-link-btn {
   text-decoration: none;
 }
 
 .sidebar-links a:hover,
+.sidebar-links .sidebar-link-btn:hover,
 .auth-fine-print a:hover {
   color: var(--ink);
 }
@@ -5888,11 +5891,13 @@ body.sidebar-open #sidebar-scrim {
 /* The same for the small links at the foot: a tap target's height, and a
    step wider each side, short of the dot between two links. */
 @media (max-width: 768px), (hover: none) and (pointer: coarse) {
-  .sidebar-links a {
+  .sidebar-links a,
+  .sidebar-links .sidebar-link-btn {
     position: relative;
   }
 
-  .sidebar-links a::after {
+  .sidebar-links a::after,
+  .sidebar-links .sidebar-link-btn::after {
     content: '';
     position: absolute;
     top: calc(50% - var(--tap-target) / 2);
@@ -6198,6 +6203,81 @@ body.signed-in .rail-feedback-btn {
 
 body.signed-in .sidebar-links {
   display: none;
+}
+
+/* ── Keyboard shortcuts list ── */
+
+/* The Shortcuts link at the foot looks like the links beside it. Signed
+   in, the Settings menu has a row for it instead. The list is for a
+   keyboard, so a phone has neither. */
+.sidebar-links .sidebar-link-btn {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+@media (max-width: 768px) {
+  .shortcuts-link-wrap,
+  .account-menu-shortcuts {
+    display: none;
+  }
+}
+
+/* The popup itself is the shared .modal-panel; only the rows are its own.
+   Body text for the words, keycaps a step smaller, both from the type
+   tokens so they grow with the reader's text size. Rows wrap their keys
+   under the words when the text is large. */
+.shortcuts-list {
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.shortcuts-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-6);
+  padding: var(--space-3) 0;
+  border-top: var(--hairline) solid var(--rule);
+  font-size: var(--text-body);
+  line-height: 1.35;
+  color: var(--ink);
+}
+
+.shortcuts-list li:first-child {
+  border-top: 0;
+}
+
+.shortcuts-keys {
+  display: flex;
+  flex: none;
+  gap: calc(6 * var(--type-unit));
+}
+
+.shortcuts-keys kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: calc(32 * var(--type-unit));
+  height: calc(32 * var(--type-unit));
+  padding: 0 var(--space-2);
+  border: var(--hairline) solid var(--margin-line);
+  border-bottom-width: 2px;
+  border-radius: var(--radius-md);
+  background: var(--field-fill);
+  font-family: var(--font-ui);
+  font-size: var(--text-subhead);
+  font-weight: var(--weight-semibold);
+  color: var(--ink);
+}
+
+.shortcuts-foot {
+  margin-top: var(--space-3);
 }
 
 /* ── Mobile layout ── */

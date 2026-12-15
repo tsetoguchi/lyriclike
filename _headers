@@ -117,6 +117,9 @@
 /keyboard-shortcuts.js
   Cache-Control: no-cache
 
+/shortcuts-list.js
+  Cache-Control: no-cache
+
 /page-head.js
   Cache-Control: no-cache
 
