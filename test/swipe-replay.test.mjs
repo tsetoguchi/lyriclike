@@ -61,17 +61,14 @@ function touch({ start, x, y = 500, dx, dy = 0, ms, steps = 10, firstMove = null
 const endsOn = (recording, tokens = {}) => replay(recording, { tokens }).screen;
 
 describe('each number does what tokens.css says', () => {
-  it('--sidebar-sideways: a drag that starts at a slant is not the sidebar\'s', () => {
+  it('--swipe-sideways: a drag that starts at a slant is not the sidebar\'s, nor the Back swipe\'s', () => {
     // 12 across and 10 down as it passes the slop: 1.2 times.
-    const slanted = touch({ start: 'lyrics', x: 180, dx: 150, ms: 120, firstMove: { dx: 12, dy: 10 } });
-    assert.equal(endsOn(slanted, { '--sidebar-sideways': 1 }), 'sidebar');
-    assert.equal(endsOn(slanted, { '--sidebar-sideways': 1.5 }), 'lyrics');
-  });
-
-  it('--back-sideways: nor the Back swipe\'s', () => {
-    const slanted = touch({ start: 'version', x: 120, dx: 250, ms: 200, firstMove: { dx: 12, dy: 10 } });
-    assert.equal(endsOn(slanted, { '--back-sideways': 1 }), 'list');
-    assert.equal(endsOn(slanted, { '--back-sideways': 1.5 }), 'version');
+    const sidebar = touch({ start: 'lyrics', x: 180, dx: 150, ms: 120, firstMove: { dx: 12, dy: 10 } });
+    assert.equal(endsOn(sidebar, { '--swipe-sideways': 1 }), 'sidebar');
+    assert.equal(endsOn(sidebar, { '--swipe-sideways': 1.5 }), 'lyrics');
+    const back = touch({ start: 'version', x: 120, dx: 250, ms: 200, firstMove: { dx: 12, dy: 10 } });
+    assert.equal(endsOn(back, { '--swipe-sideways': 1 }), 'list');
+    assert.equal(endsOn(back, { '--swipe-sideways': 1.5 }), 'version');
   });
 
   it('--swipe-throw-travel: a fast let-go short of it is no throw', () => {
@@ -92,12 +89,11 @@ describe('each number does what tokens.css says', () => {
     assert.equal(endsOn(edge, { '--sidebar-middle-travel': 150 }), 'sidebar');
   });
 
-  it('--swipe-open-flick: opening asks it, closing only the flick', () => {
-    // 90px at 0.6 px/ms: under a fifth of the width, so only a throw opens.
-    const open = touch({ start: 'lyrics', x: 360, dx: -90, ms: 150 });
-    assert.equal(endsOn(open, { '--swipe-open-flick': 0.4 }), 'rhymes');
-    assert.equal(endsOn(open, { '--swipe-open-flick': 0.8 }), 'lyrics');
-    const close = touch({ start: 'rhymes', x: 100, dx: 90, ms: 150 });
-    assert.equal(endsOn(close, { '--swipe-open-flick': 0.8 }), 'lyrics');
+  it('as set: a 30px twitch opens nothing, a short real flick still does', () => {
+    assert.equal(endsOn(touch({ start: 'lyrics', x: 360, dx: -30, ms: 25 })), 'lyrics');
+    assert.equal(endsOn(touch({ start: 'lyrics', x: 200, dx: 30, ms: 25 })), 'lyrics');
+    assert.equal(endsOn(touch({ start: 'version', x: 120, dx: 30, ms: 25 })), 'version');
+    assert.equal(endsOn(touch({ start: 'lyrics', x: 360, dx: -85, ms: 90 })), 'rhymes');
+    assert.equal(endsOn(touch({ start: 'version', x: 120, dx: 85, ms: 90 })), 'list');
   });
 });

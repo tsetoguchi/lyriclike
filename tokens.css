@@ -162,22 +162,23 @@
      (test/fixtures/swipe-feel): flicks let go at 0.96 or more, a hand easing
      off still drifts at up to 0.21, a steady everyday drag runs at about 0.5. */
   --swipe-flick: 0.4;
-  /* A throw that would open something (the sidebar, the rhymes) must be let
-     go at least this fast; closing needs only the flick. */
-  --swipe-open-flick: var(--swipe-flick);
   /* Let go before the finger has gone this far sideways from where it
      touched down, a swipe was not thrown, however fast: it rests at the
-     nearer end. Every swipe: the sidebar, the rhymes and the Back swipe. */
-  --swipe-throw-travel: 0px;
+     nearer end, so a short twitch opens nothing. Every swipe: the sidebar,
+     the rhymes and the Back swipe. The owner's shortest meant throw went
+     85px (test/fixtures/swipe-feel/left-flick-1.json), so 40 leaves room. */
+  --swipe-throw-travel: 40px;
   /* Clearly sideways: this many times more across than down, judged as the
-     finger first passes the slop. The rhymes ask this; the sidebar and the
-     Back swipe (an old version or the versions list) ask their own. */
+     finger first passes the slop. Every swipe asks it: the sidebar, the
+     rhymes and the Back swipe. The owner's meant swipes started at least
+     3.3 times across (rhymes-flick-2.json), scrolls at most 0.3
+     (scroll-fast-1.json). */
   --swipe-sideways: 1.5;
-  --sidebar-sideways: 1;
-  --back-sideways: 1;
   /* A shut sidebar pulled from off the edge strip (on the lyrics) opens only
-     once the finger has gone this far right. */
-  --sidebar-middle-travel: 0px;
+     once the finger has gone this far right; from the strip, any pull does.
+     The owner's meant opens started mid-screen and went 141px and 157px
+     (right-sidebar-1.json, right-sidebar-2.json). */
+  --sidebar-middle-travel: 80px;
   /* Let go slowly, the sidebar leaves the end it started at only once it is
      this share of the way to the other. At half, the owner's "changed my
      mind" drags (test/fixtures/swipe-feel) went just past it and opened it. */

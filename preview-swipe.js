@@ -20,9 +20,10 @@
   // speed, the screen closes (tokens.css).
   const CLOSE_TOKEN = '--preview-close-share';
   const FLICK_TOKEN = '--dismiss-flick';
-  // A drag is a Back swipe only this many times more across than down, and
-  // a let-go is a flick only once the finger has gone the throw travel.
-  const SIDEWAYS_TOKEN = '--back-sideways';
+  // A drag is a Back swipe only this many times more across than down, as
+  // for every swipe, and a let-go is a flick only once the finger has gone
+  // the throw travel.
+  const SIDEWAYS_TOKEN = '--swipe-sideways';
   const THROW_TOKEN = '--swipe-throw-travel';
   // On <body>, 1 to 0 as the screen goes: how much of its buttons shows.
   const FADE_PROPERTY = '--preview-swipe-fade';

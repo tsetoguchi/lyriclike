@@ -5,8 +5,8 @@
 // swipes opened or missed and how many accidents opened or stayed shut.
 //
 //   node tools/swipe-tune.mjs
-//       today's numbers, then each of the four tries one at a time
-//   node tools/swipe-tune.mjs --try --sidebar-sideways=1.5 --try --swipe-throw-travel=40
+//       today's numbers
+//   node tools/swipe-tune.mjs --try --swipe-sideways=2 --try --swipe-throw-travel=60,--sidebar-middle-travel=120
 //       today's numbers, then each named try (join several with commas)
 //   node tools/swipe-tune.mjs --sweep --swipe-throw-travel=0,20,40,60,80
 //       one number at each value, the rest as today
@@ -35,15 +35,6 @@ function show(title, tokens) {
   console.log(`\n== ${title}`);
   console.log(formatCounts(rows));
 }
-
-// The four tries the tuning starts from, each alone, at a first guess.
-const FOUR_TRIES = [
-  ['1. every move asks 1.5x more sideways than down', { '--sidebar-sideways': 1.5, '--back-sideways': 1.5 }],
-  ['2. a throw needs 40px of travel', { '--swipe-throw-travel': 40 }],
-  ['3a. the sidebar opens from the edge strip only', { '--sidebar-middle-travel': 100000 }],
-  ['3b. off the edge strip, the sidebar needs 100px', { '--sidebar-middle-travel': 100 }],
-  ['4. opening needs a 0.8 px/ms throw, closing 0.4', { '--swipe-open-flick': 0.8 }],
-];
 
 // What each recording's touches look like to the numbers.
 function printFeatures() {
@@ -90,6 +81,5 @@ if (args.includes('--features')) {
 } else {
   show('today', {});
   const tries = args.flatMap((arg, i) => (arg === '--try' ? [args[i + 1]] : []));
-  if (tries.length) for (const text of tries) show(text, parseTokens(text));
-  else for (const [title, tokens] of FOUR_TRIES) show(title, tokens);
+  for (const text of tries) show(text, parseTokens(text));
 }

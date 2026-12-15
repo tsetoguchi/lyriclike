@@ -18,9 +18,9 @@
   // share of the way to the other (tokens.css says why it isn't half).
   const LEAVE_TOKEN = '--sidebar-leave-share';
   // How many times more across than down a drag must start to be the
-  // sidebar's, and how far a finger that started off the edge strip must go
-  // before letting go opens it (tokens.css).
-  const SIDEWAYS_TOKEN = '--sidebar-sideways';
+  // sidebar's, as for every swipe, and how far a finger that started off the
+  // edge strip must go before letting go opens it (tokens.css).
+  const SIDEWAYS_TOKEN = '--swipe-sideways';
   const MIDDLE_TOKEN = '--sidebar-middle-travel';
   // The spring is spring.js's and the finger's side swipe.js's, shared with
   // the rhymes' swipe (tab-swipe.js) so the two feel alike.
@@ -57,7 +57,7 @@
     offset: from, velocity, width: span, wasOpen = null, travel = Infinity, isFromEdge = true,
   }) {
     if (wasOpen === false && !isFromEdge && Math.abs(travel) < readMotionNumber(MIDDLE_TOKEN)) return false;
-    const counted = countedSpeed(velocity, { travel, isOpening: wasOpen === false && velocity > 0 });
+    const counted = countedSpeed(velocity, travel);
     if (wasOpen === null || isFlick(counted)) return restingEnd({ from, velocity: counted, ends: [-span, 0] }) === 0;
     const shown = 1 + from / span;
     const leave = readMotionNumber(LEAVE_TOKEN);
