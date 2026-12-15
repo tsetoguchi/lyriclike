@@ -8,6 +8,10 @@ name: Glass bar screenshots
 
 on:
   workflow_dispatch:
+  # TEMP: a hand-run workflow can't start until it is on main; this runs it
+  # from the branch once. Removed before review.
+  push:
+    branches: [native-glass-bar]
 
 concurrency:
   group: ios-glass-bar-screens
