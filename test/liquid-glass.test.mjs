@@ -188,7 +188,7 @@ describe('glass buttons', () => {
   // glass button with no press.
   it('every phone popup and corner button takes the glass press', () => {
     const html = read('index.html');
-    const tags = [...html.matchAll(/<button\b[^>]*>/g)].map((m) => m[0]);
+    const tags = [...html.matchAll(/<(?:button|a)\b[^>]*>/g)].map((m) => m[0]);
     const byClass = tags.filter((tag) => /class="[^"]*\b(modal-confirm|modal-close|google-btn|apple-btn)\b/.test(tag));
     assert.ok(byClass.length >= 10, String(byClass.length));
     const byId = ['dialog-cancel', 'feedback-cancel', 'share-done', 'share-submit', 'invite-copy', 'invite-done',
