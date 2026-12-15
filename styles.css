@@ -6207,8 +6207,9 @@ body.signed-in .sidebar-links {
 
 /* ── Keyboard shortcuts list ── */
 
-/* The Shortcuts link at the foot looks like the links beside it. The list
-   is for a keyboard, so a phone has no link to it. */
+/* The Shortcuts link at the foot looks like the links beside it. Signed
+   in, the Settings menu has a row for it instead. The list is for a
+   keyboard, so a phone has neither. */
 .sidebar-links .sidebar-link-btn {
   padding: 0;
   border: 0;
@@ -6218,7 +6219,8 @@ body.signed-in .sidebar-links {
 }
 
 @media (max-width: 768px) {
-  .shortcuts-link-wrap {
+  .shortcuts-link-wrap,
+  .account-menu-shortcuts {
     display: none;
   }
 }

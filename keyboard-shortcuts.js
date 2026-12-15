@@ -111,6 +111,7 @@
   label('rhymes-chip', '.');
   label('rhyme-lookup', 'k');
   label('shortcuts-open', '/');
+  label('account-shortcuts-btn', '/');
 
   root.KeyboardShortcuts = { handleKey, MOD_LABEL };
 })(this);

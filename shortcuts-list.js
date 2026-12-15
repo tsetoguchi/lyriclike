@@ -1,7 +1,8 @@
 // The list of keyboard shortcuts, opened from the Shortcuts link at the foot
-// of the notebook or with Ctrl/⌘ + / (keyboard-shortcuts.js). It is built
-// from the shared popup parts and opens and closes the way dialog.js does,
-// so it moves like every other popup.
+// of the notebook (signed out), the Settings menu row (signed in), or with
+// Ctrl/⌘ + / (keyboard-shortcuts.js). It is built from the shared popup
+// parts and opens and closes the way dialog.js does, so it moves like every
+// other popup.
 (function exposeShortcutsList(root) {
   'use strict';
 
@@ -17,7 +18,8 @@
   if (!overlay) return;
   const panel = doc.getElementById('shortcuts-panel');
   const closeButton = doc.getElementById('shortcuts-close');
-  const opener = doc.getElementById('shortcuts-open');
+  const openers = doc.querySelectorAll('[data-shortcuts-open]');
+  const accountButton = doc.getElementById('account-settings-btn');
 
   // Where focus was before the list opened, so a keyboard user lands back
   // there, mid-line if they were writing.
@@ -31,9 +33,17 @@
     return overlay.classList.contains(OPEN_CLASS);
   }
 
-  function open() {
+  // Opened from the Settings menu, the menu closes first, as it does for
+  // Send feedback, and focus comes back to the button that opens the menu.
+  function openFromButton(e) {
+    const fromMenu = e.currentTarget.closest('.account-menu');
+    if (fromMenu && typeof root.closeAccountMenu === 'function') root.closeAccountMenu();
+    open(fromMenu ? accountButton : e.currentTarget);
+  }
+
+  function open(from) {
     if (isOpen()) return;
-    returnTo = doc.activeElement;
+    returnTo = from || doc.activeElement;
     overlay.hidden = false;
     overlay.classList.add(OPEN_CLASS);
     setTimeout(() => panel.focus(), FOCUS_DELAY_MS);
@@ -55,7 +65,7 @@
     else open();
   }
 
-  if (opener) opener.addEventListener('click', open);
+  for (const button of openers) button.addEventListener('click', openFromButton);
   closeButton.addEventListener('click', close);
   overlay.addEventListener('click', e => {
     if (e.target === overlay) close();

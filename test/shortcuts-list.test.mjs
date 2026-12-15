@@ -20,6 +20,8 @@ function makeEl(id) {
       remove: (c) => classes.delete(c),
       contains: (c) => classes.has(c),
     },
+    inMenu: false,
+    closest(sel) { return sel === '.account-menu' && this.inMenu ? {} : null; },
     addEventListener(type, fn) { this.listeners[type] = fn; },
     focus() { calls.push('focus ' + id); },
   };
@@ -31,18 +33,23 @@ function load({ platform = 'Win32' } = {}) {
   calls = [];
   const timers = [];
   const els = {};
-  for (const id of ['shortcuts-overlay', 'shortcuts-panel', 'shortcuts-close', 'shortcuts-open', 'lyrics']) {
+  for (const id of ['shortcuts-overlay', 'shortcuts-panel', 'shortcuts-close', 'shortcuts-open',
+    'account-shortcuts-btn', 'account-settings-btn', 'lyrics']) {
     els[id] = makeEl(id);
   }
+  els['account-shortcuts-btn'].inMenu = true;
   const mods = [makeEl('mod-1'), makeEl('mod-2')];
   els['shortcuts-overlay'].querySelectorAll = () => mods;
   const root = {
     navigator: { platform },
     readMotionMs: (token) => { calls.push('read ' + token); return 200; },
+    closeAccountMenu: () => calls.push('close menu'),
     setTimeout: (fn) => timers.push(fn),
     document: {
       activeElement: els.lyrics,
       getElementById: (id) => els[id] || null,
+      querySelectorAll: (sel) => (sel === '[data-shortcuts-open]'
+        ? [els['shortcuts-open'], els['account-shortcuts-btn']] : []),
     },
   };
   vm.runInNewContext(read('shortcuts-list.js'), root);
@@ -53,7 +60,8 @@ function load({ platform = 'Win32' } = {}) {
 describe('shortcuts list', () => {
   it('opens like dialog.js: unhidden and "open" together, focus on the panel', () => {
     const t = load();
-    t.els['shortcuts-open'].listeners.click();
+    const link = t.els['shortcuts-open'];
+    link.listeners.click({ currentTarget: link });
     assert.equal(t.els['shortcuts-overlay'].hidden, false);
     assert.equal(t.list.isOpen(), true);
     t.runTimers();
@@ -71,6 +79,23 @@ describe('shortcuts list', () => {
     assert.deepEqual(calls, ['read --duration-base', 'focus lyrics']);
     t.runTimers();
     assert.equal(t.els['shortcuts-overlay'].hidden, true);
+  });
+
+  it('the Settings menu row closes the menu, and focus goes back to its button', () => {
+    const t = load();
+    const row = t.els['account-shortcuts-btn'];
+    row.listeners.click({ currentTarget: row });
+    assert.equal(t.list.isOpen(), true);
+    t.list.close();
+    assert.deepEqual(calls, ['close menu', 'read --duration-base', 'focus account-settings-btn']);
+  });
+
+  it('opened from the foot link, focus goes back to the link', () => {
+    const t = load();
+    const link = t.els['shortcuts-open'];
+    link.listeners.click({ currentTarget: link });
+    t.list.close();
+    assert.deepEqual(calls, ['read --duration-base', 'focus shortcuts-open']);
   });
 
   it('Esc, the X and the dim each close it', () => {
@@ -128,6 +153,11 @@ describe('shortcuts list in the page', () => {
     const slot = foot.match(/<span id="sidebar-foot-slot">.*?<\/span>/)[0];
     assert.doesNotMatch(slot, /shortcuts-open/);
     assert.match(foot, /id="shortcuts-open"/);
+  });
+
+  it('has a Settings menu row, which phones hide like the foot link', () => {
+    assert.match(html, /id="account-shortcuts-btn" class="account-menu-item account-menu-shortcuts"[^>]*\n\s*data-shortcuts-open/);
+    assert.match(read('styles.css'), /\.shortcuts-link-wrap,\n  \.account-menu-shortcuts \{\n    display: none;/);
   });
 
   it('loads after motion.js, which it reads the fade from', () => {
