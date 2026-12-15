@@ -35,6 +35,12 @@
   const EDGE_SPOTS = [0.1, 0.5, 0.9];
   const WATCHED_ATTRIBUTES = ['class', 'hidden', 'open', 'inert', 'aria-pressed', 'data-theme'];
   const SETTLE_EVENTS = ['transitionend', 'animationend'];
+  // The Settings row that turns the test on and off, kept on the phone:
+  // missing or 'on' is on, so the test shows at once.
+  const ROW_ID = 'glass-bar-toggle-btn';
+  const STORAGE_KEY = 'glassBarTest';
+  const ON = 'on';
+  const OFF = 'off';
 
   function hasAny(classes, names) {
     return names.some((name) => classes.contains(name));
@@ -231,12 +237,72 @@
     return { start, stop };
   }
 
+  function isSettingOn(storage) {
+    try {
+      return !storage || storage.getItem(STORAGE_KEY) !== OFF;
+    } catch (error) {
+      return true;
+    }
+  }
+
+  function storeSetting(storage, isOn) {
+    try {
+      if (storage) storage.setItem(STORAGE_KEY, isOn ? ON : OFF);
+    } catch (error) {
+      // Not kept; the switch still works until the app closes.
+    }
+  }
+
+  // Shows the row only where the native bar can show (iOS 26 and a
+  // TestFlight or developer build), and starts the bar if it is on.
+  async function installSettingsRow({ document, storage, glassBar, controller, haptics }) {
+    const row = document.getElementById(ROW_ID);
+    if (!row || !(await glassBar.available())) return;
+    let isOn = isSettingOn(storage);
+    const showState = () => row.setAttribute('aria-checked', String(isOn));
+    // The light tap the system's own switches play, readied at the touch.
+    row.addEventListener('pointerdown', () => {
+      if (haptics) haptics.prepareTap();
+    });
+    row.addEventListener('click', () => {
+      isOn = !isOn;
+      storeSetting(storage, isOn);
+      showState();
+      if (haptics) haptics.tap();
+      if (isOn) controller.start();
+      else controller.stop();
+    });
+    showState();
+    row.hidden = false;
+    if (isOn) await controller.start();
+  }
+
+  function pageStorage() {
+    try {
+      return root.localStorage;
+    } catch (error) {
+      return null;
+    }
+  }
+
   const GlassBar = {
-    BUTTON_IDS, NATIVE_CLASS, wantsNativeBar, readSwitches, isUncovered, createController,
+    BUTTON_IDS, NATIVE_CLASS, STORAGE_KEY, wantsNativeBar, readSwitches, isUncovered, createController,
+    isSettingOn, installSettingsRow,
   };
   if (typeof module === 'object' && module.exports) {
     module.exports = GlassBar;
     return;
   }
   root.GlassBar = GlassBar;
+  // Only the app's shell has a glass bar; the website and Android give null.
+  const shell = root.NativeShell;
+  if (shell && shell.glassBar) {
+    installSettingsRow({
+      document: root.document,
+      storage: pageStorage(),
+      glassBar: shell.glassBar,
+      controller: createController({ document: root.document, window: root, glassBar: shell.glassBar }),
+      haptics: root.AppHaptics,
+    }).catch(() => {});
+  }
 })(this);
