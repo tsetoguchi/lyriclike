@@ -9,6 +9,8 @@ private let TAP_EVENT = "glassBarTap"
 private let HIDE_AFTER_MELT: TimeInterval = 0.4
 // Below this priority a toolbar's own height wins; 44 is only a fallback.
 private let FALLBACK_HEIGHT_PRIORITY = UILayoutPriority(200)
+// A switch that is on: the brand amber (tokens.css --accent).
+private let AMBER = UIColor(red: 233 / 255, green: 180 / 255, blue: 95 / 255, alpha: 1)
 
 // Apple's own toolbar, with real Liquid Glass, stands in for the page's
 // bottom bar on iOS 26 and later. The page says when it shows (glass-bar.js)
@@ -174,8 +176,11 @@ public class GlassBar: CAPPlugin, CAPBridgedPlugin {
         container?.overrideUserInterfaceStyle = dark ? .dark : .light
     }
 
-    // How a switch looks when on, in one place.
+    // How a switch looks when on, in one place: Apple's selected look, tinted
+    // amber instead of the system blue. Apple draws the icon dark on it by
+    // itself, and lightens the fill a little, as it did the blue.
     private func applyOn(_ item: UIBarButtonItem, _ isOn: Bool) {
+        item.tintColor = isOn ? AMBER : nil
         item.isSelected = isOn
         if isOn {
             item.accessibilityTraits.insert(.selected)
