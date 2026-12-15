@@ -424,6 +424,11 @@
   /* The chip's quiet words, a step brighter than --ink-faded: they sit on
      glass, not on the desk. */
   --glass-quiet-ink: #d3dae4;
+  /* Panels (menus, popups, sheets, the phone sidebar) are the thick glass
+     of iOS menus: mostly their own colour, blurred hard, so the rows on them
+     stay plain and read as on paper. Each panel mixes its own colour. */
+  --glass-panel-solid: 82%;
+  --glass-panel-blur: blur(20px) saturate(180%);
   /* The picked word named in the rhymes chip. */
   --chip-word: var(--accent);
   /* The page under the phone bar fades only part way, so the words still
@@ -701,6 +706,8 @@
     --glass-blur-text: none;
     --glass-sheen: none;
     --glass-prominent: var(--accent);
+    --glass-panel-solid: 100%;
+    --glass-panel-blur: none;
   }
 }
 
@@ -712,6 +719,8 @@
   --glass-blur-text: none;
   --glass-sheen: none;
   --glass-prominent: var(--accent);
+  --glass-panel-solid: 100%;
+  --glass-panel-blur: none;
 }
 
 /* Increase Contrast also draws a real line round each glass button. */
