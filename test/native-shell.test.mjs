@@ -746,3 +746,83 @@ describe('the shell a page is given', () => {
     assert.equal(errors.length, 1);
   });
 });
+
+describe('makeGlassBar', () => {
+  // Stands in for the GlassBar plugin: records each call and keeps the tap
+  // listeners so a test can fire a tap.
+  function fakeGlassBar({ available = async () => ({ available: true }) } = {}) {
+    const bar = { calls: [], listeners: [] };
+    bar.available = available;
+    bar.show = async (state) => { bar.calls.push(['show', state]); return { height: 70 }; };
+    bar.update = async (state) => { bar.calls.push(['update', state]); return {}; };
+    bar.hide = async () => { bar.calls.push(['hide']); return {}; };
+    bar.addListener = async (name, callback) => {
+      bar.listeners.push([name, callback]);
+      return { remove: async () => {} };
+    };
+    bar.fire = (name, data) => {
+      for (const [listened, callback] of bar.listeners) {
+        if (listened === name) callback(data);
+      }
+    };
+    return bar;
+  }
+
+  it('is null off iOS', () => {
+    assert.equal(shell.makeGlassBar(fakeGlassBar(), 'android'), null);
+  });
+
+  it('is null without the plugin', () => {
+    assert.equal(shell.makeGlassBar(undefined, 'ios'), null);
+  });
+
+  it('says unavailable when the plugin fails', async () => {
+    const bar = shell.makeGlassBar(fakeGlassBar({ available: async () => { throw new Error('no'); } }), 'ios');
+    assert.equal(await bar.available(), false);
+  });
+
+  it('says what the plugin says about being available', async () => {
+    assert.equal(await shell.makeGlassBar(fakeGlassBar(), 'ios').available(), true);
+    const off = fakeGlassBar({ available: async () => ({ available: false }) });
+    assert.equal(await shell.makeGlassBar(off, 'ios').available(), false);
+  });
+
+  it('passes calls and taps through', async () => {
+    const plugin = fakeGlassBar();
+    const bar = shell.makeGlassBar(plugin, 'ios');
+    const state = { on: { syllables: true, 'rhyme-scheme': false, 'internal-rhymes': false }, dark: true };
+    assert.deepEqual(await bar.show(state), { height: 70 });
+    await bar.update(state);
+    await bar.hide();
+    assert.deepEqual(plugin.calls, [['show', state], ['update', state], ['hide']]);
+
+    const taps = [];
+    bar.onTap((id) => taps.push(id));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    plugin.fire('glassBarTap', { id: 'notebook' });
+    assert.deepEqual(taps, ['notebook']);
+  });
+
+  it('the app hands the page the glass bar on iOS only', () => {
+    const SHELL_SOURCE = readFileSync(new URL('../native-shell.js', import.meta.url), 'utf8');
+    function run(href, platform, plugins) {
+      const page = {
+        URL, location: new URL(href), Capacitor: platform && {
+          isNativePlatform: () => true, getPlatform: () => platform, Plugins: plugins,
+        },
+        document: { addEventListener: () => {}, documentElement: { classList: { toggle() {} } } },
+        fetch: async () => Response.json({}), WebSocket: class {},
+        NativeSocket: { TicketSocket }, console: { error: () => {} }, setTimeout, crypto: globalThis.crypto,
+      };
+      vm.runInNewContext(SHELL_SOURCE, page);
+      return page.NativeShell;
+    }
+    const plugins = {
+      Preferences: fakePreferences(), Browser: { open: async () => {} },
+      App: { addListener: () => {} }, AppleSignIn: {}, GlassBar: fakeGlassBar(),
+    };
+    assert.equal(typeof run(IOS_PAGE.href, 'ios', plugins).glassBar.onTap, 'function');
+    assert.equal(run(ANDROID_PAGE.href, 'android', plugins).glassBar, null);
+    assert.equal(run('https://lyriclike.com/', null).glassBar, null);
+  });
+});

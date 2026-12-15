@@ -55,6 +55,9 @@
   // iOS's Reduce Transparency, as the ReduceTransparency plugin reports it.
   const REDUCE_TRANSPARENCY_EVENT = 'reduceTransparencyChange';
   const REDUCE_TRANSPARENCY_CLASS = 'reduce-transparency';
+  // A tap on the GlassBar plugin's bar, with the id of the button tapped.
+  const GLASS_BAR_TAP_EVENT = 'glassBarTap';
+  const GLASS_BAR_PLATFORM = 'ios';
 
   function isSameSite(url, pageUrl) {
     return url.protocol === pageUrl.protocol && url.host === pageUrl.host;
@@ -356,6 +359,27 @@
     };
   }
 
+  // Apple's own toolbar standing in for the phone bar, a test (glass-bar.js
+  // decides when it shows), or null where there is none: the website,
+  // Android, and an iOS build without the plugin. A failed check reads as
+  // unavailable, so the page keeps its own bar.
+  function makeGlassBar(plugin, platform) {
+    if (!plugin || platform !== GLASS_BAR_PLATFORM) return null;
+    return {
+      available: () => Promise.resolve()
+        .then(() => plugin.available())
+        .then((answer) => Boolean(answer && answer.available), () => false),
+      show: (state) => plugin.show(state),
+      update: (state) => plugin.update(state).then(() => {}),
+      hide: () => plugin.hide().then(() => {}),
+      onTap: (handler) => {
+        Promise.resolve()
+          .then(() => plugin.addListener(GLASS_BAR_TAP_EVENT, (event) => handler(event && event.id)))
+          .catch(() => {});
+      },
+    };
+  }
+
   // WebKit has no media query for Reduce Transparency, so the app asks iOS
   // and marks the page; tokens.css turns the glass solid under the mark. It
   // follows the switch while the app is open. A build without the plugin
@@ -414,6 +438,7 @@
       startAppleSignIn: ({ invite } = {}) => startAppleSignIn({ ...context, invite }),
       openLiveSocket: path => openLiveSocket(path, context),
       appStore: makeAppStore(globalThis.Capacitor.Plugins.AppStore, platform),
+      glassBar: makeGlassBar(globalThis.Capacitor.Plugins.GlassBar, platform),
       // Read from the phone before the launch logo lifts. The webview's own
       // storage can be cleared by the system, so this is the one sign that a
       // person who looks new has been here and signed in (quiet-start.js).
@@ -451,6 +476,7 @@
       startAppleSignIn: async () => failSignIn(),
       openLiveSocket: () => closedSocket(),
       appStore: null,
+      glassBar: null,
     };
   }
 
@@ -469,7 +495,7 @@
     API_ORIGIN, toApiUrl, externalTargetFor, createTokenStore, createApiFetch, rememberSession,
     startGoogleSignIn, finishGoogleSignIn, startAppleSignIn, openLiveSocket, pageLinkHash,
     inviteLinkCode, openInviteLink,
-    followReduceTransparency,
+    followReduceTransparency, makeGlassBar,
   };
   if (typeof module === 'object' && module.exports) {
     module.exports = NativeShell;
@@ -479,7 +505,7 @@
   else {
     root.NativeShell = {
       isNative: false, platform: 'web', siteOrigin: globalThis.location.origin,
-      appStore: null,
+      appStore: null, glassBar: null,
     };
   }
 })(this);
