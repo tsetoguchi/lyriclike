@@ -24,6 +24,17 @@ struct GlassButtonSpec {
         let curve: [CGFloat]
     }
 
+    // The account's round picture at the start of the button: its photo's
+    // address, or its letter on the page's fill, ring and ink.
+    struct Avatar {
+        let url: String
+        let letter: String
+        let size: CGFloat
+        let fill: UIColor?
+        let line: UIColor?
+        let ink: UIColor
+    }
+
     let id: String
     let frame: CGRect
     let alpha: CGFloat
@@ -39,12 +50,16 @@ struct GlassButtonSpec {
     let holdSeconds: TimeInterval?
     let holdSlop: CGFloat
     let menu: [MenuItem]?
+    let avatar: Avatar?
+    // Its picture and words sit at the start, as the account's row does.
+    let leads: Bool
 
     // What changes the button's look, not its place or clearness.
     var lookKey: String {
         let words = parts.map { "\($0.text)|\($0.color)|\($0.weight.rawValue)|\($0.size)" }.joined(separator: "/")
         let choices = menu.map { items in items.map { "\($0.id)|\($0.title)|\($0.checked)" }.joined(separator: "/") } ?? "-"
-        return "\(prominent)|\(words)|\(imageKey ?? "")|\(imageTrails)|\(gap)|\(leading)|\(trailing)|\(choices)"
+        let face = avatar.map { "\($0.url)|\($0.letter)|\($0.size)|\(String(describing: $0.fill))|\(String(describing: $0.line))|\($0.ink)" } ?? "-"
+        return "\(prominent)|\(words)|\(imageKey ?? "")|\(imageTrails)|\(gap)|\(leading)|\(trailing)|\(choices)|\(face)|\(leads)"
     }
 
     init?(json: JSObject) {
@@ -95,6 +110,18 @@ struct GlassButtonSpec {
         } else {
             menu = nil
         }
+        if let face = json["avatar"] as? JSObject, let size = number(face["size"]), size > 0 {
+            avatar = Avatar(
+                url: (face["url"] as? String) ?? "",
+                letter: (face["letter"] as? String) ?? "",
+                size: size,
+                fill: color(face["fill"]),
+                line: color(face["line"]),
+                ink: color(face["ink"]) ?? .label)
+        } else {
+            avatar = nil
+        }
+        leads = (json["align"] as? String) == "leading"
     }
 
     // Icons sent this time, by key: a PNG and the pixels to a point it was drawn at.
@@ -230,6 +257,8 @@ final class GlassButton: UIButton {
     var onHold: ((String) -> Void)?
     var onPick: ((String) -> Void)?
     private var lookKey = ""
+    private var lastSpec: GlassButtonSpec?
+    private var lastImage: UIImage?
     private var mover: UIViewPropertyAnimator?
     private var holdRecognizer: UILongPressGestureRecognizer?
     private var isHolding = false
@@ -249,16 +278,37 @@ final class GlassButton: UIButton {
     }
 
     func apply(_ spec: GlassButtonSpec, image: UIImage?) {
-        let key = spec.lookKey + (image == nil ? "" : "+image")
-        if key != lookKey {
-            lookKey = key
-            configuration = makeConfiguration(spec, image: image)
-            tintColor = spec.prominent ? AMBER : nil
-            applyMenu(spec.menu)
-        }
+        lastSpec = spec
+        lastImage = image
+        applyLook(spec, image: image)
         place(spec)
         fadeTo(spec.alpha, over: spec.fade)
         followHold(spec)
+    }
+
+    // The button's face: words, icon or the account's circle, glass and menu.
+    private func applyLook(_ spec: GlassButtonSpec, image: UIImage?) {
+        var picture = image
+        var key = spec.lookKey + (image == nil ? "" : "+image")
+        if let avatar = spec.avatar {
+            let drawn = AvatarPictures.picture(avatar) { [weak self] in self?.redraw() }
+            picture = drawn.image
+            key += drawn.isPhoto ? "+photo" : ""
+        }
+        if key != lookKey {
+            lookKey = key
+            configuration = makeConfiguration(spec, image: picture)
+            contentHorizontalAlignment = spec.leads ? .leading : .center
+            tintColor = spec.prominent ? AMBER : nil
+            applyMenu(spec.menu)
+        }
+    }
+
+    // The account's photo came in: only the face is drawn again, so a move
+    // or fade the last spec carried doesn't play twice.
+    private func redraw() {
+        guard let spec = lastSpec else { return }
+        applyLook(spec, image: lastImage)
     }
 
     private func makeConfiguration(_ spec: GlassButtonSpec, image: UIImage?) -> UIButton.Configuration {
@@ -269,6 +319,9 @@ final class GlassButton: UIButton {
         config.imagePlacement = spec.imageTrails ? .trailing : .leading
         config.imagePadding = spec.gap
         config.titleLineBreakMode = .byTruncatingTail
+        if spec.leads {
+            config.titleAlignment = .leading
+        }
         if let first = spec.parts.first {
             config.baseForegroundColor = first.color
         }
@@ -373,6 +426,78 @@ final class GlassButton: UIButton {
         default:
             break
         }
+    }
+}
+
+// The account's circle as a picture: the photo when it has come in, else the
+// letter. Photos are fetched once per address and kept for the session.
+@available(iOS 26, *)
+enum AvatarPictures {
+    private static var photos: [String: UIImage] = [:]
+    private static var waiting: [String: [() -> Void]] = [:]
+    // Addresses that would not load: not asked again this session.
+    private static var failed: Set<String> = []
+
+    static func picture(_ avatar: GlassButtonSpec.Avatar, onPhoto: @escaping () -> Void) -> (image: UIImage, isPhoto: Bool) {
+        if let photo = photos[avatar.url] {
+            return (draw(avatar, photo: photo), true)
+        }
+        fetch(avatar.url, then: onPhoto)
+        return (draw(avatar, photo: nil), false)
+    }
+
+    private static func fetch(_ address: String, then done: @escaping () -> Void) {
+        guard !failed.contains(address), let url = URL(string: address), let scheme = url.scheme,
+              scheme == "https" || scheme == "http" else { return }
+        if waiting[address] != nil {
+            waiting[address]?.append(done)
+            return
+        }
+        waiting[address] = [done]
+        URLSession.shared.dataTask(with: url) { data, _, _ in
+            let image = data.flatMap { UIImage(data: $0) }
+            DispatchQueue.main.async {
+                let callbacks = waiting.removeValue(forKey: address) ?? []
+                guard let image else {
+                    failed.insert(address)
+                    return
+                }
+                photos[address] = image
+                callbacks.forEach { $0() }
+            }
+        }.resume()
+    }
+
+    private static func draw(_ avatar: GlassButtonSpec.Avatar, photo: UIImage?) -> UIImage {
+        let size = CGSize(width: avatar.size, height: avatar.size)
+        let image = UIGraphicsImageRenderer(size: size).image { _ in
+            let box = CGRect(origin: .zero, size: size)
+            let circle = UIBezierPath(ovalIn: box)
+            if let fill = avatar.fill {
+                fill.setFill()
+                circle.fill()
+            }
+            if let photo {
+                circle.addClip()
+                let scale = max(size.width / photo.size.width, size.height / photo.size.height)
+                let drawn = CGSize(width: photo.size.width * scale, height: photo.size.height * scale)
+                photo.draw(in: CGRect(
+                    x: (size.width - drawn.width) / 2, y: (size.height - drawn.height) / 2,
+                    width: drawn.width, height: drawn.height))
+            } else if !avatar.letter.isEmpty {
+                let font = UIFont.systemFont(ofSize: avatar.size * 0.36, weight: .medium)
+                let words = NSAttributedString(string: avatar.letter, attributes: [.font: font, .foregroundColor: avatar.ink])
+                let fit = words.size()
+                words.draw(at: CGPoint(x: (size.width - fit.width) / 2, y: (size.height - fit.height) / 2))
+            }
+            if photo == nil, let line = avatar.line {
+                let ring = UIBezierPath(ovalIn: box.insetBy(dx: 0.25, dy: 0.25))
+                ring.lineWidth = 0.5
+                line.setStroke()
+                ring.stroke()
+            }
+        }
+        return image.withRenderingMode(.alwaysOriginal)
     }
 }
 

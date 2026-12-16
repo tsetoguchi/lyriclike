@@ -414,6 +414,116 @@ describe('drawing the buttons', () => {
     assert.equal(page.spec('rhymes-chip').alpha, 1, 'Apple\'s chip comes back once the tour ends');
   });
 
+  // The sidebar with the account's button at its foot: a round letter or
+  // photo, then the name, at the start of the row.
+  function addSidebar(page) {
+    const initial = el({
+      id: 'account-initial', tag: 'span', attrs: { 'data-native-glass-avatar': '' },
+      rect: { left: 20, top: 760, width: 44, height: 44 },
+      style: { backgroundColor: 'rgb(40, 44, 52)', borderTopColor: 'rgb(60, 66, 78)' },
+      children: ['R'],
+    });
+    const account = el({
+      id: 'account-settings-btn', tag: 'button', attrs: { 'data-native-glass': '' },
+      rect: { left: 16, top: 756, width: 260, height: 52 },
+      style: { justifyContent: 'flex-start', paddingLeft: '0px', paddingRight: '4px' },
+      children: [initial, el({ tag: 'span', children: ['Rita Owens'] })],
+    });
+    const sidebar = el({ id: 'sidebar', children: [account] });
+    sidebar.parentElement = page.body;
+    page.body.childNodes.push(sidebar);
+    return { sidebar, account, initial };
+  }
+
+  it('draws the open sidebar\'s own buttons once it stops sliding, and fades the rest', async () => {
+    const page = withSvgCopies(makePage());
+    const { sidebar, account } = addSidebar(page);
+    page.cover(account);
+    await page.controller.start();
+    await page.settle();
+    page.body.classList.add('sidebar-open');
+    sidebar.animations = [{ playState: 'running' }];
+    await page.oneLook();
+    assert.equal(page.spec('account-settings-btn').alpha, 0, 'waits while the sidebar slides in');
+    assert.equal(page.spec('rhymes-chip').alpha, 0);
+    assert.ok(page.framesWaiting() > 0, 'the looks go on through the slide');
+    sidebar.animations = [];
+    await page.settle();
+    assert.equal(page.spec('account-settings-btn').alpha, 1);
+    assert.equal(page.spec('rhymes-chip').alpha, 0, 'the chip stays faded under the sidebar');
+    assert.equal(page.framesWaiting(), 0, 'no look is waiting once it rests');
+  });
+
+  it('sends the account\'s circle and lines its row up at the start', async () => {
+    const page = withSvgCopies(makePage());
+    const { account } = addSidebar(page);
+    page.cover(account);
+    page.body.classList.add('sidebar-open');
+    await page.controller.start();
+    await page.settle();
+    const spec = page.spec('account-settings-btn');
+    assert.deepEqual(spec.parts.map((part) => part.text), ['Rita Owens'], 'the letter is the circle\'s, not the words\'');
+    assert.equal(spec.align, 'leading');
+    assert.equal(spec.avatar.letter, 'R');
+    assert.equal(spec.avatar.url, '');
+    assert.equal(spec.avatar.size, 44);
+    assert.deepEqual(spec.avatar.fill, [40, 44, 52, 1]);
+    assert.equal(page.spec('rhymes-chip').align, undefined, 'a centred button sends no alignment');
+  });
+
+  it('sends the photo\'s address when the circle shows a photo', async () => {
+    const page = withSvgCopies(makePage());
+    const { account, initial } = addSidebar(page);
+    const photo = el({ tag: 'img' });
+    photo.src = 'https://photos.example/rita.jpg';
+    photo.parentElement = initial;
+    initial.childNodes.push(photo);
+    page.cover(account);
+    page.body.classList.add('sidebar-open');
+    await page.controller.start();
+    await page.settle();
+    assert.equal(page.spec('account-settings-btn').avatar.url, 'https://photos.example/rita.jpg');
+  });
+
+  it('draws only the account page\'s X while the page is open over the sidebar', async () => {
+    const page = withSvgCopies(makePage());
+    const { account } = addSidebar(page);
+    const close = el({ id: 'account-page-close', tag: 'button', attrs: { 'data-native-glass': '' }, rect: { left: 330, top: 60, width: 44, height: 44 }, children: ['Close'] });
+    const accountPage = el({ id: 'account-menu', children: [close] });
+    accountPage.hidden = true;
+    accountPage.parentElement = page.body;
+    page.body.childNodes.push(accountPage);
+    page.body.classList.add('sidebar-open');
+    page.cover(account);
+    await page.controller.start();
+    await page.settle();
+    assert.equal(page.spec('account-settings-btn').alpha, 1);
+
+    accountPage.hidden = false;
+    page.cover(close);
+    await page.oneLook();
+    await page.settle();
+    assert.equal(page.spec('account-page-close').alpha, 1);
+    assert.equal(page.spec('account-settings-btn'), undefined, 'the pill under the page is the page\'s own');
+    assert.equal(page.spec('rhymes-chip'), undefined);
+  });
+
+  it('keeps the account page\'s X hidden while the page slides up, sidebar shut', async () => {
+    const page = withSvgCopies(makePage());
+    const close = el({ id: 'account-page-close', tag: 'button', attrs: { 'data-native-glass': '' }, rect: { left: 330, top: 60, width: 44, height: 44 }, children: ['Close'] });
+    const accountPage = el({ id: 'account-menu', children: [close] });
+    accountPage.parentElement = page.body;
+    page.body.childNodes.push(accountPage);
+    accountPage.animations = [{ playState: 'running' }];
+    page.cover(close);
+    await page.controller.start();
+    await page.oneLook();
+    assert.equal(page.spec('account-page-close').alpha, 0, 'waits for the slide');
+    accountPage.animations = [];
+    await page.settle();
+    assert.equal(page.spec('account-page-close').alpha, 1);
+  });
+
   it('keeps a button that stops showing, faded out, so a hold under the finger goes on', async () => {
     const page = withSvgCopies(makePage());
     await page.controller.start();
@@ -642,6 +752,22 @@ describe('the page and the app agree', () => {
     assert.match(css, /html\.glass-buttons-native \.coach-next\[data-native-glass-drawn\] \{\n\s*color: var\(--ink\);/);
     assert.match(html, /<script src="glass-buttons\.js"><\/script>/);
     assert.match(read('extensions.js'), /setAttribute\('data-native-glass', ''\)/);
+  });
+
+  it('marks the account pill, its circle and the account page\'s X', () => {
+    assert.match(html, /id="account-settings-btn"[^>]*data-native-glass>/);
+    assert.match(html, /id="account-initial"[^>]*data-native-glass-avatar>/);
+    assert.match(html, /id="account-page-close"[^>]*data-native-glass /);
+    assert.match(buttons, /enum AvatarPictures/);
+    assert.match(buttons, /contentHorizontalAlignment = spec\.leads \? \.leading : \.center/);
+  });
+
+  it('makes the phone account menu a whole page in the body, every group on it', () => {
+    const auth = read('auth.js');
+    assert.match(auth, /const home = isMobileView\(\) \? document\.body : document\.getElementById\('user-info'\);/);
+    assert.match(css, /#account-menu \{\n\s*position: fixed;\n\s*inset: 0;/);
+    assert.match(css, /#account-menu\[hidden\] \{\n\s*opacity: 1;\n\s*transform: translateY\(100%\);/);
+    assert.match(read('account-menu-views.js'), /each\.view\.inert = !showsAll && each !== page;/);
   });
 
   it('hides a drawn page copy with filter, so its own fades stay readable', () => {

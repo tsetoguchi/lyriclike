@@ -34,8 +34,18 @@ function accountHome() {
   return document.getElementById(isSidebarShowing ? 'sidebar-account-slot' : 'rail-account-slot');
 }
 
+// On a phone the menu is a whole page (styles.css). It lives in the body
+// there: the sidebar's glass would hold a fixed page inside the sidebar.
+function placeAccountPage() {
+  const home = isMobileView() ? document.body : document.getElementById('user-info');
+  if (accountMenu.parentElement === home) return;
+  if (isAccountMenuOpen()) closeAccountMenu();
+  home.appendChild(accountMenu);
+}
+
 // Tells the extension script, which keeps its button beside the account.
 function placeAccountMenu() {
+  placeAccountPage();
   const userInfo = document.getElementById('user-info');
   const home = accountHome();
   if (userInfo.parentElement === home) return;
@@ -207,6 +217,17 @@ function drawAccountInitial(user) {
   if (logo) slot.appendChild(logo.cloneNode(true));
 }
 
+// The account page's top: the account's circle drawn big, its name, and the
+// address it signed in with.
+function drawAccountPageWho(who) {
+  const avatar = document.getElementById('account-page-avatar');
+  const initial = document.getElementById('account-initial');
+  avatar.replaceChildren(...[...initial.childNodes].map((node) => node.cloneNode(true)));
+  avatar.classList.toggle('has-photo', initial.classList.contains('has-photo'));
+  document.getElementById('account-page-name').textContent = document.getElementById('account-name').textContent;
+  document.getElementById('account-page-email').textContent = who.line;
+}
+
 function isAccountMenuOpen() {
   return !accountMenu.hidden;
 }
@@ -219,6 +240,7 @@ async function openAccountMenu() {
   document.getElementById('settings-user-caption').textContent = who.caption;
   line.textContent = who.line;
   line.hidden = !who.line;
+  drawAccountPageWho(who);
   if (window.showAccountSecurity) {
     const settled = window.showAccountSecurity(window.currentUser);
     await Promise.race([settled, new Promise(done => setTimeout(done, ACCOUNT_OPEN_WAIT_MS))]);
@@ -239,7 +261,7 @@ function toggleAccountMenu() {
 
 // A click anywhere else closes the menu, as the sort menu does.
 function closeAccountMenuOnOutsideClick(event) {
-  if (!isAccountMenuOpen() || event.target.closest('.account-menu')) return;
+  if (!isAccountMenuOpen() || event.target.closest('.account-menu, #account-menu')) return;
   closeAccountMenu();
 }
 
@@ -351,6 +373,10 @@ function tellSignOutOffline() {
 document.getElementById('settings-sign-out-btn').addEventListener('click', signOut);
 
 accountButton.addEventListener('click', toggleAccountMenu);
+document.getElementById('account-page-close').addEventListener('click', () => {
+  closeAccountMenu();
+  accountButton.focus({ preventScroll: true });
+});
 // On the document: sending a password link disables its item, focus falls
 // to the body, and Escape still has to close the menu.
 document.addEventListener('keydown', closeAccountMenuOnEscape);

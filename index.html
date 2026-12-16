@@ -110,18 +110,31 @@
         <span id="header-slot" class="header-slot"></span>
         <span id="user-info" class="account-menu" style="display:none">
           <button id="account-settings-btn" class="account-avatar" type="button"
-                  aria-label="Account" aria-expanded="false" aria-controls="account-menu"><span
-                  id="account-initial" class="account-initial" aria-hidden="true"></span><span
+                  aria-label="Account" aria-expanded="false" aria-controls="account-menu" data-native-glass><span
+                  id="account-initial" class="account-initial" aria-hidden="true" data-native-glass-avatar></span><span
                   class="account-row-text" aria-hidden="true"><span id="account-name"
                   class="account-row-name"></span><span id="account-plan"
                   class="account-row-plan"></span></span></button>
           <div id="account-menu" class="account-menu-popover" hidden>
+            <!-- On a phone the menu is a whole page: a title, an X and who is
+                 signed in, then every group on one page. -->
+            <div class="account-page-top">
+              <h2 class="account-page-title">Account</h2>
+              <button type="button" id="account-page-close" class="account-page-close" data-native-glass data-glass-press="icon"
+                      aria-label="Close account"><svg viewBox="0 0 24 24" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg></button>
+            </div>
+            <div class="account-page-who">
+              <span id="account-page-avatar" class="account-page-avatar" aria-hidden="true"></span>
+              <span id="account-page-name" class="account-page-name"></span>
+              <span id="account-page-email" class="account-page-email"></span>
+            </div>
             <div id="account-menu-views" class="account-menu-views">
             <div id="account-menu-main" class="account-menu-view is-current">
             <div class="account-menu-who">
               <span id="settings-user-caption" class="account-menu-caption">Signed in as</span>
               <span id="settings-user-email" class="account-menu-email"></span>
             </div>
+            <p class="account-page-heading account-page-settings-heading" aria-hidden="true">Settings</p>
             <div id="account-menu-settings" class="account-menu-group" role="group" aria-labelledby="account-menu-settings-heading">
               <p id="account-menu-settings-heading" class="account-menu-heading">Settings</p>
               <button id="account-rate-app" class="account-menu-item" type="button" hidden>
@@ -150,6 +163,7 @@
               <button id="notifications-page-back" class="account-menu-item account-menu-back" type="button"
                       aria-label="Back to menu">
                 <svg class="account-menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Notifications</button>
+              <p class="account-page-heading">Notifications</p>
             <div class="account-menu-group">
               <button id="reminders-toggle-btn" class="account-menu-item" type="button"
                       role="switch" aria-checked="true" hidden>
@@ -161,6 +175,7 @@
               <button id="account-page-back" class="account-menu-item account-menu-back" type="button"
                       aria-label="Back to menu">
                 <svg class="account-menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Account</button>
+              <p class="account-page-heading account-page-account-heading">Account</p>
               <!-- Extension scripts add their account rows to the slot. -->
             <div class="account-menu-group">
               <button id="change-password-btn" class="account-menu-item" type="button" hidden
@@ -171,7 +186,7 @@
               <p id="security-status" class="account-menu-status" aria-live="polite" hidden></p>
               <div id="account-menu-slot" class="account-menu-slot"></div>
             </div>
-            <div class="account-menu-group">
+            <div class="account-menu-group account-menu-leave">
               <button id="settings-sign-out-btn" class="account-menu-item" type="button">
                 <svg class="account-menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4"/><path d="M15 8l4 4-4 4M19 12H9"/></svg>Log out</button>
               <button id="settings-delete-account-btn" class="account-menu-item is-danger" type="button">
@@ -182,6 +197,7 @@
               <button id="account-legal-back" class="account-menu-item account-menu-back" type="button"
                       aria-label="Back to menu">
                 <svg class="account-menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Legal</button>
+              <p class="account-page-heading">Legal</p>
               <div id="account-legal-slot" class="account-menu-group">
                 <a class="account-menu-item" href="/privacy/">
                   <svg class="account-menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/></svg>Privacy</a>

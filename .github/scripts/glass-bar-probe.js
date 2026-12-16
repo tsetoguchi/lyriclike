@@ -182,6 +182,42 @@
     showPageCopies(false);
     byId('coach-skip').click();
     await wait(STEP_MS);
+
+    // Signed in, the sidebar's account pill is Apple's, and it opens the
+    // account page, where only the X is Apple's.
+    // The notebook would ask the server for pages, hear "not signed in" and
+    // sign the probe out again, so it stays shut.
+    window.openNotebook = null;
+    // The server really has no session here, so a check that answers
+    // "signed out" (the extension's own) would sign the probe out again.
+    window.showSignIn = () => {};
+    window.showUser({ id: 'probe', email: 'rita.owens@example.com', name: 'Rita Owens' });
+    await wait(STEP_MS);
+    await post(`LOG|signed in: ${document.body.classList.contains('signed-in')}`);
+    byId('notebook-btn').click();
+    await wait(REVEAL_MS);
+    await post(`LOG|still signed in: ${document.body.classList.contains('signed-in')}`);
+    window.showUser({ id: 'probe', email: 'rita.owens@example.com', name: 'Rita Owens' });
+    await wait(REVEAL_MS);
+    await post(`LOG|signed in again: ${document.body.classList.contains('signed-in')}`);
+    await shot('account-pill');
+    showPageCopies(true);
+    await shot('account-pill-check');
+    showPageCopies(false);
+    byId('account-settings-btn').click();
+    await wait(REVEAL_MS);
+    await shot('account-page');
+    showPageCopies(true);
+    await shot('account-page-check');
+    showPageCopies(false);
+    document.documentElement.setAttribute('data-theme', 'light');
+    await shot('account-page-light');
+    document.documentElement.removeAttribute('data-theme');
+    byId('account-page-close').click();
+    await wait(REVEAL_MS);
+    await shot('account-closed');
+    closeSidebar();
+    await wait(STEP_MS);
     await post('DONE');
   }
 

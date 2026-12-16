@@ -28,6 +28,8 @@ EXPECTED_SHOTS = (
     "popup-open", "buttons-signed-in", "buttons-check", "scrolled",
     "rhymes-screen", "rhymes-check", "rhymes-light",
     "tour-open", "tour-check",
+    "account-pill", "account-pill-check", "account-page", "account-page-check",
+    "account-page-light", "account-closed",
 )
 
 

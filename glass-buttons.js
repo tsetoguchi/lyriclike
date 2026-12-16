@@ -26,6 +26,9 @@
   const MENU_MARK = 'data-native-glass-menu';
   const MENU_ITEM_ROLES = new Set(['menuitem', 'menuitemradio', 'menuitemcheckbox']);
   const PIN_MARK = 'data-native-glass-pin';
+  // On a round picture of the account inside a button: Apple draws the
+  // circle, with the photo or the letter, where the page's sits.
+  const AVATAR_MARK = 'data-native-glass-avatar';
   const ZONE_MARK = 'data-native-glass-zone';
   // On a button while Apple draws it; styles.css makes the page's copy invisible.
   const DRAWN_MARK = 'data-native-glass-drawn';
@@ -41,13 +44,19 @@
   // it is open only the card's own buttons are Apple's: the rest show as the
   // page's own, under the dim, as the glass bar does.
   const TOUR_ID = 'coach-tour';
+  // The phone's account page works the same way: only its X is Apple's.
+  const ACCOUNT_PAGE_ID = 'account-menu';
+  // While the sidebar is open and still, the buttons in it are Apple's and
+  // the rest fade out under it.
+  const SIDEBAR_ID = 'sidebar';
+  const SIDEBAR_OPEN_CLASS = 'sidebar-open';
   const MAIN_SELECTOR = '.main';
   // Typing changes the editor's marks on every key: those changes and their
   // transitions are left out, except in the pinned head and the buttons.
   const QUIET_SELECTOR = '.lyrics-area';
   // While these slide whole screens, Apple's copies fade out rather than
   // trail the page.
-  const BODY_HIDING = ['is-tab-swiping', 'sidebar-open', 'sidebar-dragging'];
+  const BODY_HIDING = ['is-tab-swiping', 'sidebar-dragging'];
   const VIEW_TRANSITION_SELECTOR = ':active-view-transition';
   const MAIN_HIDING = ['is-side-panel-swiping', 'is-side-panel-settling', 'is-preview-swiping', 'is-preview-settling'];
   const WATCHED_ATTRIBUTES = ['class', 'hidden', 'style', 'open', 'inert', 'data-theme', 'aria-label', 'aria-checked', MARK];
@@ -218,6 +227,7 @@
     const parts = [];
     let icon = null;
     let iconTrails = false;
+    let avatar = null;
     function add(text, style) {
       const part = textPart(text, style);
       if (part) parts.push(part);
@@ -237,6 +247,12 @@
         }
         return;
       }
+      if (!avatar && element.hasAttribute && element.hasAttribute(AVATAR_MARK)) {
+        avatar = readAvatar(element, style, view);
+        // With no photo and no letter (a hidden Apple address), its logo
+        // stands in as the icon.
+        if (avatar) return;
+      }
       addPseudo(element, '::before');
       for (const node of element.childNodes) {
         if (node.nodeType === TEXT_NODE) add(node.data, style);
@@ -245,7 +261,27 @@
       addPseudo(element, '::after');
     }
     walk(button, true);
-    return { parts, icon, iconTrails };
+    return { parts, icon, iconTrails, avatar };
+  }
+
+  // The account's circle: its photo's address or its letter, its size and
+  // its fill, ring and letter ink.
+  function readAvatar(element, style, view) {
+    const nodes = [...element.childNodes];
+    const photo = nodes.find((node) => node.localName === 'img');
+    const url = photo ? photo.currentSrc || photo.src || '' : '';
+    const letter = nodes.filter((node) => node.nodeType === TEXT_NODE).map((node) => node.data).join('').trim();
+    if (!url && !letter) return null;
+    const box = element.getBoundingClientRect();
+    const owner = element.closest(`[${MARK}]`);
+    return {
+      url,
+      letter,
+      size: round(box.width),
+      fill: style.backgroundColor,
+      line: style.borderTopColor,
+      ink: view.getComputedStyle(owner || element).color,
+    };
   }
 
   // The icon as a picture of itself: a copy of the SVG carrying its own
@@ -389,6 +425,22 @@
       return tour && !tour.hidden ? tour : null;
     }
 
+    // The phone's open account page, or null.
+    function openAccountPage() {
+      const page = document.getElementById(ACCOUNT_PAGE_ID);
+      return page && !page.hidden && isMobile() && page.parentElement === document.body ? page : null;
+    }
+
+    function sidebarIsOpen() {
+      return Boolean(document.body && document.body.classList.contains(SIDEBAR_OPEN_CLASS));
+    }
+
+    // Whether the element is sliding in or out: its copies wait for it to stop.
+    function isSliding(element) {
+      if (!element || typeof element.getAnimations !== 'function') return false;
+      return element.getAnimations().some((animation) => animation.playState === 'running');
+    }
+
     function isScreenSliding() {
       const main = document.querySelector(MAIN_SELECTOR);
       return hasAny(document.body && document.body.classList, BODY_HIDING)
@@ -470,6 +522,13 @@
         trailing: round((Number.parseFloat(style.paddingRight) || 0) + (Number.parseFloat(style.borderRightWidth) || 0)),
         holds: element.hasAttribute(HOLD_MARK),
         menu: readMenu(element, document),
+        avatar: content.avatar ? {
+          ...content.avatar,
+          fill: content.avatar.fill ? toColor(content.avatar.fill) : null,
+          line: content.avatar.line ? toColor(content.avatar.line) : null,
+          ink: content.avatar.ink ? toColor(content.avatar.ink) : null,
+        } : null,
+        leads: style.justifyContent === 'flex-start' || style.justifyContent === 'start',
       };
     }
 
@@ -513,7 +572,9 @@
 
     // One look at every marked button: what Apple should draw, and whether
     // anything is still changing, so the looks go on next frame.
-    function look(active, tour) {
+    // active: whether the button may show. scope: the tour or the account
+    // page, when one is open: buttons outside it are left unseen.
+    function look(active, scope) {
       const buttons = [];
       const images = {};
       const keys = [];
@@ -522,10 +583,11 @@
       const choices = new Map();
       for (const element of document.querySelectorAll(`[${MARK}]`)) {
         // Left unseen, so its copy goes and the page's own shows.
-        if (tour && !tour.contains(element)) continue;
+        if (scope && !scope.contains(element)) continue;
         const state = stateFor(element);
         seenIds.add(state.id);
-        const move = active && state.last ? takeOwnMove(element) : null;
+        const shows = active(element);
+        const move = shows && state.last ? takeOwnMove(element) : null;
         const reading = readButton(element);
         if (!reading) {
           // Kept, faded out, while the page still has it: a held chip hides
@@ -570,7 +632,7 @@
           if (state.last) buttons.push(hideSpec(state));
           continue;
         }
-        const visible = active && !state.moving && reading.uncovered && reading.alpha >= MIN_ALPHA;
+        const visible = shows && !state.moving && reading.uncovered && reading.alpha >= MIN_ALPHA;
         const spec = {
           id: state.id,
           ...reading.frame,
@@ -583,6 +645,8 @@
           trailing: reading.trailing,
           hold: holdFor(reading),
         };
+        if (reading.avatar) spec.avatar = reading.avatar;
+        if (reading.leads) spec.align = 'leading';
         if (reading.menu) {
           spec.menu = reading.menu.map((item) => {
             const id = idFor(item.element);
@@ -656,13 +720,21 @@
       const pageShowsOwn = !isMobile();
       if (html.classList.contains(NATIVE_CLASS) === pageShowsOwn) html.classList.toggle(NATIVE_CLASS, !pageShowsOwn);
       const viewSliding = isViewTransitionRunning();
-      const active = !pageShowsOwn && !viewSliding && !isScreenSliding() && !isZoomed();
-      const result = look(active, openTour());
+      const ready = !pageShowsOwn && !viewSliding && !isScreenSliding() && !isZoomed();
+      const tour = openTour();
+      const page = tour ? null : openAccountPage();
+      const sidebarOpen = sidebarIsOpen();
+      // Over the open sidebar only the page or the sidebar's own buttons
+      // show, once it stops sliding.
+      const holder = page || (sidebarOpen ? document.getElementById(SIDEBAR_ID) : null);
+      const holderSliding = isSliding(holder);
+      const active = (element) => ready && !holderSliding
+        && (!sidebarOpen || (Boolean(holder) && holder.contains(element)));
+      const result = look(active, tour || page);
       send(result);
-      // A view transition's end changes nothing a watch sees, so the looks go
-      // on through it. The other slides end with a class change, which the
-      // watch sees; the sidebar's class stays on while it is open.
-      if (result.changing || viewSliding) schedule();
+      // Neither a view transition's end nor a slide's changes anything a
+      // watch sees, so the looks go on through them.
+      if (result.changing || viewSliding || holderSliding) schedule();
     }
 
     function schedule() {
