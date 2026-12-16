@@ -508,6 +508,22 @@ describe('drawing the buttons', () => {
     assert.equal(page.spec('rhymes-chip'), undefined);
   });
 
+  it('keeps the account page\'s X hidden while the page slides up, sidebar shut', async () => {
+    const page = withSvgCopies(makePage());
+    const close = el({ id: 'account-page-close', tag: 'button', attrs: { 'data-native-glass': '' }, rect: { left: 330, top: 60, width: 44, height: 44 }, children: ['Close'] });
+    const accountPage = el({ id: 'account-menu', children: [close] });
+    accountPage.parentElement = page.body;
+    page.body.childNodes.push(accountPage);
+    accountPage.animations = [{ playState: 'running' }];
+    page.cover(close);
+    await page.controller.start();
+    await page.oneLook();
+    assert.equal(page.spec('account-page-close').alpha, 0, 'waits for the slide');
+    accountPage.animations = [];
+    await page.settle();
+    assert.equal(page.spec('account-page-close').alpha, 1);
+  });
+
   it('keeps a button that stops showing, faded out, so a hold under the finger goes on', async () => {
     const page = withSvgCopies(makePage());
     await page.controller.start();

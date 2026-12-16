@@ -58,7 +58,7 @@ struct GlassButtonSpec {
     var lookKey: String {
         let words = parts.map { "\($0.text)|\($0.color)|\($0.weight.rawValue)|\($0.size)" }.joined(separator: "/")
         let choices = menu.map { items in items.map { "\($0.id)|\($0.title)|\($0.checked)" }.joined(separator: "/") } ?? "-"
-        let face = avatar.map { "\($0.url)|\($0.letter)|\($0.size)|\(String(describing: $0.fill))|\($0.ink)" } ?? "-"
+        let face = avatar.map { "\($0.url)|\($0.letter)|\($0.size)|\(String(describing: $0.fill))|\(String(describing: $0.line))|\($0.ink)" } ?? "-"
         return "\(prominent)|\(words)|\(imageKey ?? "")|\(imageTrails)|\(gap)|\(leading)|\(trailing)|\(choices)|\(face)|\(leads)"
     }
 
@@ -280,6 +280,14 @@ final class GlassButton: UIButton {
     func apply(_ spec: GlassButtonSpec, image: UIImage?) {
         lastSpec = spec
         lastImage = image
+        applyLook(spec, image: image)
+        place(spec)
+        fadeTo(spec.alpha, over: spec.fade)
+        followHold(spec)
+    }
+
+    // The button's face: words, icon or the account's circle, glass and menu.
+    private func applyLook(_ spec: GlassButtonSpec, image: UIImage?) {
         var picture = image
         var key = spec.lookKey + (image == nil ? "" : "+image")
         if let avatar = spec.avatar {
@@ -294,15 +302,13 @@ final class GlassButton: UIButton {
             tintColor = spec.prominent ? AMBER : nil
             applyMenu(spec.menu)
         }
-        place(spec)
-        fadeTo(spec.alpha, over: spec.fade)
-        followHold(spec)
     }
 
-    // The account's photo came in: drawn again with it.
+    // The account's photo came in: only the face is drawn again, so a move
+    // or fade the last spec carried doesn't play twice.
     private func redraw() {
         guard let spec = lastSpec else { return }
-        apply(spec, image: lastImage)
+        applyLook(spec, image: lastImage)
     }
 
     private func makeConfiguration(_ spec: GlassButtonSpec, image: UIImage?) -> UIButton.Configuration {
@@ -429,6 +435,8 @@ final class GlassButton: UIButton {
 enum AvatarPictures {
     private static var photos: [String: UIImage] = [:]
     private static var waiting: [String: [() -> Void]] = [:]
+    // Addresses that would not load: not asked again this session.
+    private static var failed: Set<String> = []
 
     static func picture(_ avatar: GlassButtonSpec.Avatar, onPhoto: @escaping () -> Void) -> (image: UIImage, isPhoto: Bool) {
         if let photo = photos[avatar.url] {
@@ -439,7 +447,8 @@ enum AvatarPictures {
     }
 
     private static func fetch(_ address: String, then done: @escaping () -> Void) {
-        guard let url = URL(string: address), let scheme = url.scheme, scheme == "https" || scheme == "http" else { return }
+        guard !failed.contains(address), let url = URL(string: address), let scheme = url.scheme,
+              scheme == "https" || scheme == "http" else { return }
         if waiting[address] != nil {
             waiting[address]?.append(done)
             return
@@ -449,7 +458,10 @@ enum AvatarPictures {
             let image = data.flatMap { UIImage(data: $0) }
             DispatchQueue.main.async {
                 let callbacks = waiting.removeValue(forKey: address) ?? []
-                guard let image else { return }
+                guard let image else {
+                    failed.insert(address)
+                    return
+                }
                 photos[address] = image
                 callbacks.forEach { $0() }
             }

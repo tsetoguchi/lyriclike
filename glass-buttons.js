@@ -728,8 +728,8 @@
       // show, once it stops sliding.
       const holder = page || (sidebarOpen ? document.getElementById(SIDEBAR_ID) : null);
       const holderSliding = isSliding(holder);
-      const active = (element) => ready
-        && (!sidebarOpen || (Boolean(holder) && holder.contains(element) && !holderSliding));
+      const active = (element) => ready && !holderSliding
+        && (!sidebarOpen || (Boolean(holder) && holder.contains(element)));
       const result = look(active, tour || page);
       send(result);
       // Neither a view transition's end nor a slide's changes anything a
