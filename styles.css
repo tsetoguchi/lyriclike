@@ -8077,6 +8077,12 @@ body.signed-in .sidebar-links {
     position: relative;
   }
 
+  /* The tour's Back was plain words with no shape of its own; as glass it
+     is a capsule, as Next is. */
+  .coach-back {
+    border-radius: var(--radius-pill);
+  }
+
   .modal-panel .toggle-btn:not(.modal-confirm),
   .modal-panel .toggle-btn:not(.modal-confirm):hover,
   .modal-panel .google-btn,
