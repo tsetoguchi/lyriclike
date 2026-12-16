@@ -8498,15 +8498,6 @@ html.glass-buttons-native [data-native-glass-drawn] {
   backdrop-filter: none !important;
 }
 
-/* Signed in, Apple draws the account as its own glass pill, so the foot's
-   ring round it read as a button in a button: the ring and its inset go,
-   as they do for Log in. On the web the ring stays, since the account
-   there has no pill of its own. */
-html.glass-buttons-native body.signed-in .sidebar-capsule {
-  padding: 0;
-  border: 0;
-}
-
 /* The sort was plain words, pulled right and up so its words lined up with
    the bar. As Apple's glass pill it shows its whole box, so it rests in it:
    its right edge on the search field's, and clear of the field above. */

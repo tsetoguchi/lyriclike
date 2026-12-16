@@ -754,9 +754,12 @@ describe('the page and the app agree', () => {
     assert.match(read('extensions.js'), /setAttribute\('data-native-glass', ''\)/);
   });
 
-  it('marks the account pill, its circle and the account page\'s X', () => {
-    assert.match(html, /id="account-settings-btn"[^>]*data-native-glass>/);
-    assert.match(html, /id="account-initial"[^>]*data-native-glass-avatar>/);
+  // The owner wants the account row plain, as it was: one ring holding the
+  // photo, the name and the button beside it, no Apple glass. Only the
+  // page's X is Apple's.
+  it('leaves the account row plain and marks the account page\'s X', () => {
+    assert.doesNotMatch(html, /id="account-settings-btn"[^>]*data-native-glass/);
+    assert.doesNotMatch(html, /id="account-initial"[^>]*data-native-glass-avatar/);
     assert.match(html, /id="account-page-close"[^>]*data-native-glass /);
     assert.match(buttons, /enum AvatarPictures/);
     assert.match(buttons, /contentHorizontalAlignment = spec\.leads \? \.leading : \.center/);
