@@ -3,13 +3,20 @@ import UIKit
 
 // One of the page's floating buttons as glass-buttons.js describes it: where
 // it is in the screen's points, how clear it shows, its words as runs of ink,
-// weight and size, its icon by key, and whether a held press counts.
+// weight and size, its icon by key, whether a held press counts, and the
+// choices of the page's menu it opens, if it opens one.
 struct GlassButtonSpec {
     struct Part {
         let text: String
         let color: UIColor
         let weight: UIFont.Weight
         let size: CGFloat
+    }
+
+    struct MenuItem {
+        let id: String
+        let title: String
+        let checked: Bool
     }
 
     struct Move {
@@ -31,11 +38,13 @@ struct GlassButtonSpec {
     let trailing: CGFloat
     let holdSeconds: TimeInterval?
     let holdSlop: CGFloat
+    let menu: [MenuItem]?
 
     // What changes the button's look, not its place or clearness.
     var lookKey: String {
         let words = parts.map { "\($0.text)|\($0.color)|\($0.weight.rawValue)|\($0.size)" }.joined(separator: "/")
-        return "\(prominent)|\(words)|\(imageKey ?? "")|\(imageTrails)|\(gap)|\(leading)|\(trailing)"
+        let choices = menu.map { items in items.map { "\($0.id)|\($0.title)|\($0.checked)" }.joined(separator: "/") } ?? "-"
+        return "\(prominent)|\(words)|\(imageKey ?? "")|\(imageTrails)|\(gap)|\(leading)|\(trailing)|\(choices)"
     }
 
     init?(json: JSObject) {
@@ -76,6 +85,15 @@ struct GlassButtonSpec {
         } else {
             holdSeconds = nil
             holdSlop = 10
+        }
+        if let items = json["menu"] as? JSArray {
+            menu = items.compactMap { value in
+                guard let item = value as? JSObject, let id = item["id"] as? String,
+                      let title = item["title"] as? String else { return nil }
+                return MenuItem(id: id, title: title, checked: (item["checked"] as? Bool) ?? false)
+            }
+        } else {
+            menu = nil
         }
     }
 
@@ -196,6 +214,8 @@ final class GlassButtonLayer {
         let button = GlassButton(pageId: id)
         button.alpha = 0
         button.onTap = { [weak self] in self?.onTap?(id) }
+        // A pick in its menu clicks the page's own choice, by the choice's id.
+        button.onPick = { [weak self] choice in self?.onTap?(choice) }
         button.onHold = { [weak self] phase in self?.onHold?(id, phase) }
         container.addSubview(button)
         buttons[id] = button
@@ -208,6 +228,7 @@ final class GlassButton: UIButton {
     let pageId: String
     var onTap: (() -> Void)?
     var onHold: ((String) -> Void)?
+    var onPick: ((String) -> Void)?
     private var lookKey = ""
     private var mover: UIViewPropertyAnimator?
     private var holdRecognizer: UILongPressGestureRecognizer?
@@ -216,7 +237,11 @@ final class GlassButton: UIButton {
     init(pageId: String) {
         self.pageId = pageId
         super.init(frame: .zero)
-        addAction(UIAction { [weak self] _ in self?.onTap?() }, for: .primaryActionTriggered)
+        // A button that opens a menu only opens it; the page hears the pick.
+        addAction(UIAction { [weak self] _ in
+            guard let self, self.menu == nil else { return }
+            self.onTap?()
+        }, for: .primaryActionTriggered)
     }
 
     required init?(coder: NSCoder) {
@@ -229,6 +254,7 @@ final class GlassButton: UIButton {
             lookKey = key
             configuration = makeConfiguration(spec, image: image)
             tintColor = spec.prominent ? AMBER : nil
+            applyMenu(spec.menu)
         }
         place(spec)
         fadeTo(spec.alpha, over: spec.fade)
@@ -262,6 +288,22 @@ final class GlassButton: UIButton {
             config.attributedTitle = title
         }
         return config
+    }
+
+    // Apple's own menu of the page's choices, the chosen one checked, opened
+    // by a tap, as the page's menu was.
+    private func applyMenu(_ items: [GlassButtonSpec.MenuItem]?) {
+        guard let items else {
+            menu = nil
+            showsMenuAsPrimaryAction = false
+            return
+        }
+        menu = UIMenu(children: items.map { item in
+            UIAction(title: item.title, state: item.checked ? .on : .off) { [weak self] _ in
+                self?.onPick?(item.id)
+            }
+        })
+        showsMenuAsPrimaryAction = true
     }
 
     // A move the page started (the chip easing with the bar) plays here at
