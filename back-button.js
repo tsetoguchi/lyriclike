@@ -12,6 +12,7 @@ const dialogOverlay = document.getElementById('dialog-overlay');
 const authOverlay = document.getElementById('auth-overlay');
 const passwordOverlay = document.getElementById('password-overlay');
 const feedbackOverlay = document.getElementById('feedback-overlay');
+const deleteOverlay = document.getElementById('delete-overlay');
 const accountMenu = document.getElementById('account-menu');
 
 // Topmost first: Back closes the first one that is open.
@@ -20,6 +21,7 @@ const LAYERS = [
   { isOpen: () => isOverlayOpen(authOverlay), close: () => window.closeAuthModal() },
   { isOpen: () => isOverlayOpen(passwordOverlay), close: () => window.closePasswordBox() },
   { isOpen: () => isOverlayOpen(feedbackOverlay), close: closeFeedbackBox },
+  { isOpen: () => isOverlayOpen(deleteOverlay), close: () => window.closeDeletePage() },
   { isOpen: () => !accountMenu.hidden, close: () => window.closeAccountMenu() },
   { isOpen: isDefinitionOpen, close: closeDefinition },
   { isOpen: () => Sidebar.isOpen() && !Sidebar.isDocked(), close: () => Sidebar.hide() },

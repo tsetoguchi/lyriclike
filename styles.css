@@ -8512,3 +8512,159 @@ html.glass-buttons-native .rhyme-sort-btn {
 html.glass-buttons-native .coach-next[data-native-glass-drawn] {
   color: var(--ink);
 }
+
+/* ── Account sub-pages (phones) ──
+   Change password, Send feedback and Delete account, opened from the
+   phone's account page, are pages of their own (account-subpage.js): each
+   slides in from the right over the account page, the same paper, with a
+   back arrow top left and its name in the middle, as the account page has
+   its X and its name. Off a phone, or opened any other way, they stay
+   popups and the top row stays hidden. */
+.account-subpage-top {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  :is(#password-overlay, #feedback-overlay, #delete-overlay).is-page {
+    display: block;
+    z-index: var(--z-dialog);
+    padding:
+      calc(env(safe-area-inset-top) + var(--space-2))
+      calc(env(safe-area-inset-right) + var(--space-4))
+      calc(env(safe-area-inset-bottom) + var(--space-8))
+      calc(env(safe-area-inset-left) + var(--space-4));
+    overscroll-behavior: contain;
+    background: var(--paper);
+    opacity: 1;
+    visibility: hidden;
+    transform: translateX(100%);
+    animation: none;
+    transition:
+      transform var(--duration-slow) var(--ease-glide),
+      visibility 0s var(--duration-slow);
+  }
+
+  :is(#password-overlay, #feedback-overlay, #delete-overlay).is-page[hidden] {
+    display: none;
+  }
+
+  :is(#password-overlay, #feedback-overlay, #delete-overlay).is-page.open {
+    visibility: visible;
+    transform: none;
+    animation: account-subpage-in var(--duration-slow) var(--ease-glide);
+    transition:
+      transform var(--duration-slow) var(--ease-glide),
+      visibility 0s;
+  }
+
+  :is(#password-overlay, #feedback-overlay, #delete-overlay).is-page :is(#password-panel, #feedback-panel, #delete-panel),
+  :is(#password-overlay, #feedback-overlay, #delete-overlay).is-page.open :is(#password-panel, #feedback-panel, #delete-panel) {
+    width: auto;
+    max-width: none;
+    max-height: none;
+    padding: 0;
+    overflow: visible;
+    background: none;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    transform: none;
+    animation: none;
+    transition: none;
+  }
+
+  .is-page .account-subpage-top {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--tap-target);
+    margin-bottom: var(--space-6);
+  }
+
+  .account-subpage-title {
+    margin: 0;
+    font-size: var(--text-body);
+    font-weight: 600;
+  }
+
+  /* The account page's glass X, turned into a back arrow on the left. */
+  .account-subpage-back {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--tap-target);
+    height: var(--tap-target);
+    padding: 0;
+    background: var(--glass-sheen), var(--glass-tint-text);
+    -webkit-backdrop-filter: var(--glass-blur-text);
+    backdrop-filter: var(--glass-blur-text);
+    border: var(--hairline) solid var(--glass-line);
+    border-radius: var(--radius-pill);
+    box-shadow: var(--glass-depth);
+    color: var(--glass-quiet-ink);
+    cursor: pointer;
+    transition: scale var(--duration-press-now) var(--ease-press-now);
+  }
+
+  .account-subpage-back svg {
+    width: var(--space-5);
+    height: var(--space-5);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  /* The top row names the page, so the popup's own title goes, and the
+     back arrow is the way out, so Cancel goes too. What is left fills the
+     width, with the one button under it. */
+  .is-page :is(#password-title, #feedback-title),
+  .is-page :is(#cancel-password-btn, #feedback-cancel) {
+    display: none;
+  }
+
+  .is-page #change-password-form {
+    margin-top: 0;
+  }
+
+  .is-page #feedback-lead,
+  .is-page #delete-message,
+  .is-page #delete-notice {
+    margin: 0 0 var(--space-4);
+  }
+
+  .is-page .modal-actions {
+    margin-top: var(--space-6);
+  }
+
+  .is-page .modal-actions .toggle-btn {
+    flex: 1;
+    min-height: calc(var(--tap-target) + var(--space-1));
+    font-size: var(--text-body);
+  }
+}
+
+@keyframes account-subpage-in {
+  from { transform: translateX(100%); }
+  to { transform: none; }
+}
+
+@media (max-width: 768px) and (prefers-reduced-motion: reduce) {
+  :is(#password-overlay, #feedback-overlay, #delete-overlay).is-page,
+  :is(#password-overlay, #feedback-overlay, #delete-overlay).is-page.open {
+    transform: none;
+    opacity: 0;
+    animation: none;
+    transition: opacity var(--duration-base) var(--ease-exit), visibility 0s var(--duration-base);
+  }
+
+  :is(#password-overlay, #feedback-overlay, #delete-overlay).is-page.open {
+    opacity: 1;
+    transition: opacity var(--duration-base) var(--ease-enter), visibility 0s;
+  }
+}

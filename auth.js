@@ -260,13 +260,17 @@ function toggleAccountMenu() {
 }
 
 // A click anywhere else closes the menu, as the sort menu does.
+// A page opened from the account page (account-subpage.js) is part of it.
 function closeAccountMenuOnOutsideClick(event) {
-  if (!isAccountMenuOpen() || event.target.closest('.account-menu, #account-menu')) return;
+  if (!isAccountMenuOpen() || event.target.closest('.account-menu, #account-menu, .is-page')) return;
   closeAccountMenu();
 }
 
+// Escape on a page over the account page goes back to it, and no further.
+// That page's own handler closes it first and marks the key as used.
 function closeAccountMenuOnEscape(event) {
-  if (event.key !== 'Escape' || !isAccountMenuOpen()) return;
+  if (event.key !== 'Escape' || event.defaultPrevented || !isAccountMenuOpen()) return;
+  if (window.AccountSubpage && window.AccountSubpage.isOpen()) return;
   closeAccountMenu();
   accountButton.focus();
 }

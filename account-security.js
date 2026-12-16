@@ -1,6 +1,7 @@
 // The account menu's password and delete items: changing the password in its
 // own box, emailing a Google-only account a link to set one, and deleting
-// the account. A deletion waits 14 days; signing in before then keeps the
+// the account. On a phone's account page the box and the delete question are
+// pages of their own (account-subpage.js). A deletion waits 14 days; signing in before then keeps the
 // account, and the page says so once.
 
 (function initAccountSecurity() {
@@ -49,8 +50,21 @@
   const saveButton = document.getElementById('save-password-btn');
   const statusEl = document.getElementById('security-status');
 
+  const deleteOverlay = document.getElementById('delete-overlay');
+  const deleteForm = document.getElementById('delete-form');
+  const deleteInput = document.getElementById('delete-input');
+  const deleteError = document.getElementById('delete-error');
+  const deleteConfirm = document.getElementById('delete-confirm');
+  const deleteButton = document.getElementById('settings-delete-account-btn');
+  // The page slides out over this long before it is taken out of the page.
+  const PAGE_SLIDE_TOKEN = '--duration-slow';
+
   let busy = false;
   let deleteNotice = null;
+  // Whether the password box is open as a page over the account page.
+  let passwordAsPage = false;
+  // What the delete page's field has to say, or null for a password.
+  let deleteMustMatch = null;
 
   // ── Server ──
 
@@ -94,6 +108,7 @@
   function endExpiredSession() {
     closeMenu();
     closePasswordBox();
+    closeDeletePage();
     if (window.handleSessionExpired) window.handleSessionExpired();
   }
 
@@ -127,9 +142,11 @@
   }
 
   // The menu has no room for two password fields, so the form opens in a box
-  // of its own and the menu steps aside.
+  // of its own and the menu steps aside. From the phone's account page it is
+  // a page over it, and the account page stays.
   function openPasswordBox() {
-    closeMenu();
+    passwordAsPage = Boolean(window.AccountSubpage) && window.AccountSubpage.shape(overlay);
+    if (!passwordAsPage) closeMenu();
     form.reset();
     clearError();
     overlay.classList.add('open');
@@ -144,7 +161,7 @@
 
   function cancelPasswordBox() {
     closePasswordBox();
-    accountButton.focus();
+    (passwordAsPage ? changeButton : accountButton).focus();
   }
 
   // The password items only show when passwords are switched on. An account
@@ -203,6 +220,12 @@
     }
     if (result.data && result.data.user) window.currentUser = result.data.user;
     closePasswordBox();
+    // Back on the account page, the news shows under the row, not in a popup.
+    if (passwordAsPage) {
+      showStatus(`${TEXT.CHANGED_HEADING}. ${TEXT.CHANGED}`);
+      changeButton.focus();
+      return;
+    }
     await Dialog.open({
       heading: TEXT.CHANGED_HEADING, message: TEXT.CHANGED, confirmLabel: 'OK', noCancel: true,
     });
@@ -242,26 +265,17 @@
   }
 
   function askToDelete(user, note) {
-    if (user.has_password) {
-      return Dialog.open({
-        heading: 'Delete account',
-        message: [note, TEXT.DELETE_WARNING, TEXT.DELETE_WITH_PASSWORD].filter(Boolean).join(' '),
-        notice: deleteNotice,
-        confirmLabel: 'Delete account',
-        danger: true,
-        field: { label: 'Password', value: '', type: 'password' },
-      });
-    }
-    const typed = hasAppleSignIn(user)
-      ? { label: 'Type DELETE', word: TEXT.DELETE_WORD }
-      : { label: 'Email address', word: user.email };
+    const ask = deleteAsk(user);
+    const field = ask.mustMatch === null
+      ? { label: ask.label, value: '', type: 'password' }
+      : { label: ask.label, value: '', mustMatch: ask.mustMatch };
     return Dialog.open({
       heading: 'Delete account',
-      message: `${TEXT.DELETE_WARNING} Type ${typed.word} to confirm.`,
+      message: [note, ask.message].filter(Boolean).join(' '),
       notice: deleteNotice,
       confirmLabel: 'Delete account',
       danger: true,
-      field: { label: typed.label, value: '', mustMatch: typed.word },
+      field,
     });
   }
 
@@ -309,11 +323,105 @@
     window.PageNotice.show(TEXT.KEPT);
   }
 
+  // What the delete question asks for: the password, or a word typed back.
+  function deleteAsk(user) {
+    if (user.has_password) {
+      return { label: 'Password', type: 'password', mustMatch: null,
+        message: `${TEXT.DELETE_WARNING} ${TEXT.DELETE_WITH_PASSWORD}` };
+    }
+    const word = hasAppleSignIn(user) ? TEXT.DELETE_WORD : user.email;
+    return { label: hasAppleSignIn(user) ? 'Type DELETE' : 'Email address', type: 'text',
+      mustMatch: word, message: `${TEXT.DELETE_WARNING} Type ${word} to confirm.` };
+  }
+
+  // ── Deleting from the phone's account page ──
+
+  // Case doesn't count: email addresses ignore it, and so does typing DELETE.
+  function updateDeleteConfirm() {
+    deleteConfirm.disabled = busy || (deleteMustMatch !== null
+      && deleteInput.value.trim().toLowerCase() !== deleteMustMatch.toLowerCase());
+  }
+
+  function openDeletePage(user) {
+    const ask = deleteAsk(user);
+    deleteMustMatch = ask.mustMatch;
+    document.getElementById('delete-message').textContent = ask.message;
+    const noticeEl = document.getElementById('delete-notice');
+    noticeEl.textContent = deleteNotice || '';
+    noticeEl.hidden = !deleteNotice;
+    document.getElementById('delete-label').textContent = ask.label;
+    deleteInput.type = ask.type;
+    deleteInput.autocomplete = ask.type === 'password' ? 'current-password' : 'off';
+    deleteInput.value = '';
+    deleteInput.classList.remove('has-error');
+    deleteInput.removeAttribute('aria-invalid');
+    deleteError.textContent = '';
+    updateDeleteConfirm();
+    window.AccountSubpage.shape(deleteOverlay);
+    deleteOverlay.hidden = false;
+    deleteOverlay.classList.add('open');
+    deleteInput.focus();
+  }
+
+  function closeDeletePage() {
+    if (!deleteOverlay.classList.contains('open')) return;
+    deleteOverlay.classList.remove('open');
+    setTimeout(() => {
+      if (!deleteOverlay.classList.contains('open')) deleteOverlay.hidden = true;
+    }, readMotionMs(PAGE_SLIDE_TOKEN));
+  }
+
+  function showDeleteError(text) {
+    deleteError.textContent = text;
+    deleteInput.classList.add('has-error');
+    deleteInput.setAttribute('aria-invalid', 'true');
+    deleteInput.focus();
+    deleteInput.select();
+  }
+
+  // A wrong password or a failure says so on the page, which stays open.
+  async function submitDeletePage(event) {
+    event.preventDefault();
+    const user = window.currentUser;
+    if (busy || deleteConfirm.disabled || !user) return;
+    deleteError.textContent = '';
+    busy = true;
+    updateDeleteConfirm();
+    const result = user.has_password
+      ? await sendJson('/api/account', 'DELETE', { password: deleteInput.value })
+      : await sendJson('/api/account', 'DELETE');
+    busy = false;
+    updateDeleteConfirm();
+
+    if (isOk(result)) {
+      closeDeletePage();
+      closeMenu();
+      endSession();
+      tellDeletionDate(result.data);
+      return;
+    }
+    if (result.status === HTTP_UNAUTHORIZED) { endExpiredSession(); return; }
+    if (result.status === HTTP_FORBIDDEN && errorCode(result) === 'wrong_password') {
+      showDeleteError(TEXT.WRONG_PASSWORD);
+      return;
+    }
+    showDeleteError(result.status === HTTP_TOO_MANY_REQUESTS ? TEXT.TOO_MANY : failureMessage(result));
+  }
+
+  function backFromDeletePage() {
+    closeDeletePage();
+    deleteButton.focus();
+  }
+
   // A wrong password asks again; any other failure says so and stops.
   // Nothing on screen changes until the server has deleted the account.
   async function deleteAccount() {
     const user = window.currentUser;
     if (!user || !user.email) return;
+    if (window.AccountSubpage && window.AccountSubpage.fromAccountPage()) {
+      openDeletePage(user);
+      return;
+    }
     closeMenu();
 
     let note = null;
@@ -346,11 +454,19 @@
   });
   form.addEventListener('submit', submitChange);
   addButton.addEventListener('click', sendPasswordLink);
-  document.getElementById('settings-delete-account-btn').addEventListener('click', deleteAccount);
+  document.getElementById('password-page-back').addEventListener('click', cancelPasswordBox);
+  deleteButton.addEventListener('click', deleteAccount);
+  deleteForm.addEventListener('submit', submitDeletePage);
+  deleteInput.addEventListener('input', updateDeleteConfirm);
+  document.getElementById('delete-page-back').addEventListener('click', backFromDeletePage);
+  deleteOverlay.addEventListener('keydown', event => {
+    if (event.key === 'Escape') { event.preventDefault(); backFromDeletePage(); }
+  });
   // After the page is in place: opening a page clears the notice strip.
   document.addEventListener('notebook-opened', showKeptNotice);
 
   window.showAccountSecurity = showAccountSecurity;
   window.closePasswordBox = closePasswordBox;
+  window.closeDeletePage = closeDeletePage;
   window.setDeleteNotice = setDeleteNotice;
 })();

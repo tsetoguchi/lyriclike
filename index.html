@@ -358,6 +358,13 @@
   </div>
   <div id="password-overlay">
     <div id="password-panel" class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="password-title">
+      <!-- On a phone, opened from the account page, this box is a page of
+           its own over it, with a back arrow (account-subpage.js). -->
+      <div class="account-subpage-top">
+        <button type="button" id="password-page-back" class="account-subpage-back" data-glass-press="icon"
+                aria-label="Back to account"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+        <p class="account-subpage-title">Change password</p>
+      </div>
       <h2 id="password-title" class="modal-header">Change password</h2>
       <form id="change-password-form" class="auth-form security-form" novalidate>
         <input id="security-username" type="email" autocomplete="username" hidden>
@@ -376,6 +383,32 @@
         <div class="modal-actions">
           <button id="cancel-password-btn" class="toggle-btn" type="button" data-glass-press="word">Cancel</button>
           <button id="save-password-btn" class="toggle-btn modal-confirm" type="submit" data-glass-press="word">Save password</button>
+        </div>
+      </form>
+    </div>
+  </div>
+  <!-- Deleting the account from the phone's account page: a page of its own
+       there (account-security.js). Elsewhere the question dialog asks. -->
+  <div id="delete-overlay" class="modal-overlay is-page" hidden>
+    <div id="delete-panel" class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="delete-title">
+      <!-- On a phone, opened from the account page, this box is a page of
+           its own over it, with a back arrow (account-subpage.js). -->
+      <div class="account-subpage-top">
+        <button type="button" id="delete-page-back" class="account-subpage-back" data-glass-press="icon"
+                aria-label="Back to account"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+        <p class="account-subpage-title" id="delete-title">Delete account</p>
+      </div>
+      <form id="delete-form" class="delete-form" novalidate>
+        <p id="delete-message" class="modal-subtext"></p>
+        <p id="delete-notice" class="modal-subtext" hidden></p>
+        <div class="modal-field">
+          <label id="delete-label" class="modal-label" for="delete-input"></label>
+          <input id="delete-input" class="modal-input" type="text" maxlength="300"
+                 autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+        </div>
+        <div id="delete-error" class="auth-error" aria-live="polite"></div>
+        <div class="modal-actions">
+          <button id="delete-confirm" class="toggle-btn modal-confirm danger-btn" type="submit" data-glass-press="word">Delete account</button>
         </div>
       </form>
     </div>
@@ -494,6 +527,13 @@
   <div id="feedback-overlay" class="modal-overlay" hidden>
     <div id="feedback-panel" class="modal-panel" role="dialog" aria-modal="true"
          aria-labelledby="feedback-title" aria-describedby="feedback-lead">
+      <!-- On a phone, opened from the account page, this box is a page of
+           its own over it, with a back arrow (account-subpage.js). -->
+      <div class="account-subpage-top">
+        <button type="button" id="feedback-page-back" class="account-subpage-back" data-glass-press="icon"
+                aria-label="Back to account"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+        <p class="account-subpage-title">Send feedback</p>
+      </div>
       <h2 id="feedback-title" class="modal-header">Let me know what you think</h2>
       <p id="feedback-lead" class="modal-subtext">A bug, an idea, or something you like. It comes straight to me.</p>
       <form id="feedback-form" novalidate>
@@ -594,6 +634,7 @@
   <script src="glass-bar.js"></script>
   <script src="glass-buttons.js"></script>
   <script src="page-preview.js"></script>
+  <script src="account-subpage.js"></script>
   <script src="auth.js"></script>
   <script src="turnstile-frame.js"></script>
   <script src="auth-forms.js"></script>
