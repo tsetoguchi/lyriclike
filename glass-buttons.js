@@ -59,7 +59,9 @@
   const FADE_TOKEN = '--duration-fast';
   const HOLD_TOKEN = '--duration-hold';
   const SLOP_TOKEN = '--touch-slop';
-  const FALLBACK_FADE_S = 0.15;
+  const FALLBACK_FADE_MS = 150;
+  const FALLBACK_HOLD_MS = 350;
+  const FALLBACK_SLOP_PX = 10;
   // Icons are drawn at the iPhone's three pixels to a point.
   const ICON_SCALE = 3;
   const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -76,13 +78,6 @@
     'width', 'height', 'margin-top', 'margin-right', 'margin-bottom', 'margin-left',
     'padding-top', 'padding-right', 'padding-bottom', 'padding-left',
   ]);
-  const CURVES = {
-    linear: [0, 0, 1, 1],
-    ease: [0.25, 0.1, 0.25, 1],
-    'ease-in': [0.42, 0, 1, 1],
-    'ease-out': [0, 0, 0.58, 1],
-    'ease-in-out': [0.42, 0, 0.58, 1],
-  };
 
   function round(value) {
     return Math.round(value * 100) / 100;
@@ -92,7 +87,7 @@
     return Boolean(classes) && names.some((name) => classes.contains(name));
   }
 
-  // Splits a computed list at its top-level commas; cubic-bezier() has its own.
+  // Splits a computed list at its top-level commas; a timing function has its own.
   function splitList(value) {
     const text = String(value || '');
     const items = [];
@@ -110,37 +105,30 @@
     return items.filter(Boolean);
   }
 
-  // A timing function as Apple's four control numbers. steps() and anything
-  // else unknown read as ease, the default.
-  function parseCurve(easing) {
-    const name = String(easing || '').trim();
-    if (CURVES[name]) return CURVES[name];
-    const match = /^cubic-bezier\(([^)]*)\)$/.exec(name);
-    const points = match ? match[1].split(',').map(Number) : [];
-    return points.length === 4 && points.every(Number.isFinite) ? points : CURVES.ease;
-  }
-
-  // The curve the page gave a property's transition: as in CSS, the last
-  // entry naming it, or naming all, wins.
-  function transitionCurve(style, property) {
+  // The timing function the page gave a property's transition, as written,
+  // for Apple to read: as in CSS, the last entry naming it, or naming all,
+  // wins. None found reads as the default.
+  function transitionEasing(style, property) {
     const names = splitList(style.transitionProperty);
     const easings = splitList(style.transitionTimingFunction);
     let index = -1;
     names.forEach((name, i) => {
       if (name === property || name === 'all') index = i;
     });
-    if (index < 0 || easings.length === 0) return CURVES.ease;
-    return parseCurve(easings[index % easings.length]);
+    if (index < 0 || easings.length === 0) return '';
+    return easings[index % easings.length];
   }
 
-  function readToken(view, token) {
-    return view.getComputedStyle(view.document.documentElement).getPropertyValue(token).trim();
+  // A motion token through motion.js, which the app always loads; a test
+  // page without it reads the fallback.
+  function readMs(view, token, fallback) {
+    const value = typeof view.readMotionMs === 'function' ? view.readMotionMs(token) : NaN;
+    return Number.isFinite(value) && value >= 0 ? value : fallback;
   }
 
-  function toSeconds(value, fallback) {
-    const number = Number.parseFloat(value);
-    if (!Number.isFinite(number)) return fallback;
-    return value.endsWith('ms') ? number / 1000 : number;
+  function readNumber(view, token, fallback) {
+    const value = typeof view.readMotionNumber === 'function' ? view.readMotionNumber(token) : NaN;
+    return Number.isFinite(value) ? value : fallback;
   }
 
   // How clear the button shows: its own opacity times every box around it,
@@ -449,19 +437,19 @@
           ? animation.effect.getComputedTiming() : null;
         const remaining = timing ? Math.max(0, timing.endTime - (timing.localTime || 0)) : 0;
         if (!longest || remaining > longest.remaining) {
-          longest = { remaining, curve: transitionCurve(window.getComputedStyle(element), animation.transitionProperty) };
+          longest = { remaining, easing: transitionEasing(window.getComputedStyle(element), animation.transitionProperty) };
         }
         animation.finish();
       }
       return longest && longest.remaining > 0
-        ? { duration: round(longest.remaining / 1000), curve: longest.curve } : null;
+        ? { duration: round(longest.remaining / 1000), easing: longest.easing } : null;
     }
 
     function holdFor(reading) {
       if (!reading.holds) return null;
       return {
-        seconds: toSeconds(readToken(window, HOLD_TOKEN), 0.35),
-        slop: Number.parseFloat(readToken(window, SLOP_TOKEN)) || 10,
+        seconds: readMs(window, HOLD_TOKEN, FALLBACK_HOLD_MS) / 1000,
+        slop: readNumber(window, SLOP_TOKEN, FALLBACK_SLOP_PX),
       };
     }
 
@@ -558,7 +546,7 @@
     }
 
     function fadeSeconds() {
-      return toSeconds(readToken(window, FADE_TOKEN), FALLBACK_FADE_S);
+      return readMs(window, FADE_TOKEN, FALLBACK_FADE_MS) / 1000;
     }
 
     // The last copy drawn, faded out where it stood.
@@ -725,7 +713,7 @@
 
   const GlassButtons = {
     NATIVE_CLASS, DRAWN_MARK, HOLD_EVENT,
-    splitList, parseCurve, transitionCurve, effectiveOpacity, pinShift, readFrame, isUncovered,
+    splitList, transitionEasing, effectiveOpacity, pinShift, readFrame, isUncovered,
     readContent, iconPicture, createController, startWhereAvailable,
   };
   if (typeof module === 'object' && module.exports) {

@@ -173,6 +173,8 @@ function makePage() {
       disconnect() {}
     },
     XMLSerializer: class { serializeToString(node) { return `<svg width="${node.rect.width}" color="${node.style.color}">`; } },
+    readMotionMs: (token) => Number.parseFloat(TOKENS[token]) * (TOKENS[token].endsWith('ms') ? 1 : 1000),
+    readMotionNumber: (token) => Number.parseFloat(TOKENS[token]),
     CustomEvent: class { constructor(type, init) { this.type = type; this.detail = init.detail; } },
   };
   // elementFromPoint finds Share where it rests when the head scrolls: the
@@ -236,11 +238,11 @@ describe('reading the page', () => {
       ['translate 0.28s cubic-bezier(0.4, 0, 0.2, 1)', 'scale 0.1s']);
   });
 
-  it('reads a transition curve as the last entry naming the property or all', () => {
+  it('reads a transition\'s timing as the last entry naming the property or all', () => {
     const style = { transitionProperty: 'all, translate', transitionTimingFunction: 'ease, cubic-bezier(0.4, 0, 0.2, 1)' };
-    assert.deepEqual(GlassButtons.transitionCurve(style, 'translate'), [0.4, 0, 0.2, 1]);
-    assert.deepEqual(GlassButtons.transitionCurve(style, 'opacity'), [0.25, 0.1, 0.25, 1]);
-    assert.deepEqual(GlassButtons.parseCurve('steps(4)'), [0.25, 0.1, 0.25, 1]);
+    assert.equal(GlassButtons.transitionEasing(style, 'translate'), 'cubic-bezier(0.4, 0, 0.2, 1)');
+    assert.equal(GlassButtons.transitionEasing(style, 'opacity'), 'ease');
+    assert.equal(GlassButtons.transitionEasing({ transitionProperty: 'scale', transitionTimingFunction: 'ease' }, 'translate'), '');
   });
 
   it('multiplies the opacity of the button and every box around it', () => {
@@ -415,7 +417,7 @@ describe('a look that finds a move', () => {
     await page.oneLook();
     const chip = page.spec('rhymes-chip');
     assert.equal(chip.y, 760);
-    assert.deepEqual(chip.move, { duration: 0.28, curve: [0.4, 0, 0.2, 1] });
+    assert.deepEqual(chip.move, { duration: 0.28, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' });
     assert.equal(chip.alpha, 1);
   });
 

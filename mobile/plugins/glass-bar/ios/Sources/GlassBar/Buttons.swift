@@ -46,9 +46,8 @@ struct GlassButtonSpec {
         frame = CGRect(x: x, y: y, width: width, height: height)
         alpha = min(1, max(0, number(json["alpha"]) ?? 0))
         fade = TimeInterval(number(json["fade"]) ?? 0)
-        if let move = json["move"] as? JSObject, let duration = number(move["duration"]),
-           let curve = (move["curve"] as? JSArray)?.compactMap { number($0) }, curve.count == 4 {
-            self.move = Move(duration: TimeInterval(duration), curve: curve)
+        if let move = json["move"] as? JSObject, let duration = number(move["duration"]) {
+            self.move = Move(duration: TimeInterval(duration), curve: controlPoints(move["easing"] as? String))
         } else {
             move = nil
         }
@@ -105,6 +104,26 @@ private func number(_ value: Any?) -> CGFloat? {
 private func color(_ value: Any?) -> UIColor? {
     guard let rgba = (value as? JSArray)?.compactMap { number($0) }, rgba.count == 4 else { return nil }
     return UIColor(red: rgba[0] / 255, green: rgba[1] / 255, blue: rgba[2] / 255, alpha: rgba[3])
+}
+
+// A CSS timing function as its four control numbers. steps() and anything
+// else unknown read as ease, CSS's default.
+private func controlPoints(_ easing: String?) -> [CGFloat] {
+    let ease: [CGFloat] = [0.25, 0.1, 0.25, 1]
+    let text = (easing ?? "").trimmingCharacters(in: .whitespaces)
+    switch text {
+    case "linear": return [0, 0, 1, 1]
+    case "ease-in": return [0.42, 0, 1, 1]
+    case "ease-out": return [0, 0, 0.58, 1]
+    case "ease-in-out": return [0.42, 0, 0.58, 1]
+    default: break
+    }
+    guard text.hasPrefix("cubic-bezier("), text.hasSuffix(")") else { return ease }
+    let numbers = text.dropFirst("cubic-bezier(".count).dropLast()
+        .split(separator: ",")
+        .compactMap { Double($0.trimmingCharacters(in: .whitespaces)) }
+        .map { CGFloat($0) }
+    return numbers.count == 4 ? numbers : ease
 }
 
 private func fontWeight(_ css: CGFloat) -> UIFont.Weight {
