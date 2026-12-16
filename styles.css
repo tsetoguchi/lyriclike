@@ -1456,7 +1456,8 @@ header .nav-icon circle {
    rows and heading below glide over them, so each takes the sidebar's solid
    colour at once (a row's hover fade would leave it see-through for the
    first frames); the open page lays its wash over it, as a stuck header
-   does. */
+   does. The wash is an inset shadow, not a gradient: the first gradient
+   the graphics chip draws stalls the first fold for about 100ms. */
 #lyrics-list-items.is-sliding > * {
   position: relative;
   z-index: 1;
@@ -1465,7 +1466,7 @@ header .nav-icon circle {
 }
 
 #lyrics-list-items.is-sliding > .lyrics-list-item.active {
-  background-image: linear-gradient(var(--ink-wash-strong), var(--ink-wash-strong));
+  box-shadow: inset 0 0 0 100vmax var(--ink-wash-strong);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -8638,13 +8639,18 @@ html.glass-buttons-native .coach-next[data-native-glass-drawn] {
 }
 
 @media (max-width: 768px) {
+  /* As a popup the box stops above the keyboard. As a page it must reach
+     the bottom of the screen, or the account page shows through below it
+     while the keyboard goes away. The keyboard's room goes inside instead,
+     so a field can still scroll up above it. */
   :is(#password-overlay, #feedback-overlay, #delete-overlay).is-page {
     display: block;
+    bottom: 0;
     z-index: var(--z-dialog);
     padding:
       calc(env(safe-area-inset-top) + var(--space-2))
       calc(env(safe-area-inset-right) + var(--space-4))
-      calc(env(safe-area-inset-bottom) + var(--space-8))
+      calc(env(safe-area-inset-bottom) + var(--space-8) + var(--keyboard-inset, 0px))
       calc(env(safe-area-inset-left) + var(--space-4));
     overscroll-behavior: contain;
     background: var(--paper);
@@ -8655,6 +8661,13 @@ html.glass-buttons-native .coach-next[data-native-glass-drawn] {
     transition:
       transform var(--duration-slow) var(--ease-glide),
       visibility 0s var(--duration-slow);
+  }
+
+  /* The page runs on behind the keyboard, so a field down there still counts
+     as in view. Its margin keeps the keyboard's room, so being scrolled to
+     it brings it up above the keyboard. */
+  .is-page :is(input, textarea) {
+    scroll-margin-bottom: calc(var(--keyboard-inset, 0px) + var(--space-4));
   }
 
   :is(#password-overlay, #feedback-overlay, #delete-overlay).is-page[hidden] {
