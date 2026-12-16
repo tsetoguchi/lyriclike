@@ -165,7 +165,7 @@ async function openSignUp(platform) {
   const document = fakeDocument();
   const context = {
     document, fetch: answerMethods, URL, URLSearchParams,
-    setTimeout: () => 0, clearTimeout: () => {},
+    setTimeout: () => 0, clearTimeout: () => {}, isMobileView: () => false,
     NativeShell: { platform, isNative: platform !== 'web', siteOrigin: SITE_ORIGIN },
     trackEvent() {}, showUser() {}, startSignIn() {}, startAppleSignIn() {},
     addEventListener() {}, removeEventListener() {},

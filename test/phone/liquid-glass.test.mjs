@@ -184,12 +184,16 @@ describe('glass buttons', () => {
   });
 
   // Every button on the phone is glass; rows in menus, the sidebar's pages
-  // and rhyme words stay plain on glass panels. A tag missed here leaves a
-  // glass button with no press.
+  // and rhyme words stay plain on glass panels, and so do the sign-in
+  // sheet's buttons, all but its X (the owner asked). A tag missed here
+  // leaves a glass button with no press.
   it('every phone popup and corner button takes the glass press', () => {
     const html = read('index.html');
     const tags = [...html.matchAll(/<(?:button|a)\b[^>]*>/g)].map((m) => m[0]);
-    const byClass = tags.filter((tag) => /class="[^"]*\b(modal-confirm|modal-close|google-btn|apple-btn)\b/.test(tag));
+    const plain = ['auth-apple', 'auth-google', 'auth-submit', 'auth-open-mail'];
+    const byClass = tags
+      .filter((tag) => /class="[^"]*\b(modal-confirm|modal-close|google-btn|apple-btn)\b/.test(tag))
+      .filter((tag) => !plain.some((id) => tag.includes(`id="${id}"`)));
     assert.ok(byClass.length >= 10, String(byClass.length));
     const byId = ['dialog-cancel', 'feedback-cancel', 'share-submit', 'invite-copy',
       'cancel-password-btn', 'sign-in-btn-phone', 'coach-next', 'coach-back']
@@ -198,6 +202,17 @@ describe('glass buttons', () => {
       assert.ok(tag, 'a listed button is missing');
       assert.match(tag, /data-glass-press="(word|icon|wide)"/, tag);
     }
+  });
+
+  it('the sign-in sheet\'s buttons are plain, all but its X', () => {
+    const html = read('index.html');
+    for (const id of ['auth-apple', 'auth-google', 'auth-submit', 'auth-open-mail']) {
+      const tag = html.match(new RegExp(`<(?:button|a)\\b[^>]*id="${id}"[^>]*>`));
+      assert.ok(tag, `missing #${id}`);
+      assert.doesNotMatch(tag[0], /data-glass-press/, tag[0]);
+    }
+    assert.match(html, /id="auth-close"[^>]*data-glass-press="icon"/);
+    assert.doesNotMatch(styles, /\.modal-panel \.(google|apple)-btn/);
   });
 
   it('the tour\'s Back is a glass capsule like Next, never a box', () => {

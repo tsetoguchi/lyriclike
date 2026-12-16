@@ -122,6 +122,9 @@
      block).
      The hold is the one the scripts wait (they read --duration-hold). */
   --duration-hold: 350ms;
+  /* A plain (not glass) button under a finger dims, as iOS's plain
+     buttons do. */
+  --press-dim: 0.7;
   --glass-grow-icon: 1.2;
   --glass-grow-word: 1.12;
   --glass-grow-item: 1.06;

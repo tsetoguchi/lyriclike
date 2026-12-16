@@ -7808,8 +7808,19 @@ body.signed-in .sidebar-links {
 [data-glass-press],
 .rhyme-word,
 .lyrics-list-item,
-.sidebar-item {
+.sidebar-item,
+.auth-body .apple-btn,
+.auth-body .google-btn,
+.auth-body .toggle-btn {
   -webkit-tap-highlight-color: transparent;
+}
+
+/* The sign-in buttons are plain, not glass: under a finger they dim at once
+   and come back on letting go, as iOS's plain buttons do. */
+.auth-body .apple-btn.is-pressing,
+.auth-body .google-btn.is-pressing,
+.auth-body .toggle-btn.is-pressing {
+  opacity: var(--press-dim);
 }
 
 /* Glass grows on the press spring the moment a finger lands, and springs
@@ -8081,13 +8092,12 @@ body.signed-in .sidebar-links {
    panel they sit on is the glass. Buttons in a list or the sidebar (the
    hide button, the account pill, the rhymes sort, Show all) stay plain too:
    the owner asked for it. Each button also takes the glass press
-   (data-glass-press in index.html). The selectors match the rules they
+   (data-glass-press in index.html). The sign-in sheet's buttons stay plain,
+   all but its X: the owner asked for it. The selectors match the rules they
    replace, hover included: a tap on a phone leaves :hover stuck. */
 @media (max-width: 768px) {
-  .modal-panel .toggle-btn:not(.modal-confirm),
-  .modal-panel .google-btn,
-  .modal-panel .apple-btn,
-  .modal-panel .toggle-btn.modal-confirm,
+  .modal-panel:not(#auth-panel) .toggle-btn:not(.modal-confirm),
+  .modal-panel:not(#auth-panel) .toggle-btn.modal-confirm,
   .modal-panel .icon-btn.modal-close,
   .coach-card .coach-head .modal-close,
   .coach-next,
@@ -8101,9 +8111,7 @@ body.signed-in .sidebar-links {
   }
 
   /* A place for the edge ring. The close marks keep their own corner. */
-  .modal-panel .toggle-btn,
-  .modal-panel .google-btn,
-  .modal-panel .apple-btn,
+  .modal-panel:not(#auth-panel) .toggle-btn,
   .coach-next,
   .coach-back,
   .field-action,
@@ -8117,12 +8125,8 @@ body.signed-in .sidebar-links {
     border-radius: var(--radius-pill);
   }
 
-  .modal-panel .toggle-btn:not(.modal-confirm),
-  .modal-panel .toggle-btn:not(.modal-confirm):hover,
-  .modal-panel .google-btn,
-  .modal-panel .google-btn:hover,
-  .modal-panel .apple-btn,
-  .modal-panel .apple-btn:hover,
+  .modal-panel:not(#auth-panel) .toggle-btn:not(.modal-confirm),
+  .modal-panel:not(#auth-panel) .toggle-btn:not(.modal-confirm):hover,
   .modal-panel .icon-btn.modal-close,
   .modal-panel .icon-btn.modal-close:hover,
   .coach-card .coach-head .modal-close,
@@ -8134,8 +8138,8 @@ body.signed-in .sidebar-links {
     color: var(--glass-quiet-ink);
   }
 
-  .modal-panel .toggle-btn.modal-confirm,
-  .modal-panel .toggle-btn.modal-confirm:not(:disabled):hover,
+  .modal-panel:not(#auth-panel) .toggle-btn.modal-confirm,
+  .modal-panel:not(#auth-panel) .toggle-btn.modal-confirm:not(:disabled):hover,
   .coach-next,
   .coach-next:hover,
   .field-action.is-ready,
@@ -8147,17 +8151,15 @@ body.signed-in .sidebar-links {
 
   /* A button that deletes keeps its red words, on plain glass: iOS tints
      only the words of a destructive action. */
-  .modal-panel .toggle-btn.modal-confirm.danger-btn,
-  .modal-panel .toggle-btn.modal-confirm.danger-btn:not(:disabled):hover {
+  .modal-panel:not(#auth-panel) .toggle-btn.modal-confirm.danger-btn,
+  .modal-panel:not(#auth-panel) .toggle-btn.modal-confirm.danger-btn:not(:disabled):hover {
     background: var(--glass-sheen), var(--glass-tint-text);
     color: var(--danger);
   }
 
   /* The glass's bright edge, where ::after is free. The close marks keep
      ::after for their tap room. */
-  .modal-panel .toggle-btn::after,
-  .modal-panel .google-btn::after,
-  .modal-panel .apple-btn::after,
+  .modal-panel:not(#auth-panel) .toggle-btn::after,
   .coach-next::after,
   .coach-back::after,
   .field-action::after,
