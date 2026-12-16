@@ -369,7 +369,6 @@
      no svh. */
   --chip-rest-low: max(calc(env(safe-area-inset-bottom) + var(--space-3)),
     calc(10vh - var(--tap-target) / 2));
-  --border-focus: #8b96a6;
 
   /* States (red ink, kept red so danger never reads as the amber accent) */
   --danger: #f0837a;
@@ -615,7 +614,6 @@
   --ink-wash-strong: oklch(27% 0.02 255 / 0.1);
   --field-fill: oklch(27% 0.02 255 / 0.035);
   --ink-border: oklch(27% 0.02 255 / 0.2);
-  --border-focus: oklch(55% 0.02 255);
 
   /* The same amber as the dark theme. Solid amber keeps its dark words.
      The picked word is a highlighter stroke: solid amber, dark letters. */

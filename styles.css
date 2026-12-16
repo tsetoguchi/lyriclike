@@ -2467,7 +2467,6 @@ header .nav-icon circle {
 
 .panel-field:focus-visible {
   outline: none;
-  border-color: var(--border-focus);
 }
 
 /* Shaped like a rhyme chip, with no category colour. */
@@ -4640,15 +4639,13 @@ a.account-menu-item {
   background: var(--panel-field-hover);
 }
 
-/* The ring is an outline, not a box-shadow: the email field takes focus as
-   the log in popup grows open, and a shadow ring there held that frame for
-   about 120ms in Chrome. An outline draws the same 2px ring for almost
-   nothing. It is grey, as the rhyme lookup's is, not amber: the owner
-   asked that a chosen field not light up in the accent. */
+/* A chosen field draws no ring: the owner asked that its edge not light
+   up. The blinking caret shows where typing goes. Never a box-shadow here
+   either: the email field takes focus as the log in popup grows open, and
+   a shadow there held that frame for about 120ms in Chrome. */
 .modal-input:focus {
   background: var(--panel-field);
-  outline: 2px solid var(--border-focus);
-  outline-offset: 0;
+  outline: none;
 }
 
 .modal-input::placeholder {
@@ -4688,8 +4685,7 @@ a.account-menu-item {
 
 .field-with-action:has(> .modal-input:focus) {
   background: var(--panel-field);
-  outline: 2px solid var(--border-focus);
-  outline-offset: 0;
+  outline: none;
 }
 
 .field-with-action > .modal-input,
