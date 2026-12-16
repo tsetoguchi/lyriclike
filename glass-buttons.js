@@ -31,8 +31,9 @@
   const NATIVE_CLASS = 'glass-buttons-native';
   const HOLD_EVENT = 'native-glass-hold';
   const LIGHT_THEME = 'light';
-  // The tour lights the chip and lets it be tapped, so while it is open the
-  // page's own buttons show and Apple's stay away, as the glass bar does.
+  // The tour dims the page, lights the chip and lets it be tapped, so while
+  // it is open only the card's own buttons are Apple's: the rest show as the
+  // page's own, under the dim, as the glass bar does.
   const TOUR_ID = 'coach-tour';
   const MAIN_SELECTOR = '.main';
   // Typing changes the editor's marks on every key: those changes and their
@@ -351,9 +352,10 @@
       return typeof window.isMobileView === 'function' && window.isMobileView();
     }
 
-    function isTourOpen() {
+    // The open tour, or null.
+    function openTour() {
       const tour = document.getElementById(TOUR_ID);
-      return Boolean(tour) && !tour.hidden;
+      return tour && !tour.hidden ? tour : null;
     }
 
     function isScreenSliding() {
@@ -479,13 +481,15 @@
 
     // One look at every marked button: what Apple should draw, and whether
     // anything is still changing, so the looks go on next frame.
-    function look(active) {
+    function look(active, tour) {
       const buttons = [];
       const images = {};
       const keys = [];
       let changing = false;
       const seenIds = new Set();
       for (const element of document.querySelectorAll(`[${MARK}]`)) {
+        // Left unseen, so its copy goes and the page's own shows.
+        if (tour && !tour.contains(element)) continue;
         const state = stateFor(element);
         seenIds.add(state.id);
         const move = active && state.last ? takeOwnMove(element) : null;
@@ -608,11 +612,11 @@
     function refresh() {
       frame = 0;
       if (!running || document.hidden) return;
-      const pageShowsOwn = !isMobile() || isTourOpen();
+      const pageShowsOwn = !isMobile();
       if (html.classList.contains(NATIVE_CLASS) === pageShowsOwn) html.classList.toggle(NATIVE_CLASS, !pageShowsOwn);
       const viewSliding = isViewTransitionRunning();
       const active = !pageShowsOwn && !viewSliding && !isScreenSliding() && !isZoomed();
-      const result = look(active);
+      const result = look(active, openTour());
       send(result);
       // A view transition's end changes nothing a watch sees, so the looks go
       // on through it. The other slides end with a class change, which the
