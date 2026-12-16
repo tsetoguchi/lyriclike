@@ -7693,13 +7693,14 @@ body.signed-in .sidebar-links {
     stroke-linejoin: round;
   }
 
-  /* With no tab to go back to, the X on the leading edge does it: a glass
-     circle, like Back on the versions screens. */
+  /* With no tab to go back to, the X does it: a glass circle in the top
+     right corner, where every other X in the app sits, its edge on the
+     sort's below. */
   .main.show-rhymes .rhymes-close-btn,
   .main.is-tab-swiping .rhymes-close-btn {
     position: absolute;
     top: var(--space-3);
-    left: var(--space-2);
+    right: var(--space-4);
     z-index: 1;
     display: inline-flex;
     align-items: center;
@@ -7728,15 +7729,15 @@ body.signed-in .sidebar-links {
     stroke-linecap: round;
   }
 
-  /* On a phone the box fills the X's row, like a search bar beside a back
-     button, and the picked word moves down under both. 16px type keeps
-     iOS from zooming in when the box is tapped. */
+  /* On a phone the box fills the X's row up to the X, and the picked word
+     moves down under both. 16px type keeps iOS from zooming in when the
+     box is tapped. */
   .main.show-rhymes .rhyme-lookup,
   .main.is-tab-swiping .rhyme-lookup {
     position: absolute;
     top: var(--space-3);
-    left: calc(var(--space-2) + var(--tap-target) + var(--space-1));
-    right: var(--space-4);
+    left: var(--space-4);
+    right: calc(var(--space-4) + var(--tap-target) + var(--space-2));
   }
 
   .main.show-rhymes .rhyme-lookup .panel-field,
