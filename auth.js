@@ -267,8 +267,10 @@ function closeAccountMenuOnOutsideClick(event) {
 }
 
 // Escape on a page over the account page goes back to it, and no further.
+// That page's own handler closes it first and marks the key as used.
 function closeAccountMenuOnEscape(event) {
-  if (event.key !== 'Escape' || !isAccountMenuOpen() || (window.AccountSubpage && window.AccountSubpage.isOpen())) return;
+  if (event.key !== 'Escape' || event.defaultPrevented || !isAccountMenuOpen()) return;
+  if (window.AccountSubpage && window.AccountSubpage.isOpen()) return;
   closeAccountMenu();
   accountButton.focus();
 }
