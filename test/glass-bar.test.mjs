@@ -507,7 +507,17 @@ describe('the native bar\'s on look', () => {
     assert.ok(accent, '--accent missing');
     const [r, g, b] = accent[1].match(/../g).map((hex) => parseInt(hex, 16));
     assert.match(swift, new RegExp(`AMBER = UIColor\\(red: ${r} / 255, green: ${g} / 255, blue: ${b} / 255, alpha: 1\\)`));
-    assert.match(swift, /item\.tintColor = isOn \? AMBER : nil\n\s*item\.isSelected = isOn/);
+    assert.match(swift, /item\.tintColor = isOn \? ON_TINT : nil\n\s*item\.isSelected = isOn/);
+    assert.match(swift, /ON_TINT = UIColor \{ \$0\.userInterfaceStyle == \.dark \? AMBER_DARK_ASK : AMBER \}/);
+  });
+
+  it('draws the on icon in the ink that sits on amber, in both themes', () => {
+    const swift = read('mobile/plugins/glass-bar/ios/Sources/GlassBar/Plugin.swift');
+    const ink = read('tokens.css').match(/^\s*--on-accent:\s*#([0-9a-f]{6})/im);
+    assert.ok(ink, '--on-accent missing');
+    const [r, g, b] = ink[1].match(/../g).map((hex) => parseInt(hex, 16));
+    assert.match(swift, new RegExp(`AMBER_INK = UIColor\\(red: ${r} / 255, green: ${g} / 255, blue: ${b} / 255, alpha: 1\\)`));
+    assert.match(swift, /withTintColor\(AMBER_INK, renderingMode: \.alwaysOriginal\)/);
   });
 });
 
