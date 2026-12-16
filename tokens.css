@@ -319,6 +319,8 @@
      taller than a tap target, as the big apps' sign-in sheets are. */
   --auth-logo-size: 48px;
   --auth-control-height: 52px;
+  --invite-icon-size: 96px;
+  --invite-seat-size: 12px;
 
   /* The tick beside the chosen item in a short menu. */
   --check-size: 14px;

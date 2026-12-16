@@ -514,16 +514,21 @@
   <div id="invite-overlay" class="modal-overlay sheet-overlay" hidden>
     <div id="invite-panel" class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="invite-title">
       <button type="button" id="invite-close" class="icon-btn modal-close" aria-label="Close" data-glass-press="icon">&#x2715;</button>
-      <h2 class="modal-header"><span id="invite-title">Invite a friend</span></h2>
-      <p id="invite-subtext" class="modal-subtext"></p>
+      <div class="invite-hero">
+        <svg class="invite-hero-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C9.5 3 12 5.5 12 8c0-2.5 2.5-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg>
+        <h2 class="modal-header"><span id="invite-title">Invite a friend</span></h2>
+        <p id="invite-subtext" class="modal-subtext"></p>
+      </div>
       <div class="modal-body">
-        <div class="modal-field field-with-action">
+        <div id="invite-seats" class="invite-seats" aria-hidden="true"></div>
+        <p id="invite-progress" class="invite-progress" role="status"></p>
+        <div id="invite-field" class="modal-field field-with-action">
           <label class="visually-hidden" for="invite-link">Your invite link</label>
           <input id="invite-link" class="modal-input" type="text" readonly
                  autocomplete="off" autocorrect="off" spellcheck="false">
           <button type="button" id="invite-copy" class="field-action is-ready" data-glass-press="word">Copy</button>
         </div>
-        <p id="invite-progress" class="invite-progress" role="status"></p>
+        <button type="button" id="invite-share" class="toggle-btn modal-confirm invite-share" hidden>Share</button>
       </div>
     </div>
   </div>
