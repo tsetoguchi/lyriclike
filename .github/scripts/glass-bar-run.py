@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Screenshot Apple's glass bar in the iPhone simulator.
 
-Starts an iPhone simulator (the newest iPhone on the newest iOS), installs the
-screenshot build and runs it. The build carries glass-bar-probe.js, which posts each
-step to a small server here and waits for the answer: SHOT|<name> is answered
-once the screenshot is taken, LOG|<text> is printed, DONE ends the run. Writes
-a report and exits 1 if a screenshot is missing.
+Starts an iPhone simulator (the last iPhone listed for the newest iOS that has
+one), installs the screenshot build and runs it. The build carries
+glass-bar-probe.js, which posts each step to a small server here and waits for
+the answer: SHOT|<name> is answered once the screenshot is taken, LOG|<text> is
+printed, DONE ends the run. Writes a report and exits 1 if a screenshot is
+missing.
 
   glass-bar-run.py --app <App.app> --bundle-id <id> --shots <dir>
 """

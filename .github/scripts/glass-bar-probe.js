@@ -1,7 +1,8 @@
 // Goes into the app only in the glass bar screenshot build, never the shipped
 // app. Walks the page through the states the native glass bar must follow
-// (shown, a switch on, light, the sidebar, a popup, scrolled) and asks glass-bar-run.py's local server for a screenshot of each. The
-// server answers once it has the screenshot, so the two stay in step.
+// (shown, a switch on, light, the sidebar, a popup, scrolled) and asks
+// glass-bar-run.py's local server for a screenshot of each. The server
+// answers once it has the screenshot, so the two stay in step.
 (() => {
   const RUNNER_URL = 'http://127.0.0.1:8724/event';
   const SETTLE_MS = 4000;
