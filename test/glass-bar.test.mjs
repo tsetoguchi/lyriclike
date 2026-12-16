@@ -1,4 +1,4 @@
-// The glass bar test (glass-bar.js): Apple's own toolbar stands in for the
+// Apple's glass bar (glass-bar.js): Apple's own toolbar stands in for the
 // phone bar's two pills whenever today's bar would be on screen and
 // uncovered, hides whenever it wouldn't, carries the switches and the theme,
 // turns its taps into clicks on the page's own buttons, and gives the page's
@@ -500,90 +500,41 @@ describe('the glass bar CSS', () => {
   });
 });
 
-describe('the Settings switch for the glass bar', () => {
-  function fakeStorage(initial = {}) {
-    const items = new Map(Object.entries(initial));
-    return {
-      getItem: (key) => (items.has(key) ? items.get(key) : null),
-      setItem: (key, value) => items.set(key, String(value)),
-      items,
-    };
-  }
+describe('the native bar\'s on look', () => {
+  it('tints a switch that is on with the brand amber, not the system blue', () => {
+    const swift = read('mobile/plugins/glass-bar/ios/Sources/GlassBar/Plugin.swift');
+    const accent = read('tokens.css').match(/^\s*--accent:\s*#([0-9a-f]{6})/im);
+    assert.ok(accent, '--accent missing');
+    const [r, g, b] = accent[1].match(/../g).map((hex) => parseInt(hex, 16));
+    assert.match(swift, new RegExp(`AMBER = UIColor\\(red: ${r} / 255, green: ${g} / 255, blue: ${b} / 255, alpha: 1\\)`));
+    assert.match(swift, /item\.tintColor = isOn \? ON_TINT : nil\n\s*item\.isSelected = isOn/);
+    assert.match(swift, /ON_TINT = UIColor \{ \$0\.userInterfaceStyle == \.dark \? AMBER_DARK_ASK : AMBER \}/);
+  });
 
-  function makeRow() {
-    const handlers = {};
-    const row = makeElement({ id: 'glass-bar-toggle-btn' });
-    row.hidden = true;
-    row.setAttribute('aria-checked', 'true');
-    row.addEventListener = (type, handler) => { handlers[type] = handler; };
-    row.press = () => {
-      handlers.pointerdown({ pointerType: 'touch' });
-      handlers.click({});
-    };
-    return row;
-  }
+  it('draws the on icon in the ink that sits on amber, in both themes', () => {
+    const swift = read('mobile/plugins/glass-bar/ios/Sources/GlassBar/Plugin.swift');
+    const ink = read('tokens.css').match(/^\s*--on-accent:\s*#([0-9a-f]{6})/im);
+    assert.ok(ink, '--on-accent missing');
+    const [r, g, b] = ink[1].match(/../g).map((hex) => parseInt(hex, 16));
+    assert.match(swift, new RegExp(`AMBER_INK = UIColor\\(red: ${r} / 255, green: ${g} / 255, blue: ${b} / 255, alpha: 1\\)`));
+    assert.match(swift, /withTintColor\(AMBER_INK, renderingMode: \.alwaysOriginal\)/);
+  });
+});
 
-  async function installed({ available = true, stored = {} } = {}) {
-    const row = makeRow();
-    const storage = fakeStorage(stored);
+describe('starting the glass bar', () => {
+  async function startedWhere(available) {
     const calls = [];
-    const felt = [];
-    const controller = {
-      start: async () => { calls.push('start'); },
-      stop: async () => { calls.push('stop'); },
-    };
-    const glassBar = { available: async () => available };
-    const haptics = { prepareTap: () => felt.push('prepareTap'), tap: () => felt.push('tap') };
-    const document = { getElementById: (id) => (id === 'glass-bar-toggle-btn' ? row : null) };
-    await GlassBar.installSettingsRow({ document, storage, glassBar, controller, haptics });
-    return { row, storage, calls, felt };
+    const controller = { start: async () => { calls.push('start'); } };
+    await GlassBar.startWhereAvailable({ glassBar: { available: async () => available }, controller });
+    return calls;
   }
 
-  it('reads the stored choice: on unless it says off', () => {
-    assert.equal(GlassBar.STORAGE_KEY, 'glassBarTest');
-    assert.equal(GlassBar.isSettingOn(fakeStorage()), true);
-    assert.equal(GlassBar.isSettingOn(fakeStorage({ glassBarTest: 'on' })), true);
-    assert.equal(GlassBar.isSettingOn(fakeStorage({ glassBarTest: 'off' })), false);
-    assert.equal(GlassBar.isSettingOn(null), true);
-    assert.equal(GlassBar.isSettingOn({ getItem: () => { throw new Error('blocked'); } }), true);
+  it('starts where Apple\'s bar can show', async () => {
+    assert.deepEqual(await startedWhere(true), ['start']);
   });
 
-  it('the row stays hidden when the bar is unavailable', async () => {
-    const { row, calls } = await installed({ available: false });
-    assert.equal(row.hidden, true);
-    assert.deepEqual(calls, []);
-  });
-
-  it('the row shows and the bar starts when available and on', async () => {
-    const { row, calls } = await installed();
-    assert.equal(row.hidden, false);
-    assert.equal(row.getAttribute('aria-checked'), 'true');
-    assert.deepEqual(calls, ['start']);
-  });
-
-  it('the row shows switched off, and the bar waits, when stored off', async () => {
-    const { row, calls } = await installed({ stored: { glassBarTest: 'off' } });
-    assert.equal(row.hidden, false);
-    assert.equal(row.getAttribute('aria-checked'), 'false');
-    assert.deepEqual(calls, []);
-  });
-
-  it('flipping off stores it and gives the CSS bar back; on again starts it', async () => {
-    const { row, storage, calls } = await installed();
-    row.press();
-    assert.equal(storage.items.get('glassBarTest'), 'off');
-    assert.equal(row.getAttribute('aria-checked'), 'false');
-    assert.deepEqual(calls, ['start', 'stop']);
-    row.press();
-    assert.equal(storage.items.get('glassBarTest'), 'on');
-    assert.equal(row.getAttribute('aria-checked'), 'true');
-    assert.deepEqual(calls, ['start', 'stop', 'start']);
-  });
-
-  it('flips with the switches\' light tap, readied at the touch', async () => {
-    const { row, felt } = await installed();
-    row.press();
-    assert.deepEqual(felt, ['prepareTap', 'tap']);
+  it('leaves the page\'s own bar where it can\'t', async () => {
+    assert.deepEqual(await startedWhere(false), []);
   });
 
   it('with no shell the script does nothing', () => {
@@ -595,14 +546,7 @@ describe('the Settings switch for the glass bar', () => {
     assert.deepEqual(asked, []);
   });
 
-  it('the Settings menu has the row, hidden until the bar is available', () => {
-    const html = read('index.html');
-    const row = html.match(/<button id="glass-bar-toggle-btn"[^>]*>/);
-    assert.ok(row, 'row missing');
-    assert.match(row[0], /role="switch"/);
-    assert.match(row[0], /aria-checked="true"/);
-    assert.match(row[0], /\shidden[\s>]/);
-    assert.ok(html.indexOf('id="glass-bar-toggle-btn"') > html.indexOf('id="theme-toggle-btn"'));
-    assert.match(html, /Apple glass bar \(test\)<span class="account-menu-switch" aria-hidden="true"><\/span><\/button>/);
+  it('there is no Settings switch for it any more', () => {
+    assert.doesNotMatch(read('index.html'), /glass-bar-toggle-btn|Apple glass bar/);
   });
 });

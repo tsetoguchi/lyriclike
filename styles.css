@@ -6972,7 +6972,7 @@ body.signed-in .sidebar-links {
     pointer-events: auto;
   }
 
-  /* The glass bar test in the iOS app (glass-bar.js): Apple's own toolbar
+  /* Apple's glass bar in the iOS app (glass-bar.js): Apple's own toolbar
      stands in for the two pills. They stay laid out, so the bar keeps its
      height and the rhymes chip its spot, but can't be seen, tapped or read
      out; their buttons still take the clicks the native taps send. The fade

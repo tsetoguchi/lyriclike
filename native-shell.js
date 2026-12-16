@@ -359,10 +359,10 @@
     };
   }
 
-  // Apple's own toolbar standing in for the phone bar, a test (glass-bar.js
-  // decides when it shows), or null where there is none: the website,
-  // Android, and an iOS build without the plugin. A failed check reads as
-  // unavailable, so the page keeps its own bar.
+  // Apple's own toolbar standing in for the phone bar (glass-bar.js decides
+  // when it shows), or null where there is none: the website, Android, and
+  // an iOS build without the plugin. A failed check reads as unavailable, so
+  // the page keeps its own bar.
   function makeGlassBar(plugin, platform) {
     if (!plugin || platform !== GLASS_BAR_PLATFORM) return null;
     return {

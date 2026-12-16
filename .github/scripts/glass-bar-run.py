@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Screenshot the glass bar test in the iPhone simulator.
+"""Screenshot Apple's glass bar in the iPhone simulator.
 
-Starts an iPhone simulator (the newest iPhone on the newest iOS), installs the
-test build and runs it. The build carries glass-bar-probe.js, which posts each
-step to a small server here and waits for the answer: SHOT|<name> is answered
-once the screenshot is taken, LOG|<text> is printed, DONE ends the run. Writes
-a report and exits 1 if a screenshot is missing.
+Starts an iPhone simulator (the last iPhone listed for the newest iOS that has
+one), installs the screenshot build and runs it. The build carries
+glass-bar-probe.js, which posts each step to a small server here and waits for
+the answer: SHOT|<name> is answered once the screenshot is taken, LOG|<text> is
+printed, DONE ends the run. Writes a report and exits 1 if a screenshot is
+missing.
 
   glass-bar-run.py --app <App.app> --bundle-id <id> --shots <dir>
 """
@@ -24,7 +25,7 @@ ANSWER_TIMEOUT_SECONDS = 60
 STEP_TIMEOUT_SECONDS = 120
 EXPECTED_SHOTS = (
     "native-dark", "native-switch-on", "native-light", "sidebar-open",
-    "popup-open", "scrolled", "css-bar",
+    "popup-open", "scrolled",
 )
 
 
@@ -68,7 +69,9 @@ def version_key(runtime):
 
 
 def pick_device():
-    """The newest available iOS runtime, and a plain iPhone it supports."""
+    """The newest available iOS runtime that has a plain iPhone, and that iPhone.
+    A runner can carry a newer runtime made for one device only, with no
+    iPhone listed, so the newest runtime alone isn't enough."""
     listing = json.loads(simctl("list", "-j"))
     runtimes = [
         runtime for runtime in listing["runtimes"]
@@ -76,14 +79,15 @@ def pick_device():
     ]
     if not runtimes:
         sys.exit("No available iOS runtime")
-    runtime = max(runtimes, key=version_key)
-    phones = [
-        kind for kind in runtime.get("supportedDeviceTypes", [])
-        if kind.get("productFamily") == "iPhone" and "Duo" not in kind.get("name", "")
-    ]
-    if not phones:
-        sys.exit(f"{runtime['identifier']} supports no iPhone")
-    return phones[-1], runtime
+    for runtime in sorted(runtimes, key=version_key, reverse=True):
+        phones = [
+            kind for kind in runtime.get("supportedDeviceTypes", [])
+            if kind.get("productFamily") == "iPhone" and "Duo" not in kind.get("name", "")
+        ]
+        if phones:
+            return phones[-1], runtime
+        print(f"Skipping {runtime['identifier']}: it supports no iPhone")
+    sys.exit("No iOS runtime supports an iPhone")
 
 
 def start_simulator(app, bundle_id, log_path):
