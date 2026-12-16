@@ -216,6 +216,7 @@ function makePage() {
       for (const callback of due) callback();
       await new Promise((resolve) => setImmediate(resolve));
     },
+    framesWaiting: () => frames.length,
     last: () => sent[sent.length - 1],
     spec: (id) => sent[sent.length - 1].buttons.find((button) => button.id === id),
   };
@@ -370,6 +371,17 @@ describe('drawing the buttons', () => {
     sliding = false;
     await page.settle();
     assert.equal(page.spec('rhymes-chip').alpha, 1, 'the looks went on until the slide ended');
+  });
+
+  it('stops looking once the sidebar rests open', async () => {
+    const page = withSvgCopies(makePage());
+    await page.controller.start();
+    await page.settle();
+    page.body.classList.add('sidebar-open');
+    await page.oneLook();
+    await page.settle();
+    assert.equal(page.spec('rhymes-chip').alpha, 0);
+    assert.equal(page.framesWaiting(), 0, 'no look is waiting on the next frame');
   });
 
   it('reads no view transition where WebKit doesn\'t know the selector', async () => {

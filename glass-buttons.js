@@ -359,8 +359,7 @@
     function isScreenSliding() {
       const main = document.querySelector(MAIN_SELECTOR);
       return hasAny(document.body && document.body.classList, BODY_HIDING)
-        || hasAny(main && main.classList, MAIN_HIDING)
-        || isViewTransitionRunning();
+        || hasAny(main && main.classList, MAIN_HIDING);
     }
 
     // A screen pushed with a view transition, as the versions screens are:
@@ -611,12 +610,14 @@
       if (!running || document.hidden) return;
       const pageShowsOwn = !isMobile() || isTourOpen();
       if (html.classList.contains(NATIVE_CLASS) === pageShowsOwn) html.classList.toggle(NATIVE_CLASS, !pageShowsOwn);
-      const sliding = isScreenSliding();
-      const active = !pageShowsOwn && !sliding && !isZoomed();
+      const viewSliding = isViewTransitionRunning();
+      const active = !pageShowsOwn && !viewSliding && !isScreenSliding() && !isZoomed();
       const result = look(active);
       send(result);
-      // A slide's end may change nothing a watch sees, so the looks go on.
-      if (result.changing || sliding) schedule();
+      // A view transition's end changes nothing a watch sees, so the looks go
+      // on through it. The other slides end with a class change, which the
+      // watch sees; the sidebar's class stays on while it is open.
+      if (result.changing || viewSliding) schedule();
     }
 
     function schedule() {
