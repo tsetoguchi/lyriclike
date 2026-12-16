@@ -1,6 +1,10 @@
 import UIKit
 
-private let ICON_SIZE = CGSize(width: 24, height: 24)
+// Drawn on a 24-point grid, shown 25% bigger: Apple's toolbar keeps its
+// height, so bigger icons are how the bar reads larger (owner, 12-16).
+private let GRID: CGFloat = 24
+private let SCALE: CGFloat = 1.25
+private let ICON_SIZE = CGSize(width: GRID * SCALE, height: GRID * SCALE)
 private let STROKE_WIDTH: CGFloat = 1.75
 private let DOT_RADIUS: CGFloat = 2
 
@@ -78,6 +82,7 @@ enum GlassBarIcons {
         build(strokes, &dots)
         let image = UIGraphicsImageRenderer(size: ICON_SIZE).image { context in
             let cg = context.cgContext
+            cg.scaleBy(x: SCALE, y: SCALE)
             cg.setStrokeColor(UIColor.black.cgColor)
             cg.setFillColor(UIColor.black.cgColor)
             cg.setLineWidth(STROKE_WIDTH)
