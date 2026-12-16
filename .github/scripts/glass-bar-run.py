@@ -27,6 +27,7 @@ EXPECTED_SHOTS = (
     "native-dark", "native-switch-on", "native-light", "sidebar-open",
     "popup-open", "buttons-signed-in", "buttons-check", "scrolled",
     "rhymes-screen", "rhymes-check", "rhymes-light",
+    "tour-open", "tour-check",
 )
 
 

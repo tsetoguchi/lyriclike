@@ -8182,3 +8182,10 @@ html.glass-buttons-native .rhyme-sort-btn {
   margin-top: 0;
   margin-right: 0;
 }
+
+/* The tour's Next is amber glass with dark words on the page. Apple draws
+   it as plain glass, as the owner asked, so its words take the light ink
+   Back's have, at full strength: it is still the one to press. */
+html.glass-buttons-native .coach-next[data-native-glass-drawn] {
+  color: var(--ink);
+}

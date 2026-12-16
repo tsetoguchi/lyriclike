@@ -35,9 +35,11 @@
   // On <html> while Apple's copies stand in.
   const NATIVE_CLASS = 'glass-buttons-native';
   const HOLD_EVENT = 'native-glass-hold';
+  const HOLD_END = 'end';
   const LIGHT_THEME = 'light';
-  // The tour lights the chip and lets it be tapped, so while it is open the
-  // page's own buttons show and Apple's stay away, as the glass bar does.
+  // The tour dims the page, lights the chip and lets it be tapped, so while
+  // it is open only the card's own buttons are Apple's: the rest show as the
+  // page's own, under the dim, as the glass bar does.
   const TOUR_ID = 'coach-tour';
   const MAIN_SELECTOR = '.main';
   // Typing changes the editor's marks on every key: those changes and their
@@ -46,6 +48,7 @@
   // While these slide whole screens, Apple's copies fade out rather than
   // trail the page.
   const BODY_HIDING = ['is-tab-swiping', 'sidebar-open', 'sidebar-dragging'];
+  const VIEW_TRANSITION_SELECTOR = ':active-view-transition';
   const MAIN_HIDING = ['is-side-panel-swiping', 'is-side-panel-settling', 'is-preview-swiping', 'is-preview-settling'];
   const WATCHED_ATTRIBUTES = ['class', 'hidden', 'style', 'open', 'inert', 'data-theme', 'aria-label', 'aria-checked', MARK];
   const TRIGGER_EVENTS = [
@@ -380,15 +383,29 @@
       return typeof window.isMobileView === 'function' && window.isMobileView();
     }
 
-    function isTourOpen() {
+    // The open tour, or null.
+    function openTour() {
       const tour = document.getElementById(TOUR_ID);
-      return Boolean(tour) && !tour.hidden;
+      return tour && !tour.hidden ? tour : null;
     }
 
     function isScreenSliding() {
       const main = document.querySelector(MAIN_SELECTOR);
       return hasAny(document.body && document.body.classList, BODY_HIDING)
         || hasAny(main && main.classList, MAIN_HIDING);
+    }
+
+    // A screen pushed with a view transition, as the versions screens are:
+    // the page shows a picture of the slide while its buttons already rest
+    // at the end, so Apple's copies wait it out. A WebKit that doesn't know
+    // the selector has no view transitions.
+    function isViewTransitionRunning() {
+      if (typeof html.matches !== 'function') return false;
+      try {
+        return html.matches(VIEW_TRANSITION_SELECTOR);
+      } catch {
+        return false;
+      }
     }
 
     function isZoomed() {
@@ -496,7 +513,7 @@
 
     // One look at every marked button: what Apple should draw, and whether
     // anything is still changing, so the looks go on next frame.
-    function look(active) {
+    function look(active, tour) {
       const buttons = [];
       const images = {};
       const keys = [];
@@ -504,6 +521,8 @@
       const seenIds = new Set();
       const choices = new Map();
       for (const element of document.querySelectorAll(`[${MARK}]`)) {
+        // Left unseen, so its copy goes and the page's own shows.
+        if (tour && !tour.contains(element)) continue;
         const state = stateFor(element);
         seenIds.add(state.id);
         const move = active && state.last ? takeOwnMove(element) : null;
@@ -634,12 +653,16 @@
     function refresh() {
       frame = 0;
       if (!running || document.hidden) return;
-      const pageShowsOwn = !isMobile() || isTourOpen();
+      const pageShowsOwn = !isMobile();
       if (html.classList.contains(NATIVE_CLASS) === pageShowsOwn) html.classList.toggle(NATIVE_CLASS, !pageShowsOwn);
-      const active = !pageShowsOwn && !isScreenSliding() && !isZoomed();
-      const result = look(active);
+      const viewSliding = isViewTransitionRunning();
+      const active = !pageShowsOwn && !viewSliding && !isScreenSliding() && !isZoomed();
+      const result = look(active, openTour());
       send(result);
-      if (result.changing) schedule();
+      // A view transition's end changes nothing a watch sees, so the looks go
+      // on through it. The other slides end with a class change, which the
+      // watch sees; the sidebar's class stays on while it is open.
+      if (result.changing || viewSliding) schedule();
     }
 
     function schedule() {
@@ -726,9 +749,19 @@
       if (choice && choice.isConnected) choice.click();
     }
 
+    // A button by the id Apple knows it by: its own, or the one given it.
+    function findById(id) {
+      return document.getElementById(id) || document.querySelector(`[${ID_MARK}="${id}"]`);
+    }
+
+    // A hold's end still reaches a button Apple stopped drawing mid-hold, as
+    // the chip is when the tour opens under the finger: without it the peek
+    // would stay up.
     function holdButton(id, phase) {
       const state = stateOf(id);
-      if (state) state.element.dispatchEvent(new window.CustomEvent(HOLD_EVENT, { detail: { phase } }));
+      const element = state ? state.element
+        : phase === HOLD_END && running ? findById(id) : null;
+      if (element) element.dispatchEvent(new window.CustomEvent(HOLD_EVENT, { detail: { phase } }));
     }
 
     function start() {

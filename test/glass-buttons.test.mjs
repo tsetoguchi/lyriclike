@@ -216,6 +216,7 @@ function makePage() {
       for (const callback of due) callback();
       await new Promise((resolve) => setImmediate(resolve));
     },
+    framesWaiting: () => frames.length,
     last: () => sent[sent.length - 1],
     spec: (id) => sent[sent.length - 1].buttons.find((button) => button.id === id),
   };
@@ -358,13 +359,59 @@ describe('drawing the buttons', () => {
     assert.ok(page.last().buttons.every((button) => button.alpha === 0));
   });
 
-  it('gives the page its own buttons while the tour is open', async () => {
+  it('fades every copy out while a view transition slides a screen, and back after', async () => {
     const page = withSvgCopies(makePage());
-    page.tour.hidden = false;
+    let sliding = false;
+    page.html.matches = (selector) => selector === ':active-view-transition' && sliding;
     await page.controller.start();
     await page.settle();
-    assert.equal(page.html.classList.contains(GlassButtons.NATIVE_CLASS), false);
-    assert.ok(page.last().buttons.every((button) => button.alpha === 0));
+    sliding = true;
+    await page.oneLook();
+    assert.equal(page.spec('rhymes-chip').alpha, 0);
+    sliding = false;
+    await page.settle();
+    assert.equal(page.spec('rhymes-chip').alpha, 1, 'the looks went on until the slide ended');
+  });
+
+  it('stops looking once the sidebar rests open', async () => {
+    const page = withSvgCopies(makePage());
+    await page.controller.start();
+    await page.settle();
+    page.body.classList.add('sidebar-open');
+    await page.oneLook();
+    await page.settle();
+    assert.equal(page.spec('rhymes-chip').alpha, 0);
+    assert.equal(page.framesWaiting(), 0, 'no look is waiting on the next frame');
+  });
+
+  it('reads no view transition where WebKit doesn\'t know the selector', async () => {
+    const page = withSvgCopies(makePage());
+    page.html.matches = () => { throw new SyntaxError('unknown selector'); };
+    await page.controller.start();
+    await page.settle();
+    assert.equal(page.spec('rhymes-chip').alpha, 1);
+  });
+
+  it('draws only the tour card\'s buttons while the tour is open, the rest as the page\'s own', async () => {
+    const page = withSvgCopies(makePage());
+    const next = el({ id: 'coach-next', tag: 'button', attrs: { 'data-native-glass': '' }, rect: { left: 280, top: 400, width: 90, height: 44 }, children: ['Next'] });
+    next.parentElement = page.tour;
+    page.tour.childNodes.push(next);
+    page.tour.hidden = false;
+    page.cover(next);
+    await page.controller.start();
+    await page.settle();
+    assert.ok(page.html.classList.contains(GlassButtons.NATIVE_CLASS));
+    assert.equal(page.spec('coach-next').alpha, 1);
+    assert.deepEqual(page.spec('coach-next').parts.map((part) => part.text), ['Next']);
+    assert.equal(page.spec('rhymes-chip'), undefined, 'the chip is the page\'s own, under the dim');
+    assert.equal(page.chip.hasAttribute(GlassButtons.DRAWN_MARK), false);
+
+    page.tour.hidden = true;
+    page.cover(null);
+    await page.oneLook();
+    await page.settle();
+    assert.equal(page.spec('rhymes-chip').alpha, 1, 'Apple\'s chip comes back once the tour ends');
   });
 
   it('keeps a button that stops showing, faded out, so a hold under the finger goes on', async () => {
@@ -455,6 +502,30 @@ describe('taps and holds from Apple', () => {
     page.handlers.hold('rhymes-chip', 'end');
     assert.deepEqual(page.chip.events.map((event) => [event.type, event.detail.phase]),
       [[GlassButtons.HOLD_EVENT, 'start'], [GlassButtons.HOLD_EVENT, 'end']]);
+  });
+
+  it('still ends a hold on the chip when the tour opens under the finger', async () => {
+    const page = withSvgCopies(makePage());
+    await page.controller.start();
+    await page.settle();
+    page.handlers.hold('rhymes-chip', 'start');
+    page.tour.hidden = false;
+    await page.oneLook();
+    await page.settle();
+    assert.equal(page.spec('rhymes-chip'), undefined, 'Apple no longer draws the chip');
+    page.handlers.hold('rhymes-chip', 'end');
+    assert.deepEqual(page.chip.events.map((event) => event.detail.phase), ['start', 'end']);
+  });
+
+  it('starts no hold on a button Apple no longer draws', async () => {
+    const page = withSvgCopies(makePage());
+    await page.controller.start();
+    await page.settle();
+    page.tour.hidden = false;
+    await page.oneLook();
+    await page.settle();
+    page.handlers.hold('rhymes-chip', 'start');
+    assert.deepEqual(page.chip.events, []);
   });
 
   it('gives the page its buttons back, and asks Apple to clear, when a native call fails', async () => {
@@ -565,6 +636,10 @@ describe('the page and the app agree', () => {
     assert.match(html, /id="rhymes-close-btn"[^>]*data-native-glass /);
     assert.match(html, /id="rhyme-sort-btn"\s+data-native-glass data-native-glass-menu="rhyme-sort-menu"/);
     assert.match(html, /id="rhyme-sort-menu" role="menu"/);
+    assert.match(html, /id="coach-skip"[^>]*data-native-glass>/);
+    assert.match(html, /id="coach-back"[^>]*data-native-glass>/);
+    assert.match(html, /id="coach-next"[^>]*data-native-glass>/);
+    assert.match(css, /html\.glass-buttons-native \.coach-next\[data-native-glass-drawn\] \{\n\s*color: var\(--ink\);/);
     assert.match(html, /<script src="glass-buttons\.js"><\/script>/);
     assert.match(read('extensions.js'), /setAttribute\('data-native-glass', ''\)/);
   });
