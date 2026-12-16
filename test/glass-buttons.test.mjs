@@ -358,6 +358,28 @@ describe('drawing the buttons', () => {
     assert.ok(page.last().buttons.every((button) => button.alpha === 0));
   });
 
+  it('fades every copy out while a view transition slides a screen, and back after', async () => {
+    const page = withSvgCopies(makePage());
+    let sliding = false;
+    page.html.matches = (selector) => selector === ':active-view-transition' && sliding;
+    await page.controller.start();
+    await page.settle();
+    sliding = true;
+    await page.oneLook();
+    assert.equal(page.spec('rhymes-chip').alpha, 0);
+    sliding = false;
+    await page.settle();
+    assert.equal(page.spec('rhymes-chip').alpha, 1, 'the looks went on until the slide ended');
+  });
+
+  it('reads no view transition where WebKit doesn\'t know the selector', async () => {
+    const page = withSvgCopies(makePage());
+    page.html.matches = () => { throw new SyntaxError('unknown selector'); };
+    await page.controller.start();
+    await page.settle();
+    assert.equal(page.spec('rhymes-chip').alpha, 1);
+  });
+
   it('gives the page its own buttons while the tour is open', async () => {
     const page = withSvgCopies(makePage());
     page.tour.hidden = false;

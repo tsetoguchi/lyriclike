@@ -41,6 +41,7 @@
   // While these slide whole screens, Apple's copies fade out rather than
   // trail the page.
   const BODY_HIDING = ['is-tab-swiping', 'sidebar-open', 'sidebar-dragging'];
+  const VIEW_TRANSITION_SELECTOR = ':active-view-transition';
   const MAIN_HIDING = ['is-side-panel-swiping', 'is-side-panel-settling', 'is-preview-swiping', 'is-preview-settling'];
   const WATCHED_ATTRIBUTES = ['class', 'hidden', 'style', 'open', 'inert', 'data-theme', 'aria-label', MARK];
   const TRIGGER_EVENTS = [
@@ -358,7 +359,21 @@
     function isScreenSliding() {
       const main = document.querySelector(MAIN_SELECTOR);
       return hasAny(document.body && document.body.classList, BODY_HIDING)
-        || hasAny(main && main.classList, MAIN_HIDING);
+        || hasAny(main && main.classList, MAIN_HIDING)
+        || isViewTransitionRunning();
+    }
+
+    // A screen pushed with a view transition, as the versions screens are:
+    // the page shows a picture of the slide while its buttons already rest
+    // at the end, so Apple's copies wait it out. A WebKit that doesn't know
+    // the selector has no view transitions.
+    function isViewTransitionRunning() {
+      if (typeof html.matches !== 'function') return false;
+      try {
+        return html.matches(VIEW_TRANSITION_SELECTOR);
+      } catch {
+        return false;
+      }
     }
 
     function isZoomed() {
@@ -596,10 +611,12 @@
       if (!running || document.hidden) return;
       const pageShowsOwn = !isMobile() || isTourOpen();
       if (html.classList.contains(NATIVE_CLASS) === pageShowsOwn) html.classList.toggle(NATIVE_CLASS, !pageShowsOwn);
-      const active = !pageShowsOwn && !isScreenSliding() && !isZoomed();
+      const sliding = isScreenSliding();
+      const active = !pageShowsOwn && !sliding && !isZoomed();
       const result = look(active);
       send(result);
-      if (result.changing) schedule();
+      // A slide's end may change nothing a watch sees, so the looks go on.
+      if (result.changing || sliding) schedule();
     }
 
     function schedule() {
