@@ -478,6 +478,76 @@ describe('taps and holds from Apple', () => {
   });
 });
 
+// The rhymes sort: a button naming the page's menu, whose choices are
+// hidden menu rows, Closest chosen.
+function addSort(page) {
+  const option = (order, words, checked) => el({
+    tag: 'button', attrs: { role: 'menuitemradio', 'data-order': order, 'aria-checked': String(checked) }, children: [words],
+  });
+  const closest = option('closest', 'Closest', true);
+  const random = option('random', 'Random', false);
+  const menu = el({ id: 'rhyme-sort-menu', attrs: { role: 'menu' }, style: { display: 'none' }, children: [closest, random, el({ tag: 'hr' })] });
+  const sort = el({
+    id: 'rhyme-sort-btn', tag: 'button', attrs: { 'data-native-glass': '', 'data-native-glass-menu': 'rhyme-sort-menu' },
+    rect: { left: 300, top: 60, width: 80, height: 44 }, children: ['Closest'],
+  });
+  const panel = page.chip.parentElement;
+  for (const node of [sort, menu]) {
+    node.parentElement = panel;
+    panel.childNodes.push(node);
+  }
+  return { sort, closest, random };
+}
+
+describe('a button with a menu', () => {
+  it('sends the menu\'s choices in order, the chosen one checked', async () => {
+    const page = withSvgCopies(makePage());
+    addSort(page);
+    await page.controller.start();
+    await page.settle();
+    const menu = page.spec('rhyme-sort-btn').menu;
+    assert.deepEqual(menu.map(({ title, checked }) => ({ title, checked })),
+      [{ title: 'Closest', checked: true }, { title: 'Random', checked: false }]);
+    assert.equal(page.spec('rhymes-chip').menu, undefined, 'a button with no menu sends none');
+  });
+
+  it('clicks the page\'s own choice for a pick, never the button', async () => {
+    const page = withSvgCopies(makePage());
+    const { sort, random } = addSort(page);
+    await page.controller.start();
+    await page.settle();
+    const pick = page.spec('rhyme-sort-btn').menu.find((item) => item.title === 'Random');
+    page.handlers.tap(pick.id);
+    assert.equal(random.clicks, 1);
+    assert.equal(sort.clicks, 0);
+  });
+
+  it('sends the menu again when the chosen choice changes', async () => {
+    const page = withSvgCopies(makePage());
+    const { closest, random } = addSort(page);
+    await page.controller.start();
+    await page.settle();
+    closest.setAttribute('aria-checked', 'false');
+    random.setAttribute('aria-checked', 'true');
+    random.childNodes[0].data = 'Reshuffle';
+    await page.oneLook();
+    const menu = page.spec('rhyme-sort-btn').menu;
+    assert.deepEqual(menu.map((item) => item.checked), [false, true]);
+    assert.equal(menu[1].title, 'Reshuffle');
+  });
+
+  it('ignores a pick once the buttons have stopped', async () => {
+    const page = withSvgCopies(makePage());
+    const { random } = addSort(page);
+    await page.controller.start();
+    await page.settle();
+    const pick = page.spec('rhyme-sort-btn').menu[1];
+    await page.controller.stop();
+    page.handlers.tap(pick.id);
+    assert.equal(random.clicks, 0);
+  });
+});
+
 describe('the page and the app agree', () => {
   const html = read('index.html');
   const css = read('styles.css');
@@ -491,6 +561,10 @@ describe('the page and the app agree', () => {
     assert.match(html, /id="sign-in-btn-phone"[^>]*data-native-glass="prominent"/);
     assert.match(html, /id="page-head" data-native-glass-pin/);
     assert.match(html, /class="lyrics-panel" data-native-glass-zone/);
+    assert.match(html, /id="rhymes-panel" data-native-glass-zone/);
+    assert.match(html, /id="rhymes-close-btn"[^>]*data-native-glass /);
+    assert.match(html, /id="rhyme-sort-btn"\s+data-native-glass data-native-glass-menu="rhyme-sort-menu"/);
+    assert.match(html, /id="rhyme-sort-menu" role="menu"/);
     assert.match(html, /<script src="glass-buttons\.js"><\/script>/);
     assert.match(read('extensions.js'), /setAttribute\('data-native-glass', ''\)/);
   });
@@ -516,5 +590,11 @@ describe('the page and the app agree', () => {
     assert.match(buttons, /accessibilityElementsHidden = true/);
     assert.doesNotMatch(buttons, /isHidden = true/);
     assert.match(buttons, /UILongPressGestureRecognizer/);
+  });
+
+  it('opens Apple\'s own menu for a button with one, and sends the pick back as a tap', () => {
+    assert.match(buttons, /showsMenuAsPrimaryAction = true/);
+    assert.match(buttons, /state: item\.checked \? \.on : \.off/);
+    assert.match(buttons, /button\.onPick = \{ \[weak self\] choice in self\?\.onTap\?\(choice\) \}/);
   });
 });

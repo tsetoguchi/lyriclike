@@ -5,7 +5,9 @@
 // stays in the page, laid out but invisible, and Apple's copy takes its spot,
 // its words, its icon and its fades. A tap on Apple's copy clicks the page's
 // own button, so today's code runs; a held press sends one event that the
-// page turns into its peek (rhymes-close.js).
+// page turns into its peek (rhymes-close.js). A button whose mark names a
+// menu (data-native-glass-menu, the rhymes sort) opens Apple's own menu of
+// that menu's choices, and a pick clicks the page's own choice.
 //
 // The buttons over the words stay at the top while the words scroll under
 // them, as in Notes: a button inside data-native-glass-pin is drawn where the
@@ -20,6 +22,9 @@
   // The mark's value for amber glass with dark words, as Log in is.
   const PROMINENT = 'prominent';
   const HOLD_MARK = 'data-native-glass-hold';
+  // Its value is the id of the page's menu that Apple's menu stands in for.
+  const MENU_MARK = 'data-native-glass-menu';
+  const MENU_ITEM_ROLES = new Set(['menuitem', 'menuitemradio', 'menuitemcheckbox']);
   const PIN_MARK = 'data-native-glass-pin';
   const ZONE_MARK = 'data-native-glass-zone';
   // On a button while Apple draws it; styles.css makes the page's copy invisible.
@@ -42,7 +47,7 @@
   // trail the page.
   const BODY_HIDING = ['is-tab-swiping', 'sidebar-open', 'sidebar-dragging'];
   const MAIN_HIDING = ['is-side-panel-swiping', 'is-side-panel-settling', 'is-preview-swiping', 'is-preview-settling'];
-  const WATCHED_ATTRIBUTES = ['class', 'hidden', 'style', 'open', 'inert', 'data-theme', 'aria-label', MARK];
+  const WATCHED_ATTRIBUTES = ['class', 'hidden', 'style', 'open', 'inert', 'data-theme', 'aria-label', 'aria-checked', MARK];
   const TRIGGER_EVENTS = [
     'transitionrun', 'transitionstart', 'transitionend', 'transitioncancel',
     'animationstart', 'animationend', 'animationcancel', 'pointerdown', 'pointerup', 'pointercancel',
@@ -320,6 +325,29 @@
     };
   }
 
+  // A node's words as written, hidden or not: a closed menu's choices show nothing.
+  function plainText(node) {
+    if (node.nodeType === TEXT_NODE) return node.data;
+    let text = '';
+    for (const child of node.childNodes) text += plainText(child);
+    return text;
+  }
+
+  // The choices of the page's menu a button names, in order, each with its
+  // words and whether it is the one chosen. Null for a button with no menu.
+  function readMenu(button, document) {
+    const menuId = button.getAttribute(MENU_MARK);
+    const menu = menuId ? document.getElementById(menuId) : null;
+    if (!menu) return null;
+    const items = [];
+    for (const node of menu.childNodes) {
+      if (node.nodeType !== ELEMENT_NODE || !MENU_ITEM_ROLES.has(node.getAttribute('role'))) continue;
+      const title = plainText(node).replace(/\s+/g, ' ').trim();
+      if (title) items.push({ element: node, title, checked: node.getAttribute('aria-checked') === 'true' });
+    }
+    return items;
+  }
+
   function sameFrame(a, b) {
     return a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
   }
@@ -330,6 +358,8 @@
     const toColor = readColor || makeColorReader(document);
     // By id: the button, what was last seen of it and what Apple last drew.
     const tracked = new Map();
+    // Menu choices Apple was last sent, by id, so a pick finds its page choice.
+    let menuChoices = new Map();
     // Drawn icons by key: { data } once drawn, { failed } if it wouldn't.
     const drawings = new Map();
     // Each svg's last picture, so an icon is copied again only when its ink
@@ -422,6 +452,7 @@
         leading: round((Number.parseFloat(style.paddingLeft) || 0) + (Number.parseFloat(style.borderLeftWidth) || 0)),
         trailing: round((Number.parseFloat(style.paddingRight) || 0) + (Number.parseFloat(style.borderRightWidth) || 0)),
         holds: element.hasAttribute(HOLD_MARK),
+        menu: readMenu(element, document),
       };
     }
 
@@ -471,6 +502,7 @@
       const keys = [];
       let changing = false;
       const seenIds = new Set();
+      const choices = new Map();
       for (const element of document.querySelectorAll(`[${MARK}]`)) {
         const state = stateFor(element);
         seenIds.add(state.id);
@@ -532,6 +564,13 @@
           trailing: reading.trailing,
           hold: holdFor(reading),
         };
+        if (reading.menu) {
+          spec.menu = reading.menu.map((item) => {
+            const id = idFor(item.element);
+            choices.set(id, item.element);
+            return { id, title: item.title, checked: item.checked };
+          });
+        }
         if (move) spec.move = move;
         if (visible !== state.visible) spec.fade = fadeSeconds();
         if (moved || state.moving || (state.last && state.last.alpha !== spec.alpha)) changing = true;
@@ -542,6 +581,7 @@
       for (const state of tracked.values()) {
         if (!seenIds.has(state.id)) dropButton(state);
       }
+      menuChoices = choices;
       return { buttons, images, keys, changing };
     }
 
@@ -656,6 +696,7 @@
       unwatch();
       for (const state of tracked.values()) state.element.removeAttribute(DRAWN_MARK);
       tracked.clear();
+      menuChoices = new Map();
       keysSent.clear();
       lastPayload = '';
       html.classList.remove(NATIVE_CLASS);
@@ -674,9 +715,15 @@
       return running && state && state.element.isConnected ? state : null;
     }
 
+    // A tap on a button, or a pick in a button's menu, clicks the page's own.
     function clickButton(id) {
       const state = stateOf(id);
-      if (state) state.element.click();
+      if (state) {
+        state.element.click();
+        return;
+      }
+      const choice = running ? menuChoices.get(id) : null;
+      if (choice && choice.isConnected) choice.click();
     }
 
     function holdButton(id, phase) {
@@ -714,7 +761,7 @@
   const GlassButtons = {
     NATIVE_CLASS, DRAWN_MARK, HOLD_EVENT,
     splitList, transitionEasing, effectiveOpacity, pinShift, readFrame, isUncovered,
-    readContent, iconPicture, createController, startWhereAvailable,
+    readContent, readMenu, iconPicture, createController, startWhereAvailable,
   };
   if (typeof module === 'object' && module.exports) {
     module.exports = GlassButtons;

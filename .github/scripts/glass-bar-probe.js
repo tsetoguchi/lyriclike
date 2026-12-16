@@ -1,7 +1,8 @@
 // Goes into the app only in the glass bar screenshot build, never the shipped
 // app. Walks the page through the states the native glass bar and Apple's
 // glass buttons must follow (shown, a switch on, light, the sidebar, a popup,
-// the signed-in buttons, scrolled) and asks
+// the signed-in buttons, scrolled, the rhymes screen with its X and sort)
+// and asks
 // glass-bar-run.py's local server for a screenshot of each. The server
 // answers once it has the screenshot, so the two stay in step.
 (() => {
@@ -152,6 +153,24 @@
     area.scrollTop = SCROLL_PX;
     await shot('scrolled');
     area.scrollTop = 0;
+    await wait(STEP_MS);
+
+    // The rhymes screen: Apple draws its X and the sort pill.
+    byId('rhymes-chip').click();
+    await wait(STEP_MS);
+    byId('rhyme-lookup').value = 'love';
+    byId('rhyme-lookup-form').requestSubmit();
+    await wait(REVEAL_MS);
+    await post(`LOG|sort: ${byId('rhyme-sort-label').textContent} checked=${
+      byId('rhyme-sort-menu').querySelector('[aria-checked="true"]').dataset.order}`);
+    await shot('rhymes-screen');
+    showPageCopies(true);
+    await shot('rhymes-check');
+    showPageCopies(false);
+    document.documentElement.setAttribute('data-theme', 'light');
+    await shot('rhymes-light');
+    document.documentElement.removeAttribute('data-theme');
+    byId('rhymes-close-btn').click();
     await wait(STEP_MS);
     await post('DONE');
   }
