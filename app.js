@@ -450,6 +450,19 @@ function rollGroup(group, isOpening) {
   if (height > 0) playGroupRoll(group, height, isOpening);
 }
 
+// Show all opens the rest of a group the way the group itself opens: the
+// groups below slide down off the new words, on the same length and curve.
+function showAllWords(showMoreBtn, restHtml) {
+  stopGroupRoll();
+  const group = showMoreBtn.closest('.rhyme-group');
+  const fold = group && group.querySelector('.rhyme-group-fold');
+  const before = fold ? fold.offsetHeight : 0;
+  showMoreBtn.insertAdjacentHTML('beforebegin', restHtml);
+  showMoreBtn.remove();
+  const grown = fold && !isMotionReduced() ? fold.offsetHeight - before : 0;
+  if (grown > 0) playGroupRoll(group, grown, true);
+}
+
 // The closed panel's chip (rhymes-close.js) names the word the panel holds
 // and how many perfect rhymes it has, so it keeps up while the panel is shut.
 const WORD_SHOWN_EVENT = 'rhymes-word-shown';
@@ -2044,8 +2057,7 @@ resultsEl.addEventListener('click', function handleResultsClick(event) {
     const type = showMoreBtn.dataset.type;
     const { shown, buried } = splitBuriedEntries(currentResults[type]);
     const rest = buildChipsHtml(type, shown.slice(INITIAL_RESULTS_PER_GROUP));
-    showMoreBtn.insertAdjacentHTML('beforebegin', rest + buildBuriedSectionHtml(type, buried));
-    showMoreBtn.remove();
+    showAllWords(showMoreBtn, rest + buildBuriedSectionHtml(type, buried));
     trackEvent('rhyme_show_all', { group: type });
     return;
   }

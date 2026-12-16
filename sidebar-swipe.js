@@ -71,6 +71,8 @@
     if (window.isHubShowing && window.isHubShowing()) return false;
     // On a preview or a side panel, a swipe right goes back a screen (preview-swipe.js).
     if (window.PreviewSwipe && window.PreviewSwipe.isActive()) return false;
+    // On a page with a back arrow, a swipe right goes back (page-swipe.js).
+    if (window.PageSwipe && window.PageSwipe.isActive()) return false;
     // On the rhymes, a swipe right goes back to the lyrics (tab-swipe.js),
     // and so does one while they still move, before the tab has switched.
     if (!sidebar.isOpen() && !spring && (isOnRhymes() || isTabMoving())) return false;
