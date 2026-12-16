@@ -17,11 +17,16 @@ import { detectInAppBrowser } from './in-app-browser.js';
   const CODE_PATTERN = /^[0-9a-f]{10}$/;
   const COPIED_LABEL_MS = 2000;
   const COPY_LABEL = 'Copy';
+  const SHARE_LABEL = 'Share';
+  // What the phone's share sheet shows above the link. Only a title and the
+  // link go: iPhone Messages has dropped the link when text came with it.
+  const SHARE_TITLE = 'Join me on LyricLike';
   // What Google Analytics hears, in the order a friend goes through it:
   // the inviter opens and copies, the friend lands, signs up, and saves.
   const EVENT = Object.freeze({
     OPEN: 'invite_open',
     COPY: 'invite_copy',
+    SHARE: 'invite_share',
     LINK_VISIT: 'invite_link_visit',
     CLAIMED: 'invite_claimed',
     REWARDED: 'invite_rewarded',
@@ -60,6 +65,10 @@ import { detectInAppBrowser } from './in-app-browser.js';
   const copyButton = byId('invite-copy');
   const linkInput = byId('invite-link');
   let returnFocusTo = null;
+  // The invite as the server last gave it, so a second tap can open the
+  // share sheet at once, while the tap still counts as the writer's own.
+  let invite = null;
+  let inviteLoading = null;
   // Set after this account takes a code, until its first save brings the
   // extra pages, so the "3 of 5 pages" line can catch up without a reload.
   let isAwaitingReward = false;
@@ -248,23 +257,83 @@ import { detectInAppBrowser } from './in-app-browser.js';
     copyButton.disabled = true;
   }
 
+  // Phones open their own share sheet (Messages, AirDrop, Copy and the rest),
+  // like other apps' invite screens. Computers keep the field and Copy.
+  function canShareSheet() {
+    return typeof navigator.share === 'function'
+      && window.matchMedia('(pointer: coarse)').matches;
+  }
+
+  // Asks once, and keeps the answer: the code never changes, and the friends
+  // count is fetched again on each open.
+  function fetchInvite() {
+    if (!inviteLoading) {
+      inviteLoading = fetch('/api/me/invite')
+        .then(res => {
+          if (!res.ok) throw new Error(`invite ${res.status}`);
+          return res.json();
+        })
+        .then(data => { invite = data; return data; })
+        .finally(() => { inviteLoading = null; });
+    }
+    return inviteLoading;
+  }
+
   async function loadInvite() {
     try {
-      const res = await fetch('/api/me/invite');
-      if (!res.ok) throw new Error(`invite ${res.status}`);
-      showInvite(await res.json());
+      showInvite(await fetchInvite());
+      return true;
     } catch {
-      showLoadFailed();
+      // A link from an earlier open still works; only the count is old.
+      if (invite) showInvite(invite);
+      else showLoadFailed();
+      return false;
     }
+  }
+
+  // The phone's share sheet, over the Invite sheet. Closing it without
+  // sending is fine; any other failure copies the link instead.
+  async function shareInviteLink() {
+    const url = invite && invite.url;
+    if (!url) return;
+    window.trackEvent(EVENT.SHARE);
+    try {
+      await navigator.share({ title: SHARE_TITLE, url });
+    } catch (error) {
+      if (error && error.name === 'AbortError') return;
+      copyInviteLink();
+    }
+  }
+
+  function onActionClick() {
+    if (canShareSheet()) shareInviteLink();
+    else copyInviteLink();
   }
 
   // place says which button it came from: the lyrics' corner or the header.
   async function openInviteDialog(event) {
     returnFocusTo = document.activeElement;
-    copyButton.textContent = COPY_LABEL;
+    const isSharing = canShareSheet();
+    copyButton.textContent = isSharing ? SHARE_LABEL : COPY_LABEL;
     const isCorner = event.currentTarget.id === 'invite-btn-panel';
     window.trackEvent(EVENT.OPEN, { place: isCorner ? PLACE_CORNER : PLACE_HEADER });
-    await loadInvite();
+    // The share sheet needs the tap itself, so with the link already here it
+    // opens before anything waits. The first time, it opens once the link
+    // comes; if the phone says the tap is too old by then, Share is there.
+    const hadLink = Boolean(invite);
+    if (hadLink) {
+      if (isSharing) shareInviteLink();
+      showInvite(invite);
+      showInviteSheet();
+      loadInvite();
+      return;
+    }
+    const loaded = await loadInvite();
+    if (isSharing && loaded) shareInviteLink();
+    showInviteSheet();
+  }
+
+  function showInviteSheet() {
     overlay.hidden = false;
     overlay.classList.add('open');
     // No scroll: on a phone the sheet starts under the screen, so WebKit
@@ -286,7 +355,9 @@ import { detectInAppBrowser } from './in-app-browser.js';
     try {
       await navigator.clipboard.writeText(linkInput.value);
       copyButton.textContent = COPIED_LABEL;
-      setTimeout(() => { copyButton.textContent = COPY_LABEL; }, COPIED_LABEL_MS);
+      setTimeout(() => {
+        copyButton.textContent = canShareSheet() ? SHARE_LABEL : COPY_LABEL;
+      }, COPIED_LABEL_MS);
       window.trackEvent(EVENT.COPY);
     } catch {
       // Selected instead, for copying by hand.
@@ -352,7 +423,12 @@ import { detectInAppBrowser } from './in-app-browser.js';
   // The sign-in check may have answered before this script ran.
   if (window.currentUser !== undefined) onAuthChecked();
   for (const button of inviteButtons) button.addEventListener('click', openInviteDialog);
-  copyButton.addEventListener('click', copyInviteLink);
+  copyButton.addEventListener('click', onActionClick);
+  // Fetched as a finger lands on Invite, so the share sheet can open on the
+  // first tap too.
+  for (const button of inviteButtons) {
+    button.addEventListener('pointerdown', () => { if (!invite) fetchInvite().catch(() => {}); });
+  }
   byId('invite-close').addEventListener('click', closeInviteDialog);
   linkInput.addEventListener('focus', () => linkInput.select());
   overlay.addEventListener('click', event => {
