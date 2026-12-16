@@ -30,6 +30,7 @@
   // On <html> while Apple's copies stand in.
   const NATIVE_CLASS = 'glass-buttons-native';
   const HOLD_EVENT = 'native-glass-hold';
+  const HOLD_END = 'end';
   const LIGHT_THEME = 'light';
   // The tour dims the page, lights the chip and lets it be tapped, so while
   // it is open only the card's own buttons are Apple's: the rest show as the
@@ -701,9 +702,19 @@
       if (state) state.element.click();
     }
 
+    // A button by the id Apple knows it by: its own, or the one given it.
+    function findById(id) {
+      return document.getElementById(id) || document.querySelector(`[${ID_MARK}="${id}"]`);
+    }
+
+    // A hold's end still reaches a button Apple stopped drawing mid-hold, as
+    // the chip is when the tour opens under the finger: without it the peek
+    // would stay up.
     function holdButton(id, phase) {
       const state = stateOf(id);
-      if (state) state.element.dispatchEvent(new window.CustomEvent(HOLD_EVENT, { detail: { phase } }));
+      const element = state ? state.element
+        : phase === HOLD_END && running ? findById(id) : null;
+      if (element) element.dispatchEvent(new window.CustomEvent(HOLD_EVENT, { detail: { phase } }));
     }
 
     function start() {

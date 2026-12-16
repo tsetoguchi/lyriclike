@@ -504,6 +504,30 @@ describe('taps and holds from Apple', () => {
       [[GlassButtons.HOLD_EVENT, 'start'], [GlassButtons.HOLD_EVENT, 'end']]);
   });
 
+  it('still ends a hold on the chip when the tour opens under the finger', async () => {
+    const page = withSvgCopies(makePage());
+    await page.controller.start();
+    await page.settle();
+    page.handlers.hold('rhymes-chip', 'start');
+    page.tour.hidden = false;
+    await page.oneLook();
+    await page.settle();
+    assert.equal(page.spec('rhymes-chip'), undefined, 'Apple no longer draws the chip');
+    page.handlers.hold('rhymes-chip', 'end');
+    assert.deepEqual(page.chip.events.map((event) => event.detail.phase), ['start', 'end']);
+  });
+
+  it('starts no hold on a button Apple no longer draws', async () => {
+    const page = withSvgCopies(makePage());
+    await page.controller.start();
+    await page.settle();
+    page.tour.hidden = false;
+    await page.oneLook();
+    await page.settle();
+    page.handlers.hold('rhymes-chip', 'start');
+    assert.deepEqual(page.chip.events, []);
+  });
+
   it('gives the page its buttons back, and asks Apple to clear, when a native call fails', async () => {
     const page = withSvgCopies(makePage());
     page.failNext();
