@@ -26,4 +26,8 @@ describe('account sub-page', () => {
   it('keeps the keyboard room inside, so a field can scroll above it', () => {
     assert.match(rule[1], /padding:[^;]*var\(--keyboard-inset, 0px\)/);
   });
+
+  it('scrolls a typed-in field up above the keyboard', () => {
+    assert.match(CSS, /\.is-page :is\(input, textarea\) \{\s*scroll-margin-bottom:[^;]*var\(--keyboard-inset, 0px\)/);
+  });
 });

@@ -8629,6 +8629,13 @@ html.glass-buttons-native .coach-next[data-native-glass-drawn] {
       visibility 0s var(--duration-slow);
   }
 
+  /* The page runs on behind the keyboard, so a field down there still counts
+     as in view. Its margin keeps the keyboard's room, so being scrolled to
+     it brings it up above the keyboard. */
+  .is-page :is(input, textarea) {
+    scroll-margin-bottom: calc(var(--keyboard-inset, 0px) + var(--space-4));
+  }
+
   :is(#password-overlay, #feedback-overlay, #delete-overlay).is-page[hidden] {
     display: none;
   }
