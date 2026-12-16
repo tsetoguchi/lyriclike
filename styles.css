@@ -4642,10 +4642,11 @@ a.account-menu-item {
 /* The ring is an outline, not a box-shadow: the email field takes focus as
    the log in popup grows open, and a shadow ring there held that frame for
    about 120ms in Chrome. An outline draws the same 2px ring for almost
-   nothing. */
+   nothing. It is grey, as the rhyme lookup's is, not amber: the owner
+   asked that a chosen field not light up in the accent. */
 .modal-input:focus {
   background: var(--panel-field);
-  outline: 2px solid var(--accent-border);
+  outline: 2px solid var(--border-focus);
   outline-offset: 0;
 }
 
@@ -4686,7 +4687,7 @@ a.account-menu-item {
 
 .field-with-action:has(> .modal-input:focus) {
   background: var(--panel-field);
-  outline: 2px solid var(--accent-border);
+  outline: 2px solid var(--border-focus);
   outline-offset: 0;
 }
 

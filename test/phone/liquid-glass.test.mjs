@@ -287,6 +287,16 @@ describe('glass buttons', () => {
     assert.ok(block > 0 && !styles.slice(block, phone).includes('\n}\n'), 'the capsules are for the phone only');
   });
 
+  // Send feedback's Send, like every button on the account pages, is plain.
+  it('Send on the feedback page is plain', () => {
+    const html = read('index.html');
+    const overlay = html.indexOf('id="feedback-overlay"');
+    const panel = html.indexOf('id="feedback-panel"', overlay);
+    assert.ok(overlay > 0 && panel > overlay, 'the feedback panel sits right in its overlay');
+    assert.match(html, /id="feedback-send" class="toggle-btn modal-confirm"/);
+    assert.doesNotMatch(styles, /#feedback-send[^{]*\{[^}]*--glass/);
+  });
+
   // The owner asked for the sidebar's hide button to stay plain.
   it('the sidebar hide button is not glass', () => {
     const tag = read('index.html').match(/<button id="sidebar-close-btn"[^>]*>/);
