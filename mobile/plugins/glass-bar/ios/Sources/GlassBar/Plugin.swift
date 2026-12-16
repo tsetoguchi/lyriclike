@@ -297,9 +297,10 @@ final class PassThroughView: UIView {
             if current === toolbar { break }
             view = current.superview
         }
-        // Half the bar: a pill is narrower, the bar's own full-width layers
-        // and its inset content row are wider.
-        if hit.bounds.width < toolbar.bounds.width / 2 { return hit }
+        // 70% of the bar: a pill is narrower (the three switches are about
+        // half the bar on a 375pt phone), the bar's own full-width layers and
+        // its inset content row (about 90%) are wider.
+        if hit.bounds.width < toolbar.bounds.width * 0.7 { return hit }
         return nil
     }
 }
