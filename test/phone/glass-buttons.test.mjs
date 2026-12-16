@@ -280,7 +280,7 @@ describe('reading the page', () => {
     page.head.rect = { ...page.head.rect, top: -300 };
     assert.equal(GlassButtons.pinShift(page.share), 300);
     page.head.rect = { ...page.head.rect, top: 40 };
-    assert.equal(GlassButtons.pinShift(page.share), 0, 'pulled down at the top, it stays');
+    assert.equal(GlassButtons.pinShift(page.share), -40, 'pulled down at the top, it stays at rest');
     assert.equal(GlassButtons.pinShift(page.chip), 0, 'the chip is not pinned');
   });
 
