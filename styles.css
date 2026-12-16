@@ -1456,7 +1456,8 @@ header .nav-icon circle {
    rows and heading below glide over them, so each takes the sidebar's solid
    colour at once (a row's hover fade would leave it see-through for the
    first frames); the open page lays its wash over it, as a stuck header
-   does. */
+   does. The wash is an inset shadow, not a gradient: the first gradient
+   the graphics chip draws stalls the first fold for about 100ms. */
 #lyrics-list-items.is-sliding > * {
   position: relative;
   z-index: 1;
@@ -1465,7 +1466,7 @@ header .nav-icon circle {
 }
 
 #lyrics-list-items.is-sliding > .lyrics-list-item.active {
-  background-image: linear-gradient(var(--ink-wash-strong), var(--ink-wash-strong));
+  box-shadow: inset 0 0 0 100vmax var(--ink-wash-strong);
 }
 
 @media (prefers-reduced-motion: reduce) {
