@@ -2,7 +2,7 @@
 // Hover fades on background and color would otherwise play on a theme change
 // too, so the rhyme group headers and chips trailed the rest of the page.
 //
-//   node --test test/theme-boot.test.mjs
+//   node --test test/editor/theme-boot.test.mjs
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

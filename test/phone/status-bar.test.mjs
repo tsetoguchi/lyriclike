@@ -2,7 +2,7 @@
 // dark look (theme-boot.js), and a tap on it scrolls the list in front to the
 // top (status-bar-tap.js).
 //
-//   node --test test/status-bar.test.mjs
+//   node --test test/phone/status-bar.test.mjs
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

@@ -3,7 +3,7 @@
 // slides it back with the error buzz and a line saying so, which goes again
 // once a try saves.
 //
-//   node --test test/song-reminders-switch.test.mjs
+//   node --test test/editor/song-reminders-switch.test.mjs
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

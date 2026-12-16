@@ -2,7 +2,7 @@
 // website's /open/<page> and /invite/<code> fallbacks, and the app shell
 // turning one into the website's usual link.
 //
-//   node --test test/open-links.test.mjs
+//   node --test test/phone/open-links.test.mjs
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

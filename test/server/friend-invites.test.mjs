@@ -2,7 +2,7 @@
 // extra pages both sides get once the friend saves a page, and the event hook
 // message that says so.
 //
-//   node --test test/friend-invites.test.mjs
+//   node --test test/server/friend-invites.test.mjs
 
 import assert from 'node:assert/strict';
 import { afterEach, describe, it } from 'node:test';

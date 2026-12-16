@@ -3,7 +3,7 @@
 // a look: glass grows and lights up on the springs measured from iPhone
 // recordings, and grows not at all under Reduce Motion.
 //
-//   node --test test/press-state.test.mjs
+//   node --test test/gestures/press-state.test.mjs
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

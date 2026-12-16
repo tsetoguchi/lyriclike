@@ -4,7 +4,7 @@
 // apps use (Material 3's motion scale, Apple's default iOS timing). The
 // folds stay inside the 200-300ms an expand takes, and fold away quicker.
 //
-//   node --test test/motion-tokens.test.mjs
+//   node --test test/editor/motion-tokens.test.mjs
 
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';

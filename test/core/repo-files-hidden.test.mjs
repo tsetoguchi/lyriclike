@@ -2,7 +2,7 @@
 // (tests, tools, migrations, config) home instead. These tests fail if a
 // rule goes missing.
 //
-//   node --test test/repo-files-hidden.test.mjs
+//   node --test test/core/repo-files-hidden.test.mjs
 
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';

@@ -5,7 +5,7 @@
 // buttons come back for the tour and when a native call fails; taps click
 // the page's button and a held press sends one event.
 //
-//   node --test test/glass-buttons.test.mjs
+//   node --test test/phone/glass-buttons.test.mjs
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

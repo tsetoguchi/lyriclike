@@ -1,7 +1,7 @@
 // The parts of limits.js that touch no page: the sidebar's page count text
 // and the limit check, which must match the server's.
 //
-//   node --test test/limits-view.test.mjs
+//   node --test test/editor/limits-view.test.mjs
 
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';

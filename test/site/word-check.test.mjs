@@ -1,7 +1,7 @@
 // The word check that keeps the closed layer's words out of this repo: which
 // added lines it reads, which words it flags, and what it lets through.
 //
-//   node --test test/word-check.test.mjs
+//   node --test test/site/word-check.test.mjs
 
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';

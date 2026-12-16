@@ -4,7 +4,7 @@
 // reads over real words depends on what is behind it, so that is measured in
 // a browser, not here.
 //
-//   node --test test/liquid-glass.test.mjs
+//   node --test test/phone/liquid-glass.test.mjs
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

@@ -3,7 +3,7 @@
 // rhyme group under the finger washed, and washed again on the next peek.
 // The washes a finger can land on only show for a real mouse.
 //
-//   node --test test/touch-hover.test.mjs
+//   node --test test/gestures/touch-hover.test.mjs
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

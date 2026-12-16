@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { readdirSync, statSync } from 'node:fs';
 import { describe, it } from 'node:test';
-import { AREAS, ROOT, testFiles } from '../../tools/test-areas.mjs';
+import { AREAS, testFiles } from '../../tools/test-areas.mjs';
 
 const TEST = new URL('../', import.meta.url);
 
@@ -27,6 +27,5 @@ describe('test layout', () => {
     }
     const names = files.map((f) => f.split('/').pop());
     assert.equal(new Set(names).size, names.length, 'two tests share a file name');
-    assert.ok(ROOT);
   });
 });

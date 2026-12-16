@@ -3,7 +3,7 @@
 // passed. These run the real routes and the reminders Worker's run against a
 // database built from migrations/.
 //
-//   node --test test/account-deletion.test.mjs
+//   node --test test/accounts/account-deletion.test.mjs
 
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';

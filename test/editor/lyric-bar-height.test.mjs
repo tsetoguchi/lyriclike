@@ -1,7 +1,7 @@
 // The bar under the lyrics takes its height from a token, so a panel beside
 // it can line its own footer up with the bar.
 //
-//   node --test test/lyric-bar-height.test.mjs
+//   node --test test/editor/lyric-bar-height.test.mjs
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

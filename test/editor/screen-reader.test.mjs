@@ -1,7 +1,7 @@
 // What a screen reader can reach in the editor: every rhyme is a button, the
 // margins are left to the eye, and the marks they show are spoken instead.
 //
-//   node --test test/screen-reader.test.mjs
+//   node --test test/editor/screen-reader.test.mjs
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

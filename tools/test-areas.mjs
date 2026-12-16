@@ -135,8 +135,7 @@ export function pickAreas(changed, graph = testGraph()) {
     }
     const rule = PATH_RULES.find(([prefix]) => file.startsWith(prefix));
     if (rule) { rule[1].forEach((a) => picked.add(a)); why.push(`${file} → ${rule[1].join(', ')} (path rule)`); continue; }
-    if (!existsSync(join(ROOT, file))) { why.push(`${file} → nothing (deleted, no test loads it)`); continue; }
-    why.push(`${file} → everything (no test loads it, no path rule)`);
+    why.push(`${file} → everything (${existsSync(join(ROOT, file)) ? 'no test loads it' : 'deleted, so the scan can\'t see who loaded it'}, no path rule)`);
     return { areas: all, why };
   }
   return { areas: all.filter((a) => picked.has(a)), why };

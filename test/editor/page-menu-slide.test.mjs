@@ -2,7 +2,7 @@
 // can slide onto an item and let go to pick it. Letting go anywhere else
 // leaves the menu open, and a scroll before the hold opens nothing.
 //
-//   node --test test/page-menu-slide.test.mjs
+//   node --test test/editor/page-menu-slide.test.mjs
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

@@ -2,7 +2,7 @@
 // a word placed in the lyrics. These run the real slot-inputs.js,
 // panel-tabs.js and extensions.js against a small fake page.
 //
-//   node --test test/panel-hooks.test.mjs
+//   node --test test/editor/panel-hooks.test.mjs
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

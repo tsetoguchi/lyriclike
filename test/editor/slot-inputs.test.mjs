@@ -1,7 +1,7 @@
 // The checks on what an extension passes to the page slots. They touch no
 // page, so Node can run them.
 //
-//   node --test test/slot-inputs.test.mjs
+//   node --test test/editor/slot-inputs.test.mjs
 
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';

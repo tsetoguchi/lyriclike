@@ -2,7 +2,7 @@
 // the script's own small buttons. Runs the real extensions.js against a
 // small fake page.
 //
-//   node --test test/foot-action-slot.test.mjs
+//   node --test test/editor/foot-action-slot.test.mjs
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

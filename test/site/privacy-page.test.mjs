@@ -1,7 +1,7 @@
 // The privacy page has to say earlier versions of pages may be kept, and how
 // they go, before any are kept. These tests fail if an edit drops it.
 //
-//   node --test test/privacy-page.test.mjs
+//   node --test test/site/privacy-page.test.mjs
 
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';

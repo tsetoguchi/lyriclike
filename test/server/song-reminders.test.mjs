@@ -2,7 +2,7 @@
 // is due, what the email says, the daily run in the reminders Worker, and the
 // two ways to turn them off.
 //
-//   node --test test/song-reminders.test.mjs
+//   node --test test/server/song-reminders.test.mjs
 
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, it } from 'node:test';

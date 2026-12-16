@@ -1,7 +1,7 @@
 // Per-account limits on pages and people per page: what /api/me reports from
 // the site settings and the user_limits table.
 //
-//   node --test test/limits.test.mjs
+//   node --test test/server/limits.test.mjs
 
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, it } from 'node:test';

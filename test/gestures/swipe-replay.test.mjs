@@ -4,7 +4,7 @@
 // accident (a scroll, a tap, a reach, a swipe taken back) where it started.
 // The counts for each move print with the results.
 //
-//   node --test test/swipe-replay.test.mjs
+//   node --test test/gestures/swipe-replay.test.mjs
 //   node tools/swipe-tune.mjs        to try other numbers first
 
 import assert from 'node:assert/strict';

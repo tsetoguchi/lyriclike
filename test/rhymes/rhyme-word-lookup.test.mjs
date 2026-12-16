@@ -2,7 +2,7 @@
 // is not in the lyrics, never changes the lyrics, and gives the panel back
 // to the lyrics as soon as the writer picks a word there again.
 //
-//   node --test test/rhyme-word-lookup.test.mjs
+//   node --test test/rhymes/rhyme-word-lookup.test.mjs
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

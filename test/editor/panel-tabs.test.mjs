@@ -1,7 +1,7 @@
 // The word panel's list of tabs: which are added, and which one shows.
 // It touches no page, so Node can run it.
 //
-//   node --test test/panel-tabs.test.mjs
+//   node --test test/editor/panel-tabs.test.mjs
 
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';

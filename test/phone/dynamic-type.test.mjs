@@ -2,7 +2,7 @@
 // root font is the system body size from Settings; everywhere else it is
 // 17px, the default, so every step is the px it always was.
 //
-//   node --test test/dynamic-type.test.mjs
+//   node --test test/phone/dynamic-type.test.mjs
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

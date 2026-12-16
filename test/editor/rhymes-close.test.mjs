@@ -6,7 +6,7 @@
 // rhymes-close.js against a small fake page, and checks that styles.css only
 // acts on the closed state at desktop widths, so phones never change.
 //
-//   node --test test/rhymes-close.test.mjs
+//   node --test test/editor/rhymes-close.test.mjs
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

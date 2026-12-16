@@ -2,7 +2,7 @@
 // to exist, be served like the privacy page, and say how to delete and whom
 // to write to. These tests fail if an edit drops any of it.
 //
-//   node --test test/delete-account-page.test.mjs
+//   node --test test/site/delete-account-page.test.mjs
 
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';

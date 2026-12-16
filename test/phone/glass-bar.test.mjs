@@ -4,7 +4,7 @@
 // turns its taps into clicks on the page's own buttons, and gives the page's
 // bar back when told to stop or when a native call fails.
 //
-//   node --test test/glass-bar.test.mjs
+//   node --test test/phone/glass-bar.test.mjs
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

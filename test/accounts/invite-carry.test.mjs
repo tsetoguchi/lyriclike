@@ -3,7 +3,7 @@
 // it in a cookie beside its state, and the account takes it as it is made.
 // The browser's own copy arriving after still hears that it worked.
 //
-//   node --test test/invite-carry.test.mjs
+//   node --test test/accounts/invite-carry.test.mjs
 
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, it } from 'node:test';

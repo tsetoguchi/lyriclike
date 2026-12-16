@@ -2,7 +2,7 @@
 // buttons in the bar under the lyrics so a row of them reads as that bar's
 // kind. These check styles.css keeps it to the bar's own colors and shape.
 //
-//   node --test test/quiet-btn.test.mjs
+//   node --test test/phone/quiet-btn.test.mjs
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

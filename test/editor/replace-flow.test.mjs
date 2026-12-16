@@ -3,7 +3,7 @@
 // is in; nothing is sent to or applied on a page that was swapped meanwhile.
 // Fake steps log their names, so Node can run it.
 //
-//   node --test test/replace-flow.test.mjs
+//   node --test test/editor/replace-flow.test.mjs
 
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';

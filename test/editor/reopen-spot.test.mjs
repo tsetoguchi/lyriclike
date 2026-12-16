@@ -1,7 +1,7 @@
 // reopen-spot.js: coming back puts the writer at the same spot on the same
 // page, with the same tab and word, unless it has been a long time.
 //
-//   node --test test/reopen-spot.test.mjs
+//   node --test test/editor/reopen-spot.test.mjs
 
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';

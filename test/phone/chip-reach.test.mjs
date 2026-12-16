@@ -3,7 +3,7 @@
 // thumb reaches without curling down to the screen's edge, clear of the home
 // bar's swipe strip. With the keyboard up it still sits just over the keys.
 //
-//   node --test test/chip-reach.test.mjs
+//   node --test test/phone/chip-reach.test.mjs
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
