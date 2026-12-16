@@ -212,6 +212,9 @@ describe('glass buttons', () => {
     const glassRules = styles.match(/\.modal-panel:not\(#auth-panel\) \.toggle-btn[^,{]*/g) || [];
     assert.ok(glassRules.length >= 10, String(glassRules.length));
     for (const rule of glassRules) assert.match(rule, /:not\(\.invite-share\)/, rule);
+    // Plain buttons only dim on press, as the sign-in sheet's do.
+    assert.match(read('press-state.js'), /'#invite-share'/);
+    assert.match(styles, /#invite-share\.is-pressing \{\s*opacity: var\(--press-dim\)/);
   });
 
   it('the sign-in sheet\'s buttons are plain, all but its X', () => {

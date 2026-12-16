@@ -8245,7 +8245,8 @@ body.signed-in .sidebar-links {
 .account-avatar,
 .auth-body .apple-btn,
 .auth-body .google-btn,
-.auth-body .toggle-btn {
+.auth-body .toggle-btn,
+#invite-share {
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -8270,7 +8271,8 @@ body.signed-in .sidebar-links {
    and come back on letting go, as iOS's plain buttons do. */
 .auth-body .apple-btn.is-pressing,
 .auth-body .google-btn.is-pressing,
-.auth-body .toggle-btn.is-pressing {
+.auth-body .toggle-btn.is-pressing,
+#invite-share.is-pressing {
   opacity: var(--press-dim);
 }
 
