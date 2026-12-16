@@ -21,7 +21,7 @@ function makeEl(id) {
       contains: (c) => classes.has(c),
     },
     inMenu: false,
-    closest(sel) { return sel === '.account-menu' && this.inMenu ? {} : null; },
+    closest(sel) { return sel.split(',').map((one) => one.trim()).includes('.account-menu') && this.inMenu ? {} : null; },
     addEventListener(type, fn) { this.listeners[type] = fn; },
     focus() { calls.push('focus ' + id); },
   };

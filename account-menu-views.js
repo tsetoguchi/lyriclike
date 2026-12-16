@@ -19,13 +19,15 @@ const pages = [
   back: document.getElementById(backId),
 }));
 
-// page: one of pages, or null for the first page.
+// page: one of pages, or null for the first page. On a phone the menu is a
+// whole page showing every one of them (styles.css), so none is inert.
 function setPage(page) {
+  const showsAll = isMobileView();
   mainView.classList.toggle(CURRENT_CLASS, !page);
-  mainView.inert = Boolean(page);
+  mainView.inert = !showsAll && Boolean(page);
   for (const each of pages) {
     each.view.classList.toggle(CURRENT_CLASS, each === page);
-    each.view.inert = each !== page;
+    each.view.inert = !showsAll && each !== page;
   }
 }
 
@@ -49,5 +51,7 @@ for (const page of pages) {
   page.opener.addEventListener('click', () => showPage(page));
   page.back.addEventListener('click', () => showPage(null, page.opener));
 }
+MOBILE_VIEW_QUERY.addEventListener('change', () => setPage(null));
+setPage(null);
 new MutationObserver(resetOnOpen)
   .observe(accountMenu, { attributes: true, attributeFilter: ['hidden'] });

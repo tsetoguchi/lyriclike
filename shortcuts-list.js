@@ -36,7 +36,7 @@
   // Opened from the Settings menu, the menu closes first, as it does for
   // Send feedback, and focus comes back to the button that opens the menu.
   function openFromButton(e) {
-    const fromMenu = e.currentTarget.closest('.account-menu');
+    const fromMenu = e.currentTarget.closest('.account-menu, #account-menu');
     if (fromMenu && typeof root.closeAccountMenu === 'function') root.closeAccountMenu();
     open(fromMenu ? accountButton : e.currentTarget);
   }
