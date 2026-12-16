@@ -20,6 +20,10 @@
     '.rhymes-close-btn',
     '.invite-btn-panel',
     '.page-meta .toggle-btn:not(.sign-in-btn-phone)',
+    // The sign-in buttons: plain, not glass, so they only dim.
+    '.auth-body .apple-btn',
+    '.auth-body .google-btn',
+    '.auth-body .toggle-btn',
     // Glass buttons an extension marks, such as on the versions screens.
     '[data-glass-press]',
     '.rhyme-word',

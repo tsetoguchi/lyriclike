@@ -3047,7 +3047,6 @@ body:has(.coach-tour:not([hidden])) .def-popup {
     max-height: 50vh;
     border-radius: var(--radius-xl) var(--radius-xl) 0 0;
     border: none;
-    border-top: var(--hairline) solid var(--panel-rim);
     padding: var(--space-5) var(--space-4);
     padding-bottom: calc(var(--space-5) + env(safe-area-inset-bottom));
     animation: sheet-up var(--duration-flash) var(--ease-pop);
@@ -4379,13 +4378,15 @@ a.account-menu-item {
   }
 }
 
-/* On a phone, Share and Invite open as sheets from the bottom, as every app
-   the owner uses opens sharing (popup teardown, 2026-12-13), in about the
-   same time. A drag down closes them (sheet-drag.js). The sheet runs on
+/* On a phone, Share, Invite and sign-in open as sheets from the bottom, as
+   every app the owner uses opens sharing and sign-in (popup teardown,
+   2026-12-13), in about the same time. A drag down closes them (sheet-drag.js). The sheet runs on
    down behind the keyboard, as iOS sheets do, so its see-through bars show
    the sheet and not the page under it, and its padding keeps the form above
    the keyboard. A drag fades its dim's colour, not its opacity, so the
-   sheet inside stays solid. */
+   sheet inside stays solid. No line on its top edge: the dimmed page
+   already sets it apart, and a hairline thinning round the corners read
+   as a gloss (the owner asked for it gone, the meaning's sheet too). */
 @media (max-width: 768px) {
   .sheet-overlay {
     bottom: 0;
@@ -4399,7 +4400,6 @@ a.account-menu-item {
     max-height: 92%;
     overflow-y: auto;
     border: none;
-    border-top: var(--hairline) solid var(--panel-rim);
     border-radius: var(--radius-xl) var(--radius-xl) 0 0;
     box-shadow: none;
     padding-top: var(--space-4);
@@ -4717,8 +4717,11 @@ a.account-menu-item {
   color: var(--ink);
 }
 
-.modal-panel .toggle-btn.modal-confirm:not(:disabled):hover {
-  background: var(--panel-fill-strong-hover);
+/* Only with a mouse: a tap on a phone leaves :hover stuck. */
+@media (hover: hover) {
+  .modal-panel .toggle-btn.modal-confirm:not(:disabled):hover {
+    background: var(--panel-fill-strong-hover);
+  }
 }
 
 /* Losing work should look like it. */
@@ -4751,19 +4754,56 @@ a.account-menu-item {
 }
 
 /* ── Sign-in modal ──
-   The modal surface above, laid out like ChatGPT's: a centered title with no
-   header bar, then full-width buttons and fields in LyricLike's own shapes.
+   The modal surface above, laid out like ChatGPT's and Claude's: the app's
+   mark over a centred title, then full-width buttons and fields in
+   LyricLike's own shapes. On a phone it is a sheet from the bottom.
    Its views show and hide parts through the hidden attribute, which any
    display of their own would otherwise outrank. */
 #auth-panel [hidden] {
   display: none;
 }
 
+/* The app's mark over a centred title, as the big apps open sign-in. */
 .auth-heading {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
   gap: var(--space-2);
+  text-align: center;
+}
+
+/* Room on both sides for the X, so the title stays on the middle line. */
+#auth-panel #auth-title {
+  padding: 0 var(--space-8);
+  font-size: var(--text-title-2);
+}
+
+/* balance, so a two-line lead doesn't leave one word alone. */
+.auth-heading .auth-message {
+  text-wrap: balance;
+}
+
+.auth-logo {
+  width: var(--auth-logo-size);
+  height: var(--auth-logo-size);
+  margin-bottom: var(--space-2);
+  border-radius: var(--radius-lg);
+}
+
+/* The way-in buttons, the email box and Continue share one taller height. */
+#auth-panel .google-btn,
+#auth-panel .apple-btn,
+#auth-panel .modal-input,
+#auth-panel .toggle-btn.auth-submit,
+#auth-panel .toggle-btn.auth-open-mail {
+  min-height: var(--auth-control-height);
+  font-size: var(--text-body);
+}
+
+#auth-panel .google-btn,
+#auth-panel .apple-btn,
+#auth-panel .toggle-btn.auth-submit {
+  font-weight: var(--weight-semibold);
 }
 
 /* pre-line, so a tip can start its own line. */
@@ -4834,8 +4874,11 @@ a.account-menu-item {
   cursor: pointer;
 }
 
-.google-btn:hover {
-  background-image: linear-gradient(var(--ink-wash), var(--ink-wash));
+/* Only with a mouse: a tap on a phone leaves :hover stuck. */
+@media (hover: hover) {
+  .google-btn:hover {
+    background-image: linear-gradient(var(--ink-wash), var(--ink-wash));
+  }
 }
 
 /* Same size and shape as the Google button: Apple asks for a button no less
@@ -4865,8 +4908,10 @@ a.account-menu-item {
   fill: currentColor;
 }
 
-.apple-btn:hover {
-  background-image: linear-gradient(rgba(0, 0, 0, 0.08), rgba(0, 0, 0, 0.08));
+@media (hover: hover) {
+  .apple-btn:hover {
+    background-image: linear-gradient(rgba(0, 0, 0, 0.08), rgba(0, 0, 0, 0.08));
+  }
 }
 
 /* Under the Google button inside Instagram, TikTok and the like, where
@@ -6276,6 +6321,14 @@ body.sidebar-open #sidebar-scrim {
 
   body:not(.signed-in) .sidebar-capsule:has(> .sidebar-sign-in[hidden]) {
     display: none;
+  }
+
+  /* Signed out, Log in is the capsule's only button, and a ring round it
+     read as a button in a button: the ring and its inset go, and Log in
+     fills the capsule's measure itself (the owner asked for it simpler). */
+  body:not(.signed-in) .sidebar-capsule {
+    padding: 0;
+    border: 0;
   }
 
   /* The 44pt initial sits 4pt in, so its curve follows the capsule's, and
@@ -7822,19 +7875,21 @@ body.signed-in .sidebar-links {
     font-weight: var(--weight-bold);
   }
 
-  /* Log in fills the foot's capsule, 4pt in, as an amber chip. */
+  /* Log in is one solid amber pill with dark words, shaped as ChatGPT's
+     and Claude's sign-in buttons are but in our own colours, at the bar
+     capsule's size where it sits. */
   .sidebar-sign-in:not([hidden]) {
     display: flex;
     flex: 1;
     align-items: center;
     justify-content: center;
-    min-height: var(--tap-target);
-    background: var(--accent-wash);
+    min-height: calc(var(--tap-target) + 2 * (var(--space-1) + var(--hairline)));
+    background: var(--accent);
     border: 0;
     border-radius: var(--radius-pill);
-    color: var(--accent);
-    font-size: var(--text-callout);
-    font-weight: var(--weight-bold);
+    color: var(--on-accent);
+    font-size: var(--text-body);
+    font-weight: var(--weight-semibold);
   }
 
   /* Keep this page asks quietly, as a line under the verse. */
@@ -8034,8 +8089,19 @@ body.signed-in .sidebar-links {
 [data-glass-press],
 .rhyme-word,
 .lyrics-list-item,
-.sidebar-item {
+.sidebar-item,
+.auth-body .apple-btn,
+.auth-body .google-btn,
+.auth-body .toggle-btn {
   -webkit-tap-highlight-color: transparent;
+}
+
+/* The sign-in buttons are plain, not glass: under a finger they dim at once
+   and come back on letting go, as iOS's plain buttons do. */
+.auth-body .apple-btn.is-pressing,
+.auth-body .google-btn.is-pressing,
+.auth-body .toggle-btn.is-pressing {
+  opacity: var(--press-dim);
 }
 
 /* Glass grows on the press spring the moment a finger lands, and springs
@@ -8307,13 +8373,12 @@ body.signed-in .sidebar-links {
    panel they sit on is the glass. Buttons in a list or the sidebar (the
    hide button, the account pill, the rhymes sort, Show all) stay plain too:
    the owner asked for it. Each button also takes the glass press
-   (data-glass-press in index.html). The selectors match the rules they
+   (data-glass-press in index.html). The sign-in sheet's buttons stay plain,
+   all but its X: the owner asked for it. The selectors match the rules they
    replace, hover included: a tap on a phone leaves :hover stuck. */
 @media (max-width: 768px) {
-  .modal-panel .toggle-btn:not(.modal-confirm),
-  .modal-panel .google-btn,
-  .modal-panel .apple-btn,
-  .modal-panel .toggle-btn.modal-confirm,
+  .modal-panel:not(#auth-panel) .toggle-btn:not(.modal-confirm),
+  .modal-panel:not(#auth-panel) .toggle-btn.modal-confirm,
   .modal-panel .icon-btn.modal-close,
   .coach-card .coach-head .modal-close,
   .coach-next,
@@ -8327,9 +8392,7 @@ body.signed-in .sidebar-links {
   }
 
   /* A place for the edge ring. The close marks keep their own corner. */
-  .modal-panel .toggle-btn,
-  .modal-panel .google-btn,
-  .modal-panel .apple-btn,
+  .modal-panel:not(#auth-panel) .toggle-btn,
   .coach-next,
   .coach-back,
   .field-action,
@@ -8343,12 +8406,8 @@ body.signed-in .sidebar-links {
     border-radius: var(--radius-pill);
   }
 
-  .modal-panel .toggle-btn:not(.modal-confirm),
-  .modal-panel .toggle-btn:not(.modal-confirm):hover,
-  .modal-panel .google-btn,
-  .modal-panel .google-btn:hover,
-  .modal-panel .apple-btn,
-  .modal-panel .apple-btn:hover,
+  .modal-panel:not(#auth-panel) .toggle-btn:not(.modal-confirm),
+  .modal-panel:not(#auth-panel) .toggle-btn:not(.modal-confirm):hover,
   .modal-panel .icon-btn.modal-close,
   .modal-panel .icon-btn.modal-close:hover,
   .coach-card .coach-head .modal-close,
@@ -8360,8 +8419,8 @@ body.signed-in .sidebar-links {
     color: var(--glass-quiet-ink);
   }
 
-  .modal-panel .toggle-btn.modal-confirm,
-  .modal-panel .toggle-btn.modal-confirm:not(:disabled):hover,
+  .modal-panel:not(#auth-panel) .toggle-btn.modal-confirm,
+  .modal-panel:not(#auth-panel) .toggle-btn.modal-confirm:not(:disabled):hover,
   .coach-next,
   .coach-next:hover,
   .field-action.is-ready,
@@ -8373,17 +8432,15 @@ body.signed-in .sidebar-links {
 
   /* A button that deletes keeps its red words, on plain glass: iOS tints
      only the words of a destructive action. */
-  .modal-panel .toggle-btn.modal-confirm.danger-btn,
-  .modal-panel .toggle-btn.modal-confirm.danger-btn:not(:disabled):hover {
+  .modal-panel:not(#auth-panel) .toggle-btn.modal-confirm.danger-btn,
+  .modal-panel:not(#auth-panel) .toggle-btn.modal-confirm.danger-btn:not(:disabled):hover {
     background: var(--glass-sheen), var(--glass-tint-text);
     color: var(--danger);
   }
 
   /* The glass's bright edge, where ::after is free. The close marks keep
      ::after for their tap room. */
-  .modal-panel .toggle-btn::after,
-  .modal-panel .google-btn::after,
-  .modal-panel .apple-btn::after,
+  .modal-panel:not(#auth-panel) .toggle-btn::after,
   .coach-next::after,
   .coach-back::after,
   .field-action::after,

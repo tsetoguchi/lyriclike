@@ -130,13 +130,29 @@ These are all at the repo root, and all plain JSON arrays:
 ## Tests
 
 The rhyme logic and the API's access checks have tests. They need Node 22 or
-later, and nothing else installed:
+later, and the live-editing tests need `npm ci --prefix collab` first:
 
 ```
-node --test "test/*.test.mjs"
+node --test "test/**/*.test.mjs"
 ```
 
-GitHub Actions runs them on every pull request.
+Tests sit in one folder per area: `test/accounts`, `server`, `live`,
+`rhymes`, `site`, `gestures`, `phone`, `editor`, and `core` (repo-wide
+guards that always run). While working, run only the areas a change touches:
+
+```
+node tools/test-areas.mjs              # areas touched since origin/main
+node tools/test-areas.mjs rhymes live  # named areas, plus core
+node tools/test-areas.mjs --list       # show what it would run
+```
+
+It works out the areas from what each test loads, so a change to
+`rhyme-core.js` runs `rhymes` and `site`, and a change to `styles.css` runs
+most areas. Run the full suite once before opening a pull request. A new test
+goes in the folder of the area it covers; `test/core/test-layout.test.mjs`
+fails if one sits loose in `test/`.
+
+GitHub Actions runs every test on every pull request.
 
 ## License
 

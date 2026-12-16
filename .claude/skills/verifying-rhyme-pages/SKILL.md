@@ -76,7 +76,7 @@ A new folder under `rhymes/` after a rebuild is a new page. Check
 | Symptom | Cause |
 |---|---|
 | Thousands of `M rhymes/...` but an empty diff | Line endings only. See above |
-| A sitemap page is 404 on the live site | A `.gitignore` rule hides its folder. `test/sitemap-pages.test.mjs` catches this |
+| A sitemap page is 404 on the live site | A `.gitignore` rule hides its folder. `test/site/sitemap-pages.test.mjs` catches this |
 | Unknown word shows the app | `404.html` missing or moved |
 | Word in the editor but no page | It's in `tools/rhymes/page-excluded-words.json`, or a name, rare or crude word. On purpose |
 | A page folder can't be pulled on Windows | Reserved names (`con`, `nul`, `aux`...) need special handling |
