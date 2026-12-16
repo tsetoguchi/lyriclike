@@ -8173,3 +8173,11 @@ html.glass-buttons-native [data-native-glass-drawn] {
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
 }
+
+/* The sort was plain words, pulled right and up so its words lined up with
+   the bar. As Apple's glass pill it shows its whole box, so it rests in it:
+   its right edge on the search field's, and clear of the field above. */
+html.glass-buttons-native .rhyme-sort-btn {
+  margin-top: 0;
+  margin-right: 0;
+}

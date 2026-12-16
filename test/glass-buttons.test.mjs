@@ -573,6 +573,10 @@ describe('the page and the app agree', () => {
     assert.match(css, /html\.glass-buttons-native \[data-native-glass-drawn\] \{\n\s*filter: opacity\(0\) !important;/);
   });
 
+  it('lets the sort rest in its own box once Apple draws it as a pill', () => {
+    assert.match(css, /html\.glass-buttons-native \.rhyme-sort-btn \{\n\s*margin-top: 0;\n\s*margin-right: 0;/);
+  });
+
   it('turns Apple\'s held chip into the page\'s peek', () => {
     assert.match(read('rhymes-close.js'), /chip\.addEventListener\('native-glass-hold', onNativeHold\)/);
   });
