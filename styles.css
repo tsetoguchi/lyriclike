@@ -7612,19 +7612,21 @@ body.signed-in .sidebar-links {
     font-weight: var(--weight-bold);
   }
 
-  /* Log in is one amber pill, the bar capsule's size, where it sits. */
+  /* Log in is one solid amber pill with dark words, shaped as ChatGPT's
+     and Claude's sign-in buttons are but in our own colours, at the bar
+     capsule's size where it sits. */
   .sidebar-sign-in:not([hidden]) {
     display: flex;
     flex: 1;
     align-items: center;
     justify-content: center;
     min-height: calc(var(--tap-target) + 2 * (var(--space-1) + var(--hairline)));
-    background: var(--accent-wash);
+    background: var(--accent);
     border: 0;
     border-radius: var(--radius-pill);
-    color: var(--accent);
-    font-size: var(--text-callout);
-    font-weight: var(--weight-bold);
+    color: var(--on-accent);
+    font-size: var(--text-body);
+    font-weight: var(--weight-semibold);
   }
 
   /* Keep this page asks quietly, as a line under the verse. */
