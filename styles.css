@@ -8184,6 +8184,23 @@ body.signed-in .sidebar-links {
   opacity: var(--press-dim);
 }
 
+/* The account pages' buttons are plain too, and press the same way. As
+   popups (a wider screen) they keep the glass press. */
+@media (max-width: 768px) {
+  .is-page .modal-actions [data-glass-press] {
+    transition: none;
+  }
+
+  .is-page .modal-actions [data-glass-press].is-pressing {
+    scale: none;
+    opacity: var(--press-dim);
+  }
+
+  .is-page .modal-actions [data-glass-press]::before {
+    content: none;
+  }
+}
+
 /* Glass grows on the press spring the moment a finger lands, and springs
    back on letting go. Each button's own rule times its scale from these
    two, which swap when the finger lands. A bar pill swells under a
@@ -8447,18 +8464,21 @@ body.signed-in .sidebar-links {
 /* ── Phone glass: popup buttons, and the panels they sit on ──
    On the phone the buttons of popups and the tour are liquid glass, as in
    iOS 26. Glass with words takes the chip's thicker tint; the one main
-   action of a popup is amber glass with dark words, as Restore is; a close
+   action of a popup is amber glass with dark words, as Restore is (not the
+   invite's Copy: it sits in its field like Add, so it looks like Add); a close
    mark is a small glass circle. Rows in a menu, the sidebar's pages and the
    rhyme words are not buttons in this sense and stay plain: as in iOS, the
    panel they sit on is the glass. Buttons in a list or the sidebar (the
    hide button, the account pill, the rhymes sort, Show all) stay plain too:
    the owner asked for it. Each button also takes the glass press
    (data-glass-press in index.html). The sign-in sheet's buttons stay plain,
-   all but its X: the owner asked for it. The selectors match the rules they
+   all but its X: the owner asked for it. So do the buttons on the account
+   pages (Save password, Send, Delete account): only their back arrow and
+   the account page's X are glass, as the owner asked. The selectors match the rules they
    replace, hover included: a tap on a phone leaves :hover stuck. */
 @media (max-width: 768px) {
-  .modal-panel:not(#auth-panel) .toggle-btn:not(.modal-confirm),
-  .modal-panel:not(#auth-panel) .toggle-btn.modal-confirm,
+  :not(.is-page) > .modal-panel:not(#auth-panel) .toggle-btn:not(.modal-confirm),
+  :not(.is-page) > .modal-panel:not(#auth-panel) .toggle-btn.modal-confirm,
   .modal-panel .icon-btn.modal-close,
   .coach-card .coach-head .modal-close,
   .coach-next,
@@ -8472,7 +8492,7 @@ body.signed-in .sidebar-links {
   }
 
   /* A place for the edge ring. The close marks keep their own corner. */
-  .modal-panel:not(#auth-panel) .toggle-btn,
+  :not(.is-page) > .modal-panel:not(#auth-panel) .toggle-btn,
   .coach-next,
   .coach-back,
   .field-action,
@@ -8486,25 +8506,32 @@ body.signed-in .sidebar-links {
     border-radius: var(--radius-pill);
   }
 
-  .modal-panel:not(#auth-panel) .toggle-btn:not(.modal-confirm),
-  .modal-panel:not(#auth-panel) .toggle-btn:not(.modal-confirm):hover,
+  :not(.is-page) > .modal-panel:not(#auth-panel) .toggle-btn:not(.modal-confirm),
+  :not(.is-page) > .modal-panel:not(#auth-panel) .toggle-btn:not(.modal-confirm):hover,
   .modal-panel .icon-btn.modal-close,
   .modal-panel .icon-btn.modal-close:hover,
   .coach-card .coach-head .modal-close,
   .coach-card .coach-head .modal-close:hover,
   .coach-back,
   .coach-back:hover,
-  .field-action:not(.is-ready) {
+  .field-action:not(.is-ready),
+  #invite-copy,
+  #invite-copy:hover {
     background: var(--glass-sheen), var(--glass-tint-text);
     color: var(--glass-quiet-ink);
   }
 
-  .modal-panel:not(#auth-panel) .toggle-btn.modal-confirm,
-  .modal-panel:not(#auth-panel) .toggle-btn.modal-confirm:not(:disabled):hover,
+  /* Copy is always ready, and that look's rim would set it apart from Add. */
+  #invite-copy {
+    border-color: var(--glass-line);
+  }
+
+  :not(.is-page) > .modal-panel:not(#auth-panel) .toggle-btn.modal-confirm,
+  :not(.is-page) > .modal-panel:not(#auth-panel) .toggle-btn.modal-confirm:not(:disabled):hover,
   .coach-next,
   .coach-next:hover,
-  .field-action.is-ready,
-  .field-action.is-ready:hover,
+  .field-action.is-ready:not(#invite-copy),
+  .field-action.is-ready:not(#invite-copy):hover,
   .page-meta .sign-in-btn-phone:not([hidden]) {
     background: var(--glass-sheen), var(--glass-prominent);
     color: var(--on-accent);
@@ -8512,15 +8539,15 @@ body.signed-in .sidebar-links {
 
   /* A button that deletes keeps its red words, on plain glass: iOS tints
      only the words of a destructive action. */
-  .modal-panel:not(#auth-panel) .toggle-btn.modal-confirm.danger-btn,
-  .modal-panel:not(#auth-panel) .toggle-btn.modal-confirm.danger-btn:not(:disabled):hover {
+  :not(.is-page) > .modal-panel:not(#auth-panel) .toggle-btn.modal-confirm.danger-btn,
+  :not(.is-page) > .modal-panel:not(#auth-panel) .toggle-btn.modal-confirm.danger-btn:not(:disabled):hover {
     background: var(--glass-sheen), var(--glass-tint-text);
     color: var(--danger);
   }
 
   /* The glass's bright edge, where ::after is free. The close marks keep
      ::after for their tap room. */
-  .modal-panel:not(#auth-panel) .toggle-btn::after,
+  :not(.is-page) > .modal-panel:not(#auth-panel) .toggle-btn::after,
   .coach-next::after,
   .coach-back::after,
   .field-action::after,

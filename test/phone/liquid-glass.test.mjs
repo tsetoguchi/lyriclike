@@ -246,6 +246,38 @@ describe('glass buttons', () => {
     }
   });
 
+  // A rule's own selectors, past any @media or @supports it opens with.
+  const selectorsOf = (rule) => {
+    const head = rule.slice(0, rule.lastIndexOf('{'));
+    return head.slice(head.lastIndexOf('{') + 1).split(',');
+  };
+
+  // The owner asked: on the account pages only the back arrow and the X are
+  // glass. Every popup button rule skips a box shown as a page.
+  it('the account pages\' buttons are plain, all but the back arrow', () => {
+    const glassRules = styles.split('}').filter((rule) => /--glass-(line|tint|prominent|edge|sheen|blur)/.test(rule));
+    for (const rule of glassRules) {
+      for (const sel of selectorsOf(rule)) {
+        if (sel.includes('.modal-panel') && sel.includes('toggle-btn')) {
+          assert.match(sel, /:not\(\.is-page\) > \.modal-panel/, sel.trim());
+        }
+      }
+    }
+    assert.match(styles, /\.is-page \.modal-actions \[data-glass-press\]\.is-pressing \{\s*scale: none;\s*opacity: var\(--press-dim\);/);
+    assert.match(styles, /\.account-subpage-back \{[^}]*--glass-tint-text/);
+  });
+
+  // The owner asked: the invite's Copy is not amber; it looks like Add.
+  it('the invite\'s Copy is quiet glass, never amber', () => {
+    const amber = styles.split('}').filter((rule) => /--glass-prominent/.test(rule));
+    for (const rule of amber) {
+      for (const sel of selectorsOf(rule)) {
+        if (sel.includes('.field-action')) assert.match(sel, /:not\(#invite-copy\)/, sel.trim());
+      }
+    }
+    assert.match(styles, /#invite-copy,\s*#invite-copy:hover \{\s*background: var\(--glass-sheen\), var\(--glass-tint-text\);/);
+  });
+
   // The owner asked for the sidebar's hide button to stay plain.
   it('the sidebar hide button is not glass', () => {
     const tag = read('index.html').match(/<button id="sidebar-close-btn"[^>]*>/);

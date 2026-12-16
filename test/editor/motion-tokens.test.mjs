@@ -165,4 +165,16 @@ describe('motion token ranges', () => {
       assert.match(readFileSync(new URL(path, ROOT), 'utf8'), /slideFold\(\{/, `${path} folds with slideFold`);
     }
   });
+
+  // The owner asked for Show all to move like the rest: it opens the rest of
+  // a group on the same slide as a group opening, by how much it grew.
+  it('Show all slides open like a group does', () => {
+    const app = readFileSync(new URL('app.js', ROOT), 'utf8');
+    const start = app.indexOf('function showAllWords(');
+    assert.ok(start > 0, 'missing showAllWords');
+    const body = app.slice(start, app.indexOf('\n}\n', start));
+    assert.match(body, /isMotionReduced\(\)/);
+    assert.match(body, /playGroupRoll\(group, grown, true\)/);
+    assert.match(app, /showAllWords\(showMoreBtn, /);
+  });
 });
