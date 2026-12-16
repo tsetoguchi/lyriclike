@@ -6060,6 +6060,14 @@ body.sidebar-open #sidebar-scrim {
     display: none;
   }
 
+  /* Signed out, Log in is the capsule's only button, and a ring round it
+     read as a button in a button: the ring and its inset go, and Log in
+     fills the capsule's measure itself (the owner asked for it simpler). */
+  body:not(.signed-in) .sidebar-capsule {
+    padding: 0;
+    border: 0;
+  }
+
   /* The 44pt initial sits 4pt in, so its curve follows the capsule's, and
      the name starts 12pt after it. The hover wash takes the capsule's shape. */
   .sidebar-capsule .sidebar-account-slot .account-avatar {
@@ -7604,13 +7612,13 @@ body.signed-in .sidebar-links {
     font-weight: var(--weight-bold);
   }
 
-  /* Log in fills the foot's capsule, 4pt in, as an amber chip. */
+  /* Log in is one amber pill, the bar capsule's size, where it sits. */
   .sidebar-sign-in:not([hidden]) {
     display: flex;
     flex: 1;
     align-items: center;
     justify-content: center;
-    min-height: var(--tap-target);
+    min-height: calc(var(--tap-target) + 2 * (var(--space-1) + var(--hairline)));
     background: var(--accent-wash);
     border: 0;
     border-radius: var(--radius-pill);
