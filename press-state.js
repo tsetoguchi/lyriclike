@@ -25,6 +25,8 @@
     '.auth-body .google-btn',
     '.auth-body .toggle-btn',
     '#invite-share',
+    '#dialog-actions .toggle-btn',
+    '#share-leave',
     // Glass buttons an extension marks, such as on the versions screens.
     '[data-glass-press]',
     '.rhyme-word',
