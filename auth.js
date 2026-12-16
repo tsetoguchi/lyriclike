@@ -218,8 +218,8 @@ function drawAccountInitial(user) {
 }
 
 // The account page's top: the account's circle drawn big, its name, and the
-// address it signed in with.
-function drawAccountPageWho(who) {
+// address it signed in with. account-photo.js calls it again after a new photo.
+function drawAccountPageWho(who = accountWho(window.currentUser)) {
   const avatar = document.getElementById('account-page-avatar');
   const initial = document.getElementById('account-initial');
   avatar.replaceChildren(...[...initial.childNodes].map((node) => node.cloneNode(true)));

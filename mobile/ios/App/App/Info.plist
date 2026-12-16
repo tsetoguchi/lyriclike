@@ -77,5 +77,9 @@
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>LyricLike uses the camera when you take a new account photo.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>LyricLike uses your photos when you pick a new account photo.</string>
 </dict>
 </plist>
