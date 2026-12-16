@@ -4116,9 +4116,9 @@ a.account-menu-item {
   }
 }
 
-/* On a phone, Share and Invite open as sheets from the bottom, as every app
-   the owner uses opens sharing (popup teardown, 2026-12-13), in about the
-   same time. A drag down closes them (sheet-drag.js). The sheet runs on
+/* On a phone, Share, Invite and sign-in open as sheets from the bottom, as
+   every app the owner uses opens sharing and sign-in (popup teardown,
+   2026-12-13), in about the same time. A drag down closes them (sheet-drag.js). The sheet runs on
    down behind the keyboard, as iOS sheets do, so its see-through bars show
    the sheet and not the page under it, and its padding keeps the form above
    the keyboard. A drag fades its dim's colour, not its opacity, so the
@@ -4488,19 +4488,56 @@ a.account-menu-item {
 }
 
 /* ── Sign-in modal ──
-   The modal surface above, laid out like ChatGPT's: a centered title with no
-   header bar, then full-width buttons and fields in LyricLike's own shapes.
+   The modal surface above, laid out like ChatGPT's and Claude's: the app's
+   mark over a centred title, then full-width buttons and fields in
+   LyricLike's own shapes. On a phone it is a sheet from the bottom.
    Its views show and hide parts through the hidden attribute, which any
    display of their own would otherwise outrank. */
 #auth-panel [hidden] {
   display: none;
 }
 
+/* The app's mark over a centred title, as the big apps open sign-in. */
 .auth-heading {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
   gap: var(--space-2);
+  text-align: center;
+}
+
+/* Room on both sides for the X, so the title stays on the middle line. */
+#auth-panel #auth-title {
+  padding: 0 var(--space-8);
+  font-size: var(--text-title-2);
+}
+
+/* balance, so a two-line lead doesn't leave one word alone. */
+.auth-heading .auth-message {
+  text-wrap: balance;
+}
+
+.auth-logo {
+  width: var(--auth-logo-size);
+  height: var(--auth-logo-size);
+  margin-bottom: var(--space-2);
+  border-radius: var(--radius-lg);
+}
+
+/* The way-in buttons, the email box and Continue share one taller height. */
+#auth-panel .google-btn,
+#auth-panel .apple-btn,
+#auth-panel .modal-input,
+#auth-panel .toggle-btn.auth-submit,
+#auth-panel .toggle-btn.auth-open-mail {
+  min-height: var(--auth-control-height);
+  font-size: var(--text-body);
+}
+
+#auth-panel .google-btn,
+#auth-panel .apple-btn,
+#auth-panel .toggle-btn.auth-submit {
+  font-weight: var(--weight-semibold);
 }
 
 /* pre-line, so a tip can start its own line. */

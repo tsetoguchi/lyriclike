@@ -301,6 +301,11 @@
   /* The smallest a control should be under a fingertip. */
   --tap-target: 44px;
 
+  /* The sign-in sheet: its app mark, and its buttons and email box, a step
+     taller than a tap target, as the big apps' sign-in sheets are. */
+  --auth-logo-size: 48px;
+  --auth-control-height: 52px;
+
   /* The tick beside the chosen item in a short menu. */
   --check-size: 14px;
   --check-mask: url("assets/check.svg");
