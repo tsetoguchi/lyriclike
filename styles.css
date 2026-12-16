@@ -700,13 +700,18 @@ header .nav-icon circle {
   display: none;
 }
 
-/* Leave, for a co-writer, sits on the left; Done or Share sits on the right. */
-.share-actions #share-done,
+/* Leave, for a co-writer, sits on the left; Share sits on the right. */
 .share-actions #share-submit {
   margin-left: auto;
 }
 
 .share-actions [hidden] {
+  display: none;
+}
+
+/* The sheet closes by its X, a tap outside or a swipe down, as Apple's do,
+   so with no Leave to offer the row has nothing and takes no room. */
+.share-actions:not(:has(> :not([hidden]))) {
   display: none;
 }
 

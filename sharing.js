@@ -430,7 +430,6 @@
   form.addEventListener('submit', sharePage);
   emailInput.addEventListener('input', updateActions);
   byId('share-leave').addEventListener('click', leavePage);
-  byId('share-done').addEventListener('click', closeShareDialog);
   byId('share-close').addEventListener('click', closeShareDialog);
   overlay.addEventListener('click', event => { if (event.target === overlay) closeShareDialog(); });
   overlay.addEventListener('keydown', event => {
