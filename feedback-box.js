@@ -3,8 +3,11 @@
 // once it has gone.
 const FEEDBACK_URL = '/api/feedback';
 const FOCUS_DELAY_MS = 50;
-// The overlay's fade out in styles.css, waited out before it is hidden.
+// The overlay's fade out in styles.css, waited out before it is hidden; as
+// a page over the phone's account page it slides out instead.
 const CLOSE_FADE_TOKEN = '--duration-base';
+const PAGE_SLIDE_TOKEN = '--duration-slow';
+const PAGE_CLASS = 'is-page';
 const HTTP_TOO_MANY_REQUESTS = 429;
 const SEND_LABEL = 'Send';
 const SENDING_LABEL = 'Sending…';
@@ -19,6 +22,7 @@ const input = document.getElementById('feedback-input');
 const sendButton = document.getElementById('feedback-send');
 const errorBox = document.getElementById('feedback-error');
 const sentView = document.getElementById('feedback-sent');
+const menuRow = document.getElementById('account-feedback-btn');
 
 let isSending = false;
 
@@ -40,9 +44,11 @@ function isFeedbackOpen() {
 }
 
 // A draft that wasn't sent is kept for the next time the box opens. On a
-// phone the box also opens from the account menu, which closes under it.
+// phone the box also opens from the account page, as a page over it
+// (account-subpage.js).
 function openFeedbackBox() {
-  if (window.closeAccountMenu) window.closeAccountMenu();
+  const asPage = Boolean(window.AccountSubpage) && window.AccountSubpage.shape(overlay);
+  if (!asPage && window.closeAccountMenu) window.closeAccountMenu();
   showForm();
   overlay.hidden = false;
   overlay.classList.add('open');
@@ -51,7 +57,15 @@ function openFeedbackBox() {
 
 export function closeFeedbackBox() {
   overlay.classList.remove('open');
-  setTimeout(() => { if (!isFeedbackOpen()) overlay.hidden = true; }, readMotionMs(CLOSE_FADE_TOKEN));
+  const token = overlay.classList.contains(PAGE_CLASS) ? PAGE_SLIDE_TOKEN : CLOSE_FADE_TOKEN;
+  setTimeout(() => { if (!isFeedbackOpen()) overlay.hidden = true; }, readMotionMs(token));
+}
+
+// Leaving the page puts focus back on the account page's row.
+function leaveFeedbackBox() {
+  const wasPage = overlay.classList.contains(PAGE_CLASS);
+  closeFeedbackBox();
+  if (wasPage && menuRow) menuRow.focus({ preventScroll: true });
 }
 
 async function errorMessageFor(response) {
@@ -113,7 +127,8 @@ for (const button of document.querySelectorAll('[data-feedback-open]')) {
   button.addEventListener('click', openFeedbackBox);
 }
 document.getElementById('feedback-cancel').addEventListener('click', closeFeedbackBox);
-document.getElementById('feedback-done').addEventListener('click', closeFeedbackBox);
+document.getElementById('feedback-done').addEventListener('click', leaveFeedbackBox);
+document.getElementById('feedback-page-back').addEventListener('click', leaveFeedbackBox);
 input.addEventListener('input', updateSendButton);
 form.addEventListener('submit', sendFeedback);
 overlay.addEventListener('click', closeOnScrimOrEscape);

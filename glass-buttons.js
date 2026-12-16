@@ -46,6 +46,11 @@
   const TOUR_ID = 'coach-tour';
   // The phone's account page works the same way: only its X is Apple's.
   const ACCOUNT_PAGE_ID = 'account-menu';
+  // A page opened over the account page (account-subpage.js) covers the X:
+  // while one is open or sliding, Apple draws nothing, and its back arrow is
+  // the page's own.
+  const SUBPAGE_SELECTOR = '.is-page';
+  const SUBPAGE_OPEN_CLASS = 'open';
   // While the sidebar is open and still, the buttons in it are Apple's and
   // the rest fade out under it.
   const SIDEBAR_ID = 'sidebar';
@@ -431,6 +436,12 @@
       return page && !page.hidden && isMobile() && page.parentElement === document.body ? page : null;
     }
 
+    // The pages over the account page that are open or still sliding out.
+    function shownSubpages() {
+      return Array.from(document.querySelectorAll(SUBPAGE_SELECTOR)).filter((element) =>
+        element.classList.contains(SUBPAGE_OPEN_CLASS) || isSliding(element));
+    }
+
     function sidebarIsOpen() {
       return Boolean(document.body && document.body.classList.contains(SIDEBAR_OPEN_CLASS));
     }
@@ -728,13 +739,16 @@
       // show, once it stops sliding.
       const holder = page || (sidebarOpen ? document.getElementById(SIDEBAR_ID) : null);
       const holderSliding = isSliding(holder);
-      const active = (element) => ready && !holderSliding
+      const subpages = page ? shownSubpages() : [];
+      const covered = subpages.length > 0;
+      const subpageSliding = subpages.some(isSliding);
+      const active = (element) => ready && !holderSliding && !covered
         && (!sidebarOpen || (Boolean(holder) && holder.contains(element)));
       const result = look(active, tour || page);
       send(result);
       // Neither a view transition's end nor a slide's changes anything a
       // watch sees, so the looks go on through them.
-      if (result.changing || viewSliding || holderSliding) schedule();
+      if (result.changing || viewSliding || holderSliding || subpageSliding) schedule();
     }
 
     function schedule() {
