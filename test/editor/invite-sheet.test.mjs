@@ -149,6 +149,17 @@ describe('Invite on a computer', () => {
     assert.deepEqual(page.copied, [LINK]);
   });
 
+  it('goes back to Copy after two quick copies', async t => {
+    const page = await loadPage({ isPhone: false });
+    await page.elements['invite-btn-panel'].fire('click');
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    await page.elements['invite-copy'].fire('click');
+    await page.elements['invite-copy'].fire('click');
+    assert.equal(page.elements['invite-copy'].textContent, 'Copied');
+    t.mock.timers.tick(2000);
+    assert.equal(page.elements['invite-copy'].textContent, 'Copy');
+  });
+
   it('keeps Copy on a phone that has no share sheet', async () => {
     const page = await loadPage({ isPhone: true, share: null });
     await page.elements['invite-btn'].fire('click');

@@ -17,6 +17,7 @@ import { detectInAppBrowser } from './in-app-browser.js';
   const CODE_PATTERN = /^[0-9a-f]{10}$/;
   const COPIED_LABEL_MS = 2000;
   const COPY_LABEL = 'Copy';
+  const SHARE_LABEL = 'Share';
   // What the phone's share sheet shows above the link. Only a title and the
   // link go: iPhone Messages has dropped the link when text came with it.
   const SHARE_TITLE = 'Join me on LyricLike';
@@ -331,7 +332,7 @@ import { detectInAppBrowser } from './in-app-browser.js';
   // Copy when the share sheet failed.
   async function copyInviteLink() {
     const button = shareButton.hidden ? copyButton : shareButton;
-    const label = button.textContent;
+    const label = button === copyButton ? COPY_LABEL : SHARE_LABEL;
     try {
       await navigator.clipboard.writeText(linkInput.value);
       button.textContent = COPIED_LABEL;
