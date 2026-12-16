@@ -71,6 +71,7 @@ async function openView({ view = 'check-email', email = OTHER_EMAIL, platform = 
     fetch: async () => ({ ok: true, json: async () => ({ password: true }) }),
     setTimeout: () => 0,
     clearTimeout: () => {},
+    isMobileView: () => false,
     NativeShell: { platform, isNative },
     navigator: { userAgent, maxTouchPoints: touchPoints },
     trackEvent: () => {},

@@ -862,8 +862,11 @@
     showView(VIEWS[settings.view] ? settings.view : VIEW.START, settings.message);
     overlay.hidden = false;
     overlay.classList.add('open');
-    // Focus once the panel is on its way in, so iOS raises the keyboard for it.
-    setTimeout(focusFirstField, FOCUS_DELAY_MS);
+    // Focus once the panel is on its way in. Not on a phone: there it opens
+    // as a sheet, and a keyboard rising during the slide would push the
+    // sheet's top up with it. A tap on the box brings the keyboard, as in
+    // Share.
+    if (!isMobileView()) setTimeout(focusFirstField, FOCUS_DELAY_MS);
   }
 
   function closeAuthModal() {

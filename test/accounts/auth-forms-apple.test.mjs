@@ -80,6 +80,7 @@ async function openModal({ platform, fetch }) {
     fetch,
     setTimeout: () => 0,
     clearTimeout: () => {},
+    isMobileView: () => false,
     NativeShell: { platform, isNative: platform !== 'web' },
     trackEvent: () => {},
     showUser: () => {},

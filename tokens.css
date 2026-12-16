@@ -122,6 +122,9 @@
      block).
      The hold is the one the scripts wait (they read --duration-hold). */
   --duration-hold: 350ms;
+  /* A plain (not glass) button under a finger dims, as iOS's plain
+     buttons do. */
+  --press-dim: 0.7;
   --glass-grow-icon: 1.2;
   --glass-grow-word: 1.12;
   --glass-grow-item: 1.06;
@@ -300,6 +303,11 @@
 
   /* The smallest a control should be under a fingertip. */
   --tap-target: 44px;
+
+  /* The sign-in sheet: its app mark, and its buttons and email box, a step
+     taller than a tap target, as the big apps' sign-in sheets are. */
+  --auth-logo-size: 48px;
+  --auth-control-height: 52px;
 
   /* The tick beside the chosen item in a short menu. */
   --check-size: 14px;
