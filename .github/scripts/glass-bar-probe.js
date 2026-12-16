@@ -197,6 +197,9 @@
     byId('notebook-btn').click();
     await wait(REVEAL_MS);
     await post(`LOG|still signed in: ${document.body.classList.contains('signed-in')}`);
+    window.showUser({ id: 'probe', email: 'rita.owens@example.com', name: 'Rita Owens' });
+    await wait(REVEAL_MS);
+    await post(`LOG|signed in again: ${document.body.classList.contains('signed-in')}`);
     await shot('account-pill');
     showPageCopies(true);
     await shot('account-pill-check');
