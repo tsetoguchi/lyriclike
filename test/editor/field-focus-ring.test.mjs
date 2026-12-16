@@ -12,7 +12,8 @@ describe('field focus ring', () => {
       const at = css.indexOf('\n' + selector + ' {');
       assert.ok(at >= 0, selector + ' rule missing');
       const rule = css.slice(at, css.indexOf('}', at));
-      assert.match(rule, /outline: 2px solid var\(--accent-border\);/);
+      assert.match(rule, /outline: 2px solid var\(--border-focus\);/);
+      assert.doesNotMatch(rule, /--accent/, "a chosen field is grey, not amber (owner asked)");
       assert.doesNotMatch(rule, /box-shadow/);
     });
   }

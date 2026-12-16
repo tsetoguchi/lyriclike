@@ -1456,7 +1456,8 @@ header .nav-icon circle {
    rows and heading below glide over them, so each takes the sidebar's solid
    colour at once (a row's hover fade would leave it see-through for the
    first frames); the open page lays its wash over it, as a stuck header
-   does. */
+   does. The wash is an inset shadow, not a gradient: the first gradient
+   the graphics chip draws stalls the first fold for about 100ms. */
 #lyrics-list-items.is-sliding > * {
   position: relative;
   z-index: 1;
@@ -1465,7 +1466,7 @@ header .nav-icon circle {
 }
 
 #lyrics-list-items.is-sliding > .lyrics-list-item.active {
-  background-image: linear-gradient(var(--ink-wash-strong), var(--ink-wash-strong));
+  box-shadow: inset 0 0 0 100vmax var(--ink-wash-strong);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -4642,10 +4643,11 @@ a.account-menu-item {
 /* The ring is an outline, not a box-shadow: the email field takes focus as
    the log in popup grows open, and a shadow ring there held that frame for
    about 120ms in Chrome. An outline draws the same 2px ring for almost
-   nothing. */
+   nothing. It is grey, as the rhyme lookup's is, not amber: the owner
+   asked that a chosen field not light up in the accent. */
 .modal-input:focus {
   background: var(--panel-field);
-  outline: 2px solid var(--accent-border);
+  outline: 2px solid var(--border-focus);
   outline-offset: 0;
 }
 
@@ -4686,7 +4688,7 @@ a.account-menu-item {
 
 .field-with-action:has(> .modal-input:focus) {
   background: var(--panel-field);
-  outline: 2px solid var(--accent-border);
+  outline: 2px solid var(--border-focus);
   outline-offset: 0;
 }
 
@@ -8276,6 +8278,23 @@ body.signed-in .sidebar-links {
   opacity: var(--press-dim);
 }
 
+/* The account pages' buttons are plain too, and press the same way. As
+   popups (a wider screen) they keep the glass press. */
+@media (max-width: 768px) {
+  .is-page .modal-actions [data-glass-press] {
+    transition: none;
+  }
+
+  .is-page .modal-actions [data-glass-press].is-pressing {
+    scale: none;
+    opacity: var(--press-dim);
+  }
+
+  .is-page .modal-actions [data-glass-press]::before {
+    content: none;
+  }
+}
+
 /* Glass grows on the press spring the moment a finger lands, and springs
    back on letting go. Each button's own rule times its scale from these
    two, which swap when the finger lands. A bar pill swells under a
@@ -8539,19 +8558,22 @@ body.signed-in .sidebar-links {
 /* ── Phone glass: popup buttons, and the panels they sit on ──
    On the phone the buttons of popups and the tour are liquid glass, as in
    iOS 26. Glass with words takes the chip's thicker tint; the one main
-   action of a popup is amber glass with dark words, as Restore is; a close
+   action of a popup is amber glass with dark words, as Restore is (not the
+   invite's Copy: it sits in its field like Add, so it looks like Add); a close
    mark is a small glass circle. Rows in a menu, the sidebar's pages and the
    rhyme words are not buttons in this sense and stay plain: as in iOS, the
    panel they sit on is the glass. Buttons in a list or the sidebar (the
    hide button, the account pill, the rhymes sort, Show all) stay plain too:
    the owner asked for it. Each button also takes the glass press
    (data-glass-press in index.html). The sign-in sheet's buttons stay plain,
-   all but its X: the owner asked for it. So does Invite's Share, a plain
+   all but its X: the owner asked for it. So do the buttons on the account
+   pages (Save password, Send, Delete account): only their back arrow and
+   the account page's X are glass, as the owner asked. So does Invite's Share, a plain
    button as the sheet's one action (the owner asked for it). The selectors match the rules they
    replace, hover included: a tap on a phone leaves :hover stuck. */
 @media (max-width: 768px) {
-  .modal-panel:not(#auth-panel) .toggle-btn:not(.invite-share):not(.modal-confirm),
-  .modal-panel:not(#auth-panel) .toggle-btn:not(.invite-share).modal-confirm,
+  :not(.is-page) > .modal-panel:not(#auth-panel) .toggle-btn:not(.invite-share):not(.modal-confirm),
+  :not(.is-page) > .modal-panel:not(#auth-panel) .toggle-btn:not(.invite-share).modal-confirm,
   .modal-panel .icon-btn.modal-close,
   .coach-card .coach-head .modal-close,
   .coach-next,
@@ -8565,7 +8587,7 @@ body.signed-in .sidebar-links {
   }
 
   /* A place for the edge ring. The close marks keep their own corner. */
-  .modal-panel:not(#auth-panel) .toggle-btn:not(.invite-share),
+  :not(.is-page) > .modal-panel:not(#auth-panel) .toggle-btn:not(.invite-share),
   .coach-next,
   .coach-back,
   .field-action,
@@ -8579,25 +8601,41 @@ body.signed-in .sidebar-links {
     border-radius: var(--radius-pill);
   }
 
-  .modal-panel:not(#auth-panel) .toggle-btn:not(.invite-share):not(.modal-confirm),
-  .modal-panel:not(#auth-panel) .toggle-btn:not(.invite-share):not(.modal-confirm):hover,
+  :not(.is-page) > .modal-panel:not(#auth-panel) .toggle-btn:not(.invite-share):not(.modal-confirm),
+  :not(.is-page) > .modal-panel:not(#auth-panel) .toggle-btn:not(.invite-share):not(.modal-confirm):hover,
   .modal-panel .icon-btn.modal-close,
   .modal-panel .icon-btn.modal-close:hover,
   .coach-card .coach-head .modal-close,
   .coach-card .coach-head .modal-close:hover,
   .coach-back,
   .coach-back:hover,
-  .field-action:not(.is-ready) {
+  .field-action:not(.is-ready),
+  #invite-copy,
+  #invite-copy:hover {
     background: var(--glass-sheen), var(--glass-tint-text);
     color: var(--glass-quiet-ink);
   }
 
-  .modal-panel:not(#auth-panel) .toggle-btn:not(.invite-share).modal-confirm,
-  .modal-panel:not(#auth-panel) .toggle-btn:not(.invite-share).modal-confirm:not(:disabled):hover,
+  /* A field with its button inside (Share's Add, Invite's Copy) is a
+     capsule, as iOS 26's fields are, and so is its glass button, like every
+     other glass button here. The button sits the same gap from the top,
+     bottom and right edge, so the two curves run side by side. */
+  .modal-field.field-with-action,
+  .field-action {
+    border-radius: var(--radius-pill);
+  }
+
+  /* Copy is always ready, and that look's rim would set it apart from Add. */
+  #invite-copy {
+    border-color: var(--glass-line);
+  }
+
+  :not(.is-page) > .modal-panel:not(#auth-panel) .toggle-btn:not(.invite-share).modal-confirm,
+  :not(.is-page) > .modal-panel:not(#auth-panel) .toggle-btn:not(.invite-share).modal-confirm:not(:disabled):hover,
   .coach-next,
   .coach-next:hover,
-  .field-action.is-ready,
-  .field-action.is-ready:hover,
+  .field-action.is-ready:not(#invite-copy),
+  .field-action.is-ready:not(#invite-copy):hover,
   .page-meta .sign-in-btn-phone:not([hidden]) {
     background: var(--glass-sheen), var(--glass-prominent);
     color: var(--on-accent);
@@ -8605,15 +8643,15 @@ body.signed-in .sidebar-links {
 
   /* A button that deletes keeps its red words, on plain glass: iOS tints
      only the words of a destructive action. */
-  .modal-panel:not(#auth-panel) .toggle-btn:not(.invite-share).modal-confirm.danger-btn,
-  .modal-panel:not(#auth-panel) .toggle-btn:not(.invite-share).modal-confirm.danger-btn:not(:disabled):hover {
+  :not(.is-page) > .modal-panel:not(#auth-panel) .toggle-btn:not(.invite-share).modal-confirm.danger-btn,
+  :not(.is-page) > .modal-panel:not(#auth-panel) .toggle-btn:not(.invite-share).modal-confirm.danger-btn:not(:disabled):hover {
     background: var(--glass-sheen), var(--glass-tint-text);
     color: var(--danger);
   }
 
   /* The glass's bright edge, where ::after is free. The close marks keep
      ::after for their tap room. */
-  .modal-panel:not(#auth-panel) .toggle-btn:not(.invite-share)::after,
+  :not(.is-page) > .modal-panel:not(#auth-panel) .toggle-btn:not(.invite-share)::after,
   .coach-next::after,
   .coach-back::after,
   .field-action::after,
@@ -8698,13 +8736,18 @@ html.glass-buttons-native .coach-next[data-native-glass-drawn] {
 }
 
 @media (max-width: 768px) {
+  /* As a popup the box stops above the keyboard. As a page it must reach
+     the bottom of the screen, or the account page shows through below it
+     while the keyboard goes away. The keyboard's room goes inside instead,
+     so a field can still scroll up above it. */
   :is(#password-overlay, #feedback-overlay, #delete-overlay).is-page {
     display: block;
+    bottom: 0;
     z-index: var(--z-dialog);
     padding:
       calc(env(safe-area-inset-top) + var(--space-2))
       calc(env(safe-area-inset-right) + var(--space-4))
-      calc(env(safe-area-inset-bottom) + var(--space-8))
+      calc(env(safe-area-inset-bottom) + var(--space-8) + var(--keyboard-inset, 0px))
       calc(env(safe-area-inset-left) + var(--space-4));
     overscroll-behavior: contain;
     background: var(--paper);
@@ -8715,6 +8758,13 @@ html.glass-buttons-native .coach-next[data-native-glass-drawn] {
     transition:
       transform var(--duration-slow) var(--ease-glide),
       visibility 0s var(--duration-slow);
+  }
+
+  /* The page runs on behind the keyboard, so a field down there still counts
+     as in view. Its margin keeps the keyboard's room, so being scrolled to
+     it brings it up above the keyboard. */
+  .is-page :is(input, textarea) {
+    scroll-margin-bottom: calc(var(--keyboard-inset, 0px) + var(--space-4));
   }
 
   :is(#password-overlay, #feedback-overlay, #delete-overlay).is-page[hidden] {

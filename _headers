@@ -138,6 +138,12 @@
 /preview-swipe.js
   Cache-Control: no-cache
 
+/page-swipe.js
+  Cache-Control: no-cache
+
+/page-bounce.js
+  Cache-Control: no-cache
+
 /sheet-drag.js
   Cache-Control: no-cache
 

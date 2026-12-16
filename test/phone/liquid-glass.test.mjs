@@ -259,6 +259,57 @@ describe('glass buttons', () => {
     }
   });
 
+  // A rule's own selectors, past any @media or @supports it opens with.
+  const selectorsOf = (rule) => {
+    const head = rule.slice(0, rule.lastIndexOf('{'));
+    return head.slice(head.lastIndexOf('{') + 1).split(',');
+  };
+
+  // The owner asked: on the account pages only the back arrow and the X are
+  // glass. Every popup button rule skips a box shown as a page.
+  it('the account pages\' buttons are plain, all but the back arrow', () => {
+    const glassRules = styles.split('}').filter((rule) => /--glass-(line|tint|prominent|edge|sheen|blur)/.test(rule));
+    for (const rule of glassRules) {
+      for (const sel of selectorsOf(rule)) {
+        if (sel.includes('.modal-panel') && sel.includes('toggle-btn')) {
+          assert.match(sel, /:not\(\.is-page\) > \.modal-panel/, sel.trim());
+        }
+      }
+    }
+    assert.match(styles, /\.is-page \.modal-actions \[data-glass-press\]\.is-pressing \{\s*scale: none;\s*opacity: var\(--press-dim\);/);
+    assert.match(styles, /\.account-subpage-back \{[^}]*--glass-tint-text/);
+  });
+
+  // The owner asked: the invite's Copy is not amber; it looks like Add.
+  it('the invite\'s Copy is quiet glass, never amber', () => {
+    const amber = styles.split('}').filter((rule) => /--glass-prominent/.test(rule));
+    for (const rule of amber) {
+      for (const sel of selectorsOf(rule)) {
+        if (sel.includes('.field-action')) assert.match(sel, /:not\(#invite-copy\)/, sel.trim());
+      }
+    }
+    assert.match(styles, /#invite-copy,\s*#invite-copy:hover \{\s*background: var\(--glass-sheen\), var\(--glass-tint-text\);/);
+  });
+
+  // The owner asked why these were boxes: on the phone the field with a
+  // button inside, and its button, are capsules like the other glass.
+  it('Share\'s and Invite\'s fields and their buttons are capsules on the phone', () => {
+    assert.match(styles, /\.modal-field\.field-with-action,\s*\.field-action \{\s*border-radius: var\(--radius-pill\);/);
+    const phone = styles.indexOf('.modal-field.field-with-action,\n  .field-action {');
+    const block = styles.lastIndexOf('@media (max-width: 768px)', phone);
+    assert.ok(block > 0 && !styles.slice(block, phone).includes('\n}\n'), 'the capsules are for the phone only');
+  });
+
+  // Send feedback's Send, like every button on the account pages, is plain.
+  it('Send on the feedback page is plain', () => {
+    const html = read('index.html');
+    const overlay = html.indexOf('id="feedback-overlay"');
+    const panel = html.indexOf('id="feedback-panel"', overlay);
+    assert.ok(overlay > 0 && panel > overlay, 'the feedback panel sits right in its overlay');
+    assert.match(html, /id="feedback-send" class="toggle-btn modal-confirm"/);
+    assert.doesNotMatch(styles, /#feedback-send[^{]*\{[^}]*--glass/);
+  });
+
   // The owner asked for the sidebar's hide button to stay plain.
   it('the sidebar hide button is not glass', () => {
     const tag = read('index.html').match(/<button id="sidebar-close-btn"[^>]*>/);
