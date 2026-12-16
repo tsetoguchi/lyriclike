@@ -245,7 +245,7 @@ public class GlassBar: CAPPlugin, CAPBridgedPlugin {
     private func apply(on: JSObject, dark: Bool) {
         let style: UIUserInterfaceStyle = dark ? .dark : .light
         for (id, entry) in switchItems {
-            applyOn(entry, (on[id] as? Bool) ?? false, style: style)
+            applyOn(entry, (on[id] as? Bool) ?? false, id: id, style: style)
         }
         container?.overrideUserInterfaceStyle = style
     }
@@ -258,10 +258,11 @@ public class GlassBar: CAPPlugin, CAPBridgedPlugin {
     private func applyOn(
         _ entry: (item: UIBarButtonItem, image: UIImage, on: UIImage),
         _ isOn: Bool,
+        id: String,
         style: UIUserInterfaceStyle
     ) {
         let item = entry.item
-        let image = isOn ? entry.on : offImage(entry.image, style: style)
+        let image = isOn ? entry.on : offImage(entry.image, id: id, style: style)
         if item.image !== image {
             item.image = image
         }
@@ -276,8 +277,8 @@ public class GlassBar: CAPPlugin, CAPBridgedPlugin {
     // One off icon per theme, made once each.
     private var offImages: [String: UIImage] = [:]
 
-    private func offImage(_ image: UIImage, style: UIUserInterfaceStyle) -> UIImage {
-        let key = "\(ObjectIdentifier(image).hashValue)-\(style.rawValue)"
+    private func offImage(_ image: UIImage, id: String, style: UIUserInterfaceStyle) -> UIImage {
+        let key = "\(id)-\(style.rawValue)"
         if let made = offImages[key] { return made }
         let ink = UIColor.label.resolvedColor(with: UITraitCollection(userInterfaceStyle: style))
         let made = image.withTintColor(ink, renderingMode: .alwaysOriginal)
