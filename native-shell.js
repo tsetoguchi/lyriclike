@@ -58,6 +58,10 @@
   // A tap on the GlassBar plugin's bar, with the id of the button tapped.
   const GLASS_BAR_TAP_EVENT = 'glassBarTap';
   const GLASS_BAR_PLATFORM = 'ios';
+  // A tap or a held press on one of Apple's copies of the page's floating
+  // buttons (glass-buttons.js), with the id of the button.
+  const GLASS_BUTTON_TAP_EVENT = 'glassButtonTap';
+  const GLASS_BUTTON_HOLD_EVENT = 'glassButtonHold';
 
   function isSameSite(url, pageUrl) {
     return url.protocol === pageUrl.protocol && url.host === pageUrl.host;
@@ -380,6 +384,27 @@
     };
   }
 
+  // Apple's glass copies of the page's floating buttons, from the same
+  // plugin (glass-buttons.js decides what they show), or null where there
+  // are none. A failed check reads as unavailable, so the page keeps its own.
+  function makeGlassButtons(plugin, platform) {
+    if (!plugin || platform !== GLASS_BAR_PLATFORM) return null;
+    const listen = (name, handler) => {
+      Promise.resolve()
+        .then(() => plugin.addListener(name, handler))
+        .catch(() => {});
+    };
+    return {
+      available: () => Promise.resolve()
+        .then(() => plugin.available())
+        .then((answer) => Boolean(answer && answer.available), () => false),
+      set: (state) => plugin.setButtons(state).then(() => {}),
+      clear: () => plugin.clearButtons().then(() => {}),
+      onTap: (handler) => listen(GLASS_BUTTON_TAP_EVENT, (event) => handler(event && event.id)),
+      onHold: (handler) => listen(GLASS_BUTTON_HOLD_EVENT, (event) => handler(event && event.id, event && event.phase)),
+    };
+  }
+
   // WebKit has no media query for Reduce Transparency, so the app asks iOS
   // and marks the page; tokens.css turns the glass solid under the mark. It
   // follows the switch while the app is open. A build without the plugin
@@ -439,6 +464,7 @@
       openLiveSocket: path => openLiveSocket(path, context),
       appStore: makeAppStore(globalThis.Capacitor.Plugins.AppStore, platform),
       glassBar: makeGlassBar(globalThis.Capacitor.Plugins.GlassBar, platform),
+      glassButtons: makeGlassButtons(globalThis.Capacitor.Plugins.GlassBar, platform),
       // Read from the phone before the launch logo lifts. The webview's own
       // storage can be cleared by the system, so this is the one sign that a
       // person who looks new has been here and signed in (quiet-start.js).
@@ -477,6 +503,7 @@
       openLiveSocket: () => closedSocket(),
       appStore: null,
       glassBar: null,
+      glassButtons: null,
     };
   }
 
@@ -495,7 +522,7 @@
     API_ORIGIN, toApiUrl, externalTargetFor, createTokenStore, createApiFetch, rememberSession,
     startGoogleSignIn, finishGoogleSignIn, startAppleSignIn, openLiveSocket, pageLinkHash,
     inviteLinkCode, openInviteLink,
-    followReduceTransparency, makeGlassBar,
+    followReduceTransparency, makeGlassBar, makeGlassButtons,
   };
   if (typeof module === 'object' && module.exports) {
     module.exports = NativeShell;
@@ -505,7 +532,7 @@
   else {
     root.NativeShell = {
       isNative: false, platform: 'web', siteOrigin: globalThis.location.origin,
-      appStore: null, glassBar: null,
+      appStore: null, glassBar: null, glassButtons: null,
     };
   }
 })(this);

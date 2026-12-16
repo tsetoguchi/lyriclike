@@ -272,6 +272,21 @@
     event.stopImmediatePropagation();
   }
 
+  // In the iOS app Apple draws the chip (glass-buttons.js) and has the
+  // finger, so its hold arrives as one event: start when it has been held
+  // long enough, end when the finger lifts. Apple's own tap stays a click.
+  function onNativeHold(event) {
+    const phase = event.detail && event.detail.phase;
+    if (phase === 'start') {
+      if (!root.isMobileView() || isDismissing) return;
+      clearTimeout(press && press.timer);
+      press = { x: 0, y: 0, isPeeking: false };
+      startPeek();
+    } else if (phase === 'end') {
+      endPress(event);
+    }
+  }
+
   closeBtn.addEventListener('click', () => closeFromPanel('x'));
   panel.addEventListener('click', handleBlankTap);
   chip.addEventListener('click', onChipClick, true);
@@ -279,6 +294,7 @@
   chip.addEventListener('pointerdown', onChipPointerDown);
   chip.addEventListener('pointermove', onChipPointerMove);
   chip.addEventListener('pointercancel', onChipPointerCancel);
+  chip.addEventListener('native-glass-hold', onNativeHold);
   // A held press peeks here, not the system's menu.
   chip.addEventListener('contextmenu', (event) => {
     if (press) event.preventDefault();

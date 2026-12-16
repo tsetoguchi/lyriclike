@@ -4,15 +4,18 @@ import UIKit
 import WebKit
 
 private let TAP_EVENT = "glassBarTap"
+private let BUTTON_TAP_EVENT = "glassButtonTap"
+private let BUTTON_HOLD_EVENT = "glassButtonHold"
 // Apple's toolbar melts its items away when they are removed; the bar is
 // hidden once that has played.
 private let HIDE_AFTER_MELT: TimeInterval = 0.4
 // Below this priority a toolbar's own height wins; 44 is only a fallback.
 private let FALLBACK_HEIGHT_PRIORITY = UILayoutPriority(200)
 // A switch that is on: the brand amber (tokens.css --accent), with its icon
-// in the ink that sits on amber (--on-accent).
-private let AMBER = UIColor(red: 233 / 255, green: 180 / 255, blue: 95 / 255, alpha: 1)
-private let AMBER_INK = UIColor(red: 20 / 255, green: 25 / 255, blue: 34 / 255, alpha: 1)
+// in the ink that sits on amber (--on-accent). Log in's glass (Buttons.swift)
+// takes the same amber.
+let AMBER = UIColor(red: 233 / 255, green: 180 / 255, blue: 95 / 255, alpha: 1)
+let AMBER_INK = UIColor(red: 20 / 255, green: 25 / 255, blue: 34 / 255, alpha: 1)
 // Apple lightens a selected item's tint in dark mode: the brand amber showed
 // as #ffce7b in the simulator. Asking for this darker amber there lands near
 // the brand one; light mode shows the tint as given.
@@ -32,6 +35,8 @@ public class GlassBar: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "show", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "update", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "hide", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "setButtons", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "clearButtons", returnType: CAPPluginReturnPromise),
     ]
 
     private struct Item {
@@ -57,6 +62,9 @@ public class GlassBar: CAPPlugin, CAPBridgedPlugin {
     // Counts hides, so a melt that finishes after a new show leaves it alone.
     private var hideCount = 0
     private var loadingWatch: NSKeyValueObservation?
+    // Apple's copies of the page's floating buttons (Buttons.swift), made on
+    // first use. Kept untyped, since the type needs iOS 26.
+    private var buttonLayer: AnyObject?
 
     override public func load() {
         watchPageLoads()
@@ -68,7 +76,10 @@ public class GlassBar: CAPPlugin, CAPBridgedPlugin {
         guard loadingWatch == nil, let webView = bridge?.webView else { return }
         loadingWatch = webView.observe(\.isLoading, options: [.new]) { [weak self] webView, _ in
             guard webView.isLoading else { return }
-            DispatchQueue.main.async { self?.hideBar(animated: false) }
+            DispatchQueue.main.async {
+                self?.hideBar(animated: false)
+                self?.clearButtonLayer()
+            }
         }
     }
 
@@ -115,6 +126,56 @@ public class GlassBar: CAPPlugin, CAPBridgedPlugin {
         DispatchQueue.main.async {
             self.hideBar(animated: true)
             call.resolve()
+        }
+    }
+
+    // The page's floating buttons, drawn by Apple (glass-buttons.js says
+    // where each is, what it says and how clear it is). Icons come once each,
+    // as PNGs, by key.
+    @objc func setButtons(_ call: CAPPluginCall) {
+        guard #available(iOS 26, *) else {
+            call.reject("Glass buttons need iOS 26")
+            return
+        }
+        let dark = call.getBool("dark") ?? true
+        let specs = (call.getArray("buttons", JSObject.self) ?? []).compactMap(GlassButtonSpec.init(json:))
+        let images = GlassButtonSpec.images(from: call.getObject("images") ?? [:])
+        DispatchQueue.main.async {
+            guard let view = self.bridge?.viewController?.view else {
+                call.reject("The buttons have no view to sit on")
+                return
+            }
+            self.watchPageLoads()
+            let layer = (self.buttonLayer as? GlassButtonLayer) ?? self.makeButtonLayer()
+            layer.attach(to: view)
+            layer.apply(specs, images: images, dark: dark)
+            call.resolve()
+        }
+    }
+
+    @objc func clearButtons(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            self.clearButtonLayer()
+            call.resolve()
+        }
+    }
+
+    @available(iOS 26, *)
+    private func makeButtonLayer() -> GlassButtonLayer {
+        let layer = GlassButtonLayer()
+        layer.onTap = { [weak self] id in
+            self?.notifyListeners(BUTTON_TAP_EVENT, data: ["id": id])
+        }
+        layer.onHold = { [weak self] id, phase in
+            self?.notifyListeners(BUTTON_HOLD_EVENT, data: ["id": id, "phase": phase])
+        }
+        buttonLayer = layer
+        return layer
+    }
+
+    private func clearButtonLayer() {
+        if #available(iOS 26, *) {
+            (buttonLayer as? GlassButtonLayer)?.clear()
         }
     }
 

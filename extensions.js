@@ -288,6 +288,8 @@
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'toggle-btn tip-btn tip-pill page-action-btn';
+    // In the iOS app Apple draws the phone row's copy (glass-buttons.js).
+    button.setAttribute('data-native-glass', '');
     button.setAttribute('aria-label', label);
     button.innerHTML = icon;
     const svg = button.querySelector('svg');
