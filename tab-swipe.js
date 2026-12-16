@@ -87,6 +87,7 @@
     // The tabs are out of sight under a preview or a side panel, and each
     // has its own swipe back (preview-swipe.js).
     if (window.PreviewSwipe && window.PreviewSwipe.isActive()) return true;
+    if (window.PageSwipe && window.PageSwipe.isActive()) return true;
     if (mainEl.classList.contains('has-side-panel')) return true;
     return Boolean(window.isCoachTourOpen && window.isCoachTourOpen());
   }
