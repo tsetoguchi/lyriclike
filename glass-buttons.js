@@ -171,12 +171,13 @@
   // A button inside a pinned box (the page's head, which scrolls with the
   // words) is drawn where the box rests. The box's parent stays put as the
   // box scrolls or slides, so the gap between their tops is how far it has
-  // gone. Never past the rest the other way: pulled down at the top, the
-  // copy stays, as Invite in the corner does.
+  // gone, up or down. Pulled down at the top, the gap is below zero and
+  // takes the copy back to its rest, as Invite in the corner stays. A copy
+  // that followed the pull would count as moving and blink out until still.
   function pinShift(element) {
     const pin = element.closest(`[${PIN_MARK}]`);
     if (!pin || !pin.parentElement) return 0;
-    return Math.max(0, pin.parentElement.getBoundingClientRect().top - pin.getBoundingClientRect().top);
+    return pin.parentElement.getBoundingClientRect().top - pin.getBoundingClientRect().top;
   }
 
   // Where Apple draws the button, in the screen's points: the page's box,
