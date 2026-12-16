@@ -190,7 +190,7 @@ describe('glass buttons', () => {
   it('every phone popup and corner button takes the glass press', () => {
     const html = read('index.html');
     const tags = [...html.matchAll(/<(?:button|a)\b[^>]*>/g)].map((m) => m[0]);
-    const plain = ['auth-apple', 'auth-google', 'auth-submit', 'auth-open-mail'];
+    const plain = ['auth-apple', 'auth-google', 'auth-submit', 'auth-open-mail', 'invite-share'];
     const byClass = tags
       .filter((tag) => /class="[^"]*\b(modal-confirm|modal-close|google-btn|apple-btn)\b/.test(tag))
       .filter((tag) => !plain.some((id) => tag.includes(`id="${id}"`)));
@@ -202,6 +202,16 @@ describe('glass buttons', () => {
       assert.ok(tag, 'a listed button is missing');
       assert.match(tag, /data-glass-press="(word|icon|wide)"/, tag);
     }
+  });
+
+  it("Invite's Share button is plain, not glass", () => {
+    const html = read('index.html');
+    const tag = html.match(/<button\b[^>]*id="invite-share"[^>]*>/);
+    assert.ok(tag, 'missing #invite-share');
+    assert.doesNotMatch(tag[0], /data-glass-press|data-native-glass/, tag[0]);
+    const glassRules = styles.match(/\.modal-panel:not\(#auth-panel\) \.toggle-btn[^,{]*/g) || [];
+    assert.ok(glassRules.length >= 10, String(glassRules.length));
+    for (const rule of glassRules) assert.match(rule, /:not\(\.invite-share\)/, rule);
   });
 
   it('the sign-in sheet\'s buttons are plain, all but its X', () => {
