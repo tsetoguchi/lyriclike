@@ -41,6 +41,7 @@
   // While these slide whole screens, Apple's copies fade out rather than
   // trail the page.
   const BODY_HIDING = ['is-tab-swiping', 'sidebar-open', 'sidebar-dragging'];
+  const VIEW_TRANSITION_SELECTOR = ':active-view-transition';
   const MAIN_HIDING = ['is-side-panel-swiping', 'is-side-panel-settling', 'is-preview-swiping', 'is-preview-settling'];
   const WATCHED_ATTRIBUTES = ['class', 'hidden', 'style', 'open', 'inert', 'data-theme', 'aria-label', MARK];
   const TRIGGER_EVENTS = [
@@ -361,6 +362,19 @@
         || hasAny(main && main.classList, MAIN_HIDING);
     }
 
+    // A screen pushed with a view transition, as the versions screens are:
+    // the page shows a picture of the slide while its buttons already rest
+    // at the end, so Apple's copies wait it out. A WebKit that doesn't know
+    // the selector has no view transitions.
+    function isViewTransitionRunning() {
+      if (typeof html.matches !== 'function') return false;
+      try {
+        return html.matches(VIEW_TRANSITION_SELECTOR);
+      } catch {
+        return false;
+      }
+    }
+
     function isZoomed() {
       const viewport = window.visualViewport;
       return Boolean(viewport) && Math.abs(viewport.scale - 1) > 0.01;
@@ -596,10 +610,14 @@
       if (!running || document.hidden) return;
       const pageShowsOwn = !isMobile() || isTourOpen();
       if (html.classList.contains(NATIVE_CLASS) === pageShowsOwn) html.classList.toggle(NATIVE_CLASS, !pageShowsOwn);
-      const active = !pageShowsOwn && !isScreenSliding() && !isZoomed();
+      const viewSliding = isViewTransitionRunning();
+      const active = !pageShowsOwn && !viewSliding && !isScreenSliding() && !isZoomed();
       const result = look(active);
       send(result);
-      if (result.changing) schedule();
+      // A view transition's end changes nothing a watch sees, so the looks go
+      // on through it. The other slides end with a class change, which the
+      // watch sees; the sidebar's class stays on while it is open.
+      if (result.changing || viewSliding) schedule();
     }
 
     function schedule() {

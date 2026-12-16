@@ -216,6 +216,7 @@ function makePage() {
       for (const callback of due) callback();
       await new Promise((resolve) => setImmediate(resolve));
     },
+    framesWaiting: () => frames.length,
     last: () => sent[sent.length - 1],
     spec: (id) => sent[sent.length - 1].buttons.find((button) => button.id === id),
   };
@@ -356,6 +357,39 @@ describe('drawing the buttons', () => {
     await page.controller.start();
     await page.settle();
     assert.ok(page.last().buttons.every((button) => button.alpha === 0));
+  });
+
+  it('fades every copy out while a view transition slides a screen, and back after', async () => {
+    const page = withSvgCopies(makePage());
+    let sliding = false;
+    page.html.matches = (selector) => selector === ':active-view-transition' && sliding;
+    await page.controller.start();
+    await page.settle();
+    sliding = true;
+    await page.oneLook();
+    assert.equal(page.spec('rhymes-chip').alpha, 0);
+    sliding = false;
+    await page.settle();
+    assert.equal(page.spec('rhymes-chip').alpha, 1, 'the looks went on until the slide ended');
+  });
+
+  it('stops looking once the sidebar rests open', async () => {
+    const page = withSvgCopies(makePage());
+    await page.controller.start();
+    await page.settle();
+    page.body.classList.add('sidebar-open');
+    await page.oneLook();
+    await page.settle();
+    assert.equal(page.spec('rhymes-chip').alpha, 0);
+    assert.equal(page.framesWaiting(), 0, 'no look is waiting on the next frame');
+  });
+
+  it('reads no view transition where WebKit doesn\'t know the selector', async () => {
+    const page = withSvgCopies(makePage());
+    page.html.matches = () => { throw new SyntaxError('unknown selector'); };
+    await page.controller.start();
+    await page.settle();
+    assert.equal(page.spec('rhymes-chip').alpha, 1);
   });
 
   it('gives the page its own buttons while the tour is open', async () => {
