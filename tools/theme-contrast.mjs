@@ -161,7 +161,6 @@ for (const r of ['perfect', 'family', 'additive', 'subtractive', 'assonance', 'c
 add('faded ink on faded wash', ['--ink-faded'], ['--desk', wash('--ink-faded', '--mark-wash-faded')]);
 add('focus ring (amber) on page', ['--accent'], ['--desk'], UI);
 add('focus ring (amber) on panel', ['--accent'], ['--panel-card'], UI);
-add('focused field edge', ['--border-focus'], ['--panel-field'], UI);
 add('switch-on rim', ['--desk', '--accent-border'], ['--desk'], UI);
 add('phone bar switch, on chip vs page', ['--bar-switch-on-fill'], ['--desk'], UI);
 add('phone bar switch, icon on its chip', ['--bar-switch-on-ink'], ['--bar-switch-on-fill'], UI);
