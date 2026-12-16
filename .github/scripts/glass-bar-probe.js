@@ -185,6 +185,9 @@
 
     // Signed in, the sidebar's account pill is Apple's, and it opens the
     // account page, where only the X is Apple's.
+    // The notebook would ask the server for pages, hear "not signed in" and
+    // sign the probe out again, so it stays shut.
+    window.openNotebook = null;
     window.showUser({ id: 'probe', email: 'rita.owens@example.com', name: 'Rita Owens' });
     await wait(STEP_MS);
     byId('notebook-btn').click();
