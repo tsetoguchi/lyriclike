@@ -188,16 +188,15 @@
     // The notebook would ask the server for pages, hear "not signed in" and
     // sign the probe out again, so it stays shut.
     window.openNotebook = null;
-    const probeUser = { id: 'probe', email: 'rita.owens@example.com', name: 'Rita Owens' };
-    window.showUser(probeUser);
-    await wait(REVEAL_MS);
-    // A check that was already on its way can answer "signed out" after the
-    // first call; the second one sticks.
-    window.showUser(probeUser);
+    // The server really has no session here, so a check that answers
+    // "signed out" (the extension's own) would sign the probe out again.
+    window.showSignIn = () => {};
+    window.showUser({ id: 'probe', email: 'rita.owens@example.com', name: 'Rita Owens' });
     await wait(STEP_MS);
     await post(`LOG|signed in: ${document.body.classList.contains('signed-in')}`);
     byId('notebook-btn').click();
     await wait(REVEAL_MS);
+    await post(`LOG|still signed in: ${document.body.classList.contains('signed-in')}`);
     await shot('account-pill');
     showPageCopies(true);
     await shot('account-pill-check');
