@@ -22,7 +22,7 @@ const SPRING_SOURCE = readFileSync(new URL('../../spring.js', import.meta.url), 
 const SHEET_SOURCE = readFileSync(new URL('../../sheet-drag.js', import.meta.url), 'utf8');
 // The finger's side every swipe shares.
 const SWIPE_SOURCE = readFileSync(new URL('../../swipe.js', import.meta.url), 'utf8');
-const SWIPE_FILES = ['swipe.js', 'sidebar-swipe.js', 'tab-swipe.js', 'preview-swipe.js', 'sheet-drag.js', 'page-swipe.js'];
+const SWIPE_FILES = ['swipe.js', 'sidebar-swipe.js', 'tab-swipe.js', 'preview-swipe.js', 'sheet-drag.js', 'page-swipe.js', 'page-bounce.js'];
 
 const SIDEBAR_WIDTH = 300;
 const SHEET_HEIGHT = 300;

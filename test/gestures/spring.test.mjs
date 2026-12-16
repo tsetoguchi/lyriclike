@@ -11,7 +11,7 @@ import { describe, it } from 'node:test';
 import vm from 'node:vm';
 
 const read = path => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
-const SWIPES = ['sidebar-swipe.js', 'tab-swipe.js', 'sheet-drag.js', 'page-swipe.js'];
+const SWIPES = ['sidebar-swipe.js', 'tab-swipe.js', 'sheet-drag.js', 'page-swipe.js', 'page-bounce.js'];
 const FINGER_SWIPES = [...SWIPES, 'preview-swipe.js'];
 
 describe('one spring for every swipe', () => {

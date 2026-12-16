@@ -95,7 +95,7 @@ describe('motion tokens in scripts', () => {
   // step) stays in spring.js: no one tunes it.
   it('names no touch or spring number of its own', () => {
     const TOUCH_SCRIPTS = [
-      'spring.js', 'sidebar-swipe.js', 'tab-swipe.js', 'sheet-drag.js', 'preview-swipe.js', 'page-swipe.js',
+      'spring.js', 'sidebar-swipe.js', 'tab-swipe.js', 'sheet-drag.js', 'preview-swipe.js', 'page-swipe.js', 'page-bounce.js',
       'press-state.js', 'switch-name-hold.js', 'page-menu.js', 'rhymes-close.js', 'quiet-start.js',
     ];
     const feel = /const [A-Z_]*(HOLD|SLOP|EDGE(?!_GAP)|FLICK|SHARE|GIVE|SHIFT|RATIO|BAND|RESPONSE|STIFFNESS|WINDOW|PAUSE|TOLERANCE)[A-Z_]* = [\d.(]/;
