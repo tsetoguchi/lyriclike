@@ -327,15 +327,20 @@ import { detectInAppBrowser } from './in-app-browser.js';
     returnFocusTo = null;
   }
 
+  // Says Copied on whichever button shows: on a phone, Share stands in for
+  // Copy when the share sheet failed.
   async function copyInviteLink() {
+    const button = shareButton.hidden ? copyButton : shareButton;
+    const label = button.textContent;
     try {
       await navigator.clipboard.writeText(linkInput.value);
-      copyButton.textContent = COPIED_LABEL;
-      setTimeout(() => { copyButton.textContent = COPY_LABEL; }, COPIED_LABEL_MS);
+      button.textContent = COPIED_LABEL;
+      setTimeout(() => { button.textContent = label; }, COPIED_LABEL_MS);
       window.trackEvent(EVENT.COPY);
     } catch {
-      // Selected instead, for copying by hand.
-      linkInput.focus();
+      // Shown and selected instead, for copying by hand.
+      linkField.hidden = false;
+      linkInput.focus({ preventScroll: true });
       linkInput.select();
     }
   }

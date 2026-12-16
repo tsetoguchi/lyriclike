@@ -120,6 +120,15 @@ describe('Invite on a phone', () => {
     await page.elements['invite-btn'].fire('click');
     await page.elements['invite-share'].fire('click');
     assert.deepEqual(page.copied, [LINK]);
+    assert.equal(page.elements['invite-share'].textContent, 'Copied');
+  });
+
+  it('shows the link to copy by hand when copying fails too', async () => {
+    const page = await loadPage({ isPhone: true, share: async () => { throw new TypeError('no'); } });
+    globalThis.navigator.clipboard.writeText = async () => { throw new Error('denied'); };
+    await page.elements['invite-btn'].fire('click');
+    await page.elements['invite-share'].fire('click');
+    assert.equal(page.elements['invite-field'].hidden, false);
   });
 
   it('shows one mark per friend who can join, filled for those who did', async () => {
