@@ -280,19 +280,20 @@
       </div>
     </div>
     <div class="resize-handle" id="resize-handle"></div>
-    <div class="rhymes-panel" id="rhymes-panel">
+    <div class="rhymes-panel" id="rhymes-panel" data-native-glass-zone>
       <div class="panel-tabs" id="panel-tabs" role="tablist" hidden></div>
       <form class="rhyme-lookup" id="rhyme-lookup-form" role="search">
         <input id="rhyme-lookup" class="panel-field" type="search" placeholder="Look up any word"
                aria-label="Look up any word" enterkeyhint="search" autocomplete="off"
                autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="40">
       </form>
-      <button type="button" id="rhymes-close-btn" class="rhymes-close-btn" aria-label="Close rhymes"
+      <button type="button" id="rhymes-close-btn" class="rhymes-close-btn" data-native-glass aria-label="Close rhymes"
               title="Close rhymes" aria-controls="rhymes-panel"><svg viewBox="0 0 24 24" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg></button>
       <div class="selected-word-bar">
         <span class="word" id="selected-word"></span>
         <div class="rhyme-sort" id="rhyme-sort">
           <button type="button" class="rhyme-sort-btn" id="rhyme-sort-btn"
+                  data-native-glass data-native-glass-menu="rhyme-sort-menu"
                   aria-haspopup="menu" aria-expanded="false" aria-controls="rhyme-sort-menu"
                   aria-label="Sort rhymes"><span class="rhyme-sort-label"
                   id="rhyme-sort-label">Closest</span><svg class="sort-icon" viewBox="0 0 24 24"
@@ -415,14 +416,14 @@
       <div class="coach-head">
         <p id="coach-title" class="coach-title"></p>
         <button type="button" id="coach-skip" class="icon-btn modal-close"
-                aria-label="Skip the tour" data-glass-press="icon">&#x2715;</button>
+                aria-label="Skip the tour" data-glass-press="icon" data-native-glass>&#x2715;</button>
       </div>
       <p id="coach-text" class="coach-text" aria-live="polite"></p>
       <div class="coach-actions">
         <span class="coach-steps" aria-hidden="true"></span>
         <span class="coach-count visually-hidden"></span>
-        <button type="button" id="coach-back" class="coach-back" data-glass-press="word">Back</button>
-        <button type="button" id="coach-next" class="coach-next" data-glass-press="word">Next</button>
+        <button type="button" id="coach-back" class="coach-back" data-glass-press="word" data-native-glass>Back</button>
+        <button type="button" id="coach-next" class="coach-next" data-glass-press="word" data-native-glass>Next</button>
       </div>
     </div>
   </div>
@@ -447,7 +448,7 @@
           <ul id="share-people" class="share-people"></ul>
         </div>
       </div>
-      <div class="modal-actions share-actions">
+      <div class="modal-actions share-actions" id="share-actions" hidden>
         <button type="button" id="share-leave" class="toggle-btn tip-btn" hidden data-glass-press="word">
           <svg class="tip-btn-icon" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M4.2 20.9A2 2 0 0 0 6 22h12a2 2 0 0 0 2-2V8a2.4 2.4 0 0 0-.7-1.7l-3.6-3.6A2.4 2.4 0 0 0 14 2H6a2 2 0 0 0-2 2v3.1"/>
@@ -455,7 +456,6 @@
             <path d="M5 11l-3 3 3 3M2 14h10"/>
           </svg><span class="tip-btn-label">Leave this page</span>
         </button>
-        <button type="button" id="share-done" class="toggle-btn" data-glass-press="word">Done</button>
       </div>
     </div>
   </div>
@@ -472,9 +472,6 @@
           <button type="button" id="invite-copy" class="field-action is-ready" data-glass-press="word">Copy</button>
         </div>
         <p id="invite-progress" class="invite-progress" role="status"></p>
-      </div>
-      <div class="modal-actions">
-        <button type="button" id="invite-done" class="toggle-btn" data-glass-press="word">Done</button>
       </div>
     </div>
   </div>

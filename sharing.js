@@ -209,6 +209,7 @@
     showResult('');
     setInviteFormHidden(true);
     setHidden('share-leave', true);
+    setHidden('share-actions', true);
     setHidden('share-people-block', true);
     byId('share-people').innerHTML = '';
     const loaded = loadPeople();
@@ -305,6 +306,9 @@
     // An editor's dialog is headed "People on …" already.
     setHidden('share-people-label', !isOwner);
     setHidden('share-leave', isOwner);
+    // The row holds only Leave: the sheet closes by its X, a tap outside or
+    // a swipe down, as Apple's do.
+    setHidden('share-actions', isOwner);
     setHidden('share-people-block', data.people.length === 0);
 
     const myEmail = window.currentUser ? String(window.currentUser.email || '').toLowerCase() : '';
@@ -430,7 +434,6 @@
   form.addEventListener('submit', sharePage);
   emailInput.addEventListener('input', updateActions);
   byId('share-leave').addEventListener('click', leavePage);
-  byId('share-done').addEventListener('click', closeShareDialog);
   byId('share-close').addEventListener('click', closeShareDialog);
   overlay.addEventListener('click', event => { if (event.target === overlay) closeShareDialog(); });
   overlay.addEventListener('keydown', event => {

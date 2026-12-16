@@ -216,6 +216,7 @@ function makePage() {
       for (const callback of due) callback();
       await new Promise((resolve) => setImmediate(resolve));
     },
+    framesWaiting: () => frames.length,
     last: () => sent[sent.length - 1],
     spec: (id) => sent[sent.length - 1].buttons.find((button) => button.id === id),
   };
@@ -358,13 +359,59 @@ describe('drawing the buttons', () => {
     assert.ok(page.last().buttons.every((button) => button.alpha === 0));
   });
 
-  it('gives the page its own buttons while the tour is open', async () => {
+  it('fades every copy out while a view transition slides a screen, and back after', async () => {
     const page = withSvgCopies(makePage());
-    page.tour.hidden = false;
+    let sliding = false;
+    page.html.matches = (selector) => selector === ':active-view-transition' && sliding;
     await page.controller.start();
     await page.settle();
-    assert.equal(page.html.classList.contains(GlassButtons.NATIVE_CLASS), false);
-    assert.ok(page.last().buttons.every((button) => button.alpha === 0));
+    sliding = true;
+    await page.oneLook();
+    assert.equal(page.spec('rhymes-chip').alpha, 0);
+    sliding = false;
+    await page.settle();
+    assert.equal(page.spec('rhymes-chip').alpha, 1, 'the looks went on until the slide ended');
+  });
+
+  it('stops looking once the sidebar rests open', async () => {
+    const page = withSvgCopies(makePage());
+    await page.controller.start();
+    await page.settle();
+    page.body.classList.add('sidebar-open');
+    await page.oneLook();
+    await page.settle();
+    assert.equal(page.spec('rhymes-chip').alpha, 0);
+    assert.equal(page.framesWaiting(), 0, 'no look is waiting on the next frame');
+  });
+
+  it('reads no view transition where WebKit doesn\'t know the selector', async () => {
+    const page = withSvgCopies(makePage());
+    page.html.matches = () => { throw new SyntaxError('unknown selector'); };
+    await page.controller.start();
+    await page.settle();
+    assert.equal(page.spec('rhymes-chip').alpha, 1);
+  });
+
+  it('draws only the tour card\'s buttons while the tour is open, the rest as the page\'s own', async () => {
+    const page = withSvgCopies(makePage());
+    const next = el({ id: 'coach-next', tag: 'button', attrs: { 'data-native-glass': '' }, rect: { left: 280, top: 400, width: 90, height: 44 }, children: ['Next'] });
+    next.parentElement = page.tour;
+    page.tour.childNodes.push(next);
+    page.tour.hidden = false;
+    page.cover(next);
+    await page.controller.start();
+    await page.settle();
+    assert.ok(page.html.classList.contains(GlassButtons.NATIVE_CLASS));
+    assert.equal(page.spec('coach-next').alpha, 1);
+    assert.deepEqual(page.spec('coach-next').parts.map((part) => part.text), ['Next']);
+    assert.equal(page.spec('rhymes-chip'), undefined, 'the chip is the page\'s own, under the dim');
+    assert.equal(page.chip.hasAttribute(GlassButtons.DRAWN_MARK), false);
+
+    page.tour.hidden = true;
+    page.cover(null);
+    await page.oneLook();
+    await page.settle();
+    assert.equal(page.spec('rhymes-chip').alpha, 1, 'Apple\'s chip comes back once the tour ends');
   });
 
   it('keeps a button that stops showing, faded out, so a hold under the finger goes on', async () => {
@@ -457,6 +504,30 @@ describe('taps and holds from Apple', () => {
       [[GlassButtons.HOLD_EVENT, 'start'], [GlassButtons.HOLD_EVENT, 'end']]);
   });
 
+  it('still ends a hold on the chip when the tour opens under the finger', async () => {
+    const page = withSvgCopies(makePage());
+    await page.controller.start();
+    await page.settle();
+    page.handlers.hold('rhymes-chip', 'start');
+    page.tour.hidden = false;
+    await page.oneLook();
+    await page.settle();
+    assert.equal(page.spec('rhymes-chip'), undefined, 'Apple no longer draws the chip');
+    page.handlers.hold('rhymes-chip', 'end');
+    assert.deepEqual(page.chip.events.map((event) => event.detail.phase), ['start', 'end']);
+  });
+
+  it('starts no hold on a button Apple no longer draws', async () => {
+    const page = withSvgCopies(makePage());
+    await page.controller.start();
+    await page.settle();
+    page.tour.hidden = false;
+    await page.oneLook();
+    await page.settle();
+    page.handlers.hold('rhymes-chip', 'start');
+    assert.deepEqual(page.chip.events, []);
+  });
+
   it('gives the page its buttons back, and asks Apple to clear, when a native call fails', async () => {
     const page = withSvgCopies(makePage());
     page.failNext();
@@ -478,6 +549,76 @@ describe('taps and holds from Apple', () => {
   });
 });
 
+// The rhymes sort: a button naming the page's menu, whose choices are
+// hidden menu rows, Closest chosen.
+function addSort(page) {
+  const option = (order, words, checked) => el({
+    tag: 'button', attrs: { role: 'menuitemradio', 'data-order': order, 'aria-checked': String(checked) }, children: [words],
+  });
+  const closest = option('closest', 'Closest', true);
+  const random = option('random', 'Random', false);
+  const menu = el({ id: 'rhyme-sort-menu', attrs: { role: 'menu' }, style: { display: 'none' }, children: [closest, random, el({ tag: 'hr' })] });
+  const sort = el({
+    id: 'rhyme-sort-btn', tag: 'button', attrs: { 'data-native-glass': '', 'data-native-glass-menu': 'rhyme-sort-menu' },
+    rect: { left: 300, top: 60, width: 80, height: 44 }, children: ['Closest'],
+  });
+  const panel = page.chip.parentElement;
+  for (const node of [sort, menu]) {
+    node.parentElement = panel;
+    panel.childNodes.push(node);
+  }
+  return { sort, closest, random };
+}
+
+describe('a button with a menu', () => {
+  it('sends the menu\'s choices in order, the chosen one checked', async () => {
+    const page = withSvgCopies(makePage());
+    addSort(page);
+    await page.controller.start();
+    await page.settle();
+    const menu = page.spec('rhyme-sort-btn').menu;
+    assert.deepEqual(menu.map(({ title, checked }) => ({ title, checked })),
+      [{ title: 'Closest', checked: true }, { title: 'Random', checked: false }]);
+    assert.equal(page.spec('rhymes-chip').menu, undefined, 'a button with no menu sends none');
+  });
+
+  it('clicks the page\'s own choice for a pick, never the button', async () => {
+    const page = withSvgCopies(makePage());
+    const { sort, random } = addSort(page);
+    await page.controller.start();
+    await page.settle();
+    const pick = page.spec('rhyme-sort-btn').menu.find((item) => item.title === 'Random');
+    page.handlers.tap(pick.id);
+    assert.equal(random.clicks, 1);
+    assert.equal(sort.clicks, 0);
+  });
+
+  it('sends the menu again when the chosen choice changes', async () => {
+    const page = withSvgCopies(makePage());
+    const { closest, random } = addSort(page);
+    await page.controller.start();
+    await page.settle();
+    closest.setAttribute('aria-checked', 'false');
+    random.setAttribute('aria-checked', 'true');
+    random.childNodes[0].data = 'Reshuffle';
+    await page.oneLook();
+    const menu = page.spec('rhyme-sort-btn').menu;
+    assert.deepEqual(menu.map((item) => item.checked), [false, true]);
+    assert.equal(menu[1].title, 'Reshuffle');
+  });
+
+  it('ignores a pick once the buttons have stopped', async () => {
+    const page = withSvgCopies(makePage());
+    const { random } = addSort(page);
+    await page.controller.start();
+    await page.settle();
+    const pick = page.spec('rhyme-sort-btn').menu[1];
+    await page.controller.stop();
+    page.handlers.tap(pick.id);
+    assert.equal(random.clicks, 0);
+  });
+});
+
 describe('the page and the app agree', () => {
   const html = read('index.html');
   const css = read('styles.css');
@@ -491,12 +632,24 @@ describe('the page and the app agree', () => {
     assert.match(html, /id="sign-in-btn-phone"[^>]*data-native-glass="prominent"/);
     assert.match(html, /id="page-head" data-native-glass-pin/);
     assert.match(html, /class="lyrics-panel" data-native-glass-zone/);
+    assert.match(html, /id="rhymes-panel" data-native-glass-zone/);
+    assert.match(html, /id="rhymes-close-btn"[^>]*data-native-glass /);
+    assert.match(html, /id="rhyme-sort-btn"\s+data-native-glass data-native-glass-menu="rhyme-sort-menu"/);
+    assert.match(html, /id="rhyme-sort-menu" role="menu"/);
+    assert.match(html, /id="coach-skip"[^>]*data-native-glass>/);
+    assert.match(html, /id="coach-back"[^>]*data-native-glass>/);
+    assert.match(html, /id="coach-next"[^>]*data-native-glass>/);
+    assert.match(css, /html\.glass-buttons-native \.coach-next\[data-native-glass-drawn\] \{\n\s*color: var\(--ink\);/);
     assert.match(html, /<script src="glass-buttons\.js"><\/script>/);
     assert.match(read('extensions.js'), /setAttribute\('data-native-glass', ''\)/);
   });
 
   it('hides a drawn page copy with filter, so its own fades stay readable', () => {
     assert.match(css, /html\.glass-buttons-native \[data-native-glass-drawn\] \{\n\s*filter: opacity\(0\) !important;/);
+  });
+
+  it('lets the sort rest in its own box once Apple draws it as a pill', () => {
+    assert.match(css, /html\.glass-buttons-native \.rhyme-sort-btn \{\n\s*margin-top: 0;\n\s*margin-right: 0;/);
   });
 
   it('turns Apple\'s held chip into the page\'s peek', () => {
@@ -516,5 +669,11 @@ describe('the page and the app agree', () => {
     assert.match(buttons, /accessibilityElementsHidden = true/);
     assert.doesNotMatch(buttons, /isHidden = true/);
     assert.match(buttons, /UILongPressGestureRecognizer/);
+  });
+
+  it('opens Apple\'s own menu for a button with one, and sends the pick back as a tap', () => {
+    assert.match(buttons, /showsMenuAsPrimaryAction = true/);
+    assert.match(buttons, /state: item\.checked \? \.on : \.off/);
+    assert.match(buttons, /button\.onPick = \{ \[weak self\] choice in self\?\.onTap\?\(choice\) \}/);
   });
 });

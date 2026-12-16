@@ -191,13 +191,17 @@ describe('glass buttons', () => {
     const tags = [...html.matchAll(/<(?:button|a)\b[^>]*>/g)].map((m) => m[0]);
     const byClass = tags.filter((tag) => /class="[^"]*\b(modal-confirm|modal-close|google-btn|apple-btn)\b/.test(tag));
     assert.ok(byClass.length >= 10, String(byClass.length));
-    const byId = ['dialog-cancel', 'feedback-cancel', 'share-done', 'share-submit', 'invite-copy', 'invite-done',
+    const byId = ['dialog-cancel', 'feedback-cancel', 'share-submit', 'invite-copy',
       'cancel-password-btn', 'sign-in-btn-phone', 'coach-next', 'coach-back']
       .map((id) => tags.find((tag) => tag.includes(`id="${id}"`)));
     for (const tag of [...byClass, ...byId]) {
       assert.ok(tag, 'a listed button is missing');
       assert.match(tag, /data-glass-press="(word|icon|wide)"/, tag);
     }
+  });
+
+  it('the tour\'s Back is a glass capsule like Next, never a box', () => {
+    assert.match(styles, /\.coach-back \{\s*border-radius: var\(--radius-pill\);\s*\}/);
   });
 
   // Glass is for buttons that float over the page. The owner asked for the

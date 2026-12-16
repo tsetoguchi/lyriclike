@@ -5,7 +5,9 @@
 // stays in the page, laid out but invisible, and Apple's copy takes its spot,
 // its words, its icon and its fades. A tap on Apple's copy clicks the page's
 // own button, so today's code runs; a held press sends one event that the
-// page turns into its peek (rhymes-close.js).
+// page turns into its peek (rhymes-close.js). A button whose mark names a
+// menu (data-native-glass-menu, the rhymes sort) opens Apple's own menu of
+// that menu's choices, and a pick clicks the page's own choice.
 //
 // The buttons over the words stay at the top while the words scroll under
 // them, as in Notes: a button inside data-native-glass-pin is drawn where the
@@ -20,6 +22,9 @@
   // The mark's value for amber glass with dark words, as Log in is.
   const PROMINENT = 'prominent';
   const HOLD_MARK = 'data-native-glass-hold';
+  // Its value is the id of the page's menu that Apple's menu stands in for.
+  const MENU_MARK = 'data-native-glass-menu';
+  const MENU_ITEM_ROLES = new Set(['menuitem', 'menuitemradio', 'menuitemcheckbox']);
   const PIN_MARK = 'data-native-glass-pin';
   const ZONE_MARK = 'data-native-glass-zone';
   // On a button while Apple draws it; styles.css makes the page's copy invisible.
@@ -30,9 +35,11 @@
   // On <html> while Apple's copies stand in.
   const NATIVE_CLASS = 'glass-buttons-native';
   const HOLD_EVENT = 'native-glass-hold';
+  const HOLD_END = 'end';
   const LIGHT_THEME = 'light';
-  // The tour lights the chip and lets it be tapped, so while it is open the
-  // page's own buttons show and Apple's stay away, as the glass bar does.
+  // The tour dims the page, lights the chip and lets it be tapped, so while
+  // it is open only the card's own buttons are Apple's: the rest show as the
+  // page's own, under the dim, as the glass bar does.
   const TOUR_ID = 'coach-tour';
   const MAIN_SELECTOR = '.main';
   // Typing changes the editor's marks on every key: those changes and their
@@ -41,8 +48,9 @@
   // While these slide whole screens, Apple's copies fade out rather than
   // trail the page.
   const BODY_HIDING = ['is-tab-swiping', 'sidebar-open', 'sidebar-dragging'];
+  const VIEW_TRANSITION_SELECTOR = ':active-view-transition';
   const MAIN_HIDING = ['is-side-panel-swiping', 'is-side-panel-settling', 'is-preview-swiping', 'is-preview-settling'];
-  const WATCHED_ATTRIBUTES = ['class', 'hidden', 'style', 'open', 'inert', 'data-theme', 'aria-label', MARK];
+  const WATCHED_ATTRIBUTES = ['class', 'hidden', 'style', 'open', 'inert', 'data-theme', 'aria-label', 'aria-checked', MARK];
   const TRIGGER_EVENTS = [
     'transitionrun', 'transitionstart', 'transitionend', 'transitioncancel',
     'animationstart', 'animationend', 'animationcancel', 'pointerdown', 'pointerup', 'pointercancel',
@@ -320,6 +328,29 @@
     };
   }
 
+  // A node's words as written, hidden or not: a closed menu's choices show nothing.
+  function plainText(node) {
+    if (node.nodeType === TEXT_NODE) return node.data;
+    let text = '';
+    for (const child of node.childNodes) text += plainText(child);
+    return text;
+  }
+
+  // The choices of the page's menu a button names, in order, each with its
+  // words and whether it is the one chosen. Null for a button with no menu.
+  function readMenu(button, document) {
+    const menuId = button.getAttribute(MENU_MARK);
+    const menu = menuId ? document.getElementById(menuId) : null;
+    if (!menu) return null;
+    const items = [];
+    for (const node of menu.childNodes) {
+      if (node.nodeType !== ELEMENT_NODE || !MENU_ITEM_ROLES.has(node.getAttribute('role'))) continue;
+      const title = plainText(node).replace(/\s+/g, ' ').trim();
+      if (title) items.push({ element: node, title, checked: node.getAttribute('aria-checked') === 'true' });
+    }
+    return items;
+  }
+
   function sameFrame(a, b) {
     return a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
   }
@@ -330,6 +361,8 @@
     const toColor = readColor || makeColorReader(document);
     // By id: the button, what was last seen of it and what Apple last drew.
     const tracked = new Map();
+    // Menu choices Apple was last sent, by id, so a pick finds its page choice.
+    let menuChoices = new Map();
     // Drawn icons by key: { data } once drawn, { failed } if it wouldn't.
     const drawings = new Map();
     // Each svg's last picture, so an icon is copied again only when its ink
@@ -350,15 +383,29 @@
       return typeof window.isMobileView === 'function' && window.isMobileView();
     }
 
-    function isTourOpen() {
+    // The open tour, or null.
+    function openTour() {
       const tour = document.getElementById(TOUR_ID);
-      return Boolean(tour) && !tour.hidden;
+      return tour && !tour.hidden ? tour : null;
     }
 
     function isScreenSliding() {
       const main = document.querySelector(MAIN_SELECTOR);
       return hasAny(document.body && document.body.classList, BODY_HIDING)
         || hasAny(main && main.classList, MAIN_HIDING);
+    }
+
+    // A screen pushed with a view transition, as the versions screens are:
+    // the page shows a picture of the slide while its buttons already rest
+    // at the end, so Apple's copies wait it out. A WebKit that doesn't know
+    // the selector has no view transitions.
+    function isViewTransitionRunning() {
+      if (typeof html.matches !== 'function') return false;
+      try {
+        return html.matches(VIEW_TRANSITION_SELECTOR);
+      } catch {
+        return false;
+      }
     }
 
     function isZoomed() {
@@ -422,6 +469,7 @@
         leading: round((Number.parseFloat(style.paddingLeft) || 0) + (Number.parseFloat(style.borderLeftWidth) || 0)),
         trailing: round((Number.parseFloat(style.paddingRight) || 0) + (Number.parseFloat(style.borderRightWidth) || 0)),
         holds: element.hasAttribute(HOLD_MARK),
+        menu: readMenu(element, document),
       };
     }
 
@@ -465,13 +513,16 @@
 
     // One look at every marked button: what Apple should draw, and whether
     // anything is still changing, so the looks go on next frame.
-    function look(active) {
+    function look(active, tour) {
       const buttons = [];
       const images = {};
       const keys = [];
       let changing = false;
       const seenIds = new Set();
+      const choices = new Map();
       for (const element of document.querySelectorAll(`[${MARK}]`)) {
+        // Left unseen, so its copy goes and the page's own shows.
+        if (tour && !tour.contains(element)) continue;
         const state = stateFor(element);
         seenIds.add(state.id);
         const move = active && state.last ? takeOwnMove(element) : null;
@@ -532,6 +583,13 @@
           trailing: reading.trailing,
           hold: holdFor(reading),
         };
+        if (reading.menu) {
+          spec.menu = reading.menu.map((item) => {
+            const id = idFor(item.element);
+            choices.set(id, item.element);
+            return { id, title: item.title, checked: item.checked };
+          });
+        }
         if (move) spec.move = move;
         if (visible !== state.visible) spec.fade = fadeSeconds();
         if (moved || state.moving || (state.last && state.last.alpha !== spec.alpha)) changing = true;
@@ -542,6 +600,7 @@
       for (const state of tracked.values()) {
         if (!seenIds.has(state.id)) dropButton(state);
       }
+      menuChoices = choices;
       return { buttons, images, keys, changing };
     }
 
@@ -594,12 +653,16 @@
     function refresh() {
       frame = 0;
       if (!running || document.hidden) return;
-      const pageShowsOwn = !isMobile() || isTourOpen();
+      const pageShowsOwn = !isMobile();
       if (html.classList.contains(NATIVE_CLASS) === pageShowsOwn) html.classList.toggle(NATIVE_CLASS, !pageShowsOwn);
-      const active = !pageShowsOwn && !isScreenSliding() && !isZoomed();
-      const result = look(active);
+      const viewSliding = isViewTransitionRunning();
+      const active = !pageShowsOwn && !viewSliding && !isScreenSliding() && !isZoomed();
+      const result = look(active, openTour());
       send(result);
-      if (result.changing) schedule();
+      // A view transition's end changes nothing a watch sees, so the looks go
+      // on through it. The other slides end with a class change, which the
+      // watch sees; the sidebar's class stays on while it is open.
+      if (result.changing || viewSliding) schedule();
     }
 
     function schedule() {
@@ -656,6 +719,7 @@
       unwatch();
       for (const state of tracked.values()) state.element.removeAttribute(DRAWN_MARK);
       tracked.clear();
+      menuChoices = new Map();
       keysSent.clear();
       lastPayload = '';
       html.classList.remove(NATIVE_CLASS);
@@ -674,14 +738,30 @@
       return running && state && state.element.isConnected ? state : null;
     }
 
+    // A tap on a button, or a pick in a button's menu, clicks the page's own.
     function clickButton(id) {
       const state = stateOf(id);
-      if (state) state.element.click();
+      if (state) {
+        state.element.click();
+        return;
+      }
+      const choice = running ? menuChoices.get(id) : null;
+      if (choice && choice.isConnected) choice.click();
     }
 
+    // A button by the id Apple knows it by: its own, or the one given it.
+    function findById(id) {
+      return document.getElementById(id) || document.querySelector(`[${ID_MARK}="${id}"]`);
+    }
+
+    // A hold's end still reaches a button Apple stopped drawing mid-hold, as
+    // the chip is when the tour opens under the finger: without it the peek
+    // would stay up.
     function holdButton(id, phase) {
       const state = stateOf(id);
-      if (state) state.element.dispatchEvent(new window.CustomEvent(HOLD_EVENT, { detail: { phase } }));
+      const element = state ? state.element
+        : phase === HOLD_END && running ? findById(id) : null;
+      if (element) element.dispatchEvent(new window.CustomEvent(HOLD_EVENT, { detail: { phase } }));
     }
 
     function start() {
@@ -714,7 +794,7 @@
   const GlassButtons = {
     NATIVE_CLASS, DRAWN_MARK, HOLD_EVENT,
     splitList, transitionEasing, effectiveOpacity, pinShift, readFrame, isUncovered,
-    readContent, iconPicture, createController, startWhereAvailable,
+    readContent, readMenu, iconPicture, createController, startWhereAvailable,
   };
   if (typeof module === 'object' && module.exports) {
     module.exports = GlassButtons;
