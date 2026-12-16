@@ -55,6 +55,12 @@
      the slow step instead: it is followed once per step, and a long glide
      made each step wait. */
   --duration-glide: 0.45s;
+  /* A full-screen page rising from the bottom (the phone account page),
+     on iOS's sheet curve: it leaves fast and eases a long way into place,
+     with no slow start. Going away it takes the slow step and speeds up
+     on its way out, so closing is quicker than opening. */
+  --duration-sheet-open: 0.4s;
+  --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
   /* A popup or menu opening: a short grow from just under full size, about
      the 200ms system menus and sheets take. From much smaller, or for
      longer, it reads as a zoom. */
@@ -130,6 +136,11 @@
   --glass-grow-item: 1.06;
   --glass-grow-bar: 1.03;
   --glass-grow-from: 0.6;
+  /* A plain capsule that holds a whole row (the phone account pill) sinks
+     a little instead of taking a wash or a dim: it is one big target, and
+     a grey there read as cheap. It springs back like glass. Below 1, so it
+     is a grow only in name: Reduce Motion sets it to 1 with the others. */
+  --glass-grow-capsule: 0.97;
   --duration-glass-press: 180ms;
   --ease-glass-press: cubic-bezier(0.28, 0.36, 0.14, 1);
   --duration-glass-reshape: 300ms;
@@ -561,6 +572,7 @@
     --glass-grow-item: 1;
     --glass-grow-bar: 1;
     --glass-grow-from: 1;
+    --glass-grow-capsule: 1;
   }
 }
 

@@ -3933,7 +3933,7 @@ a.account-menu-item {
     font-size: var(--text-body);
     transform: none;
     transition:
-      transform var(--duration-slow) var(--ease-glide),
+      transform var(--duration-sheet-open) var(--ease-sheet),
       visibility 0s;
   }
 
@@ -3941,7 +3941,7 @@ a.account-menu-item {
     opacity: 1;
     transform: translateY(100%);
     transition:
-      transform var(--duration-slow) var(--ease-glide),
+      transform var(--duration-slow) var(--ease-exit),
       visibility 0s var(--duration-slow);
   }
 
@@ -6397,6 +6397,15 @@ body.sidebar-open #sidebar-scrim {
     width: var(--tap-target);
     height: var(--tap-target);
   }
+
+  /* No grey wash on a phone: a tap left the hover wash stuck on, and the
+     open page kept it while it rose. The press shows as the capsule
+     sinking instead ("Press states" below). */
+  .sidebar-capsule .sidebar-account-slot .account-avatar,
+  .sidebar-capsule .sidebar-account-slot .account-avatar:hover,
+  .sidebar-capsule .sidebar-account-slot .account-avatar[aria-expanded="true"] {
+    background: none;
+  }
 }
 
 /* In the sidebar the account is a full row, so the button drops its circle
@@ -8143,10 +8152,28 @@ body.signed-in .sidebar-links {
 .rhyme-word,
 .lyrics-list-item,
 .sidebar-item,
+.account-avatar,
 .auth-body .apple-btn,
 .auth-body .google-btn,
 .auth-body .toggle-btn {
   -webkit-tap-highlight-color: transparent;
+}
+
+/* The phone account pill is plain, not glass, but one big target: under a
+   finger the whole capsule sinks a little on the press spring and springs
+   back on letting go, with whatever else the capsule holds, so it moves as one thing. */
+@media (max-width: 768px) {
+  .sidebar-capsule {
+    --duration-press-now: var(--duration-glass-reshape);
+    --ease-press-now: var(--ease-glass-reshape);
+    transition: scale var(--duration-press-now) var(--ease-press-now);
+  }
+
+  .sidebar-capsule:has(.account-avatar.is-pressing) {
+    --duration-press-now: var(--duration-glass-press);
+    --ease-press-now: var(--ease-glass-press);
+    scale: var(--glass-grow-capsule);
+  }
 }
 
 /* The sign-in buttons are plain, not glass: under a finger they dim at once

@@ -29,6 +29,8 @@
     '.rhyme-word',
     '.lyrics-list-item',
     '.sidebar-item',
+    // The account button. On a phone its capsule sinks (styles.css).
+    '.account-avatar',
   ].join(', ');
   const SLOP_TOKEN = '--touch-slop';
 
