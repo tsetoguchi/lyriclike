@@ -5,7 +5,7 @@
 // Each recording starts on a screen; the touches play at their recorded
 // times, the spring runs to rest, and the screen it ends on is read back.
 //
-// Used by test/swipe-replay.test.mjs and tools/swipe-tune.mjs, which can
+// Used by test/gestures/swipe-replay.test.mjs and tools/swipe-tune.mjs, which can
 // swap any tokens.css number to see what it would change.
 
 import { readFileSync, readdirSync } from 'node:fs';
