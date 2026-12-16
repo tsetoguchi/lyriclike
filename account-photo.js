@@ -1,13 +1,14 @@
 // Tapping the big circle on the account page picks a new account photo. The
 // picked picture is cut to its middle square and shrunk to a small JPEG here,
-// so what goes to the server is a few kilobytes whatever the camera made.
+// so what goes to the server is about 10KB whatever the camera made.
 // The server answers with the account, and the photo is drawn everywhere the
 // account's circle shows. A save that fails leaves the old photo and says so.
 
 const PHOTO_URL = '/api/me/photo';
-// Three times the page's circle, so it stays sharp on a phone screen.
-const PHOTO_SIZE = 256;
-const JPEG_QUALITY = 0.85;
+// About two and a half times the page's circle: sharp on a phone screen, and
+// small, since it rides along in every /api/me answer (about 10KB).
+const PHOTO_SIZE = 192;
+const JPEG_QUALITY = 0.75;
 const FAILED_TEXT = "Couldn't change your photo. Try again.";
 
 const avatar = document.getElementById('account-page-avatar');
