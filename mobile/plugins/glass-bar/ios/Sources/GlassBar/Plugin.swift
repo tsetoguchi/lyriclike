@@ -57,7 +57,7 @@ public class GlassBar: CAPPlugin, CAPBridgedPlugin {
     private var container: PassThroughView?
     private var toolbar: UIToolbar?
     private var barItems: [UIBarButtonItem] = []
-    private var switchItems: [String: (item: UIBarButtonItem, off: UIImage, on: UIImage)] = [:]
+    private var switchItems: [String: (item: UIBarButtonItem, image: UIImage, on: UIImage)] = [:]
     private var shown = false
     // Counts hides, so a melt that finishes after a new show leaves it alone.
     private var hideCount = 0
@@ -223,6 +223,10 @@ public class GlassBar: CAPPlugin, CAPBridgedPlugin {
             item.accessibilityLabel = entry.label
             if entry.isSwitch {
                 let on = entry.image.withTintColor(AMBER_INK, renderingMode: .alwaysOriginal)
+                // Amber from the start, never changed: a tint that changes as
+                // the switch turns on makes Apple fade the fill in from the
+                // system blue.
+                item.tintColor = ON_TINT
                 switchItems[entry.id] = (item, entry.image, on)
             }
             items.append(item)
@@ -239,28 +243,46 @@ public class GlassBar: CAPPlugin, CAPBridgedPlugin {
     }
 
     private func apply(on: JSObject, dark: Bool) {
+        let style: UIUserInterfaceStyle = dark ? .dark : .light
         for (id, entry) in switchItems {
-            applyOn(entry, (on[id] as? Bool) ?? false)
+            applyOn(entry, (on[id] as? Bool) ?? false, style: style)
         }
-        container?.overrideUserInterfaceStyle = dark ? .dark : .light
+        container?.overrideUserInterfaceStyle = style
     }
 
     // How a switch looks when on, in one place: Apple's selected look, tinted
     // amber instead of the system blue. Apple draws the icon white on it in
     // light mode (2:1 on amber), so the icon is drawn in the dark ink while on.
-    private func applyOn(_ entry: (item: UIBarButtonItem, off: UIImage, on: UIImage), _ isOn: Bool) {
+    // The tint stays amber while off too, so the off icon is drawn in the
+    // ink an untinted item has (.label) rather than taking the amber.
+    private func applyOn(
+        _ entry: (item: UIBarButtonItem, image: UIImage, on: UIImage),
+        _ isOn: Bool,
+        style: UIUserInterfaceStyle
+    ) {
         let item = entry.item
-        let image = isOn ? entry.on : entry.off
+        let image = isOn ? entry.on : offImage(entry.image, style: style)
         if item.image !== image {
             item.image = image
         }
-        item.tintColor = isOn ? ON_TINT : nil
         item.isSelected = isOn
         if isOn {
             item.accessibilityTraits.insert(.selected)
         } else {
             item.accessibilityTraits.remove(.selected)
         }
+    }
+
+    // One off icon per theme, made once each.
+    private var offImages: [String: UIImage] = [:]
+
+    private func offImage(_ image: UIImage, style: UIUserInterfaceStyle) -> UIImage {
+        let key = "\(ObjectIdentifier(image).hashValue)-\(style.rawValue)"
+        if let made = offImages[key] { return made }
+        let ink = UIColor.label.resolvedColor(with: UITraitCollection(userInterfaceStyle: style))
+        let made = image.withTintColor(ink, renderingMode: .alwaysOriginal)
+        offImages[key] = made
+        return made
     }
 
     private func hideBar(animated: Bool) {

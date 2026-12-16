@@ -507,7 +507,18 @@ describe('the native bar\'s on look', () => {
     assert.ok(accent, '--accent missing');
     const [r, g, b] = accent[1].match(/../g).map((hex) => parseInt(hex, 16));
     assert.match(swift, new RegExp(`AMBER = UIColor\\(red: ${r} / 255, green: ${g} / 255, blue: ${b} / 255, alpha: 1\\)`));
-    assert.match(swift, /item\.tintColor = isOn \? ON_TINT : nil\n\s*item\.isSelected = isOn/);
+    assert.match(swift, /item\.tintColor = ON_TINT\n/);
+    assert.match(swift, /item\.isSelected = isOn/);
+  });
+
+  // A tint that changes as a switch turns on makes Apple fade the fill in
+  // from the system blue: a blue flash on every tap.
+  it('never changes a switch\'s tint when it turns on or off', () => {
+    const swift = read('mobile/plugins/glass-bar/ios/Sources/GlassBar/Plugin.swift');
+    const applyOn = swift.match(/private func applyOn\([\s\S]*?\n    \}\n/);
+    assert.ok(applyOn, 'applyOn missing');
+    assert.doesNotMatch(applyOn[0], /tintColor/);
+    assert.match(swift, /withTintColor\(ink, renderingMode: \.alwaysOriginal\)/);
     assert.match(swift, /ON_TINT = UIColor \{ \$0\.userInterfaceStyle == \.dark \? AMBER_DARK_ASK : AMBER \}/);
   });
 
