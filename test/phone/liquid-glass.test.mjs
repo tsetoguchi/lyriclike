@@ -215,6 +215,16 @@ describe('glass buttons', () => {
     assert.doesNotMatch(styles, /\.modal-panel \.(google|apple)-btn/);
   });
 
+  it('the phone sheets have no line on their top edge', () => {
+    for (const sheet of ['.def-popup {', '.sheet-overlay > .modal-panel {']) {
+      const at = styles.indexOf(`  ${sheet}`);
+      assert.ok(at > 0, `missing phone ${sheet}`);
+      const body = styles.slice(at, styles.indexOf('}', at));
+      assert.match(body, /border: none;/, sheet);
+      assert.doesNotMatch(body, /border-top/, sheet);
+    }
+  });
+
   it('the tour\'s Back is a glass capsule like Next, never a box', () => {
     assert.match(styles, /\.coach-back \{\s*border-radius: var\(--radius-pill\);\s*\}/);
   });

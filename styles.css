@@ -3047,7 +3047,6 @@ body:has(.coach-tour:not([hidden])) .def-popup {
     max-height: 50vh;
     border-radius: var(--radius-xl) var(--radius-xl) 0 0;
     border: none;
-    border-top: var(--hairline) solid var(--panel-rim);
     padding: var(--space-5) var(--space-4);
     padding-bottom: calc(var(--space-5) + env(safe-area-inset-bottom));
     animation: sheet-up var(--duration-flash) var(--ease-pop);
@@ -4122,7 +4121,9 @@ a.account-menu-item {
    down behind the keyboard, as iOS sheets do, so its see-through bars show
    the sheet and not the page under it, and its padding keeps the form above
    the keyboard. A drag fades its dim's colour, not its opacity, so the
-   sheet inside stays solid. */
+   sheet inside stays solid. No line on its top edge: the dimmed page
+   already sets it apart, and a hairline thinning round the corners read
+   as a gloss (the owner asked for it gone, the meaning's sheet too). */
 @media (max-width: 768px) {
   .sheet-overlay {
     bottom: 0;
@@ -4136,7 +4137,6 @@ a.account-menu-item {
     max-height: 92%;
     overflow-y: auto;
     border: none;
-    border-top: var(--hairline) solid var(--panel-rim);
     border-radius: var(--radius-xl) var(--radius-xl) 0 0;
     box-shadow: none;
     padding-top: var(--space-4);
