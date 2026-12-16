@@ -200,6 +200,10 @@ describe('glass buttons', () => {
     }
   });
 
+  it('the tour\'s Back is a glass capsule like Next, never a box', () => {
+    assert.match(styles, /\.coach-back \{\s*border-radius: var\(--radius-pill\);\s*\}/);
+  });
+
   // Glass is for buttons that float over the page. The owner asked for the
   // rhymes sort, Show all and the sidebar's account pill to stay plain.
   it('the rhymes sort, Show all and the account pill are not glass', () => {
