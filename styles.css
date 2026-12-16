@@ -700,18 +700,10 @@ header .nav-icon circle {
   display: none;
 }
 
-/* Leave, for a co-writer, sits on the left; Share sits on the right. */
-.share-actions #share-submit {
-  margin-left: auto;
-}
-
+/* The row holds only Leave, for a co-writer; with no Leave to offer it
+   takes no room (sharing.js hides both). */
+.share-actions[hidden],
 .share-actions [hidden] {
-  display: none;
-}
-
-/* The sheet closes by its X, a tap outside or a swipe down, as Apple's do,
-   so with no Leave to offer the row has nothing and takes no room. */
-.share-actions:not(:has(> :not([hidden]))) {
   display: none;
 }
 
