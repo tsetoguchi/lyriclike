@@ -23,18 +23,23 @@ export function middleSquare(width, height) {
   return { x: (width - side) / 2, y: (height - side) / 2, side };
 }
 
-function loadPicture(file) {
+// Read as a data: URL, not a blob: one: the site's CSP lets images come from
+// data: (the saved photo is one) but not from blob:.
+function readAsDataUrl(file) {
   return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(file);
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(new Error('picture could not be read'));
+    reader.readAsDataURL(file);
+  });
+}
+
+async function loadPicture(file) {
+  const url = await readAsDataUrl(file);
+  return new Promise((resolve, reject) => {
     const picture = new Image();
-    picture.onload = () => {
-      URL.revokeObjectURL(url);
-      resolve(picture);
-    };
-    picture.onerror = () => {
-      URL.revokeObjectURL(url);
-      reject(new Error('picture did not load'));
-    };
+    picture.onload = () => resolve(picture);
+    picture.onerror = () => reject(new Error('picture did not load'));
     picture.src = url;
   });
 }
