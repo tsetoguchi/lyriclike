@@ -1,0 +1,168 @@
+// Motion timing: every transition and animation takes its length and its
+// curve from tokens.css, scripts read the same tokens (through motion.js)
+// rather than copying their numbers, and the tokens stay inside the ranges
+// apps use (Material 3's motion scale, Apple's default iOS timing). The
+// folds stay inside the 200-300ms an expand takes, and fold away quicker.
+//
+//   node --test test/motion-tokens.test.mjs
+
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { describe, it } from 'node:test';
+import { readMotionMs } from '../support/motion.mjs';
+
+const COMMENT = /\/\*[\s\S]*?\*\//g;
+const ROOT = new URL('../..', import.meta.url);
+const read = path => readFileSync(new URL(path, ROOT), 'utf8');
+const STYLE_FILES = ['styles.css', 'tokens.css', 'rhymes/rhymes.css', 'tools/rhymes/page.css'];
+
+// The page's own scripts: what runs in the browser, not the server or tools.
+const PAGE_SCRIPTS = execFileSync('git', ['ls-files', '*.js'], { cwd: ROOT, encoding: 'utf8' })
+  .split('\n')
+  .filter(path => path && !path.includes('/'));
+
+const EASING_WORD = /(?<![\w-])(ease-in-out|ease-in|ease-out|ease|linear|cubic-bezier\(|steps\()/;
+const RAW_TIME = /(?<![\w.-])\d*\.?\d+m?s\b/g;
+
+// Each transition or animation in the style files, one per comma-separated
+// item, as { where, item, longhand }.
+function motionItems() {
+  const items = [];
+  for (const file of STYLE_FILES) {
+    // An @supports test asks what the browser can read; it times nothing.
+    const css = read(file).replace(COMMENT, '').replace(/@supports[^{]*\{/g, '{');
+    const declaration = /(?<![\w-])(transition|animation)(-[\w-]+)?\s*:([^;}]*)/g;
+    for (const match of css.matchAll(declaration)) {
+      const where = `${file}: ${match[0].replace(/\s+/g, ' ').trim()}`;
+      for (const item of match[3].split(/,(?![^(]*\))/)) {
+        items.push({ where, item: item.trim(), longhand: match[2] });
+      }
+    }
+  }
+  return items;
+}
+
+// Off-switches, which time nothing anyone sees.
+function isOffSwitch({ item, longhand }) {
+  if (/^(none|inherit|initial|unset)\b/.test(item)) return true;
+  if (/^0s\b/.test(item) && longhand === '-delay') return true;
+  return item === '0.01ms !important'; // reduce-motion turns every transition off
+}
+
+describe('motion tokens in CSS', () => {
+  it('takes every length from a token', () => {
+    const raw = motionItems()
+      .filter(entry => !isOffSwitch(entry))
+      .filter(({ item }) => (item.match(RAW_TIME) || []).some(time => time !== '0s'))
+      .map(({ where }) => where);
+    assert.deepEqual(raw, []);
+  });
+
+  it('takes every curve from a token', () => {
+    const words = motionItems()
+      .filter(({ item }) => EASING_WORD.test(item))
+      .map(({ where }) => where);
+    assert.deepEqual(words, []);
+  });
+
+  it('names a curve token for everything that moves', () => {
+    const bare = motionItems()
+      .filter(entry => !isOffSwitch(entry) && !entry.longhand)
+      .filter(({ item }) => !/^visibility\b/.test(item)) // flips, never eases
+      .filter(({ item }) => !item.includes('var(--delay-')) // a hold, not a move
+      .filter(({ item }) => !item.includes('var(--ease-') && !item.includes('var(--fold-ease)'))
+      .map(({ where }) => where);
+    assert.deepEqual(bare, []);
+  });
+});
+
+describe('motion tokens in scripts', () => {
+  it('names no curve of its own', () => {
+    const curve = /['"`](ease-in-out|ease-in|ease-out|ease|linear)['"`]|cubic-bezier\(/;
+    assert.deepEqual(PAGE_SCRIPTS.filter(path => curve.test(read(path))), []);
+  });
+
+  it('reads tokens through motion.js, not by hand', () => {
+    const byHand = /getPropertyValue\(\s*['"`]--(duration|ease|stagger|delay)-/;
+    const found = PAGE_SCRIPTS.filter(path => path !== 'motion.js' && byHand.test(read(path)));
+    assert.deepEqual(found, []);
+  });
+
+  // How a touch feels (how far a finger may wander, how long it holds, how
+  // fast a flick is, the spring) lives in tokens.css, so it is tuned in one
+  // place. The spring's own bookkeeping (when to call it resting, the frame
+  // step) stays in spring.js: no one tunes it.
+  it('names no touch or spring number of its own', () => {
+    const TOUCH_SCRIPTS = [
+      'spring.js', 'sidebar-swipe.js', 'tab-swipe.js', 'sheet-drag.js', 'preview-swipe.js',
+      'press-state.js', 'switch-name-hold.js', 'page-menu.js', 'rhymes-close.js', 'quiet-start.js',
+    ];
+    const feel = /const [A-Z_]*(HOLD|SLOP|EDGE(?!_GAP)|FLICK|SHARE|GIVE|SHIFT|RATIO|BAND|RESPONSE|STIFFNESS|WINDOW|PAUSE|TOLERANCE)[A-Z_]* = [\d.(]/;
+    const found = TOUCH_SCRIPTS.filter(path => feel.test(read(path)));
+    assert.deepEqual(found, []);
+  });
+
+  it('loads motion.js before any script that reads it', () => {
+    const html = read('index.html');
+    const readers = PAGE_SCRIPTS
+      .filter(path => path !== 'motion.js' && /readMotion(Ms|Ease|Number)\(/.test(read(path)))
+      .map(path => html.indexOf(`src="${path}"`))
+      .filter(at => at >= 0);
+    const motion = html.indexOf('src="motion.js"');
+    assert.ok(motion >= 0 && motion < Math.min(...readers), 'motion.js must load first');
+  });
+});
+
+describe('motion token ranges', () => {
+  // A popup that grows from 88% over 400ms reads as a zoom, not an opening.
+  it('opens popups quickly from just under full size', () => {
+    const ms = readMotionMs('--duration-pop');
+    assert.ok(ms >= 150 && ms <= 250, `--duration-pop is ${ms}ms`);
+    const tokens = readFileSync(new URL('tokens.css', ROOT), 'utf8').replace(/\r\n/g, '\n');
+    const scale = Number(tokens.match(/--pop-from-scale:\s*([\d.]+);/)[1]);
+    assert.ok(scale >= 0.94 && scale < 1, `popups grow from ${scale}`);
+    const styles = readFileSync(new URL('styles.css', ROOT), 'utf8').replace(/\r\n/g, '\n');
+    assert.doesNotMatch(styles, /scale\(0\.8\d\)/);
+    assert.doesNotMatch(styles, /modal-blow-up var\(--duration-flash\)/);
+  });
+
+  it('moves the tour light at the slow step', () => {
+    const styles = readFileSync(new URL('styles.css', ROOT), 'utf8').replace(/\r\n/g, '\n');
+    const rule = styles.slice(styles.indexOf('.coach-spot,\n.coach-card {'));
+    assert.match(rule.slice(0, 300), /left var\(--duration-slow\)/);
+  });
+
+  it('keeps each length inside the range apps use', () => {
+    const ranges = {
+      '--duration-fast': [100, 200],
+      '--duration-base': [150, 250],
+      '--duration-hover': [100, 200],
+      '--duration-slow': [200, 350],
+      '--duration-flash': [300, 500],
+      '--duration-glide': [300, 500],
+    };
+    for (const [name, [low, high]] of Object.entries(ranges)) {
+      const ms = readMotionMs(name);
+      assert.ok(ms >= low && ms <= high, `${name} is ${ms}ms, outside ${low}-${high}ms`);
+    }
+  });
+
+  // Both folds (rollGroup() in app.js, rollListGroup() in notebook-list.js)
+  // slide with motion.js's slideFold: open at the slow step, fold at the base.
+  it('unrolls a fold within 300ms and folds it quicker', () => {
+    const open = readMotionMs('--duration-slow');
+    const close = readMotionMs('--duration-base');
+    assert.ok(open <= 300, `unroll takes ${open}ms`);
+    assert.ok(close < open);
+  });
+
+  it('slides both folds on the fold curve and the fold lengths', () => {
+    const motion = readFileSync(new URL('motion.js', ROOT), 'utf8');
+    assert.match(motion, /readMotionEase\('--ease-fold'\)/);
+    assert.match(motion, /isOpening \? '--duration-slow' : '--duration-base'/);
+    for (const path of ['app.js', 'notebook-list.js']) {
+      assert.match(readFileSync(new URL(path, ROOT), 'utf8'), /slideFold\(\{/, `${path} folds with slideFold`);
+    }
+  });
+});
