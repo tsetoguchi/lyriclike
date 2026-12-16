@@ -826,3 +826,46 @@ describe('makeGlassBar', () => {
     assert.equal(run('https://lyriclike.com/', null).glassBar, null);
   });
 });
+
+describe('makeGlassButtons', () => {
+  // Stands in for the GlassBar plugin's button calls and their listeners.
+  function fakePlugin() {
+    const plugin = { calls: [], listeners: [] };
+    plugin.available = async () => ({ available: true });
+    plugin.setButtons = async (state) => { plugin.calls.push(['set', state]); return {}; };
+    plugin.clearButtons = async () => { plugin.calls.push(['clear']); return {}; };
+    plugin.addListener = async (name, callback) => {
+      plugin.listeners.push([name, callback]);
+      return { remove: async () => {} };
+    };
+    plugin.fire = (name, data) => {
+      for (const [listened, callback] of plugin.listeners) {
+        if (listened === name) callback(data);
+      }
+    };
+    return plugin;
+  }
+
+  it('is null off iOS or without the plugin', () => {
+    assert.equal(shell.makeGlassButtons(fakePlugin(), 'android'), null);
+    assert.equal(shell.makeGlassButtons(undefined, 'ios'), null);
+  });
+
+  it('passes calls, taps and holds through', async () => {
+    const plugin = fakePlugin();
+    const buttons = shell.makeGlassButtons(plugin, 'ios');
+    assert.equal(await buttons.available(), true);
+    const state = { dark: true, buttons: [], images: {} };
+    await buttons.set(state);
+    await buttons.clear();
+    assert.deepEqual(plugin.calls, [['set', state], ['clear']]);
+
+    const heard = [];
+    buttons.onTap((id) => heard.push(['tap', id]));
+    buttons.onHold((id, phase) => heard.push(['hold', id, phase]));
+    await new Promise((resolve) => setImmediate(resolve));
+    plugin.fire('glassButtonTap', { id: 'share-btn-phone' });
+    plugin.fire('glassButtonHold', { id: 'rhymes-chip', phase: 'start' });
+    assert.deepEqual(heard, [['tap', 'share-btn-phone'], ['hold', 'rhymes-chip', 'start']]);
+  });
+});

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Screenshot Apple's glass bar in the iPhone simulator.
+"""Screenshot Apple's glass bar and glass buttons in the iPhone simulator.
 
 Starts an iPhone simulator (the last iPhone listed for the newest iOS that has
 one), installs the screenshot build and runs it. The build carries
@@ -25,7 +25,7 @@ ANSWER_TIMEOUT_SECONDS = 60
 STEP_TIMEOUT_SECONDS = 120
 EXPECTED_SHOTS = (
     "native-dark", "native-switch-on", "native-light", "sidebar-open",
-    "popup-open", "scrolled",
+    "popup-open", "buttons-signed-in", "buttons-check", "scrolled",
 )
 
 

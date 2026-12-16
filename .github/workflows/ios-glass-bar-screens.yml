@@ -1,9 +1,11 @@
 name: Glass bar screenshots
 
 # Runs the app in Xcode 27.1's iPhone simulator, where Apple's own toolbar
-# stands in for the phone bar, walks it through the states the bar must
-# follow, and keeps a screenshot of each: shown, a switch on, light, the
-# sidebar open, a popup open and scrolled. Run by hand from the Actions tab;
+# stands in for the phone bar and Apple's glass buttons for the floating
+# ones, walks it through the states they must follow, and keeps a
+# screenshot of each: shown, a switch on, light, the sidebar open, a popup
+# open, the signed-in buttons (and a check that Apple's sit on the page's)
+# and scrolled. Run by hand from the Actions tab;
 # it needs no secrets and signs nothing.
 
 on:

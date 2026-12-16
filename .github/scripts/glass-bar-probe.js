@@ -1,6 +1,7 @@
 // Goes into the app only in the glass bar screenshot build, never the shipped
-// app. Walks the page through the states the native glass bar must follow
-// (shown, a switch on, light, the sidebar, a popup, scrolled) and asks
+// app. Walks the page through the states the native glass bar and Apple's
+// glass buttons must follow (shown, a switch on, light, the sidebar, a popup,
+// the signed-in buttons, scrolled) and asks
 // glass-bar-run.py's local server for a screenshot of each. The server
 // answers once it has the screenshot, so the two stay in step.
 (() => {
@@ -42,7 +43,52 @@
       `body="${document.body.className}"`,
       `theme=${html.getAttribute('data-theme') || 'dark'}`,
       `height=${html.style.getPropertyValue('--glass-bar-height') || '-'}`,
+      `buttons=${buttons()}`,
     ].join(' ');
+  }
+
+  // Each button Apple stands in for, with the page's box and whether Apple
+  // has drawn it.
+  function buttons() {
+    return Array.from(document.querySelectorAll('[data-native-glass]'))
+      .filter((button) => button.getClientRects().length > 0)
+      .map((button) => {
+        const box = button.getBoundingClientRect();
+        const drawn = button.hasAttribute('data-native-glass-drawn') ? 'drawn' : 'page';
+        return `${button.id || 'action'}:${drawn}@${Math.round(box.left)},${Math.round(box.top)},${Math.round(box.width)}x${Math.round(box.height)}`;
+      }).join(';') || '-';
+  }
+
+  // The buttons a signed-in writer has, without signing in: Share with its
+  // icon, a History button as the extension adds it, and Invite.
+  function showSignedInButtons() {
+    document.body.classList.add('signed-in');
+    byId('sign-in-btn-phone').hidden = true;
+    byId('invite-btn-panel').hidden = false;
+    const share = byId('share-btn-phone');
+    share.hidden = false;
+    share.innerHTML = byId('page-menu-share').querySelector('svg').outerHTML
+      .replace('<svg', '<svg class="share-btn-icon"') + '<span>Share</span>';
+    const actions = byId('page-actions-phone');
+    actions.hidden = false;
+    actions.innerHTML = '<button type="button" class="toggle-btn tip-btn tip-pill page-action-btn" '
+      + 'data-native-glass aria-label="History"><svg class="tip-btn-icon" viewBox="0 0 24 24">'
+      + '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>'
+      + '<span class="tip-btn-label">History</span></button>';
+  }
+
+  // Shows the page's own copies, outlined in red, under Apple's: where the
+  // two don't line up, the red shows.
+  function showPageCopies(on) {
+    let style = byId('probe-copies');
+    if (!style) {
+      style = document.createElement('style');
+      style.id = 'probe-copies';
+      document.head.appendChild(style);
+    }
+    style.textContent = on
+      ? 'html.glass-buttons-native body [data-native-glass-drawn] { filter: none !important; outline: 2px solid red !important; }'
+      : '';
   }
 
   async function shot(name) {
@@ -93,6 +139,12 @@
     await shot('popup-open');
     byId('shortcuts-close').click();
     await wait(STEP_MS);
+
+    showSignedInButtons();
+    await shot('buttons-signed-in');
+    showPageCopies(true);
+    await shot('buttons-check');
+    showPageCopies(false);
 
     const more = Array.from({ length: MORE_LINES }, (_, i) => `More words on line ${i + 1}`);
     write([...LINES, ...more].join('\n'));
