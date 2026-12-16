@@ -124,9 +124,12 @@
                       aria-label="Close account"><svg viewBox="0 0 24 24" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg></button>
             </div>
             <div class="account-page-who">
-              <span id="account-page-avatar" class="account-page-avatar" aria-hidden="true"></span>
+              <button type="button" id="account-page-avatar" class="account-page-avatar"
+                      aria-label="Change photo"></button>
+              <input type="file" id="account-photo-input" accept="image/*" hidden>
               <span id="account-page-name" class="account-page-name"></span>
               <span id="account-page-email" class="account-page-email"></span>
+              <span id="account-photo-error" class="account-photo-error" role="status"></span>
             </div>
             <div id="account-menu-views" class="account-menu-views">
             <div id="account-menu-main" class="account-menu-view is-current">
@@ -671,6 +674,7 @@
   <script type="module" src="in-app-browser.js" fetchpriority="low"></script>
   <script type="module" src="account-menu-views.js" fetchpriority="low"></script>
   <script type="module" src="song-reminders.js" fetchpriority="low"></script>
+  <script type="module" src="account-photo.js" fetchpriority="low"></script>
   <script src="welcome-question.js" defer></script>
   <script type="module" src="theme-switch.js" fetchpriority="low"></script>
   <script type="module" src="sample-start.js" fetchpriority="low"></script>

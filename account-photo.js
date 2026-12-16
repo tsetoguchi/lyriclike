@@ -1,0 +1,102 @@
+// Tapping the big circle on the account page picks a new account photo. The
+// picked picture is cut to its middle square and shrunk to a small JPEG here,
+// so what goes to the server is a few kilobytes whatever the camera made.
+// The server answers with the account, and the photo is drawn everywhere the
+// account's circle shows. A save that fails leaves the old photo and says so.
+
+const PHOTO_URL = '/api/me/photo';
+// Three times the page's circle, so it stays sharp on a phone screen.
+const PHOTO_SIZE = 256;
+const JPEG_QUALITY = 0.85;
+const FAILED_TEXT = "Couldn't change your photo. Try again.";
+
+const avatar = document.getElementById('account-page-avatar');
+const picker = document.getElementById('account-photo-input');
+const errorEl = document.getElementById('account-photo-error');
+
+let isSaving = false;
+
+// The middle square of a width x height picture.
+export function middleSquare(width, height) {
+  const side = Math.min(width, height);
+  return { x: (width - side) / 2, y: (height - side) / 2, side };
+}
+
+function loadPicture(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const picture = new Image();
+    picture.onload = () => {
+      URL.revokeObjectURL(url);
+      resolve(picture);
+    };
+    picture.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error('picture did not load'));
+    };
+    picture.src = url;
+  });
+}
+
+async function shrink(file) {
+  const picture = await loadPicture(file);
+  const { x, y, side } = middleSquare(picture.naturalWidth, picture.naturalHeight);
+  if (!side) throw new Error('empty picture');
+  const canvas = document.createElement('canvas');
+  canvas.width = PHOTO_SIZE;
+  canvas.height = PHOTO_SIZE;
+  const pen = canvas.getContext('2d');
+  // A see-through PNG gets the page's dark behind it instead of black.
+  pen.fillStyle = '#0a0d13';
+  pen.fillRect(0, 0, PHOTO_SIZE, PHOTO_SIZE);
+  pen.drawImage(picture, x, y, side, side, 0, 0, PHOTO_SIZE, PHOTO_SIZE);
+  return canvas.toDataURL('image/jpeg', JPEG_QUALITY);
+}
+
+async function savePhoto(image) {
+  const res = await fetch(PHOTO_URL, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ image }),
+  });
+  if (!res.ok) throw new Error(String(res.status));
+  return (await res.json()).user;
+}
+
+function showError(text) {
+  if (errorEl) errorEl.textContent = text;
+}
+
+async function usePickedFile() {
+  const file = picker.files && picker.files[0];
+  // The same file picked twice still fires a change next time.
+  picker.value = '';
+  const user = window.currentUser;
+  if (!file || !user || isSaving) return;
+  isSaving = true;
+  avatar.classList.add('is-saving');
+  showError('');
+  try {
+    const saved = await savePhoto(await shrink(file));
+    if (window.currentUser !== user) return;
+    user.avatar_url = saved.avatar_url;
+    // Redraws the header and sidebar circle, then the page's copy of it.
+    window.drawAccountInitial(user);
+    window.drawAccountPageWho();
+    window.AppHaptics.success();
+  } catch {
+    window.AppHaptics.error();
+    showError(FAILED_TEXT);
+  } finally {
+    isSaving = false;
+    avatar.classList.remove('is-saving');
+  }
+}
+
+if (avatar && picker) {
+  avatar.addEventListener('click', () => {
+    if (!isSaving) picker.click();
+  });
+  picker.addEventListener('change', usePickedFile);
+  document.addEventListener('auth-checked', () => showError(''));
+}

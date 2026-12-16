@@ -55,7 +55,7 @@ export async function describeAccount(env, userId) {
     id: row.id,
     email: row.email,
     name: row.name,
-    // The Google photo for the account button, or null for the letter.
+    // The account button's photo (picked, else Google's), or null for the letter.
     avatar_url: await findAvatar(env, row.id),
     has_password: Boolean(row.has_password),
     providers: row.providers ? row.providers.split(',').sort() : [],
