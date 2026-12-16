@@ -209,7 +209,7 @@ final class GlassButton: UIButton {
         if key != lookKey {
             lookKey = key
             configuration = makeConfiguration(spec, image: image)
-            tintColor = spec.prominent ? ON_TINT : nil
+            tintColor = spec.prominent ? AMBER : nil
         }
         place(spec)
         fadeTo(spec.alpha, over: spec.fade)
@@ -227,8 +227,10 @@ final class GlassButton: UIButton {
         if let first = spec.parts.first {
             config.baseForegroundColor = first.color
         }
+        // Amber glass shows its tint as given in both themes (measured in the
+        // simulator), unlike a selected bar item, so it takes the brand amber.
         if spec.prominent {
-            config.baseBackgroundColor = ON_TINT
+            config.baseBackgroundColor = AMBER
         }
         if !spec.parts.isEmpty {
             var title = AttributedString()

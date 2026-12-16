@@ -20,7 +20,7 @@ let AMBER_INK = UIColor(red: 20 / 255, green: 25 / 255, blue: 34 / 255, alpha: 1
 // as #ffce7b in the simulator. Asking for this darker amber there lands near
 // the brand one; light mode shows the tint as given.
 private let AMBER_DARK_ASK = UIColor(red: 204 / 255, green: 150 / 255, blue: 65 / 255, alpha: 1)
-let ON_TINT = UIColor { $0.userInterfaceStyle == .dark ? AMBER_DARK_ASK : AMBER }
+private let ON_TINT = UIColor { $0.userInterfaceStyle == .dark ? AMBER_DARK_ASK : AMBER }
 
 // Apple's own toolbar, with real Liquid Glass, stands in for the page's
 // bottom bar on iOS 26 and later. The page says when it shows (glass-bar.js)

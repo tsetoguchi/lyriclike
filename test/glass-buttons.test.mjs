@@ -172,7 +172,7 @@ function makePage() {
       observe() {}
       disconnect() {}
     },
-    XMLSerializer: class { serializeToString(node) { return `<svg width="${node.rect.width}">`; } },
+    XMLSerializer: class { serializeToString(node) { return `<svg width="${node.rect.width}" color="${node.style.color}">`; } },
     CustomEvent: class { constructor(type, init) { this.type = type; this.detail = init.detail; } },
   };
   // elementFromPoint finds Share where it rests when the head scrolls: the
@@ -374,6 +374,26 @@ describe('drawing the buttons', () => {
     const chip = page.spec('rhymes-chip');
     assert.equal(chip.alpha, 0);
     assert.equal(chip.x, 120);
+  });
+});
+
+describe('icons Apple has let go', () => {
+  it('sends an icon again once a look used another, as a theme switch and back does', async () => {
+    const page = withSvgCopies(makePage());
+    await page.controller.start();
+    await page.settle();
+    const chevron = page.chip.childNodes[1].childNodes[0];
+    const darkKey = page.spec('rhymes-chip').image.key;
+    chevron.style.color = 'rgb(40, 40, 40)';
+    await page.settle();
+    await page.oneLook();
+    await page.settle();
+    assert.notEqual(page.spec('rhymes-chip').image.key, darkKey);
+    chevron.style.color = DEFAULT_STYLE.color;
+    await page.oneLook();
+    await page.settle();
+    assert.equal(page.spec('rhymes-chip').image.key, darkKey);
+    assert.ok(page.last().images[darkKey], 'the dark icon comes again with the button that uses it');
   });
 });
 

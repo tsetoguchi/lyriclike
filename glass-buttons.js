@@ -589,8 +589,14 @@
       if (steady === lastPayload && !plays && keys.length === 0) return;
       lastPayload = steady;
       const drawn = buttons.map((button) => tracked.get(button.id)).filter(Boolean);
+      // Apple keeps only the icons the buttons it was sent use, so an icon
+      // left out (the chip's dark one, while light shows) is sent again next time.
+      const used = new Set(buttons.map((button) => button.image && button.image.key).filter(Boolean));
       queue(() => glassButtons.set({ dark, buttons, images }).then(() => {
         for (const key of keys) keysSent.add(key);
+        for (const key of keysSent) {
+          if (!used.has(key)) keysSent.delete(key);
+        }
         for (const state of drawn) {
           if (running && tracked.get(state.id) === state) state.element.setAttribute(DRAWN_MARK, '');
         }
