@@ -202,6 +202,10 @@ describe('glass buttons', () => {
 
   // Glass is for buttons that float over the page. The owner asked for the
   // rhymes sort, Show all and the sidebar's account pill to stay plain.
+  it('the tour\'s Back is a glass capsule like Next, never a box', () => {
+    assert.match(styles, /\.coach-back \{\s*border-radius: var\(--radius-pill\);\s*\}/);
+  });
+
   it('the rhymes sort, Show all and the account pill are not glass', () => {
     const sort = read('index.html').match(/<button[^>]*id="rhyme-sort-btn"[^>]*>/);
     assert.ok(sort, 'missing #rhyme-sort-btn');
