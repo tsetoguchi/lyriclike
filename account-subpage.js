@@ -20,6 +20,8 @@
   function shape(overlay) {
     const asPage = fromAccountPage();
     overlay.classList.toggle(PAGE_CLASS, asPage);
+    // A Back swipe holds the slide in off (page-swipe.js); this opening has it.
+    overlay.style.removeProperty('animation');
     void overlay.offsetWidth;
     return asPage;
   }

@@ -133,6 +133,8 @@ describe('swiping back from a page', () => {
     swipe.springs[0].rest();
     assert.deepEqual(swipe.calls, ['release']);
     assert.equal(swipe.pageEl.style.transform, undefined);
+    // Let back in on an open page, its slide in would play a second time.
+    assert.equal(swipe.pageEl.style.animation, 'none');
   });
 
   it('a quick flick goes back however short, starting at the finger\'s speed', () => {
@@ -185,6 +187,15 @@ describe('swiping back from a page', () => {
       assert.equal(swipe.springs.length, 0);
       assert.equal(swipe.window.PageSwipe.isActive(), false);
     }
+  });
+});
+
+describe('the slide in comes back on the next opening', () => {
+  it('account-subpage.js clears the held-off slide as it shapes a page', () => {
+    const source = read('account-subpage.js');
+    const shape = source.slice(source.indexOf('function shape('), source.indexOf('function isOpen('));
+    assert.match(shape, /overlay\.style\.removeProperty\('animation'\)/);
+    assert.doesNotMatch(read('page-swipe.js'), /removeProperty\('animation'\)/);
   });
 });
 

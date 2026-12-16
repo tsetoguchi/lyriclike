@@ -58,8 +58,10 @@
     page.style.transform = `translateX(${offset}px)`;
   }
 
+  // The slide in stays held off while the page is open: let back in, it
+  // would play again and slide the page in a second time. account-subpage.js
+  // lets it back in as the page next opens.
   function letGo(page) {
-    page.style.removeProperty('animation');
     page.style.removeProperty('transform');
     page.style.removeProperty('transition');
   }
