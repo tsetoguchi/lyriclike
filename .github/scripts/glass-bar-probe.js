@@ -153,6 +153,16 @@
     await shot('scrolled');
     area.scrollTop = 0;
     await wait(STEP_MS);
+
+    // The tour: Apple draws only the card's buttons, the rest show as the page's own.
+    window.replayCoachTour('word');
+    await wait(REVEAL_MS);
+    await shot('tour-open');
+    showPageCopies(true);
+    await shot('tour-check');
+    showPageCopies(false);
+    byId('coach-skip').click();
+    await wait(STEP_MS);
     await post('DONE');
   }
 
