@@ -141,3 +141,23 @@ describe('pulling the account page past its ends', () => {
     assert.ok(Math.abs(stretched(-100, HEIGHT) + expected) < 0.001);
   });
 });
+
+describe('catching the rows as they spring home', () => {
+  it('a pull up or down takes them on; a sideways drag sends them home', () => {
+    const vertical = startBounce();
+    pull(vertical, { path: [320, 400, 500] });
+    vertical.handlers.touchstart(touchEvent(200, 500, 1100));
+    const caughtAt = offsetOf(vertical.rows[0]);
+    assert.ok(caughtAt > 0);
+    vertical.handlers.touchmove(touchEvent(200, 520, 1110));
+    assert.ok(offsetOf(vertical.rows[0]) > caughtAt, 'follows on down');
+
+    const sideways = startBounce();
+    pull(sideways, { path: [320, 400, 500] });
+    sideways.handlers.touchstart(touchEvent(200, 500, 1100));
+    sideways.handlers.touchmove(touchEvent(300, 505, 1110));
+    assert.equal(sideways.springs.length, 2);
+    assert.equal(sideways.springs[1].to, 0);
+    assert.equal(sideways.springs[1].velocity, 0);
+  });
+});

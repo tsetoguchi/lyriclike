@@ -8521,6 +8521,15 @@ body.signed-in .sidebar-links {
     color: var(--glass-quiet-ink);
   }
 
+  /* A field with its button inside (Share's Add, Invite's Copy) is a
+     capsule, as iOS 26's fields are, and so is its glass button, like every
+     other glass button here. The button sits the same gap from the top,
+     bottom and right edge, so the two curves run side by side. */
+  .modal-field.field-with-action,
+  .field-action {
+    border-radius: var(--radius-pill);
+  }
+
   /* Copy is always ready, and that look's rim would set it apart from Add. */
   #invite-copy {
     border-color: var(--glass-line);

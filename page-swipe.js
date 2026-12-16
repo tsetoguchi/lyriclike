@@ -50,13 +50,16 @@
   }
 
   // The page's own slide (styles.css) stays off while a finger or the
-  // spring holds it.
+  // spring holds it, its slide in too, or a drag in its first moments would
+  // wait for that to end and then jump to the finger.
   function hold(page, offset) {
     page.style.transition = 'none';
+    page.style.animation = 'none';
     page.style.transform = `translateX(${offset}px)`;
   }
 
   function letGo(page) {
+    page.style.removeProperty('animation');
     page.style.removeProperty('transform');
     page.style.removeProperty('transition');
   }
@@ -96,7 +99,15 @@
   function beginDrag() {
     drag.isDragging = true;
     drag.width = drag.page.offsetWidth;
+    // Still sliding in, it is picked up where it shows, not where it ends.
+    if (drag.base === 0) drag.base = shownOffset(drag.page);
     hold(drag.page, drag.base);
+  }
+
+  function shownOffset(page) {
+    const shown = getComputedStyle(page).transform;
+    if (!shown || shown === 'none') return 0;
+    return new DOMMatrixReadOnly(shown).m41;
   }
 
   // The first moves past the slop decide: rightward, sideways enough, is

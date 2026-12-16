@@ -278,6 +278,15 @@ describe('glass buttons', () => {
     assert.match(styles, /#invite-copy,\s*#invite-copy:hover \{\s*background: var\(--glass-sheen\), var\(--glass-tint-text\);/);
   });
 
+  // The owner asked why these were boxes: on the phone the field with a
+  // button inside, and its button, are capsules like the other glass.
+  it('Share\'s and Invite\'s fields and their buttons are capsules on the phone', () => {
+    assert.match(styles, /\.modal-field\.field-with-action,\s*\.field-action \{\s*border-radius: var\(--radius-pill\);/);
+    const phone = styles.indexOf('.modal-field.field-with-action,\n  .field-action {');
+    const block = styles.lastIndexOf('@media (max-width: 768px)', phone);
+    assert.ok(block > 0 && !styles.slice(block, phone).includes('\n}\n'), 'the capsules are for the phone only');
+  });
+
   // The owner asked for the sidebar's hide button to stay plain.
   it('the sidebar hide button is not glass', () => {
     const tag = read('index.html').match(/<button id="sidebar-close-btn"[^>]*>/);

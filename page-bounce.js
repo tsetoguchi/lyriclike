@@ -86,10 +86,12 @@
       // Caught mid-spring, the pull goes on from where the rows are, as the
       // finger had pulled that far already.
       base: caught === null ? 0 : caught,
+      isCaught: caught !== null,
       isPulling: false,
       samples: [],
     };
-    if (caught !== null) beginPull();
+    // Caught mid-spring, the rows wait where they are for the first move.
+    if (drag.isCaught) place(drag.rows, caught);
   }
 
   function beginPull() {
@@ -113,6 +115,8 @@
   function isPull(dx, dy) {
     if (!window.Swipe.isPastSlop(dx, dy)) return null;
     if (Math.abs(dy) <= Math.abs(dx) * readMotionNumber(SIDEWAYS_TOKEN)) return false;
+    // Caught stretched, any pull up or down takes them on from there.
+    if (drag.isCaught) return true;
     const { scrollTop, scrollHeight, clientHeight } = drag.scroller;
     return isAtEnd({ dy, scrollTop, scrollHeight, clientHeight });
   }
@@ -125,6 +129,8 @@
       const pull = isPull(touch.clientX - drag.startX, dy);
       if (pull === null) return;
       if (!pull) {
+        // A sideways drag on rows caught stretched lets them spring home.
+        if (drag.isCaught) springHome(drag.rows, drag.base, 0);
         drag = null;
         return;
       }

@@ -16,7 +16,7 @@ const read = path => readFileSync(new URL(`../../${path}`, import.meta.url), 'ut
 const WIDTH = 390;
 const SLOW_MS = 1000;
 
-function startSwipe({ isPhone = true, isPageOpen = true, isOnPage = true, isInField = false } = {}) {
+function startSwipe({ isPhone = true, isPageOpen = true, isOnPage = true, isInField = false, shownX = 0 } = {}) {
   const calls = [];
   const springs = [];
   const classes = new Set(isPageOpen ? ['is-page', 'open'] : ['is-page']);
@@ -49,6 +49,13 @@ function startSwipe({ isPhone = true, isPageOpen = true, isOnPage = true, isInFi
     cancelAnimationFrame: () => {},
     performance: { now: () => 0 },
     queueMicrotask,
+    // The page's place as it shows: still sliding in, it is part way.
+    getComputedStyle: () => ({ transform: shownX ? `matrix(1, 0, 0, 1, ${shownX}, 0)` : 'none' }),
+    DOMMatrixReadOnly: class {
+      constructor(text) {
+        this.m41 = Number(text.split(',')[4]);
+      }
+    },
   });
   loadMobileView(context);
   vm.runInContext(read('spring.js'), context);
@@ -161,6 +168,14 @@ describe('swiping back from a page', () => {
     // The first spring, caught, never goes back.
     swipe.springs[0].rest();
     assert.deepEqual(swipe.calls, []);
+  });
+
+  it('grabbed while it still slides in, it goes on from where it shows', () => {
+    const swipe = startSwipe({ shownX: 300 });
+    swipe.handlers.touchstart(touchEvent(350, 300, 0, swipe.targetEl));
+    swipe.handlers.touchmove(touchEvent(370, 300, 10, swipe.targetEl));
+    assert.equal(swipe.pageEl.style.transform, 'translateX(320px)');
+    assert.equal(swipe.pageEl.style.animation, 'none');
   });
 
   it('only on a phone, with a page up', () => {
