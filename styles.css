@@ -4806,6 +4806,96 @@ a.account-menu-item {
   }
 }
 
+/* ── Invite ──
+   Laid out like the big apps' invite screens: a gift over a centred title
+   and lead, a row of marks for the friends who can still join, and on a
+   phone a tall sheet with one wide Share button at its foot that opens the
+   phone's own share sheet (friend-invite.js). Computers keep link + Copy. */
+.invite-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.invite-hero-icon {
+  width: var(--invite-icon-size);
+  height: var(--invite-icon-size);
+  margin-bottom: var(--space-4);
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Room on both sides for the X, so the title stays on the middle line. */
+#invite-panel .modal-header {
+  padding: 0 var(--space-8);
+  font-size: var(--text-title-2);
+}
+
+#invite-panel .modal-subtext {
+  text-wrap: balance;
+}
+
+#invite-panel .invite-progress {
+  text-align: center;
+}
+
+.invite-seats {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+.invite-seats:empty,
+#invite-share[hidden] {
+  display: none;
+}
+
+.invite-seat {
+  width: var(--invite-seat-size);
+  height: var(--invite-seat-size);
+  border: 1.5px solid var(--ink-faded);
+  border-radius: 50%;
+}
+
+.invite-seat.is-taken {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.invite-share {
+  width: 100%;
+  min-height: var(--auth-control-height);
+  font-size: var(--text-body);
+  font-weight: var(--weight-semibold);
+}
+
+/* A tall sheet, as the big apps' invite screens are: the gift sits high,
+   the count under it, Share at the foot where a thumb is. */
+@media (max-width: 768px) {
+  .sheet-overlay > #invite-panel {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100% - max(env(safe-area-inset-top), var(--space-6)));
+  }
+
+  #invite-panel .invite-hero {
+    padding-top: var(--space-10);
+  }
+
+  #invite-panel .modal-body {
+    flex: 1;
+    margin-top: var(--space-8);
+  }
+
+  #invite-panel .invite-share {
+    margin-top: auto;
+  }
+}
+
 /* ── Sign-in modal ──
    The modal surface above, laid out like ChatGPT's and Claude's: the app's
    mark over a centred title, then full-width buttons and fields in
