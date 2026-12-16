@@ -228,7 +228,7 @@ await change('a page picked in the notebook', () => page.locator('.lyrics-list-o
 await change('the rhymes, full screen', () => page.locator('#rhymes-chip').tap());
 await change('back to the lyrics', () => page.evaluate(() => window.switchMobileTab('lyrics')));
 await change('the Invite sheet slides up', () => page.locator('#invite-btn-panel').tap());
-await page.locator('#invite-done').tap();
+await page.locator('#invite-close').tap();
 await page.waitForTimeout(SETTLE_MS);
 await change('a new page, sidebar shut', () => page.locator('#create-btn').tap());
 check(pageErrors.length === 0, `no page errors${pageErrors.length ? ` (${pageErrors.join(' | ')})` : ''}`);

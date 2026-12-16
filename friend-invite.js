@@ -353,7 +353,6 @@ import { detectInAppBrowser } from './in-app-browser.js';
   if (window.currentUser !== undefined) onAuthChecked();
   for (const button of inviteButtons) button.addEventListener('click', openInviteDialog);
   copyButton.addEventListener('click', copyInviteLink);
-  byId('invite-done').addEventListener('click', closeInviteDialog);
   byId('invite-close').addEventListener('click', closeInviteDialog);
   linkInput.addEventListener('focus', () => linkInput.select());
   overlay.addEventListener('click', event => {

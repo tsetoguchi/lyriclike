@@ -191,7 +191,7 @@ describe('glass buttons', () => {
     const tags = [...html.matchAll(/<(?:button|a)\b[^>]*>/g)].map((m) => m[0]);
     const byClass = tags.filter((tag) => /class="[^"]*\b(modal-confirm|modal-close|google-btn|apple-btn)\b/.test(tag));
     assert.ok(byClass.length >= 10, String(byClass.length));
-    const byId = ['dialog-cancel', 'feedback-cancel', 'share-done', 'share-submit', 'invite-copy', 'invite-done',
+    const byId = ['dialog-cancel', 'feedback-cancel', 'share-submit', 'invite-copy',
       'cancel-password-btn', 'sign-in-btn-phone', 'coach-next', 'coach-back']
       .map((id) => tags.find((tag) => tag.includes(`id="${id}"`)));
     for (const tag of [...byClass, ...byId]) {
