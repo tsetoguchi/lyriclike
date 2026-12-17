@@ -274,7 +274,7 @@ final class GlassButton: UIButton {
         solidWords.isUserInteractionEnabled = false
         // VoiceOver reads the button's own title once; this copy stays quiet.
         solidWords.isAccessibilityElement = false
-        solidWords.isHidden = true
+        solidWords.alpha = 0
         addSubview(solidWords)
         // A button that opens a menu only opens it; the page hears the pick.
         addAction(UIAction { [weak self] _ in
@@ -312,7 +312,7 @@ final class GlassButton: UIButton {
             tintColor = spec.prominent ? AMBER : nil
             solidWords.attributedText = spec.prominent && !spec.parts.isEmpty
                 ? NSAttributedString(title(spec, clear: false)) : nil
-            solidWords.isHidden = solidWords.attributedText == nil
+            solidWords.alpha = solidWords.attributedText == nil ? 0 : 1
             setNeedsLayout()
             applyMenu(spec.menu)
         }
@@ -320,7 +320,7 @@ final class GlassButton: UIButton {
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        guard !solidWords.isHidden, let words = titleLabel else { return }
+        guard solidWords.alpha > 0, let words = titleLabel else { return }
         bringSubviewToFront(solidWords)
         solidWords.frame = convert(words.bounds, from: words)
     }
