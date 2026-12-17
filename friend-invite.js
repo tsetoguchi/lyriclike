@@ -21,6 +21,9 @@ import { detectInAppBrowser } from './in-app-browser.js';
   // What the phone's share sheet shows above the link. Only a title and the
   // link go: iPhone Messages has dropped the link when text came with it.
   const SHARE_TITLE = 'Join me on LyricLike';
+  // What Copy puts on the clipboard: a short line, then the link, so a
+  // pasted invite says what it is.
+  const COPY_MESSAGE = 'Come write songs with me on LyricLike:';
   // What Google Analytics hears, in the order a friend goes through it:
   // the inviter opens and copies, the friend lands, signs up, and saves.
   const EVENT = Object.freeze({
@@ -333,8 +336,9 @@ import { detectInAppBrowser } from './in-app-browser.js';
   async function copyInviteLink() {
     const button = shareButton.hidden ? copyButton : shareButton;
     const label = button === copyButton ? COPY_LABEL : SHARE_LABEL;
+    if (!linkInput.value) return;
     try {
-      await navigator.clipboard.writeText(linkInput.value);
+      await navigator.clipboard.writeText(`${COPY_MESSAGE} ${linkInput.value}`);
       button.textContent = COPIED_LABEL;
       setTimeout(() => { button.textContent = label; }, COPIED_LABEL_MS);
       window.trackEvent(EVENT.COPY);
