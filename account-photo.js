@@ -102,9 +102,17 @@ function showPreview(image) {
   confirmRow.hidden = false;
 }
 
+// Save and Cancel are about to hide. If one of them has focus, it goes to the
+// circle, so a keyboard or VoiceOver reader is not left on nothing.
+function keepFocus() {
+  if (confirmRow.contains(document.activeElement)) avatar.focus();
+}
+
 // Back to the saved photo. drawAccountPageWho also hides Save and Cancel.
 function dropPreview() {
   pending = null;
+  showError('');
+  keepFocus();
   window.drawAccountPageWho();
 }
 
@@ -134,6 +142,7 @@ async function savePending() {
     if (window.currentUser !== user) return;
     pending = null;
     user.avatar_url = saved.avatar_url;
+    keepFocus();
     // Redraws the header and sidebar circle, then the page's copy of it.
     window.drawAccountInitial(user);
     window.drawAccountPageWho();

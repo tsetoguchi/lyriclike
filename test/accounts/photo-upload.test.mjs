@@ -143,6 +143,12 @@ describe('a picked photo waits for Save', () => {
         contains: (c) => classes.has(c),
       },
       replaceChildren(...kids) { this.children = kids; },
+      // Only the Save/Cancel row holds other buttons.
+      contains(el) {
+        return el === this || (id === 'account-photo-confirm'
+          && ['account-photo-save', 'account-photo-cancel'].includes(el && el.id));
+      },
+      focus() { globalThis.document.activeElement = this; },
       addEventListener: (type, fn) => { handlers[type] = fn; },
       fire: (type) => handlers[type] && handlers[type](),
       click() { return this.fire('click'); },
@@ -152,6 +158,7 @@ describe('a picked photo waits for Save', () => {
   let els;
   let calls;
   let drawnWho;
+  let failSave;
 
   beforeEach(async () => {
     const ids = ['account-page-avatar', 'account-photo-input', 'account-photo-error',
@@ -169,6 +176,7 @@ describe('a picked photo waits for Save', () => {
       drawAccountPageWho() { drawnWho += 1; els['account-photo-confirm'].hidden = true; },
     };
     globalThis.document = {
+      activeElement: null,
       getElementById: (id) => els[id] || null,
       createElement: (tag) => (tag === 'canvas'
         ? { getContext: () => ({ fillRect() {}, drawImage() {} }), toDataURL: () => SHRUNK }
@@ -181,8 +189,10 @@ describe('a picked photo waits for Save', () => {
     globalThis.Image = class {
       set src(_) { this.naturalWidth = 400; this.naturalHeight = 300; queueMicrotask(() => this.onload()); }
     };
+    failSave = false;
     globalThis.fetch = async (url, options) => {
       calls.push({ url, method: options.method });
+      if (failSave) return { ok: false, status: 500 };
       return { ok: true, json: async () => ({ user: { avatar_url: SHRUNK } }) };
     };
     await import(`../../account-photo.js?confirm=${Math.random()}`);
@@ -217,5 +227,27 @@ describe('a picked photo waits for Save', () => {
     assert.equal(els['account-photo-confirm'].hidden, true);
     await els['account-photo-save'].click();
     assert.equal(calls.length, 0, 'a cancelled photo cannot be saved later');
+  });
+
+  it('a failed Save keeps Save and Cancel up, and Cancel clears the error', async () => {
+    await pick();
+    failSave = true;
+    await els['account-photo-save'].click();
+    assert.equal(els['account-photo-confirm'].hidden, false);
+    assert.equal(els['account-photo-save'].disabled, false);
+    assert.match(els['account-photo-error'].textContent, /Couldn't change/);
+    await els['account-photo-cancel'].click();
+    assert.equal(els['account-photo-error'].textContent, '');
+  });
+
+  it('focus moves to the circle when Save and Cancel hide', async () => {
+    await pick();
+    els['account-photo-cancel'].focus();
+    await els['account-photo-cancel'].click();
+    assert.equal(document.activeElement, els['account-page-avatar']);
+    await pick();
+    els['account-photo-save'].focus();
+    await els['account-photo-save'].click();
+    assert.equal(document.activeElement, els['account-page-avatar']);
   });
 });
