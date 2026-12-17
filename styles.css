@@ -3875,8 +3875,8 @@ a.account-menu-item {
 
 .account-menu-icon {
   flex-shrink: 0;
-  width: var(--space-4);
-  height: var(--space-4);
+  width: var(--space-5);
+  height: var(--space-5);
   fill: none;
   stroke: var(--ink-faded);
   stroke-width: 2;
@@ -3907,9 +3907,129 @@ a.account-menu-item {
    inside the sidebar. Off phones these parts stay hidden and the menu is the
    small popup above. */
 .account-page-top,
-.account-page-who,
 .account-page-heading {
   display: none;
+}
+
+.account-page-name:empty,
+.account-page-email:empty {
+  display: none;
+}
+
+/* Who is signed in: the big circle (tap it to pick a new photo), the name
+   and the address. Phones show it on their page; the desktop popup shows it
+   at its top, in place of the small "Signed in as" lines. */
+.account-page-who {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  margin: var(--space-4) 0 var(--space-6);
+  text-align: center;
+}
+
+.account-page-avatar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(var(--tap-target) + var(--space-6));
+  height: calc(var(--tap-target) + var(--space-6));
+  margin-bottom: var(--space-2);
+  border-radius: 50%;
+  background: var(--ink-wash-strong);
+  background-clip: padding-box;
+  border: var(--hairline) solid var(--ink-border);
+  color: var(--ink);
+  font-size: var(--text-title-2);
+  font-weight: 600;
+}
+
+.account-page-avatar.has-photo {
+  color: transparent;
+}
+
+/* The circle is a button: tapping it picks a new photo (account-photo.js).
+   A small pencil sits on its lower right edge so the tap is findable. */
+button.account-page-avatar {
+  padding: 0;
+  font-family: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform var(--duration-fast) var(--ease-standard),
+    opacity var(--duration-base) var(--ease-standard);
+}
+
+button.account-page-avatar:active {
+  transform: scale(0.96);
+}
+
+.account-page-avatar.is-saving {
+  opacity: 0.5;
+}
+
+.account-page-avatar::after {
+  content: "";
+  position: absolute;
+  right: calc(-1 * var(--space-1));
+  bottom: calc(-1 * var(--space-1));
+  width: var(--space-6);
+  height: var(--space-6);
+  border-radius: 50%;
+  background: var(--paper-card);
+  border: var(--hairline) solid var(--ink-border);
+}
+
+.account-page-avatar::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  right: calc(-1 * var(--space-1) + (var(--space-6) - var(--space-4)) / 2);
+  bottom: calc(-1 * var(--space-1) + (var(--space-6) - var(--space-4)) / 2);
+  width: var(--space-4);
+  height: var(--space-4);
+  background: var(--ink);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20h9'/%3E%3Cpath d='M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20h9'/%3E%3Cpath d='M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.account-photo-error {
+  color: var(--danger);
+  font-size: var(--text-footnote);
+}
+
+.account-photo-error:empty {
+  display: none;
+}
+
+.account-page-avatar svg {
+  width: 45%;
+  height: 45%;
+  fill: currentColor;
+}
+
+.account-page-name {
+  font-size: var(--text-title-3);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.account-page-email {
+  color: var(--ink-faded);
+  font-size: var(--text-subhead);
+  overflow-wrap: anywhere;
+}
+
+/* On the desktop popup the big circle stands in for the small "Signed in as"
+   lines, the same circle the phone page has. */
+@media (min-width: 769px) {
+  #account-menu .account-menu-who {
+    display: none;
+  }
+
+  #account-menu .account-page-who {
+    margin: var(--space-3) var(--space-4) var(--space-4);
+  }
 }
 
 @media (max-width: 768px) {
@@ -3990,109 +4110,6 @@ a.account-menu-item {
     stroke-linecap: round;
   }
 
-  .account-page-who {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--space-1);
-    margin: var(--space-4) 0 var(--space-6);
-    text-align: center;
-  }
-
-  .account-page-avatar {
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: calc(var(--tap-target) + var(--space-6));
-    height: calc(var(--tap-target) + var(--space-6));
-    margin-bottom: var(--space-2);
-    border-radius: 50%;
-    background: var(--ink-wash-strong);
-    background-clip: padding-box;
-    border: var(--hairline) solid var(--ink-border);
-    color: var(--ink);
-    font-size: var(--text-title-2);
-    font-weight: 600;
-  }
-
-  .account-page-avatar.has-photo {
-    color: transparent;
-  }
-
-  /* The circle is a button: tapping it picks a new photo (account-photo.js).
-     A small pencil sits on its lower right edge so the tap is findable. */
-  button.account-page-avatar {
-    padding: 0;
-    font-family: inherit;
-    cursor: pointer;
-    -webkit-tap-highlight-color: transparent;
-    transition: transform var(--duration-fast) var(--ease-standard),
-      opacity var(--duration-base) var(--ease-standard);
-  }
-
-  button.account-page-avatar:active {
-    transform: scale(0.96);
-  }
-
-  .account-page-avatar.is-saving {
-    opacity: 0.5;
-  }
-
-  .account-page-avatar::after {
-    content: "";
-    position: absolute;
-    right: calc(-1 * var(--space-1));
-    bottom: calc(-1 * var(--space-1));
-    width: var(--space-6);
-    height: var(--space-6);
-    border-radius: 50%;
-    background: var(--paper-card);
-    border: var(--hairline) solid var(--ink-border);
-  }
-
-  .account-page-avatar::before {
-    content: "";
-    position: absolute;
-    z-index: 1;
-    right: calc(-1 * var(--space-1) + (var(--space-6) - var(--space-4)) / 2);
-    bottom: calc(-1 * var(--space-1) + (var(--space-6) - var(--space-4)) / 2);
-    width: var(--space-4);
-    height: var(--space-4);
-    background: var(--ink);
-    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20h9'/%3E%3Cpath d='M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z'/%3E%3C/svg%3E") center / contain no-repeat;
-    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20h9'/%3E%3Cpath d='M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z'/%3E%3C/svg%3E") center / contain no-repeat;
-  }
-
-  .account-photo-error {
-    color: var(--danger);
-    font-size: var(--text-footnote);
-  }
-
-  .account-photo-error:empty {
-    display: none;
-  }
-
-  .account-page-avatar svg {
-    width: 45%;
-    height: 45%;
-    fill: currentColor;
-  }
-
-  .account-page-name {
-    font-size: var(--text-title-3);
-    font-weight: 600;
-    overflow-wrap: anywhere;
-  }
-
-  .account-page-email {
-    color: var(--ink-faded);
-    font-size: var(--text-subhead);
-    overflow-wrap: anywhere;
-  }
-
-  .account-page-name:empty,
-  .account-page-email:empty,
   #account-menu .account-menu-who,
   #account-menu .account-menu-back,
   #account-menu #account-menu-settings-heading,
@@ -4181,11 +4198,6 @@ a.account-menu-item {
     background: var(--paper-card);
     font-size: var(--text-body);
     text-decoration: none;
-  }
-
-  #account-menu .account-menu-icon {
-    width: var(--space-5);
-    height: var(--space-5);
   }
 
   #account-menu .account-menu-note,
