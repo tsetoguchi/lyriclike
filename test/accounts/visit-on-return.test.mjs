@@ -2,7 +2,8 @@
 // /api/me who is signed in (functions/api/me.js). The page asks as it loads,
 // but the iPhone app, or a tab left open, can sit in the background across
 // days. auth.js asks again when the page comes back on a new UTC day, so that
-// return is counted too.
+// return is counted too. It also asks after a minute away, so a change made
+// elsewhere shows; a quicker look away asks nothing.
 //
 //   node --test "test/*.test.mjs"
 
@@ -15,6 +16,7 @@ import { loadMobileView } from '../support/mobile-view.mjs';
 const SOURCE = readFileSync(new URL('../../auth.js', import.meta.url), 'utf8');
 const DAY_MS = 24 * 60 * 60 * 1000;
 // Noon UTC, so an hour either way stays on the same UTC day.
+const QUICK_MS = 30 * 1000;
 const START = Date.UTC(2026, 11, 14, 12);
 const SIGNED_IN = { email: 'ann@example.com', page_limit: null };
 
@@ -92,10 +94,16 @@ describe('visit on return', () => {
     assert.equal(state.asks, 1);
   });
 
-  it('asks nothing more when the page comes back the same day', async () => {
+  it('asks nothing more after a quick look away', async () => {
+    const { state, comeBack } = await loadAuth();
+    await comeBack(QUICK_MS);
+    assert.equal(state.asks, 1);
+  });
+
+  it('asks again after an hour away the same day', async () => {
     const { state, comeBack } = await loadAuth();
     await comeBack(60 * 60 * 1000);
-    assert.equal(state.asks, 1);
+    assert.equal(state.asks, 2);
   });
 
   it('asks again when the page comes back on a new UTC day', async () => {
@@ -107,7 +115,7 @@ describe('visit on return', () => {
   it('asks only once on that new day', async () => {
     const { state, comeBack } = await loadAuth();
     await comeBack(DAY_MS);
-    await comeBack(60 * 1000);
+    await comeBack(QUICK_MS);
     assert.equal(state.asks, 2);
   });
 
