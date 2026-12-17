@@ -87,6 +87,18 @@ describe('the reward after the first save', () => {
     assert.ok(page.events.includes('invite_rewarded'));
   });
 
+  it('stops after two empty rounds, so later saves ask nothing', async t => {
+    const page = await loadPage([]);
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    for (let round = 0; round < 3; round += 1) {
+      const saving = page.fire('page-created');
+      await runTimers(t, 30_000);
+      await saving;
+    }
+    assert.equal(page.refreshCount(), 10);
+    assert.ok(!page.events.includes('invite_rewarded'));
+  });
+
   it('starts no second round while one is running', async t => {
     const page = await loadPage([3, 3, null]);
     t.mock.timers.enable({ apis: ['setTimeout'] });

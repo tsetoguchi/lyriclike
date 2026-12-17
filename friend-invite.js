@@ -20,6 +20,9 @@ import { detectInAppBrowser } from './in-app-browser.js';
   // reward. An extension's reward (a free week) is given just after the
   // save answers, so the first check can come too soon.
   const REWARD_CHECK_WAITS_MS = Object.freeze([0, 1500, 3000, 6000, 12000]);
+  // A reward that never changes the limit (a page limit already gone, say)
+  // would otherwise start a round on every save.
+  const MAX_REWARD_ROUNDS = 2;
   const COPY_LABEL = 'Copy';
   const SHARE_LABEL = 'Share';
   // What the phone's share sheet shows above the link. Only a title and the
@@ -78,6 +81,7 @@ import { detectInAppBrowser } from './in-app-browser.js';
   // True while the checks after a save run, so a second save doesn't start
   // another round.
   let isCheckingReward = false;
+  let rewardRounds = 0;
   // An extension's offer: { isAlwaysShown, text }, already checked by
   // extensions.js. Null keeps the page-based words.
   let offer = null;
@@ -213,9 +217,12 @@ import { detectInAppBrowser } from './in-app-browser.js';
 
   // The server gives extra pages as it creates the first page, but an
   // extension's reward lands a moment later, so this asks a few times.
-  // Nothing changed after the last check leaves the next save to try again.
+  // Nothing changed after the last check leaves the next save to try again,
+  // up to MAX_REWARD_ROUNDS rounds; then a reload shows it.
   async function onPageCreated() {
     if (!isAwaitingReward || isCheckingReward) return;
+    rewardRounds += 1;
+    if (rewardRounds >= MAX_REWARD_ROUNDS) isAwaitingReward = false;
     isCheckingReward = true;
     try {
       for (const ms of REWARD_CHECK_WAITS_MS) {
