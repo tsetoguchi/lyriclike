@@ -190,12 +190,13 @@ describe('glass buttons', () => {
   it('every phone popup and corner button takes the glass press', () => {
     const html = read('index.html');
     const tags = [...html.matchAll(/<(?:button|a)\b[^>]*>/g)].map((m) => m[0]);
-    const plain = ['auth-apple', 'auth-google', 'auth-submit', 'auth-open-mail', 'invite-share'];
+    const plain = ['auth-apple', 'auth-google', 'auth-submit', 'auth-open-mail', 'invite-share',
+      'dialog-confirm'];
     const byClass = tags
       .filter((tag) => /class="[^"]*\b(modal-confirm|modal-close|google-btn|apple-btn)\b/.test(tag))
       .filter((tag) => !plain.some((id) => tag.includes(`id="${id}"`)));
     assert.ok(byClass.length >= 10, String(byClass.length));
-    const byId = ['dialog-cancel', 'feedback-cancel', 'share-submit', 'invite-copy',
+    const byId = ['feedback-cancel', 'share-submit', 'invite-copy',
       'cancel-password-btn', 'sign-in-btn-phone', 'coach-next', 'coach-back']
       .map((id) => tags.find((tag) => tag.includes(`id="${id}"`)));
     for (const tag of [...byClass, ...byId]) {
@@ -209,12 +210,32 @@ describe('glass buttons', () => {
     const tag = html.match(/<button\b[^>]*id="invite-share"[^>]*>/);
     assert.ok(tag, 'missing #invite-share');
     assert.doesNotMatch(tag[0], /data-glass-press|data-native-glass/, tag[0]);
-    const glassRules = styles.match(/\.modal-panel:not\(#auth-panel\) \.toggle-btn[^,{]*/g) || [];
-    assert.ok(glassRules.length >= 10, String(glassRules.length));
-    for (const rule of glassRules) assert.match(rule, /:not\(\.invite-share\)/, rule);
     // Plain buttons only dim on press, as the sign-in sheet's do.
     assert.match(read('press-state.js'), /'#invite-share'/);
-    assert.match(styles, /#invite-share\.is-pressing \{\s*opacity: var\(--press-dim\)/);
+    assert.match(styles, /#invite-share\.is-pressing,[^{]*\{\s*opacity: var\(--press-dim\)/);
+  });
+
+  // The owner asked: buttons inside popups are plain. The shared popup
+  // carries the page limit and version history offers and every "are you
+  // sure"; Share's Leave sits in a popup too.
+  it('the shared popup\'s buttons and Share\'s Leave are plain, not glass', () => {
+    const html = read('index.html');
+    for (const id of ['dialog-cancel', 'dialog-confirm', 'share-leave']) {
+      const tag = html.match(new RegExp(`<button\\b[^>]*id="${id}"[^>]*>`));
+      assert.ok(tag, `missing #${id}`);
+      assert.doesNotMatch(tag[0], /data-glass-press|data-native-glass/, tag[0]);
+    }
+    const glassRules = styles.split('}').filter((rule) => /--glass-(line|tint|prominent|edge|sheen|blur)/.test(rule));
+    for (const rule of glassRules) {
+      for (const sel of selectorsOf(rule)) {
+        assert.ok(!(sel.includes('.modal-panel') && sel.includes('toggle-btn')), `popup button turned glass: ${sel.trim()}`);
+        assert.ok(!/#dialog-|#share-leave|\.tip-btn/.test(sel), `popup button turned glass: ${sel.trim()}`);
+      }
+    }
+    const press = read('press-state.js');
+    assert.match(press, /'#dialog-actions \.toggle-btn'/);
+    assert.match(press, /'#share-leave'/);
+    assert.match(styles, /#dialog-actions \.toggle-btn\.is-pressing,\s*#share-leave\.is-pressing \{\s*opacity: var\(--press-dim\)/);
   });
 
   it('the sign-in sheet\'s buttons are plain, all but its X', () => {
