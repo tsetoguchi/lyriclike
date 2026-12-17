@@ -147,10 +147,10 @@ describe('hub-gate.js on the page', () => {
     assert.ok(gate < HEAD_SCRIPTS.indexOf('auth-link.js'), 'before auth-link.js');
   });
 
-  it('opens on the hub in a fresh tab and marks the tab', () => {
+  it('stays on the editor in a fresh tab while switched off, and marks the tab', () => {
     const sessionStorage = makeStorage();
     const classes = runGate({ localStorage: makeStorage({ tour_seen: '1' }), sessionStorage });
-    assert.equal(classes.has(HUB_CLASS), true);
+    assert.equal(classes.has(HUB_CLASS), false);
     assert.notEqual(sessionStorage.items.get(TAB_MARK_KEY), undefined);
   });
 

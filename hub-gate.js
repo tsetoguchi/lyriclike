@@ -5,6 +5,10 @@
 (function defineHubGate(root) {
   'use strict';
 
+  // The start screen is switched off for now: phones open on the editor and
+  // the wordmark no longer leads back to it. Set to true to bring it back.
+  const IS_ON = false;
+
   // Away this long counts as a fresh open, even in a tab that never closed.
   const FRESH_OPEN_GAP_MS = 6 * 60 * 60 * 1000;
   const TAB_MARK_KEY = 'hub_tab_seen';
@@ -88,7 +92,7 @@
     try {
       const isDue = shouldShowHub(readVisit(win));
       markTab(win);
-      if (isDue) win.document.documentElement.classList.add(HUB_CLASS);
+      if (IS_ON && isDue) win.document.documentElement.classList.add(HUB_CLASS);
     } catch {
       return;
     }
@@ -96,6 +100,7 @@
   }
 
   const HubGate = {
+    IS_ON,
     FRESH_OPEN_GAP_MS,
     TAB_MARK_KEY,
     LAST_ACTIVE_KEY,
