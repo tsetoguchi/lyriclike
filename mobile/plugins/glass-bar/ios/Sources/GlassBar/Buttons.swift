@@ -262,10 +262,20 @@ final class GlassButton: UIButton {
     private var mover: UIViewPropertyAnimator?
     private var holdRecognizer: UILongPressGestureRecognizer?
     private var isHolding = false
+    // Amber glass blends its words into the glass, so dark words come out
+    // faded. On amber the words are drawn here instead, in a plain label over
+    // the glass, solid as the page gives them; Apple's own title stays clear
+    // and only keeps the room.
+    private let solidWords = UILabel()
 
     init(pageId: String) {
         self.pageId = pageId
         super.init(frame: .zero)
+        solidWords.isUserInteractionEnabled = false
+        // VoiceOver reads the button's own title once; this copy stays quiet.
+        solidWords.isAccessibilityElement = false
+        solidWords.alpha = 0
+        addSubview(solidWords)
         // A button that opens a menu only opens it; the page hears the pick.
         addAction(UIAction { [weak self] _ in
             guard let self, self.menu == nil else { return }
@@ -300,8 +310,19 @@ final class GlassButton: UIButton {
             configuration = makeConfiguration(spec, image: picture)
             contentHorizontalAlignment = spec.leads ? .leading : .center
             tintColor = spec.prominent ? AMBER : nil
+            solidWords.attributedText = spec.prominent && !spec.parts.isEmpty
+                ? NSAttributedString(title(spec, clear: false)) : nil
+            solidWords.alpha = solidWords.attributedText == nil ? 0 : 1
+            setNeedsLayout()
             applyMenu(spec.menu)
         }
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        guard solidWords.alpha > 0, let words = titleLabel else { return }
+        bringSubviewToFront(solidWords)
+        solidWords.frame = convert(words.bounds, from: words)
     }
 
     // The account's photo came in: only the face is drawn again, so a move
@@ -331,16 +352,22 @@ final class GlassButton: UIButton {
             config.baseBackgroundColor = AMBER
         }
         if !spec.parts.isEmpty {
-            var title = AttributedString()
-            for (index, part) in spec.parts.enumerated() {
-                var run = AttributedString(index == 0 ? part.text : " " + part.text)
-                run.font = UIFont.systemFont(ofSize: part.size, weight: part.weight)
-                run.foregroundColor = part.color
-                title += run
-            }
-            config.attributedTitle = title
+            config.attributedTitle = title(spec, clear: spec.prominent)
         }
         return config
+    }
+
+    // The page's words in their sizes and colors, or see-through to keep
+    // only their room.
+    private func title(_ spec: GlassButtonSpec, clear: Bool) -> AttributedString {
+        var title = AttributedString()
+        for (index, part) in spec.parts.enumerated() {
+            var run = AttributedString(index == 0 ? part.text : " " + part.text)
+            run.font = UIFont.systemFont(ofSize: part.size, weight: part.weight)
+            run.foregroundColor = clear ? UIColor.clear : part.color
+            title += run
+        }
+        return title
     }
 
     // Apple's own menu of the page's choices, the chosen one checked, opened
