@@ -8771,13 +8771,14 @@ html.glass-buttons-native .coach-next[data-native-glass-drawn] {
     display: none;
   }
 
+  /* The slide in is the keyframes alone. A transform transition here as
+     well would wait in WebKit until they end and then slide the page in a
+     second time. The slide out is the closed rule's transition. */
   :is(#password-overlay, #feedback-overlay, #delete-overlay).is-page.open {
     visibility: visible;
     transform: none;
     animation: account-subpage-in var(--duration-slow) var(--ease-glide);
-    transition:
-      transform var(--duration-slow) var(--ease-glide),
-      visibility 0s;
+    transition: visibility 0s;
   }
 
   :is(#password-overlay, #feedback-overlay, #delete-overlay).is-page :is(#password-panel, #feedback-panel, #delete-panel),
