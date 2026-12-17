@@ -1,8 +1,10 @@
 // Tapping the big circle on the account page picks a new account photo. The
 // picked picture is cut to its middle square and shrunk to a small JPEG here,
 // so what goes to the server is about 10KB whatever the camera made.
-// The server answers with the account, and the photo is drawn everywhere the
-// account's circle shows. A save that fails leaves the old photo and says so.
+// The picked photo first shows in the circle with Save photo and Cancel under
+// it; nothing changes until Save. Then the server answers with the account,
+// and the photo is drawn everywhere the account's circle shows. A save that
+// fails leaves the old photo and says so.
 
 const PHOTO_URL = '/api/me/photo';
 // About two and a half times the page's circle: sharp on a phone screen, and
@@ -15,8 +17,14 @@ const FAILED_TEXT = "Couldn't change your photo. Try again.";
 const avatar = document.getElementById('account-page-avatar');
 const picker = document.getElementById('account-photo-input');
 const errorEl = document.getElementById('account-photo-error');
+const confirmRow = document.getElementById('account-photo-confirm');
+const saveButton = document.getElementById('account-photo-save');
+const cancelButton = document.getElementById('account-photo-cancel');
+const removeButton = document.getElementById('account-photo-remove');
 
 let isSaving = false;
+// The shrunk photo waiting for Save, or null.
+let pending = null;
 
 // The middle square of a width x height picture.
 export function middleSquare(width, height) {
@@ -75,37 +83,83 @@ function showError(text) {
   if (errorEl) errorEl.textContent = text;
 }
 
+function setSaving(on) {
+  isSaving = on;
+  avatar.classList.toggle('is-saving', on);
+  if (saveButton) saveButton.disabled = on;
+  if (cancelButton) cancelButton.disabled = on;
+}
+
+// The picked photo drawn in the circle, not saved yet.
+function showPreview(image) {
+  const photo = document.createElement('img');
+  photo.className = 'account-photo';
+  photo.alt = '';
+  photo.src = image;
+  avatar.replaceChildren(photo);
+  avatar.classList.add('has-photo');
+  if (removeButton) removeButton.hidden = true;
+  confirmRow.hidden = false;
+}
+
+// Save and Cancel are about to hide. If one of them has focus, it goes to the
+// circle, so a keyboard or VoiceOver reader is not left on nothing.
+function keepFocus() {
+  if (confirmRow.contains(document.activeElement)) avatar.focus();
+}
+
+// Back to the saved photo. drawAccountPageWho also hides Save and Cancel.
+function dropPreview() {
+  pending = null;
+  showError('');
+  keepFocus();
+  window.drawAccountPageWho();
+}
+
 async function usePickedFile() {
   const file = picker.files && picker.files[0];
   // The same file picked twice still fires a change next time.
   picker.value = '';
-  const user = window.currentUser;
-  if (!file || !user || isSaving) return;
-  isSaving = true;
-  avatar.classList.add('is-saving');
+  if (!file || !window.currentUser || isSaving) return;
   showError('');
   try {
-    const saved = await savePhoto(await shrink(file));
+    pending = await shrink(file);
+    showPreview(pending);
+  } catch {
+    pending = null;
+    window.AppHaptics.error();
+    showError(FAILED_TEXT);
+  }
+}
+
+async function savePending() {
+  const user = window.currentUser;
+  if (!pending || !user || isSaving) return;
+  setSaving(true);
+  showError('');
+  try {
+    const saved = await savePhoto(pending);
     if (window.currentUser !== user) return;
+    pending = null;
     user.avatar_url = saved.avatar_url;
+    keepFocus();
     // Redraws the header and sidebar circle, then the page's copy of it.
     window.drawAccountInitial(user);
     window.drawAccountPageWho();
     window.AppHaptics.success();
   } catch {
+    // Save and Cancel stay, so another tap can try again.
     window.AppHaptics.error();
     showError(FAILED_TEXT);
   } finally {
-    isSaving = false;
-    avatar.classList.remove('is-saving');
+    setSaving(false);
   }
 }
 
 async function removePhoto() {
   const user = window.currentUser;
   if (!user || isSaving) return;
-  isSaving = true;
-  avatar.classList.add('is-saving');
+  setSaving(true);
   showError('');
   try {
     const saved = await savePhoto(null);
@@ -118,14 +172,16 @@ async function removePhoto() {
     window.AppHaptics.error();
     showError(FAILED_REMOVE_TEXT);
   } finally {
-    isSaving = false;
-    avatar.classList.remove('is-saving');
+    setSaving(false);
   }
 }
 
-if (avatar && picker) {
-  const removeButton = document.getElementById('account-photo-remove');
+if (avatar && picker && confirmRow) {
   if (removeButton) removeButton.addEventListener('click', removePhoto);
+  saveButton.addEventListener('click', savePending);
+  cancelButton.addEventListener('click', () => {
+    if (!isSaving) dropPreview();
+  });
   avatar.addEventListener('click', () => {
     if (!isSaving) picker.click();
   });

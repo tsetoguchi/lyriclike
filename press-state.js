@@ -27,6 +27,7 @@
     '#invite-share',
     '#dialog-actions .toggle-btn',
     '#share-leave',
+    '.account-photo-choice',
     // Glass buttons an extension marks, such as on the versions screens.
     '[data-glass-press]',
     '.rhyme-word',

@@ -3931,6 +3931,52 @@ a.account-menu-item {
   }
 }
 
+/* Save photo and Cancel, under a picked photo that is not saved yet. Plain,
+   like every button inside a menu; Save is a step lighter. */
+.account-photo-confirm {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.account-photo-confirm[hidden] {
+  display: none;
+}
+
+.account-photo-choice {
+  min-height: var(--tap-target);
+  padding: 0 var(--space-4);
+  border-radius: 999px;
+  background: var(--panel-fill);
+  border: var(--hairline) solid var(--panel-rim);
+  color: var(--panel-button-ink);
+  font-family: inherit;
+  font-size: var(--text-subhead);
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+}
+
+.account-photo-choice.is-main {
+  background: var(--panel-fill-strong);
+  border-color: var(--panel-rim-strong);
+  color: var(--ink);
+}
+
+.account-photo-choice:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+@media (hover: hover) {
+  .account-photo-choice:not(:disabled):hover {
+    background: var(--panel-fill-hover);
+  }
+
+  .account-photo-choice.is-main:not(:disabled):hover {
+    background: var(--panel-fill-strong-hover);
+  }
+}
+
 .account-page-name:empty,
 .account-page-email:empty {
   display: none;
@@ -8297,6 +8343,7 @@ body.signed-in .sidebar-links {
 .auth-body .toggle-btn,
 #invite-share,
 #dialog-actions .toggle-btn,
+.account-photo-choice,
 #share-leave {
   -webkit-tap-highlight-color: transparent;
 }
@@ -8320,6 +8367,7 @@ body.signed-in .sidebar-links {
 
 /* The sign-in buttons are plain, not glass: under a finger they dim at once
    and come back on letting go, as iOS's plain buttons do. */
+.account-photo-choice.is-pressing,
 .auth-body .apple-btn.is-pressing,
 .auth-body .google-btn.is-pressing,
 .auth-body .toggle-btn.is-pressing,
