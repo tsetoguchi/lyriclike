@@ -194,6 +194,7 @@ import { detectInAppBrowser } from './in-app-browser.js';
     });
     if (data.rewarded) refreshPageLimit();
     isAwaitingReward = !data.rewarded;
+    rewardRounds = 0;
   }
 
   // Any answer from the server is final, so the code is forgotten; only a
