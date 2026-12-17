@@ -392,7 +392,7 @@
   --panel-rim: var(--rule);
   --panel-rim-strong: var(--margin-line);
   --panel-field: #141922;
-  --panel-field-hover: #181e28;
+  --panel-field-hover: #1c222d;
   --panel-fill: var(--paper-card);
   --panel-fill-hover: #232a35;
   --panel-fill-strong: var(--rule);
@@ -409,14 +409,14 @@
   --chip-go-size: 28px;
   /* The header's switches keep the slate the panels used to wear: on the
      dark header, the panels' darker fills would vanish. */
-  --switch-fill: #2e3644;
-  --switch-fill-hover: #374050;
+  --switch-fill: #2c3441;
+  --switch-fill-hover: #343d4b;
   --switch-fill-strong: #434c5c;
   /* The bar under the lyrics (desktop): a shade lighter than the desk, with
      a lighter chip behind a switch that is on, like Muse's message bar. */
-  --bar-fill: #1b212c;
+  --bar-fill: #1c222d;
   --bar-chip: #2c3441;
-  --bar-chip-hover: #242b38;
+  --bar-chip-hover: #232a35;
   --bar-ink-off: #8b96a6;
   --bar-ink-on: #eef1f6;
   /* Liquid glass: the phone's floating buttons (the bottom bar's two pills,
