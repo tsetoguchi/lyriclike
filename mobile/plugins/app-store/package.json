@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "description": "App Store purchases for the LyricLike iOS app, for Capacitor 8.",
-  "license": "MIT",
+  "license": "UNLICENSED",
   "files": [
     "ios/Sources",
     "Package.swift"

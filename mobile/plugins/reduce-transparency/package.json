@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "description": "Tells the LyricLike iOS app's page whether Reduce Transparency is on, for Capacitor 8.",
-  "license": "MIT",
+  "license": "UNLICENSED",
   "files": [
     "ios/Sources",
     "Package.swift"

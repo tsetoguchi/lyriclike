@@ -156,5 +156,5 @@ GitHub Actions runs every test on every pull request.
 
 ## License
 
-MIT, see [LICENSE](LICENSE). The bundled CMU Pronouncing Dictionary has its own
+All rights reserved, see [LICENSE](LICENSE). The bundled CMU Pronouncing Dictionary has its own
 license, see [NOTICE](NOTICE).
