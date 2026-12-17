@@ -156,6 +156,7 @@ function makePage() {
     fire: (type, target) => {
       for (const [t, handler] of listeners.document) if (t === type) handler({ type, target });
     },
+    documentListeners: () => listeners.document,
     isWatching: () => observers.some((o) => o.on) || listeners.document.length > 0 || listeners.window.length > 0,
     // Runs the waiting frame, then lets the native calls settle.
     flush: async () => {
@@ -529,6 +530,128 @@ describe('the native bar\'s on look', () => {
     const [r, g, b] = ink[1].match(/../g).map((hex) => parseInt(hex, 16));
     assert.match(swift, new RegExp(`AMBER_INK = UIColor\\(red: ${r} / 255, green: ${g} / 255, blue: ${b} / 255, alpha: 1\\)`));
     assert.match(swift, /withTintColor\(AMBER_INK, renderingMode: \.alwaysOriginal\)/);
+  });
+});
+
+// quiet-start.js's plan: the chip, then the bar's buttons, 150ms apart.
+const PLAN = {
+  steps: [
+    { id: 'rhymes-chip', delay: 0 },
+    { id: 'internal-rhyme-toggle', delay: 150 },
+    { id: 'rhyme-scheme-toggle', delay: 300 },
+    { id: 'notebook-btn', delay: 450 },
+    { id: 'syllable-toggle', delay: 600 },
+    { id: 'create-btn', delay: 750 },
+  ],
+  duration: 250,
+};
+
+describe('the quiet first visit\'s pop on Apple\'s bar', () => {
+  // A hand-set clock for the plan's delays.
+  async function withClock(run) {
+    const realNow = Date.now;
+    let now = 1000;
+    Date.now = () => now;
+    try {
+      await run({ advance: (ms) => { now += ms; } });
+    } finally {
+      Date.now = realNow;
+    }
+  }
+
+  async function quietStart() {
+    const ready = await started();
+    ready.page.setClass(ready.page.body, 'quiet-bar');
+    await ready.page.flush();
+    ready.glassBar.calls.length = 0;
+    return ready;
+  }
+
+  const sendPlan = (page, detail = PLAN) => {
+    for (const [type, handler] of page.documentListeners()) if (type === 'quiet-pop') handler({ type, detail });
+  };
+  const settlePop = (page) => {
+    for (const [type, handler] of page.documentListeners()) if (type === 'quiet-pop-settle') handler({ type });
+  };
+
+  it('shows with the plan for its own buttons, in Apple\'s names', async () => {
+    await withClock(async () => {
+      const { page, glassBar } = await quietStart();
+      sendPlan(page);
+      page.setClass(page.body, 'quiet-bar', false);
+      await page.flush();
+      const [[name, state]] = glassBar.calls;
+      assert.equal(name, 'show');
+      assert.deepEqual(state.pop, {
+        steps: [
+          { id: 'internal-rhymes', delay: 150 },
+          { id: 'rhyme-scheme', delay: 300 },
+          { id: 'notebook', delay: 450 },
+          { id: 'syllables', delay: 600 },
+          { id: 'create', delay: 750 },
+        ],
+        duration: 250,
+      });
+    });
+  });
+
+  it('counts the delays from when the plan came', async () => {
+    await withClock(async ({ advance }) => {
+      const { page, glassBar } = await quietStart();
+      sendPlan(page);
+      advance(200);
+      page.setClass(page.body, 'quiet-bar', false);
+      await page.flush();
+      assert.deepEqual(glassBar.calls[0][1].pop.steps.map((step) => step.delay), [0, 100, 250, 400, 550]);
+    });
+  });
+
+  it('a plan whose ripple is over is dropped, and the bar just shows', async () => {
+    await withClock(async ({ advance }) => {
+      const { page, glassBar } = await quietStart();
+      sendPlan(page);
+      advance(1000);
+      page.setClass(page.body, 'quiet-bar', false);
+      await page.flush();
+      assert.equal(glassBar.calls[0][0], 'show');
+      assert.equal(glassBar.calls[0][1].pop, undefined);
+    });
+  });
+
+  it('only the first show plays it', async () => {
+    await withClock(async () => {
+      const { page, glassBar } = await quietStart();
+      sendPlan(page);
+      page.setClass(page.body, 'quiet-bar', false);
+      await page.flush();
+      page.setClass(page.nav, 'ducked');
+      await page.flush();
+      page.setClass(page.nav, 'ducked', false);
+      await page.flush();
+      const shows = glassBar.calls.filter(([name]) => name === 'show');
+      assert.equal(shows.length, 2);
+      assert.equal(shows[1][1].pop, undefined);
+    });
+  });
+
+  it('typing or tapping mid-pop puts Apple\'s items in at once', async () => {
+    await withClock(async () => {
+      const { page, glassBar } = await quietStart();
+      sendPlan(page);
+      page.setClass(page.body, 'quiet-bar', false);
+      await page.flush();
+      settlePop(page);
+      await settle();
+      assert.deepEqual(glassBar.calls.at(-1), ['update', { on: ALL_OFF, dark: true, settle: true }]);
+    });
+  });
+
+  it('a settle with no pop playing sends nothing', async () => {
+    const { page, glassBar } = await started();
+    glassBar.calls.length = 0;
+    settlePop(page);
+    await settle();
+    assert.deepEqual(glassBar.calls, []);
   });
 });
 

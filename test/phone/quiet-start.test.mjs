@@ -35,13 +35,16 @@ function runBoot({ wide = true, stored = {} } = {}) {
 }
 
 // A button on the fake page: where it sits, and the animations played on it.
-function fakeEl(id, x, y, { shown = true } = {}) {
+// appleBar: the button sits in a pill Apple's own bar stands in for, so the
+// page hides its copy.
+function fakeEl(id, x, y, { shown = true, appleBar = false } = {}) {
   const el = {
     id,
     played: [],
+    visibility: appleBar ? 'hidden' : 'visible',
     getClientRects: () => (shown ? [{}] : []),
     getBoundingClientRect: () => ({ left: x - 10, top: y - 10, width: 20, height: 20 }),
-    closest: () => null,
+    closest: selector => (appleBar && selector.includes('glass-bar-native') ? {} : null),
     animate(keyframes, timing) {
       const animation = { keyframes: JSON.parse(JSON.stringify(keyframes)), timing: { ...timing }, done: false, finish() { this.done = true; } };
       animation.finished = new Promise(() => {});
@@ -69,21 +72,37 @@ function runQuiet({ text = '', currentUser, NativeShell, bubbles = [], surfaces 
   const fire = (type, event = { isTrusted: true }) => [...(listeners[type] || [])].forEach(fn => fn(event));
   const docListeners = {};
   const window = { currentUser, NativeShell, CSS: { supports: () => true } };
-  // A hand-wound clock: only `wait` moves time on.
+  // A hand-wound clock: only `wait` moves time on. The newest timer is the
+  // pause; the bubbles' taps keep their own list.
   let timer = null;
-  const setTimeout = (fn, ms) => { timer = { fn, ms }; return timer; };
-  const clearTimeout = handle => { if (handle === timer) timer = null; };
+  const taps = [];
+  const setTimeout = (fn, ms) => {
+    if (fn.name === 'feelPop') { const tap = { fn, ms }; taps.push(tap); return tap; }
+    timer = { fn, ms }; return timer;
+  };
+  const clearTimeout = handle => {
+    if (handle === timer) timer = null;
+    const at = taps.indexOf(handle);
+    if (at >= 0) taps.splice(at, 1);
+  };
+  const felt = [];
+  const AppHaptics = { pop: () => felt.push('pop'), preparePop: () => felt.push('prepare') };
+  const sent = [];
+  class CustomEvent { constructor(type, init = {}) { this.type = type; this.detail = init.detail; } }
   vm.runInNewContext(read('quiet-start.js'), {
     window,
     setTimeout,
     clearTimeout,
     Promise,
-    getComputedStyle: () => ({ visibility: 'visible' }),
+    getComputedStyle: el => ({ visibility: el.visibility || 'visible' }),
     readMotionMs: token => TOKENS[token],
     readMotionEase: token => token,
     readMotionToken: () => '0.6',
     isMotionReduced: () => reduced,
+    AppHaptics,
+    CustomEvent,
     document: {
+      dispatchEvent: event => sent.push(event),
       body,
       getElementById: () => lyrics,
       querySelectorAll: selector => (selector.includes('#rhymes-panel') ? surfaces : bubbles),
@@ -98,7 +117,9 @@ function runQuiet({ text = '', currentUser, NativeShell, bubbles = [], surfaces 
     if (timer && timer.ms <= ms) { const { fn } = timer; timer = null; fn(); }
   };
   const leave = () => fire('blur');
-  return { classes: body.set, type, fill, wait, leave, body, docListeners, window };
+  // Plays every tap due by then, as the clock would.
+  const tapUntil = ms => taps.filter(tap => tap.ms <= ms).forEach(tap => { taps.splice(taps.indexOf(tap), 1); tap.fn(); });
+  return { classes: body.set, type, fill, wait, leave, body, docListeners, window, taps, tapUntil, felt, sent };
 }
 
 describe('quiet first visit: boot', () => {
@@ -336,6 +357,73 @@ describe('quiet first visit: the buttons pop in', () => {
     quiet.wait(1500);
     quiet.leave();
     assert.deepEqual(bubbles.map(el => el.played.length), first);
+  });
+});
+
+describe('quiet first visit: felt and sent to Apple\'s bar', () => {
+  const popAfterPause = (options) => {
+    const quiet = runQuiet(options);
+    quiet.type('I left the porch light on');
+    quiet.wait(1500);
+    return quiet;
+  };
+
+  it('a tap in the hand as each bubble starts, readied first', () => {
+    const quiet = popAfterPause({ bubbles: phoneRow() });
+    assert.deepEqual(quiet.taps.map(tap => tap.ms), [0, 150, 300, 450, 600, 750]);
+    assert.deepEqual(quiet.felt, ['prepare']);
+    quiet.tapUntil(1000);
+    assert.deepEqual(quiet.felt, ['prepare', 'pop', 'pop', 'pop', 'pop', 'pop', 'pop']);
+  });
+
+  it('tells Apple\'s bar the order, the delays and the pop\'s length', () => {
+    const quiet = popAfterPause({ bubbles: phoneRow() });
+    const [plan] = quiet.sent;
+    assert.equal(plan.type, 'quiet-pop');
+    assert.equal(plan.detail.duration, 250);
+    assert.deepEqual(JSON.parse(JSON.stringify(plan.detail.steps)), [
+      { id: 'rhymes-chip', delay: 0 },
+      { id: 'internal-rhyme-toggle', delay: 150 },
+      { id: 'rhyme-scheme-toggle', delay: 300 },
+      { id: 'notebook-btn', delay: 450 },
+      { id: 'syllable-toggle', delay: 600 },
+      { id: 'create-btn', delay: 750 },
+    ]);
+  });
+
+  it('counts the buttons Apple\'s bar draws, though the page hides its copies', () => {
+    const bubbles = [
+      fakeEl('rhymes-chip', 195, 740),
+      fakeEl('syllable-toggle', 40, 800, { appleBar: true }),
+      fakeEl('create-btn', 350, 800, { appleBar: true }),
+    ];
+    const quiet = popAfterPause({ bubbles });
+    // Both as far from the chip: left first.
+    assert.deepEqual([...quiet.sent[0].detail.steps.map(step => step.id)], ['rhymes-chip', 'syllable-toggle', 'create-btn']);
+    assert.equal(quiet.taps.length, 3);
+  });
+
+  it('but not a button simply hidden in the page', () => {
+    const hidden = fakeEl('create-btn', 350, 800);
+    hidden.visibility = 'hidden';
+    const quiet = popAfterPause({ bubbles: [hidden] });
+    assert.equal(hidden.played.length, 0);
+    assert.equal(quiet.taps.length, 0);
+  });
+
+  it('typing mid-pop stops the taps still to come and settles Apple\'s bar too', () => {
+    const quiet = popAfterPause({ bubbles: phoneRow() });
+    quiet.tapUntil(150);
+    quiet.type('I left the porch light on\n');
+    assert.equal(quiet.taps.length, 0);
+    assert.deepEqual(quiet.sent.map(event => event.type), ['quiet-pop', 'quiet-pop-settle']);
+  });
+
+  it('Reduce Motion: one tap for all, and no plan', () => {
+    const quiet = popAfterPause({ bubbles: phoneRow(), reduced: true });
+    assert.deepEqual(quiet.felt, ['prepare', 'pop']);
+    assert.equal(quiet.taps.length, 0);
+    assert.equal(quiet.sent.length, 0);
   });
 });
 

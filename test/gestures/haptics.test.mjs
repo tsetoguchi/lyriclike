@@ -91,10 +91,11 @@ describe('createHaptics', () => {
     const haptics = createHaptics({ plugin });
     haptics.tap();
     haptics.snap();
+    haptics.pop();
     haptics.success();
     haptics.error();
     assert.deepEqual(plugin.calls, [
-      'impact:LIGHT', 'impact:MEDIUM', 'notification:SUCCESS', 'notification:ERROR',
+      'impact:LIGHT', 'impact:MEDIUM', 'impact:MEDIUM', 'notification:SUCCESS', 'notification:ERROR',
     ]);
   });
 
@@ -117,8 +118,9 @@ describe('createHaptics', () => {
     const haptics = createHaptics({ plugin, canPrepare: true });
     haptics.prepareTap();
     haptics.prepareSnap();
+    haptics.preparePop();
     haptics.prepareResult();
-    assert.deepEqual(plugin.calls, ['prepareImpact:LIGHT', 'prepareImpact:MEDIUM', 'prepareNotification']);
+    assert.deepEqual(plugin.calls, ['prepareImpact:LIGHT', 'prepareImpact:MEDIUM', 'prepareImpact:MEDIUM', 'prepareNotification']);
   });
 
   it('readies nothing where the plugin cannot (Android, an older app)', () => {

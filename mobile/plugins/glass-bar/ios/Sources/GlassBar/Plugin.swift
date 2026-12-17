@@ -11,6 +11,10 @@ private let BUTTON_HOLD_EVENT = "glassButtonHold"
 private let HIDE_AFTER_MELT: TimeInterval = 0.4
 // Below this priority a toolbar's own height wins; 44 is only a fallback.
 private let FALLBACK_HEIGHT_PRIORITY = UILayoutPriority(200)
+// A quiet first visit's buttons pop in one at a time (quiet-start.js sends
+// the plan). Each lands on a spring with the bounce of tokens.css
+// --ease-bubble; the page sends the length (--duration-bubble).
+private let POP_BOUNCE: CGFloat = 0.48
 // A switch that is on: the brand amber (tokens.css --accent), with its icon
 // in the ink that sits on amber (--on-accent). Log in's glass (Buttons.swift)
 // takes the same amber.
@@ -57,6 +61,10 @@ public class GlassBar: CAPPlugin, CAPBridgedPlugin {
     private var container: PassThroughView?
     private var toolbar: UIToolbar?
     private var barItems: [UIBarButtonItem] = []
+    // The id of each item in barItems; nil for the gap between the pills.
+    private var barItemIds: [String?] = []
+    // Counts pops, so a step left over from an ended pop does nothing.
+    private var popCount = 0
     private var switchItems: [String: (item: UIBarButtonItem, image: UIImage, on: UIImage)] = [:]
     private var shown = false
     // Counts hides, so a melt that finishes after a new show leaves it alone.
@@ -95,6 +103,7 @@ public class GlassBar: CAPPlugin, CAPBridgedPlugin {
     @objc func show(_ call: CAPPluginCall) {
         let on = call.getObject("on") ?? [:]
         let dark = call.getBool("dark") ?? true
+        let pop = call.getObject("pop")
         DispatchQueue.main.async {
             guard let view = self.bridge?.viewController?.view else {
                 call.reject("The bar has no view to sit on")
@@ -106,7 +115,11 @@ public class GlassBar: CAPPlugin, CAPBridgedPlugin {
             if !self.shown {
                 self.shown = true
                 container.isHidden = false
-                toolbar.setItems(self.barItems, animated: true)
+                if let pop = pop, self.playPop(pop, on: toolbar) {
+                    // The pop puts the items in one at a time.
+                } else {
+                    toolbar.setItems(self.barItems, animated: true)
+                }
             }
             view.layoutIfNeeded()
             call.resolve(["height": toolbar.frame.height + view.safeAreaInsets.bottom])
@@ -116,8 +129,12 @@ public class GlassBar: CAPPlugin, CAPBridgedPlugin {
     @objc func update(_ call: CAPPluginCall) {
         let on = call.getObject("on") ?? [:]
         let dark = call.getBool("dark") ?? true
+        let settle = call.getBool("settle") ?? false
         DispatchQueue.main.async {
             self.apply(on: on, dark: dark)
+            if settle {
+                self.endPop()
+            }
             call.resolve()
         }
     }
@@ -214,6 +231,7 @@ public class GlassBar: CAPPlugin, CAPBridgedPlugin {
         ])
 
         var items: [UIBarButtonItem] = []
+        var ids: [String?] = []
         for entry in GlassBar.itemList {
             let action = UIAction(image: entry.image) { [weak self] _ in
                 self?.notifyListeners(TAP_EVENT, data: ["id": entry.id])
@@ -230,13 +248,16 @@ public class GlassBar: CAPPlugin, CAPBridgedPlugin {
                 switchItems[entry.id] = (item, entry.image, on)
             }
             items.append(item)
+            ids.append(entry.id)
             // The gap after the three switches splits them from Notebook and
             // Create, so Apple groups them into two pills.
             if entry.id == "internal-rhymes" {
                 items.append(UIBarButtonItem.flexibleSpace())
+                ids.append(nil)
             }
         }
         barItems = items
+        barItemIds = ids
         self.container = container
         self.toolbar = toolbar
         return (container, toolbar)
@@ -286,9 +307,62 @@ public class GlassBar: CAPPlugin, CAPBridgedPlugin {
         return made
     }
 
+    // Puts the items in one at a time, each at its delay (milliseconds from
+    // now), on a spring, so the pills grow a bubble at a time. Items the plan
+    // leaves out come at once. The page plays a tap with each. Answers false
+    // when the plan has nothing to play.
+    private func playPop(_ pop: JSObject, on toolbar: UIToolbar) -> Bool {
+        let steps = (pop["steps"] as? JSArray ?? []).compactMap { step -> (id: String, delay: TimeInterval)? in
+            guard let step = step as? JSObject, let id = step["id"] as? String,
+                  barItemIds.contains(id) else { return nil }
+            let delay = (step["delay"] as? NSNumber)?.doubleValue ?? 0
+            return (id, max(0, delay) / 1000)
+        }
+        guard !steps.isEmpty else { return false }
+        let duration = max(0.05, ((pop["duration"] as? NSNumber)?.doubleValue ?? 250) / 1000)
+        popCount += 1
+        let thisPop = popCount
+        let planned = Set(steps.map { $0.id })
+        var placed = Set(barItemIds.compactMap { $0 }.filter { !planned.contains($0) })
+        toolbar.setItems(items(placed), animated: false)
+        for step in steps.sorted(by: { $0.delay < $1.delay }) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + step.delay) { [weak self, weak toolbar] in
+                guard let self = self, let toolbar = toolbar, self.shown, self.popCount == thisPop else { return }
+                placed.insert(step.id)
+                let next = self.items(placed)
+                if #available(iOS 17, *) {
+                    UIView.animate(springDuration: duration, bounce: POP_BOUNCE, initialSpringVelocity: 0, delay: 0,
+                                   options: [.allowUserInteraction, .beginFromCurrentState]) {
+                        toolbar.setItems(next, animated: true)
+                        toolbar.layoutIfNeeded()
+                    }
+                } else {
+                    toolbar.setItems(next, animated: true)
+                }
+            }
+        }
+        return true
+    }
+
+    // The items whose ids are given, in the bar's order, with the gap.
+    private func items(_ ids: Set<String>) -> [UIBarButtonItem] {
+        zip(barItems, barItemIds).compactMap { item, id in
+            guard let id = id else { return item }
+            return ids.contains(id) ? item : nil
+        }
+    }
+
+    // Typing or tapping mid-pop: every item at once.
+    private func endPop() {
+        popCount += 1
+        guard shown, let toolbar = toolbar, toolbar.items?.count != barItems.count else { return }
+        toolbar.setItems(barItems, animated: true)
+    }
+
     private func hideBar(animated: Bool) {
         guard shown, let container = container, let toolbar = toolbar else { return }
         shown = false
+        popCount += 1
         hideCount += 1
         let thisHide = hideCount
         toolbar.setItems([], animated: animated)
