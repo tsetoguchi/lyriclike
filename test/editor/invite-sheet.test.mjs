@@ -119,7 +119,7 @@ describe('Invite on a phone', () => {
     const page = await loadPage({ isPhone: true, share: async () => { throw new TypeError('no'); } });
     await page.elements['invite-btn'].fire('click');
     await page.elements['invite-share'].fire('click');
-    assert.deepEqual(page.copied, [LINK]);
+    assert.deepEqual(page.copied, [`Come write songs with me on LyricLike: ${LINK}`]);
     assert.equal(page.elements['invite-share'].textContent, 'Copied');
   });
 
@@ -146,7 +146,7 @@ describe('Invite on a computer', () => {
     assert.equal(page.elements['invite-share'].hidden, true);
     assert.equal(page.elements['invite-field'].hidden, false);
     await page.elements['invite-copy'].fire('click');
-    assert.deepEqual(page.copied, [LINK]);
+    assert.deepEqual(page.copied, [`Come write songs with me on LyricLike: ${LINK}`]);
   });
 
   it('goes back to Copy after two quick copies', async t => {
