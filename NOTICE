@@ -451,3 +451,11 @@ Copyright 2018 The diff-match-patch Authors.
    See the License for the specific language governing permissions and
    limitations under the License.
 Source: https://github.com/JackuB/diff-match-patch
+
+
+mobile/plugins/apple-sign-in/ — Sign in with Apple plugin
+-----------------------------------------------------------------
+Adapted from @capacitor-community/apple-sign-in.
+Copyright (c) 2025 Capacitor Community. MIT License.
+The full license text is in mobile/plugins/apple-sign-in/LICENSE.
+Source: https://github.com/capacitor-community/apple-sign-in
