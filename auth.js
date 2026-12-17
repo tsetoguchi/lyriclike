@@ -5,6 +5,12 @@ const FIRST_SIGN_IN_KEY = 'first_sign_in_tracked';
 // The server counts a visit once per person per UTC day, when the page asks
 // /api/me who is signed in (functions/api/me.js).
 const DAY_MS = 24 * 60 * 60 * 1000;
+// Coming back to the page after this long asks the server again, so a
+// change made elsewhere (a friend's invite earning a reward) shows up.
+const RETURN_CHECK_MS = 60 * 1000;
+// Sent after the account's numbers were brought up to date, so extensions
+// can redraw what depends on them.
+const ACCOUNT_REFRESHED_EVENT = 'account-refreshed';
 // How long the account menu waits for its password item before showing
 // anyway, so a slow connection still answers the click.
 const ACCOUNT_OPEN_WAIT_MS = 600;
@@ -57,15 +63,15 @@ MOBILE_VIEW_QUERY.addEventListener('change', placeAccountMenu);
 document.addEventListener('sidebar-change', placeAccountMenu);
 placeAccountMenu();
 
-// The UTC day the server last answered for a signed-in person, or null.
-let lastCountedDay = null;
+// When the server last answered for a signed-in person, or null.
+let lastCheckedAt = null;
 
 function utcDay(ms) {
   return Math.floor(ms / DAY_MS);
 }
 
 function noteCounted() {
-  lastCountedDay = utcDay(Date.now());
+  lastCheckedAt = Date.now();
 }
 
 async function initAuth() {
@@ -102,17 +108,22 @@ async function refreshCurrentUser() {
     if (window.currentUser !== user || fresh.email !== user.email) return;
     Object.assign(user, fresh);
     if (window.NotebookList) window.NotebookList.refreshPageCount();
+    document.dispatchEvent(new Event(ACCOUNT_REFRESHED_EVENT));
   } catch {
     // Offline: the next sign-in check catches up.
   }
 }
 
 // The page asks only as it loads, but the iPhone app, or a tab left open,
-// can sit in the background across days. Coming back on a new UTC day asks
-// again, so that return is counted like a fresh open.
-function refreshIfNewDay() {
+// can sit in the background for a long time. Coming back asks again: on a
+// new UTC day, so that return is counted like a fresh open, and after a
+// minute away, so a reward or a purchase made meanwhile shows without a
+// reload.
+function refreshOnReturn() {
   if (document.visibilityState !== 'visible' || !window.currentUser) return;
-  if (lastCountedDay !== null && utcDay(Date.now()) <= lastCountedDay) return;
+  const now = Date.now();
+  const isNewDay = lastCheckedAt === null || utcDay(now) > utcDay(lastCheckedAt);
+  if (!isNewDay && now - lastCheckedAt < RETURN_CHECK_MS) return;
   refreshCurrentUser();
 }
 
@@ -394,7 +405,7 @@ document.getElementById('account-page-close').addEventListener('click', () => {
 // to the body, and Escape still has to close the menu.
 document.addEventListener('keydown', closeAccountMenuOnEscape);
 document.addEventListener('click', closeAccountMenuOnOutsideClick);
-document.addEventListener('visibilitychange', refreshIfNewDay);
+document.addEventListener('visibilitychange', refreshOnReturn);
 
 window.handleSessionExpired = showSignIn;
 window.closeAccountMenu = closeAccountMenu;

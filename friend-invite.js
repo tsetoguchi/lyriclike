@@ -16,6 +16,10 @@ import { detectInAppBrowser } from './in-app-browser.js';
   const INVITE_PARAM = 'invite';
   const CODE_PATTERN = /^[0-9a-f]{10}$/;
   const COPIED_LABEL_MS = 2000;
+  // After the first save, how long to wait before each check for the
+  // reward. An extension's reward (a free week) is given just after the
+  // save answers, so the first check can come too soon.
+  const REWARD_CHECK_WAITS_MS = Object.freeze([0, 1500, 3000, 6000, 12000]);
   const COPY_LABEL = 'Copy';
   const SHARE_LABEL = 'Share';
   // What the phone's share sheet shows above the link. Only a title and the
@@ -71,6 +75,9 @@ import { detectInAppBrowser } from './in-app-browser.js';
   // Set after this account takes a code, until its first save brings the
   // extra pages, so the "3 of 5 pages" line can catch up without a reload.
   let isAwaitingReward = false;
+  // True while the checks after a save run, so a second save doesn't start
+  // another round.
+  let isCheckingReward = false;
   // An extension's offer: { isAlwaysShown, text }, already checked by
   // extensions.js. Null keeps the page-based words.
   let offer = null;
@@ -150,20 +157,19 @@ import { detectInAppBrowser } from './in-app-browser.js';
     }
   }
 
-  // The new limit is on the server; this brings it to the line under the
-  // notebook (notebook-list.js).
+  // The new limit is on the server; auth.js brings it to the line under the
+  // notebook (notebook-list.js) and tells extensions, which redraw their own
+  // label. Returns whether the limit changed.
   async function refreshPageLimit() {
-    try {
-      const res = await fetch('/api/me');
-      if (!res.ok || !window.currentUser) return false;
-      const { page_limit: pageLimit } = await res.json();
-      const isRaised = pageLimit !== window.currentUser.page_limit;
-      window.currentUser.page_limit = pageLimit;
-      if (window.NotebookList) window.NotebookList.refreshPageCount();
-      return isRaised;
-    } catch {
-      return false;
-    }
+    const user = window.currentUser;
+    if (!user || typeof window.refreshCurrentUser !== 'function') return false;
+    const before = user.page_limit;
+    await window.refreshCurrentUser();
+    return user.page_limit !== before;
+  }
+
+  function wait(ms) {
+    return new Promise(done => { setTimeout(done, ms); });
   }
 
   function claimedMessage(data) {
@@ -205,13 +211,24 @@ import { detectInAppBrowser } from './in-app-browser.js';
     }
   }
 
-  // The server rewards the invite as it creates the first page, so the new
-  // limit is there by the time this hears of it.
+  // The server gives extra pages as it creates the first page, but an
+  // extension's reward lands a moment later, so this asks a few times.
+  // Nothing changed after the last check leaves the next save to try again.
   async function onPageCreated() {
-    if (!isAwaitingReward) return;
-    if (!(await refreshPageLimit())) return;
-    isAwaitingReward = false;
-    window.trackEvent(EVENT.REWARDED);
+    if (!isAwaitingReward || isCheckingReward) return;
+    isCheckingReward = true;
+    try {
+      for (const ms of REWARD_CHECK_WAITS_MS) {
+        await wait(ms);
+        if (await refreshPageLimit()) {
+          isAwaitingReward = false;
+          window.trackEvent(EVENT.REWARDED);
+          return;
+        }
+      }
+    } finally {
+      isCheckingReward = false;
+    }
   }
 
   // ── The inviter's side: the button and the window ──
