@@ -65,7 +65,9 @@ describe('spelling hint', () => {
 describe('spelling hint with an old rhyme-core.js', () => {
   async function loadHintFunction(RhymeCore, rhymeIndex = {}) {
     const source = await readFile(new URL('app.js', REPO_ROOT), 'utf8');
-    const body = source.match(/function suggestRhymingSpelling\(word\) \{[\s\S]*?\n\}/)[0];
+    const match = source.match(/function suggestRhymingSpelling\(word\) \{[\s\S]*?\n\}/);
+    assert.ok(match, 'suggestRhymingSpelling(word) not found at the top level of app.js');
+    const body = match[0];
     return new Function('RhymeCore', 'rhymeIndex', 'blocklist', 'rankedEnglishWords',
       `${body}\nreturn suggestRhymingSpelling;`)(RhymeCore, rhymeIndex, new Set(), ['away']);
   }
