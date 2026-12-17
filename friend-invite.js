@@ -336,6 +336,7 @@ import { detectInAppBrowser } from './in-app-browser.js';
   async function copyInviteLink() {
     const button = shareButton.hidden ? copyButton : shareButton;
     const label = button === copyButton ? COPY_LABEL : SHARE_LABEL;
+    if (!linkInput.value) return;
     try {
       await navigator.clipboard.writeText(`${COPY_MESSAGE} ${linkInput.value}`);
       button.textContent = COPIED_LABEL;

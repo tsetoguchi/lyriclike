@@ -149,6 +149,14 @@ describe('Invite on a computer', () => {
     assert.deepEqual(page.copied, [`Come write songs with me on LyricLike: ${LINK}`]);
   });
 
+  it('copies nothing when the link did not load', async () => {
+    const page = await loadPage({ isPhone: false });
+    globalThis.fetch = async () => ({ ok: false, status: 500 });
+    await page.elements['invite-btn-panel'].fire('click');
+    await page.elements['invite-copy'].fire('click');
+    assert.deepEqual(page.copied, []);
+  });
+
   it('goes back to Copy after two quick copies', async t => {
     const page = await loadPage({ isPhone: false });
     await page.elements['invite-btn-panel'].fire('click');
