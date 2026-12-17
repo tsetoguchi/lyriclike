@@ -162,9 +162,15 @@
         popPlaying = false;
         if (!last || last.visible) queue(() => glassBar.hide(), { isHide: true });
       } else if (!last || !last.visible) {
-        const pop = takePop();
-        popPlaying = Boolean(pop);
-        queue(() => glassBar.show(pop ? { ...nativeState, pop } : nativeState).then(heightArrived));
+        const plan = pendingPop;
+        pendingPop = null;
+        popPlaying = Boolean(plan);
+        // The delays are counted when the call goes out, after any call still
+        // ahead of it, so Apple's bubbles land with the page's taps.
+        queue(() => {
+          const pop = plan && timedPop(plan);
+          return glassBar.show(pop ? { ...nativeState, pop } : nativeState).then(heightArrived);
+        });
       } else {
         queue(() => glassBar.update(nativeState));
       }
@@ -172,10 +178,7 @@
 
     // The plan's steps for Apple's buttons, with each delay counted from now.
     // A plan whose last bubble is already due is too late to play.
-    function takePop() {
-      const plan = pendingPop;
-      pendingPop = null;
-      if (!plan) return null;
+    function timedPop(plan) {
       const elapsed = Date.now() - plan.at;
       const steps = plan.steps.map(({ id, delay }) => ({ id, delay: Math.max(0, delay - elapsed) }));
       if (!steps.length || plan.end - elapsed <= 0) return null;
