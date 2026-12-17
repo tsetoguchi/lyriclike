@@ -1465,6 +1465,12 @@ header .nav-icon circle {
   transition: none;
 }
 
+/* As the slide ends the rows take back their own colours at once: with a
+   fade, the open page's wash would drop to nothing and fade back in. */
+#lyrics-list-items.is-settling > * {
+  transition: none;
+}
+
 #lyrics-list-items.is-sliding > .lyrics-list-item.active {
   box-shadow: inset 0 0 0 100vmax var(--ink-wash-strong);
 }

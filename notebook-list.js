@@ -27,6 +27,9 @@
   // the end hides what the last row uncovers. Loads and refreshes do not
   // slide, since only the click asked for it.
   const SLIDING_CLASS = 'is-sliding';
+  // Held for one style pass as the slide ends, so the rows take back their
+  // own colours at once: the open page's wash would fade in again (a blink).
+  const SETTLING_CLASS = 'is-settling';
   const FOLD_COVER_CLASS = 'fold-cover';
 
   const container = document.getElementById('lyrics-list-items');
@@ -271,8 +274,11 @@
       isOpening: !isFolding,
       done: () => {
         cover.remove();
+        container.classList.add(SETTLING_CLASS);
         container.classList.remove(SLIDING_CLASS);
         if (isFolding) applyListFolds();
+        void container.offsetHeight; // the style pass the rows settle in
+        container.classList.remove(SETTLING_CLASS);
         if (stopListSlide === stop) stopListSlide = null;
       },
     });
