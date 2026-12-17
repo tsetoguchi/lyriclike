@@ -54,6 +54,12 @@ export async function saveUploadedAvatar(env, userId, dataUrl) {
     .bind(dataUrl, userId).run();
 }
 
+// Back to the Google photo, or the letter when there is none.
+export async function removeUploadedAvatar(env, userId) {
+  await env.lyricalmiracle_db.prepare('UPDATE users SET avatar_upload = NULL WHERE id = ?')
+    .bind(userId).run();
+}
+
 // The picked photo first. A database without the avatar_upload column yet
 // still hands back the Google photo.
 export async function findAvatar(env, userId) {

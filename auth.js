@@ -224,6 +224,9 @@ function drawAccountPageWho(who = accountWho(window.currentUser)) {
   const initial = document.getElementById('account-initial');
   avatar.replaceChildren(...[...initial.childNodes].map((node) => node.cloneNode(true)));
   avatar.classList.toggle('has-photo', initial.classList.contains('has-photo'));
+  // Only a photo picked here can be removed; the Google one comes from Google.
+  const photo = window.currentUser && window.currentUser.avatar_url;
+  document.getElementById('account-photo-remove').hidden = !(photo && photo.startsWith('data:'));
   document.getElementById('account-page-name').textContent = document.getElementById('account-name').textContent;
   document.getElementById('account-page-email').textContent = who.line;
 }

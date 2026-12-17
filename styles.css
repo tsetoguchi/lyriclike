@@ -309,8 +309,8 @@ header .toggle-btn:has(> .nav-icon).active {
 header .nav-icon {
   display: block;
   flex-shrink: 0;
-  width: var(--header-icon-size);
-  height: var(--header-icon-size);
+  width: var(--bar-icon-size);
+  height: var(--bar-icon-size);
   fill: none;
   stroke: currentColor;
   stroke-width: 2;
@@ -3909,6 +3909,26 @@ a.account-menu-item {
 .account-page-top,
 .account-page-heading {
   display: none;
+}
+
+.account-photo-remove {
+  padding: var(--space-1) var(--space-2);
+  background: none;
+  border: 0;
+  color: var(--ink-faded);
+  font-family: inherit;
+  font-size: var(--text-footnote);
+  cursor: pointer;
+}
+
+.account-photo-remove[hidden] {
+  display: none;
+}
+
+@media (hover: hover) {
+  .account-photo-remove:hover {
+    color: var(--ink);
+  }
 }
 
 .account-page-name:empty,
