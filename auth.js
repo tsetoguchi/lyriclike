@@ -218,7 +218,8 @@ function drawAccountInitial(user) {
 }
 
 // The account page's top: the account's circle drawn big, its name, and the
-// address it signed in with. account-photo.js calls it again after a new photo.
+// address it signed in with. account-photo.js calls it again after a new photo,
+// and to put the saved photo back when a picked one is cancelled.
 function drawAccountPageWho(who = accountWho(window.currentUser)) {
   const avatar = document.getElementById('account-page-avatar');
   const initial = document.getElementById('account-initial');
@@ -227,6 +228,8 @@ function drawAccountPageWho(who = accountWho(window.currentUser)) {
   // Only a photo picked here can be removed; the Google one comes from Google.
   const photo = window.currentUser && window.currentUser.avatar_url;
   document.getElementById('account-photo-remove').hidden = !(photo && photo.startsWith('data:'));
+  // The saved photo is back in the circle, so a picked one waiting for Save is dropped.
+  document.getElementById('account-photo-confirm').hidden = true;
   document.getElementById('account-page-name').textContent = document.getElementById('account-name').textContent;
   document.getElementById('account-page-email').textContent = who.line;
 }

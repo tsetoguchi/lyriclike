@@ -119,3 +119,103 @@ describe('cutting the picked picture square', () => {
     assert.deepEqual(middleSquare(300, 500), { x: 0, y: 100, side: 300 });
   });
 });
+
+// The owner asked (2026-12-18): picking a photo must not change it at once.
+// It shows in the circle with Save photo and Cancel; only Save sends it.
+describe('a picked photo waits for Save', () => {
+  const SHRUNK = 'data:image/jpeg;base64,c2hydW5r';
+
+  function fakeElement(id) {
+    const handlers = {};
+    const classes = new Set();
+    return {
+      id,
+      hidden: id === 'account-photo-confirm' || id === 'account-photo-remove',
+      disabled: false,
+      value: '',
+      files: null,
+      textContent: '',
+      children: [],
+      classList: {
+        add: (c) => classes.add(c),
+        remove: (c) => classes.delete(c),
+        toggle: (c, on) => (on ? classes.add(c) : classes.delete(c)),
+        contains: (c) => classes.has(c),
+      },
+      replaceChildren(...kids) { this.children = kids; },
+      addEventListener: (type, fn) => { handlers[type] = fn; },
+      fire: (type) => handlers[type] && handlers[type](),
+      click() { return this.fire('click'); },
+    };
+  }
+
+  let els;
+  let calls;
+  let drawnWho;
+
+  beforeEach(async () => {
+    const ids = ['account-page-avatar', 'account-photo-input', 'account-photo-error',
+      'account-photo-confirm', 'account-photo-save', 'account-photo-cancel', 'account-photo-remove'];
+    els = Object.fromEntries(ids.map((id) => [id, fakeElement(id)]));
+    els['account-photo-input'].click = () => {};
+    calls = [];
+    drawnWho = 0;
+    const user = { avatar_url: 'https://old.example/photo' };
+    globalThis.window = {
+      currentUser: user,
+      AppHaptics: { success() {}, error() {} },
+      drawAccountInitial() {},
+      // Like auth.js: the saved photo back, and Save + Cancel hidden.
+      drawAccountPageWho() { drawnWho += 1; els['account-photo-confirm'].hidden = true; },
+    };
+    globalThis.document = {
+      getElementById: (id) => els[id] || null,
+      createElement: (tag) => (tag === 'canvas'
+        ? { getContext: () => ({ fillRect() {}, drawImage() {} }), toDataURL: () => SHRUNK }
+        : { className: '', alt: '', src: '' }),
+      addEventListener() {},
+    };
+    globalThis.FileReader = class {
+      readAsDataURL() { this.result = 'data:image/png;base64,eA=='; queueMicrotask(() => this.onload()); }
+    };
+    globalThis.Image = class {
+      set src(_) { this.naturalWidth = 400; this.naturalHeight = 300; queueMicrotask(() => this.onload()); }
+    };
+    globalThis.fetch = async (url, options) => {
+      calls.push({ url, method: options.method });
+      return { ok: true, json: async () => ({ user: { avatar_url: SHRUNK } }) };
+    };
+    await import(`../../account-photo.js?confirm=${Math.random()}`);
+  });
+
+  async function pick() {
+    els['account-photo-input'].files = [{ name: 'me.png' }];
+    await els['account-photo-input'].fire('change');
+  }
+
+  it('shows the picked photo with Save and Cancel, and sends nothing', async () => {
+    await pick();
+    assert.equal(calls.length, 0);
+    assert.equal(els['account-photo-confirm'].hidden, false);
+    assert.equal(els['account-page-avatar'].children[0].src, SHRUNK);
+    assert.equal(window.currentUser.avatar_url, 'https://old.example/photo');
+  });
+
+  it('Save sends the photo and hides Save and Cancel', async () => {
+    await pick();
+    await els['account-photo-save'].click();
+    assert.deepEqual(calls, [{ url: '/api/me/photo', method: 'PUT' }]);
+    assert.equal(window.currentUser.avatar_url, SHRUNK);
+    assert.equal(els['account-photo-confirm'].hidden, true);
+  });
+
+  it('Cancel puts the old photo back and sends nothing', async () => {
+    await pick();
+    await els['account-photo-cancel'].click();
+    assert.equal(calls.length, 0);
+    assert.equal(drawnWho, 1);
+    assert.equal(els['account-photo-confirm'].hidden, true);
+    await els['account-photo-save'].click();
+    assert.equal(calls.length, 0, 'a cancelled photo cannot be saved later');
+  });
+});

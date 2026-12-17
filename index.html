@@ -130,6 +130,11 @@
               <span id="account-page-name" class="account-page-name"></span>
               <span id="account-page-email" class="account-page-email"></span>
               <button type="button" id="account-photo-remove" class="account-photo-remove" hidden>Remove photo</button>
+              <!-- A picked photo shows in the circle first; it is only saved on Save. -->
+              <div id="account-photo-confirm" class="account-photo-confirm" hidden>
+                <button type="button" id="account-photo-cancel" class="account-photo-choice">Cancel</button>
+                <button type="button" id="account-photo-save" class="account-photo-choice is-main">Save photo</button>
+              </div>
               <span id="account-photo-error" class="account-photo-error" role="status"></span>
             </div>
             <div id="account-menu-views" class="account-menu-views">
