@@ -348,6 +348,12 @@ function endSession() {
 // without one this device would only look logged out.
 async function signOut() {
   if (navigator.onLine === false) return tellSignOutOffline();
+  const answer = await Dialog.open({
+    heading: 'Log out',
+    message: 'Are you sure you want to log out?',
+    confirmLabel: 'Log out',
+  });
+  if (answer !== true) return;
   const button = document.getElementById('settings-sign-out-btn');
   button.disabled = true;
   try {
