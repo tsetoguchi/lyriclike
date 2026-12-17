@@ -59,3 +59,27 @@ describe('spelling hint', () => {
     assert.equal(suggestSpelling('proffesor', rankedWords, () => false), null);
   });
 });
+
+// A restored iPhone tab once ran a new app.js with an old rhyme-core.js that
+// had no suggestSpelling, and every tap on a misspelled word threw.
+describe('spelling hint with an old rhyme-core.js', () => {
+  async function loadHintFunction(RhymeCore, rhymeIndex = {}) {
+    const source = await readFile(new URL('app.js', REPO_ROOT), 'utf8');
+    const match = source.match(/function suggestRhymingSpelling\(word\) \{[\s\S]*?\n\}/);
+    assert.ok(match, 'suggestRhymingSpelling(word) not found at the top level of app.js');
+    const body = match[0];
+    return new Function('RhymeCore', 'rhymeIndex', 'blocklist', 'rankedEnglishWords',
+      `${body}\nreturn suggestRhymingSpelling;`)(RhymeCore, rhymeIndex, new Set(), ['away']);
+  }
+
+  it('offers no hint instead of throwing', async () => {
+    const oldCore = { normalizeWord: word => word, hasRhymeEntry: () => true };
+    const suggestRhymingSpelling = await loadHintFunction(oldCore);
+    assert.equal(suggestRhymingSpelling('awya'), null);
+  });
+
+  it('still offers the hint with the current rhyme-core.js', async () => {
+    const suggestRhymingSpelling = await loadHintFunction(rhymeCore, index);
+    assert.equal(suggestRhymingSpelling('awya'), 'away');
+  });
+});

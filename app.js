@@ -521,9 +521,12 @@ function renderResults(word, results) {
 
 // Null while the word lists load, or for a word with no close match. Words
 // in the list are lowercase letters and apostrophes, so they go into the
-// markup as they are.
+// markup as they are. Also null when the phone kept an old rhyme-core.js
+// from before the hint: a restored iPhone tab can mix saved old files with
+// new ones, and the rhymes should still show.
 function suggestRhymingSpelling(word) {
   if (!rhymeIndex || !blocklist || !rankedEnglishWords) return null;
+  if (typeof RhymeCore.suggestSpelling !== 'function') return null;
   const typed = RhymeCore.normalizeWord(word);
   return RhymeCore.suggestSpelling(typed, rankedEnglishWords, function hasRhymes(candidate) {
     return !blocklist.has(candidate) && RhymeCore.hasRhymeEntry(rhymeIndex, candidate);
