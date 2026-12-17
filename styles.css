@@ -4376,13 +4376,6 @@ a.account-menu-item {
   color: var(--ink-faded);
 }
 
-@media (max-width: 768px) {
-  .modal-panel .icon-btn.modal-close {
-    width: var(--panel-close-size);
-    height: var(--panel-close-size);
-  }
-}
-
 .modal-panel .icon-btn.modal-close:hover {
   background: var(--panel-fill);
   color: var(--ink);
@@ -4397,6 +4390,26 @@ a.account-menu-item {
 
 .modal-panel .icon-btn.modal-close[hidden] {
   display: none;
+}
+
+/* On a phone every X is the same 44px glass circle with a 20px mark, as
+   the rhymes screen's and the account page's are. The owner asked for one
+   size. Repeated on hover and for the tour card so none stays small. */
+@media (max-width: 768px) {
+  .modal-panel .icon-btn.modal-close,
+  .modal-panel .icon-btn.modal-close:hover,
+  .coach-card .coach-head .modal-close,
+  .coach-card .coach-head .modal-close:hover {
+    width: var(--tap-target);
+    height: var(--tap-target);
+    font-size: var(--header-icon-size);
+  }
+
+  /* The 44px circle is already a fingertip; no extra ring of room. */
+  .modal-panel .icon-btn.modal-close::after,
+  .coach-card .coach-head .modal-close::after {
+    content: none;
+  }
 }
 
 /* Opening plays as an animation, not a transition: the overlay was hidden a
@@ -4498,6 +4511,12 @@ a.account-menu-item {
 /* Titles stop short of the X, where there is one. */
 .modal-panel:has(> .modal-close:not([hidden])) .modal-header {
   padding-right: var(--space-8);
+}
+
+@media (max-width: 768px) {
+  .modal-panel:has(> .modal-close:not([hidden])) .modal-header {
+    padding-right: var(--tap-target);
+  }
 }
 
 /* What the panel is for, said once under the title. */
