@@ -1,7 +1,8 @@
 // The small taps the phone plays in the iOS and Android apps. They mark a
 // physical moment only: a held press opening a menu, a name or a peek, a
 // finger sliding onto a menu item, a switch flipping, a bar button pressed,
-// a save or share landing or failing. Everything else stays silent, so these
+// a save or share landing or failing, and each button of a quiet first
+// visit popping in (quiet-start.js). Everything else stays silent, so these
 // keep their meaning. Swipes are silent too: as with iOS's own Back swipe
 // and sheet drag, a let-go goes by the finger's speed as much as its place,
 // so no line along the way is worth a tick.
@@ -10,11 +11,12 @@
 //   tap      light impact            a switch flipping, Notebook or Create pressed, a peek let go
 //   snap     medium impact           a held press opening a menu, a name or a peek
 //   tick     selection changed       sliding onto a menu item
+//   pop      medium impact           each first-visit button popping in, one per bubble
 //   success  notification success    a share that landed
 //   error    notification error      a share, remove or save that failed
 // iOS plays a buzz soonest from a generator readied a moment before, so a
 // gesture readies the one it may play as the finger touches (prepareTap,
-// prepareSnap) and a request readies the result's (prepareResult). Only the
+// prepareSnap; preparePop just before the bubbles) and a request readies the result's (prepareResult). Only the
 // iOS app's plugin can, through mobile/patches; elsewhere they do nothing.
 // There is no switch in the app: the phone's own setting (System Haptics on
 // iPhone) silences all of them, as it does for other apps. On the website,
@@ -70,6 +72,7 @@
       isAvailable: Boolean(plugin),
       tap: () => play(() => plugin.impact({ style: 'LIGHT' })),
       snap: () => play(() => plugin.impact({ style: 'MEDIUM' })),
+      pop: () => play(() => plugin.impact({ style: 'MEDIUM' })),
       tick,
       startTicks,
       endTicks,
@@ -77,6 +80,7 @@
       error: () => play(() => plugin.notification({ type: 'ERROR' })),
       prepareTap: () => prepare(() => plugin.prepareImpact({ style: 'LIGHT' })),
       prepareSnap: () => prepare(() => plugin.prepareImpact({ style: 'MEDIUM' })),
+      preparePop: () => prepare(() => plugin.prepareImpact({ style: 'MEDIUM' })),
       // Success and error share one generator, so one call readies both.
       prepareResult: () => prepare(() => plugin.prepareNotification()),
     };

@@ -74,10 +74,24 @@
   // A bar tucked under the keyboard or away for scrolling shows its
   // buttons with its own slide later; popping them unseen would waste it.
   const HIDDEN_BAR = '.bottom-nav.keyboard-up, .bottom-nav.ducked, .bottom-nav.off-screen';
+  // Where Apple's own bar stands in (glass-bar.js), the page's copies of its
+  // buttons are laid out but hidden. They still count: their spots set the
+  // order, and Apple's bar plays their bubbles from the plan sent below.
+  const APPLE_BAR_PILLS = 'html.glass-bar-native .bottom-nav:not(.has-bar-slot) > .bar-switches, '
+    + 'html.glass-bar-native .bottom-nav:not(.has-bar-slot) > .bar-places';
+  const POP_EVENT = 'quiet-pop';
+  const SETTLE_EVENT = 'quiet-pop-settle';
 
   function isShown(el) {
     if (el.closest(HIDDEN_BAR) || el.closest('[hidden]')) return false;
-    return el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
+    if (el.getClientRects().length === 0) return false;
+    return getComputedStyle(el).visibility !== 'hidden' || Boolean(el.closest(APPLE_BAR_PILLS));
+  }
+
+  // Each bubble lands with a tap in the hand, so the ripple is felt as well
+  // as seen. Only the phone apps can play it (haptics.js).
+  function feelPop() {
+    AppHaptics.pop();
   }
 
   function centerOf(el) {
@@ -115,6 +129,8 @@
     const fadeMs = readMotionMs('--duration-fast');
     const fadeEase = readMotionEase('--ease-enter');
     const animations = [];
+    const taps = [];
+    AppHaptics.preparePop();
     const fade = (el, duration, delay = 0) => animations.push(el.animate(
       { opacity: [0, 1] },
       { duration, delay, easing: fadeEase, fill: 'backwards' },
@@ -123,6 +139,7 @@
     // Reduce Motion: no growing, everything fades in together.
     if (isMotionReduced()) {
       [...surfaces, ...bubbles].forEach(el => fade(el, readMotionMs('--duration-base')));
+      if (bubbles.length) feelPop();
     } else {
       const popMs = readMotionMs('--duration-bubble');
       const from = readMotionToken('--bubble-from');
@@ -143,12 +160,19 @@
           { duration: popMs, delay, easing: popEase, fill: 'backwards' },
         ));
         fade(el, fadeMs, delay);
+        taps.push(setTimeout(feelPop, delay));
       });
+      // Apple's bar can't be animated from the page: it plays the same plan.
+      document.dispatchEvent(new CustomEvent(POP_EVENT, {
+        detail: { steps: ordered.map((el, step) => ({ id: el.id, delay: step * gapMs })), duration: popMs },
+      }));
     }
 
     // Typing or tapping mid-pop puts every button in place at once.
     const settle = () => {
       animations.forEach(animation => animation.finish());
+      taps.forEach(clearTimeout);
+      document.dispatchEvent(new CustomEvent(SETTLE_EVENT));
       stopSettling();
     };
     const stopSettling = () => {

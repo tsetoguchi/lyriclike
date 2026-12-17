@@ -40,6 +40,12 @@
   const EDGE_SPOTS = [0.1, 0.5, 0.9];
   const WATCHED_ATTRIBUTES = ['class', 'hidden', 'open', 'inert', 'aria-pressed', 'data-theme'];
   const SETTLE_EVENTS = ['transitionend', 'transitioncancel', 'animationend'];
+  // A quiet first visit's buttons pop in one at a time (quiet-start.js). The
+  // page can't animate Apple's items, so it sends the plan: which button at
+  // what delay. Apple's bar plays it when it first shows, if that is soon
+  // enough for the plan still to line up with the rest of the ripple.
+  const POP_EVENT = 'quiet-pop';
+  const POP_SETTLE_EVENT = 'quiet-pop-settle';
 
   function hasAny(classes, names) {
     return names.some((name) => classes.contains(name));
@@ -113,6 +119,9 @@
     let frame = 0;
     let lastSent = null;
     let nativeHeight = 0;
+    // The pop plan waiting for the bar to show: when it came and its steps.
+    let pendingPop = null;
+    let popPlaying = false;
     // Native calls go one at a time, in order. Each catches its own failure,
     // so the chain always runs the next one.
     let chain = Promise.resolve();
@@ -150,12 +159,54 @@
       lastSent = state;
       const nativeState = { on: state.on, dark: state.dark };
       if (!state.visible) {
+        popPlaying = false;
         if (!last || last.visible) queue(() => glassBar.hide(), { isHide: true });
       } else if (!last || !last.visible) {
-        queue(() => glassBar.show(nativeState).then(heightArrived));
+        const plan = pendingPop;
+        pendingPop = null;
+        popPlaying = Boolean(plan);
+        // The delays are counted when the call goes out, after any call still
+        // ahead of it, so Apple's bubbles land with the page's taps.
+        queue(() => {
+          const pop = plan && timedPop(plan);
+          return glassBar.show(pop ? { ...nativeState, pop } : nativeState).then(heightArrived);
+        });
       } else {
         queue(() => glassBar.update(nativeState));
       }
+    }
+
+    // The plan's steps for Apple's buttons, with each delay counted from now.
+    // A plan whose last bubble is already due is too late to play.
+    function timedPop(plan) {
+      const elapsed = Date.now() - plan.at;
+      const steps = plan.steps.map(({ id, delay }) => ({ id, delay: Math.max(0, delay - elapsed) }));
+      if (!steps.length || plan.end - elapsed <= 0) return null;
+      return { steps, duration: plan.duration };
+    }
+
+    function onPop(event) {
+      const detail = event && event.detail;
+      if (!running || !detail || !Array.isArray(detail.steps)) return;
+      const steps = [];
+      for (const step of detail.steps) {
+        const id = Object.keys(BUTTON_IDS).find((key) => BUTTON_IDS[key] === step.id);
+        if (id) steps.push({ id, delay: Number(step.delay) || 0 });
+      }
+      const duration = Number(detail.duration) || 0;
+      const end = steps.reduce((latest, step) => Math.max(latest, step.delay), 0) + duration;
+      pendingPop = { at: Date.now(), steps, duration, end };
+      schedule();
+    }
+
+    // Typing or tapping mid-pop puts every button in place at once, on
+    // Apple's bar as on the page.
+    function onPopSettle() {
+      pendingPop = null;
+      if (!running || !popPlaying || !lastSent || !lastSent.visible) return;
+      popPlaying = false;
+      const state = { on: lastSent.on, dark: lastSent.dark, settle: true };
+      queue(() => glassBar.update(state));
     }
 
     // With the native height known, the cover check can look under its top
@@ -197,6 +248,8 @@
         subtree: true, childList: true, attributes: true, attributeFilter: WATCHED_ATTRIBUTES,
       });
       for (const type of SETTLE_EVENTS) document.addEventListener(type, onSettled, true);
+      document.addEventListener(POP_EVENT, onPop);
+      document.addEventListener(POP_SETTLE_EVENT, onPopSettle);
       window.addEventListener('resize', schedule);
     }
 
@@ -204,6 +257,8 @@
       if (observer) observer.disconnect();
       observer = null;
       for (const type of SETTLE_EVENTS) document.removeEventListener(type, onSettled, true);
+      document.removeEventListener(POP_EVENT, onPop);
+      document.removeEventListener(POP_SETTLE_EVENT, onPopSettle);
       window.removeEventListener('resize', schedule);
       if (frame) window.cancelAnimationFrame(frame);
       frame = 0;
@@ -214,6 +269,8 @@
       unwatch();
       lastSent = null;
       nativeHeight = 0;
+      pendingPop = null;
+      popPlaying = false;
       html.classList.remove(NATIVE_CLASS);
       html.style.removeProperty(HEIGHT_PROPERTY);
     }
