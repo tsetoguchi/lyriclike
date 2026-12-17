@@ -73,6 +73,25 @@ describe('PUT /api/me/photo', () => {
     const response = await send({ image: PICKED }, 'sid=nobody');
     assert.equal(response.status, 401);
   });
+
+  it('DELETE drops the picked photo and the Google one comes back', async () => {
+    await send({ image: PICKED });
+    const response = await post(
+      { onRequestPost: photoRoute.onRequestDelete }, env, '/api/me/photo', undefined,
+      { method: 'DELETE', cookie: `sid=${TOKEN}` },
+    );
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).user.avatar_url, GOOGLE_PHOTO);
+    assert.equal(await findAvatar(env, 'ann-1'), GOOGLE_PHOTO);
+  });
+
+  it('DELETE needs a signed-in account', async () => {
+    const response = await post(
+      { onRequestPost: photoRoute.onRequestDelete }, env, '/api/me/photo', undefined,
+      { method: 'DELETE', cookie: 'sid=nobody' },
+    );
+    assert.equal(response.status, 401);
+  });
 });
 
 describe('a database not yet given the picked-photo column', () => {

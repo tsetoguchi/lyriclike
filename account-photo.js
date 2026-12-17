@@ -9,6 +9,7 @@ const PHOTO_URL = '/api/me/photo';
 // small, since it rides along in every /api/me answer (about 10KB).
 const PHOTO_SIZE = 192;
 const JPEG_QUALITY = 0.75;
+const FAILED_REMOVE_TEXT = "Couldn't remove your photo. Try again.";
 const FAILED_TEXT = "Couldn't change your photo. Try again.";
 
 const avatar = document.getElementById('account-page-avatar');
@@ -60,11 +61,12 @@ async function shrink(file) {
 }
 
 async function savePhoto(image) {
-  const res = await fetch(PHOTO_URL, {
+  // No image: take the picked photo away.
+  const res = await fetch(PHOTO_URL, image ? {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ image }),
-  });
+  } : { method: 'DELETE' });
   if (!res.ok) throw new Error(String(res.status));
   return (await res.json()).user;
 }
@@ -99,7 +101,31 @@ async function usePickedFile() {
   }
 }
 
+async function removePhoto() {
+  const user = window.currentUser;
+  if (!user || isSaving) return;
+  isSaving = true;
+  avatar.classList.add('is-saving');
+  showError('');
+  try {
+    const saved = await savePhoto(null);
+    if (window.currentUser !== user) return;
+    user.avatar_url = saved.avatar_url;
+    window.drawAccountInitial(user);
+    window.drawAccountPageWho();
+    window.AppHaptics.success();
+  } catch {
+    window.AppHaptics.error();
+    showError(FAILED_REMOVE_TEXT);
+  } finally {
+    isSaving = false;
+    avatar.classList.remove('is-saving');
+  }
+}
+
 if (avatar && picker) {
+  const removeButton = document.getElementById('account-photo-remove');
+  if (removeButton) removeButton.addEventListener('click', removePhoto);
   avatar.addEventListener('click', () => {
     if (!isSaving) picker.click();
   });
