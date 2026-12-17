@@ -272,6 +272,8 @@ final class GlassButton: UIButton {
         self.pageId = pageId
         super.init(frame: .zero)
         solidWords.isUserInteractionEnabled = false
+        // VoiceOver reads the button's own title once; this copy stays quiet.
+        solidWords.isAccessibilityElement = false
         solidWords.isHidden = true
         addSubview(solidWords)
         // A button that opens a menu only opens it; the page hears the pick.
