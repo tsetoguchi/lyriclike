@@ -90,7 +90,7 @@
     if (!document.body.classList.contains('signed-in')) return;
     event.preventDefault();
     Sidebar.close();
-    showHub();
+    if (window.HubGate.IS_ON) showHub();
   }
 
   // The splash only guesses who is signed in; when the guess was wrong the
