@@ -229,13 +229,13 @@ h1 {
   font-size: var(--text-subhead);
 }
 
-/* The app's amber pill: a soft tint, an amber rim and amber words,
-   dimming a little under the pointer. */
+/* The app's amber pill, like the sidebar's Upgrade button: a soft tint and
+   amber words, no rim, dimming a little under the pointer. */
 .cta-button {
   display: inline-block;
   padding: var(--space-2) var(--space-4);
   background: var(--accent-wash);
-  border: var(--hairline) solid var(--accent-border);
+  border: 0;
   border-radius: var(--radius-pill);
   color: var(--accent);
   font-size: var(--text-subhead);
