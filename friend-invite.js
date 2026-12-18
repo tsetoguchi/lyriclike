@@ -61,6 +61,7 @@ import { detectInAppBrowser } from './in-app-browser.js';
     WELCOME: 'A friend invited you to LyricLike. Sign up and save a page, '
       + "and you'll both get extra pages.",
     INVITE_WORKED: 'Your invite worked',
+    REWARD_ARRIVED: 'Congratulations!',
     saveToEarn: perFriend => `Save your first page, and you and your friend `
       + `will both get ${perFriend} more pages.`,
     earned: perFriend => `You and your friend both got ${perFriend} more pages.`,
@@ -81,6 +82,9 @@ import { detectInAppBrowser } from './in-app-browser.js';
   // Set after this account takes a code, until its first save brings the
   // extra pages, so the "3 of 5 pages" line can catch up without a reload.
   let isAwaitingReward = false;
+  // The pages per friend the claim answered with, for the popup once the
+  // reward lands.
+  let awaitedPerFriend = 0;
   // True while the checks after a save run, so a second save doesn't start
   // another round.
   let isCheckingReward = false;
@@ -196,6 +200,7 @@ import { detectInAppBrowser } from './in-app-browser.js';
       noCancel: true,
     });
     if (data.rewarded) refreshPageLimit();
+    awaitedPerFriend = data.pages_per_friend;
     isAwaitingReward = !data.rewarded;
     rewardRounds = 0;
   }
@@ -219,6 +224,17 @@ import { detectInAppBrowser } from './in-app-browser.js';
     }
   }
 
+  // The friend saved their first page and the reward just landed, so they
+  // hear it the moment it happens, not only at sign-up.
+  function showRewardArrived() {
+    window.Dialog.open({
+      heading: TEXT.REWARD_ARRIVED,
+      message: offerText('earned', TEXT.earned(awaitedPerFriend)),
+      confirmLabel: TEXT.OK,
+      noCancel: true,
+    });
+  }
+
   // The server gives extra pages as it creates the first page, but an
   // extension's reward lands a moment later, so this asks a few times.
   // Nothing changed after the last check leaves the next save to try again,
@@ -234,6 +250,7 @@ import { detectInAppBrowser } from './in-app-browser.js';
         if (await refreshPageLimit()) {
           isAwaitingReward = false;
           window.trackEvent(EVENT.REWARDED);
+          showRewardArrived();
           return;
         }
       }

@@ -175,3 +175,13 @@ describe('Invite on a computer', () => {
     assert.equal(page.elements['invite-field'].hidden, false);
   });
 });
+
+describe('when an invited friend saves their first page', () => {
+  it('opens a congratulations popup once the reward lands', () => {
+    const check = bodyOf('onPageCreated');
+    assert.match(check, /window\.trackEvent\(EVENT\.REWARDED\);\n\s*showRewardArrived\(\);/);
+    const popup = bodyOf('showRewardArrived');
+    assert.match(popup, /heading: TEXT\.REWARD_ARRIVED/);
+    assert.match(popup, /offerText\('earned', TEXT\.earned\(awaitedPerFriend\)\)/);
+  });
+});
