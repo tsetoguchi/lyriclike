@@ -103,8 +103,15 @@ describe('POST /api/question', () => {
     assert.equal(await due(), null);
   });
 
-  it('ignores a question the page sends', async () => {
+  // Someone near 50 saves can autosave past it while the card is open.
+  it('records the question the page showed', async () => {
     await postStatus({ status: 'answered', question: 'drafts' });
+    const rows = await query(env, 'SELECT question FROM question_answers');
+    assert.deepEqual(rows, [{ question: 'drafts' }]);
+  });
+
+  it("uses the server's pick for any other question", async () => {
+    await postStatus({ status: 'answered', question: 'versions' });
     const rows = await query(env, 'SELECT question FROM question_answers');
     assert.deepEqual(rows, [{ question: 'replace' }]);
   });
@@ -151,7 +158,7 @@ class FakeElement {
   fire(type, event = {}) { return this.listeners.get(type)({ target: this, preventDefault() {}, ...event }); }
 }
 
-function loadPage({ user = { question_due: 'drafts' }, storage = {}, failFetch = () => false } = {}) {
+function loadPage({ user = { id: 'ann', question_due: 'drafts' }, storage = {}, failFetch = () => false } = {}) {
   const elements = new Map();
   const docListeners = {};
   const timers = [];
@@ -164,12 +171,13 @@ function loadPage({ user = { question_due: 'drafts' }, storage = {}, failFetch =
       return elements.get(id);
     },
     // Any other popup open on the page.
-    querySelector: () => (otherPopupOpen ? {} : null),
+    querySelector: selector => { busySelector = selector; return otherPopupOpen ? {} : null; },
     addEventListener(type, listener) {
       (docListeners[type] = docListeners[type] || []).push(listener);
     },
   };
   let otherPopupOpen = false;
+  let busySelector = '';
   const localStorage = {
     getItem: key => (key in storage ? storage[key] : null),
     setItem: (key, value) => { storage[key] = String(value); },
@@ -196,7 +204,8 @@ function loadPage({ user = { question_due: 'drafts' }, storage = {}, failFetch =
   const isOpen = () => !el('question-overlay').hidden;
   const settle = () => new Promise(resolve => setImmediate(resolve));
   const setPopupOpen = value => { otherPopupOpen = value; };
-  return { context, document, sent, storage, runTimers, fire, el, isOpen, settle, setPopupOpen };
+  const checkedFor = () => busySelector;
+  return { context, document, sent, storage, runTimers, fire, el, isOpen, settle, setPopupOpen, checkedFor };
 }
 
 describe('the card on the page', () => {
@@ -216,7 +225,7 @@ describe('the card on the page', () => {
   });
 
   it('asks the other question when that one is due', () => {
-    const page = loadPage({ user: { question_due: 'replace' } });
+    const page = loadPage({ user: { id: 'ann', question_due: 'replace' } });
     page.fire('save-worked');
     page.runTimers();
     assert.equal(page.el('question-text').textContent, REPLACE_TEXT);
@@ -247,12 +256,21 @@ describe('the card on the page', () => {
     assert.equal(page.isOpen(), true);
   });
 
-  it('waits while another popup is open', () => {
+  it('waits while a popup, a menu, or a phone panel is open', () => {
     const page = loadPage();
     page.setPopupOpen(true);
     page.fire('save-worked');
     page.runTimers();
     assert.equal(page.isOpen(), false);
+  });
+
+  it('checks for popups, the account menu, the phone sidebar and the phone rhymes', () => {
+    const page = loadPage();
+    page.fire('save-worked');
+    page.runTimers();
+    for (const part of ['.modal-overlay:not([hidden])', '#account-menu:not([hidden])', 'body.sidebar-open', '.main.show-rhymes']) {
+      assert.ok(page.checkedFor().includes(part), part);
+    }
   });
 
   it('marks it closed when the X is tapped, and never opens again', async () => {
@@ -265,7 +283,7 @@ describe('the card on the page', () => {
     page.fire('save-worked');
     page.runTimers();
 
-    assert.deepEqual(page.sent, [{ url: '/api/question', body: { status: 'closed' } }]);
+    assert.deepEqual(page.sent, [{ url: '/api/question', body: { status: 'closed', question: 'drafts' } }]);
     assert.equal(page.isOpen(), false);
     assert.equal(page.context.currentUser.question_due, null);
   });
@@ -277,16 +295,29 @@ describe('the card on the page', () => {
     offline.runTimers();
     offline.el('question-close').fire('click');
     await offline.settle();
-    assert.equal(storage.question_status_pending, 'closed');
+    assert.deepEqual(JSON.parse(storage.question_status_pending),
+      { userId: 'ann', status: 'closed', question: 'drafts' });
 
     const next = loadPage({ storage });
     await next.settle();
     next.fire('save-worked');
     next.runTimers();
-    assert.deepEqual(next.sent, [{ url: '/api/question', body: { status: 'closed' } }]);
+    assert.deepEqual(next.sent, [{ url: '/api/question', body: { status: 'closed', question: 'drafts' } }]);
     assert.equal(next.isOpen(), false);
     await next.settle();
     assert.equal(storage.question_status_pending, undefined);
+  });
+
+  it("drops someone else's unsent close on a shared device, and asks the new writer", async () => {
+    const storage = { question_status_pending: JSON.stringify({ userId: 'bob', status: 'closed', question: 'replace' }) };
+    const page = loadPage({ storage });
+    await page.settle();
+    page.fire('save-worked');
+    page.runTimers();
+
+    assert.deepEqual(page.sent, []);
+    assert.equal(storage.question_status_pending, undefined);
+    assert.equal(page.isOpen(), true);
   });
 
   it('emails the answer with the question, then marks it answered and thanks them', async () => {
@@ -300,7 +331,7 @@ describe('the card on the page', () => {
 
     assert.deepEqual(page.sent, [
       { url: '/api/feedback', body: { message: `[Question: drafts] ${DRAFTS_TEXT}\n\nAll the time.` } },
-      { url: '/api/question', body: { status: 'answered' } },
+      { url: '/api/question', body: { status: 'answered', question: 'drafts' } },
     ]);
     assert.equal(page.el('question-sent').hidden, false);
     assert.equal(page.el('question-form').hidden, true);

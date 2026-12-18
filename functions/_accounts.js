@@ -122,6 +122,8 @@ async function isWelcomeDue(env, row) {
 const QUESTION_WAIT_MS = WELCOME_WINDOW_MS;
 // Saves in total, autosaves included: enough to mean real writing.
 const DRAFTS_QUESTION_SAVES = 50;
+// The two questions: going back to an earlier draft, or what they'd use instead.
+export const QUESTIONS = Object.freeze(['drafts', 'replace']);
 // How the card was put away. Emailed rows are written by hand, never by the page.
 export const QUESTION_STATUSES = Object.freeze(['closed', 'answered']);
 

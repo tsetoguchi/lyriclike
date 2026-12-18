@@ -13,13 +13,20 @@
     replace: 'If LyricLike went away tomorrow, what would you use instead?',
   });
   const STATUS = Object.freeze({ CLOSED: 'closed', ANSWERED: 'answered' });
-  // A status the server hasn't heard yet. Kept across visits.
+  // A status the server hasn't heard yet, with whose it is and which question
+  // was shown: { userId, status, question }. Kept across visits.
   const PENDING_KEY = 'question_status_pending';
   // A beat after the page settles, so the card never lands mid-tap.
   const SETTLE_MS = 1500;
   const FOCUS_DELAY_MS = 50;
   // coach-tour.js's open state.
   const TOUR_OPEN_CLASS = 'is-open';
+  // Anything else on top of the words: a popup or account page, the account
+  // menu, an extension's panel, and on a phone the sidebar or the rhymes.
+  const BUSY_SELECTOR = [
+    '.modal-overlay:not([hidden])', '#account-menu:not([hidden])', '#side-panel:not([hidden])',
+    'body.sidebar-open', '.main.show-rhymes',
+  ].join(', ');
   const OPEN_CLASS = 'open';
   // The overlay's fade out in styles.css, waited out before it is hidden.
   const CLOSE_FADE_TOKEN = '--duration-base';
@@ -31,6 +38,8 @@
 
   const { document } = root;
   let asked = false;
+  // The question the card showed this visit.
+  let shown = null;
   let savedThisVisit = false;
   let isSending = false;
   let timer = null;
@@ -41,34 +50,40 @@
 
   function readPending() {
     try {
-      return root.localStorage.getItem(PENDING_KEY);
+      const pending = JSON.parse(root.localStorage.getItem(PENDING_KEY));
+      return pending && typeof pending === 'object' ? pending : null;
     } catch {
       return null;
     }
   }
 
-  function writePending(status) {
+  function writePending(pending) {
     try {
-      if (status) root.localStorage.setItem(PENDING_KEY, status);
+      if (pending) root.localStorage.setItem(PENDING_KEY, JSON.stringify(pending));
       else root.localStorage.removeItem(PENDING_KEY);
     } catch {
       // Nowhere to keep it: this visit still won't ask again.
     }
   }
 
+  // The question shown goes with it, so the record matches what was asked.
   // Kept on the device until the server has it, then forgotten.
-  async function sendStatus(status) {
-    writePending(status);
+  async function sendStatus(pending) {
+    writePending(pending);
     try {
       const response = await root.fetch('/api/question', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status }),
+        body: JSON.stringify({ status: pending.status, question: pending.question }),
       });
       if (response.ok) writePending(null);
     } catch {
       // Offline: sent again on the next sign-in check.
     }
+  }
+
+  function markAsked(status, question) {
+    sendStatus({ userId: root.currentUser && root.currentUser.id, status, question });
   }
 
   function questionFor(user) {
@@ -81,7 +96,7 @@
   }
 
   function isBusy() {
-    if (document.querySelector('.modal-overlay:not([hidden])')) return true;
+    if (document.querySelector(BUSY_SELECTOR)) return true;
     const tour = byId('coach-tour');
     if (tour && tour.classList.contains(TOUR_OPEN_CLASS)) return true;
     const editor = byId('lyrics');
@@ -99,6 +114,7 @@
   function open() {
     asked = true;
     const question = questionFor(root.currentUser);
+    shown = question;
     byId('question-text').textContent = QUESTIONS[question];
     byId('question-form').hidden = false;
     byId('question-sent').hidden = true;
@@ -121,7 +137,7 @@
   function close() {
     if (!byId('question-overlay').classList.contains(OPEN_CLASS)) return;
     if (root.currentUser) root.currentUser.question_due = null;
-    if (byId('question-sent').hidden) sendStatus(STATUS.CLOSED);
+    if (byId('question-sent').hidden) markAsked(STATUS.CLOSED, shown);
     hide();
   }
 
@@ -158,7 +174,7 @@
   // as it was, so the writer can try again.
   async function send(event) {
     event.preventDefault();
-    const question = questionFor(root.currentUser);
+    const question = shown;
     if (byId('question-send').disabled || !question) return;
     byId('question-error').textContent = '';
     setSending(true);
@@ -169,7 +185,7 @@
       return;
     }
     root.currentUser.question_due = null;
-    sendStatus(STATUS.ANSWERED);
+    markAsked(STATUS.ANSWERED, question);
     byId('question-input').value = '';
     byId('question-form').hidden = true;
     byId('question-sent').hidden = false;
@@ -189,12 +205,18 @@
     timer = root.setTimeout(tryNow, SETTLE_MS);
   }
 
-  // A close the server never heard goes again once someone is signed in. The
-  // account still reads as due until it lands, so this visit asks nothing.
+  // A close the server never heard goes again once its writer is signed in.
+  // The account still reads as due until it lands, so this visit asks
+  // nothing. Someone else signed in on this device drops it: it isn't theirs.
   function onAuthChecked() {
     const pending = readPending();
-    if (pending) asked = true;
-    if (pending && root.currentUser) sendStatus(pending);
+    const user = root.currentUser;
+    if (pending && user && pending.userId === user.id) {
+      asked = true;
+      sendStatus(pending);
+    } else if (pending && user) {
+      writePending(null);
+    }
     tryLater();
   }
 
