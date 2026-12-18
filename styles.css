@@ -802,7 +802,6 @@ header .nav-icon circle {
   flex-direction: column;
   gap: var(--space-2);
   background: var(--panel-card);
-  border: var(--hairline) solid var(--panel-rim);
   border-radius: var(--radius-xl);
   box-shadow: var(--panel-shadow);
   font-family: var(--font-ui);
@@ -2940,7 +2939,6 @@ header .nav-icon circle {
   max-height: var(--def-popup-max-height);
   overflow-y: auto;
   background: var(--panel-card);
-  border: var(--hairline) solid var(--panel-rim);
   border-radius: var(--radius-md);
   padding: var(--space-4);
   box-shadow: var(--panel-shadow);
@@ -4405,7 +4403,6 @@ button.account-page-avatar:active {
   box-sizing: border-box;
   padding: var(--space-6);
   background: var(--panel-card);
-  border: var(--hairline) solid var(--panel-rim);
   border-radius: var(--panel-radius);
   box-shadow: var(--dialog-shadow);
   transform: scale(var(--pop-from-scale));
