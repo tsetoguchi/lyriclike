@@ -98,23 +98,31 @@ describe('keyboard shortcuts', () => {
     assert.deepEqual(t.calls, ['rhymes open', 'focus lyrics']);
   });
 
-  it('Ctrl+K opens a closed panel and puts the caret in the lookup box', () => {
+  it('Ctrl+Space opens a closed panel and puts the caret in the lookup box', () => {
     const t = load();
     t.closeRhymes();
-    assert.equal(t.press('K', { ctrlKey: true }).prevented, true);
+    assert.equal(t.press('k', { ctrlKey: true }).prevented, false);
+    assert.equal(t.press(' ', { ctrlKey: true }).prevented, true);
     assert.deepEqual(t.calls, ['rhymes open', 'focus rhyme-lookup', 'select rhyme-lookup']);
   });
 
   it('uses ⌘ on a Mac and leaves Ctrl alone there', () => {
     const t = load({ platform: 'MacIntel' });
-    assert.equal(t.press('k', { ctrlKey: true }).prevented, false);
-    assert.equal(t.press('k', { metaKey: true }).prevented, true);
-    assert.equal(t.els['rhyme-lookup'].attrs['aria-keyshortcuts'], 'Meta+K');
+    assert.equal(t.press('.', { ctrlKey: true }).prevented, false);
+    assert.equal(t.press('.', { metaKey: true }).prevented, true);
+    assert.equal(t.els['rail-open-btn'].attrs['aria-keyshortcuts'], 'Meta+\\');
+  });
+
+  it('keeps Ctrl+Space for lookup on a Mac, since ⌘+Space is Spotlight', () => {
+    const t = load({ platform: 'MacIntel' });
+    assert.equal(t.press(' ', { metaKey: true }).prevented, false);
+    assert.equal(t.press(' ', { ctrlKey: true }).prevented, true);
+    assert.equal(t.els['rhyme-lookup'].attrs['aria-keyshortcuts'], 'Control+Space');
   });
 
   it('leaves Shift and Alt combinations to the browser', () => {
     const t = load();
-    assert.equal(t.press('k', { ctrlKey: true, shiftKey: true }).prevented, false);
+    assert.equal(t.press(' ', { ctrlKey: true, shiftKey: true }).prevented, false);
     assert.equal(t.press('.', { ctrlKey: true, altKey: true }).prevented, false);
     assert.deepEqual(t.calls, []);
   });

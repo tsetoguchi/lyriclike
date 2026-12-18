@@ -2,7 +2,7 @@
 // sidebar to the lyrics, and four shortcuts.
 //   Ctrl/⌘ + \   show or hide the sidebar
 //   Ctrl/⌘ + .   open or close the rhymes panel
-//   Ctrl/⌘ + K   look up a word
+//   Ctrl + Space look up a word (Ctrl on a Mac too: ⌘ + Space is Spotlight)
 //   Ctrl/⌘ + /   show or hide the list of these (shortcuts-list.js)
 // None of them is a browser shortcut a page cannot take back (Chrome keeps
 // Ctrl+N, T and W; Safari's ⌘. only stops a page that is loading).
@@ -19,7 +19,7 @@
   const SHORTCUTS = {
     '\\': { keys: isMac ? 'Meta+\\' : 'Control+\\', run: toggleSidebar },
     '.': { keys: isMac ? 'Meta+.' : 'Control+.', run: toggleRhymes },
-    k: { keys: isMac ? 'Meta+K' : 'Control+K', run: focusLookup },
+    ' ': { keys: 'Control+Space', label: isMac ? '⌃Space' : 'Ctrl+Space', ctrl: true, run: focusLookup },
     '/': { keys: isMac ? 'Meta+/' : 'Control+/', run: toggleList },
   };
 
@@ -75,10 +75,12 @@
   }
 
   function handleKey(event) {
-    const mod = isMac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey;
-    if (!mod || event.altKey || event.shiftKey || event.repeat) return;
+    if (event.altKey || event.shiftKey || event.repeat) return;
     const shortcut = SHORTCUTS[event.key.toLowerCase()];
     if (!shortcut) return;
+    // Most keys use ⌘ on a Mac; a shortcut marked ctrl uses Ctrl everywhere.
+    const useCtrl = shortcut.ctrl || !isMac;
+    if (useCtrl ? !event.ctrlKey || event.metaKey : !event.metaKey || event.ctrlKey) return;
     // The list is a dialog too, but its own key closes it again.
     const listOpen = shortcut.run === toggleList && root.ShortcutsList && root.ShortcutsList.isOpen();
     if (!listOpen && isDialogOpen()) return;
@@ -92,7 +94,8 @@
     if (!el) return;
     el.setAttribute('aria-keyshortcuts', SHORTCUTS[key].keys);
     const title = el.getAttribute('title');
-    if (title) el.setAttribute('title', title + ' (' + MOD_LABEL + key.toUpperCase() + ')');
+    const shown = SHORTCUTS[key].label || MOD_LABEL + key.toUpperCase();
+    if (title) el.setAttribute('title', title + ' (' + shown + ')');
   }
 
   function skipToLyrics(event) {
@@ -109,7 +112,7 @@
   label('sidebar-close-btn', '\\');
   label('rhymes-close-btn', '.');
   label('rhymes-chip', '.');
-  label('rhyme-lookup', 'k');
+  label('rhyme-lookup', ' ');
   label('shortcuts-open', '/');
   label('account-shortcuts-btn', '/');
 
