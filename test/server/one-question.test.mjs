@@ -205,7 +205,8 @@ function loadPage({ user = { id: 'ann', question_due: 'drafts' }, storage = {}, 
   const settle = () => new Promise(resolve => setImmediate(resolve));
   const setPopupOpen = value => { otherPopupOpen = value; };
   const checkedFor = () => busySelector;
-  return { context, document, sent, storage, runTimers, fire, el, isOpen, settle, setPopupOpen, checkedFor };
+  const waiting = () => timers.length;
+  return { context, document, sent, storage, runTimers, fire, el, isOpen, settle, setPopupOpen, checkedFor, waiting };
 }
 
 describe('the card on the page', () => {
@@ -254,6 +255,25 @@ describe('the card on the page', () => {
     page.fire('focusout', { target: editor });
     page.runTimers();
     assert.equal(page.isOpen(), true);
+  });
+
+  // Seen on the preview: an add-on moved focus 80 times in 5 seconds, and each
+  // move restarted the wait, so the card never opened.
+  it('opens even while focus keeps moving elsewhere on the page', () => {
+    const page = loadPage();
+    page.fire('save-worked');
+    const other = page.el('lookup');
+    for (let i = 0; i < 80; i += 1) page.fire('focusout', { target: other });
+    assert.equal(page.waiting(), 1);
+    page.runTimers();
+    assert.equal(page.isOpen(), true);
+  });
+
+  it('keeps the wait already running when another save lands', () => {
+    const page = loadPage();
+    page.fire('save-worked');
+    page.fire('save-worked');
+    assert.equal(page.waiting(), 1);
   });
 
   it('waits while a popup, a menu, or a phone panel is open', () => {

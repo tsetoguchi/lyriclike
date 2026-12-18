@@ -199,9 +199,10 @@
     open();
   }
 
+  // A wait already running is kept: focus can move many times a second (an
+  // add-on, the rhymes box), and restarting on each would never let it end.
   function tryLater() {
-    if (!isDue()) return;
-    if (timer !== null) root.clearTimeout(timer);
+    if (!isDue() || timer !== null) return;
     timer = root.setTimeout(tryNow, SETTLE_MS);
   }
 
@@ -240,7 +241,8 @@
   document.addEventListener('auth-checked', onAuthChecked);
   document.addEventListener('input', event => { if (isEditor(event)) isWriting = true; });
   document.addEventListener('focusin', event => { if (isEditor(event)) isWriting = false; });
-  document.addEventListener('focusout', tryLater);
+  // Only leaving the lyrics counts, not focus moving elsewhere on the page.
+  document.addEventListener('focusout', event => { if (isEditor(event)) tryLater(); });
   document.addEventListener('visibilitychange', tryLater);
   // The sign-in check may have finished before this script ran.
   if (root.currentUser) onAuthChecked();
