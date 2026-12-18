@@ -116,6 +116,7 @@ async function fillAnnsRows() {
     db.prepare("INSERT INTO logs (id, user_id, event, created_at) VALUES ('log-ann', ?, 'app_open', 1)").bind(ANN.id),
     db.prepare("INSERT INTO activity_days (user_id, day, platform) VALUES (?, '2026-12-01', 'web')").bind(ANN.id),
     db.prepare("INSERT INTO welcome_answers (user_id, answer, answered_at) VALUES (?, 'often', 1)").bind(ANN.id),
+    db.prepare("INSERT INTO question_answers (user_id, question, status, updated_at) VALUES (?, 'drafts', 'closed', 1)").bind(ANN.id),
     db.prepare("INSERT INTO identities (id, user_id, provider, provider_subject, created_at) VALUES ('id-ann', ?, 'google', 'sub-ann', 1)").bind(ANN.id),
     db.prepare('INSERT INTO user_limits (user_id, page_limit) VALUES (?, 9)').bind(ANN.id),
     db.prepare("INSERT INTO reminder_opt_outs (user_id, created_at) VALUES (?, 1)").bind(ANN.id),

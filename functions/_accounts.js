@@ -73,6 +73,9 @@ export async function describeAccount(env, userId) {
     reminders_on: await isRemindersOn(env, row.id),
     // "What brings you to LyricLike?" is still to be asked (welcome-question.js).
     welcome_due: await isWelcomeDue(env, row),
+    // The one-time question still to be asked (question-card.js): 'drafts',
+    // 'replace', or null.
+    question_due: await findQuestionDue(env, row),
     // When a sign-in last kept this account from deletion, so the page can
     // say so once (account-security.js). Null if it never has.
     deletion_cancelled_at: await findDeletionCancelledAt(env, row.id),
@@ -111,6 +114,42 @@ async function isWelcomeDue(env, row) {
   } catch (err) {
     console.error('welcome answer read failed', err);
     return false;
+  }
+}
+
+// The one-time question (question-card.js) waits until the welcome question's
+// week is over, so nobody is asked two things in their first week.
+const QUESTION_WAIT_MS = WELCOME_WINDOW_MS;
+// Saves in total, autosaves included: enough to mean real writing.
+const DRAFTS_QUESTION_SAVES = 50;
+// The two questions: going back to an earlier draft, or what they'd use instead.
+export const QUESTIONS = Object.freeze(['drafts', 'replace']);
+// How the card was put away. Emailed rows are written by hand, never by the page.
+export const QUESTION_STATUSES = Object.freeze(['closed', 'answered']);
+
+// Which question this writer gets: going back to an earlier draft for someone
+// who has written a lot, otherwise what they'd use instead.
+export async function pickQuestion(env, userId) {
+  const row = await env.lyricalmiracle_db.prepare(
+    'SELECT COALESCE(SUM(revision), 0) AS saves FROM lyrics WHERE user_id = ?'
+  ).bind(userId).first();
+  return row && row.saves >= DRAFTS_QUESTION_SAVES ? 'drafts' : 'replace';
+}
+
+// 'drafts', 'replace', or null when not due: once per person, ever, whether
+// they were emailed, closed it or answered it. The cheap checks go first; the
+// save count only runs for someone still to be asked. Its own query, like
+// isWelcomeDue: a database not yet migrated asks nobody.
+async function findQuestionDue(env, row) {
+  if (Date.now() - row.created_at <= QUESTION_WAIT_MS) return null;
+  try {
+    const asked = await env.lyricalmiracle_db.prepare(
+      'SELECT 1 FROM question_answers WHERE user_id = ?'
+    ).bind(row.id).first();
+    return asked ? null : await pickQuestion(env, row.id);
+  } catch (err) {
+    console.error('question read failed', err);
+    return null;
   }
 }
 

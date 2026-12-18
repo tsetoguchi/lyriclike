@@ -6760,8 +6760,15 @@ body.signed-in .rail-feedback-btn {
 }
 
 #feedback-form[hidden],
-#feedback-sent[hidden] {
+#feedback-sent[hidden],
+#question-form[hidden],
+#question-sent[hidden] {
   display: none;
+}
+
+/* The one-time question: the heading clears the X in the top right. */
+#question-title {
+  padding-right: var(--tap-target);
 }
 
 body.signed-in .sidebar-links {

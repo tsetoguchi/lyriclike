@@ -857,6 +857,9 @@ async function sendSave(force) {
     if (live) goLiveFromRest();
     // A new page can change the account's limits (an invite's reward).
     if (isCreate) document.dispatchEvent(new CustomEvent('page-created', { detail: { id: pageId } }));
+    // Words of the writer's own reached the server (question-card.js). A page
+    // that just went live is the room's from here, so it doesn't count.
+    if (!live && body.trim()) document.dispatchEvent(new Event('save-worked'));
     return;
   }
   if (res.status === HTTP_CONFLICT) {
