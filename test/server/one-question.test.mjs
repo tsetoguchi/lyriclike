@@ -163,9 +163,12 @@ function loadPage({ user = { id: 'ann', question_due: 'drafts' }, storage = {}, 
   const docListeners = {};
   const timers = [];
   const sent = [];
+  const bodyClasses = new Set();
+  let scrimDisplay = 'block';
   const document = {
     visibilityState: 'visible',
     activeElement: null,
+    body: { classList: { contains: name => bodyClasses.has(name) } },
     getElementById: id => {
       if (!elements.has(id)) elements.set(id, new FakeElement(id));
       return elements.get(id);
@@ -189,6 +192,7 @@ function loadPage({ user = { id: 'ann', question_due: 'drafts' }, storage = {}, 
     currentUser: user,
     setTimeout: fn => { timers.push(fn); return timers.length; },
     clearTimeout() {},
+    getComputedStyle: element => ({ display: element.id === 'sidebar-scrim' ? scrimDisplay : 'block' }),
     fetch: async (url, init) => {
       if (failFetch(url)) throw new TypeError('offline');
       sent.push({ url, body: JSON.parse(init.body) });
@@ -206,7 +210,12 @@ function loadPage({ user = { id: 'ann', question_due: 'drafts' }, storage = {}, 
   const setPopupOpen = value => { otherPopupOpen = value; };
   const checkedFor = () => busySelector;
   const waiting = () => timers.length;
-  return { context, document, sent, storage, runTimers, fire, el, isOpen, settle, setPopupOpen, checkedFor, waiting };
+  // The sidebar open, and whether it docks beside the page (no scrim) or covers it.
+  const setSidebar = ({ open, docked }) => {
+    if (open) bodyClasses.add('sidebar-open'); else bodyClasses.delete('sidebar-open');
+    scrimDisplay = docked ? 'none' : 'block';
+  };
+  return { context, document, sent, storage, runTimers, fire, el, isOpen, settle, setPopupOpen, checkedFor, waiting, setSidebar };
 }
 
 describe('the card on the page', () => {
@@ -284,11 +293,29 @@ describe('the card on the page', () => {
     assert.equal(page.isOpen(), false);
   });
 
-  it('checks for popups, the account menu, the phone sidebar and the phone rhymes', () => {
+  it('waits while the sidebar covers the words', () => {
+    const page = loadPage();
+    page.setSidebar({ open: true, docked: false });
+    page.fire('save-worked');
+    page.runTimers();
+    assert.equal(page.isOpen(), false);
+  });
+
+  // Seen on the preview: on a wide screen the sidebar sits beside the words,
+  // open all the time, and counting it as busy meant the card never opened.
+  it('opens while the sidebar is docked beside the words', () => {
+    const page = loadPage();
+    page.setSidebar({ open: true, docked: true });
+    page.fire('save-worked');
+    page.runTimers();
+    assert.equal(page.isOpen(), true);
+  });
+
+  it('checks for popups, the account menu and the phone rhymes', () => {
     const page = loadPage();
     page.fire('save-worked');
     page.runTimers();
-    for (const part of ['.modal-overlay:not([hidden])', '#account-menu:not([hidden])', 'body.sidebar-open', '.main.show-rhymes']) {
+    for (const part of ['.modal-overlay:not([hidden])', '#account-menu:not([hidden])', '.main.show-rhymes']) {
       assert.ok(page.checkedFor().includes(part), part);
     }
   });

@@ -22,11 +22,14 @@
   // coach-tour.js's open state.
   const TOUR_OPEN_CLASS = 'is-open';
   // Anything else on top of the words: a popup or account page, the account
-  // menu, an extension's panel, and on a phone the sidebar or the rhymes.
+  // menu, an extension's panel, and on a phone the rhymes.
   const BUSY_SELECTOR = [
     '.modal-overlay:not([hidden])', '#account-menu:not([hidden])', '#side-panel:not([hidden])',
-    'body.sidebar-open', '.main.show-rhymes',
+    '.main.show-rhymes',
   ].join(', ');
+  // The sidebar covers the words only while its scrim shows (styles.css hides
+  // the scrim once the sidebar docks beside the page on a wide screen).
+  const SIDEBAR_OPEN_CLASS = 'sidebar-open';
   const OPEN_CLASS = 'open';
   // The overlay's fade out in styles.css, waited out before it is hidden.
   const CLOSE_FADE_TOKEN = '--duration-base';
@@ -95,8 +98,14 @@
       && Boolean(questionFor(root.currentUser)) && Boolean(byId('question-overlay'));
   }
 
+  function isSidebarOverWords() {
+    const scrim = byId('sidebar-scrim');
+    return Boolean(document.body) && document.body.classList.contains(SIDEBAR_OPEN_CLASS)
+      && Boolean(scrim) && root.getComputedStyle(scrim).display !== 'none';
+  }
+
   function isBusy() {
-    if (document.querySelector(BUSY_SELECTOR)) return true;
+    if (document.querySelector(BUSY_SELECTOR) || isSidebarOverWords()) return true;
     const tour = byId('coach-tour');
     if (tour && tour.classList.contains(TOUR_OPEN_CLASS)) return true;
     const editor = byId('lyrics');
