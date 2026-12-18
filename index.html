@@ -422,6 +422,30 @@
       </form>
     </div>
   </div>
+  <!-- One question from Tao, asked once per person (question-card.js). -->
+  <div id="question-overlay" class="modal-overlay" hidden>
+    <div id="question-panel" class="modal-panel" role="dialog" aria-modal="true"
+         aria-labelledby="question-title" aria-describedby="question-text">
+      <button type="button" id="question-close" class="icon-btn modal-close" aria-label="Close" data-glass-press="icon">&#x2715;</button>
+      <h2 id="question-title" class="modal-header">Quick question from Tao, who makes LyricLike</h2>
+      <p id="question-text" class="modal-subtext"></p>
+      <form id="question-form" novalidate>
+        <div class="modal-body">
+          <label class="visually-hidden" for="question-input">Your answer</label>
+          <textarea id="question-input" class="modal-input feedback-input" maxlength="1800" rows="3"></textarea>
+          <div id="question-error" class="auth-error" aria-live="polite"></div>
+        </div>
+        <div class="modal-actions">
+          <button type="submit" id="question-send" class="toggle-btn modal-confirm" disabled data-glass-press="word">Send</button>
+        </div>
+      </form>
+      <div id="question-sent" hidden>
+        <div class="modal-body">
+          <p class="modal-message">Thank you, this really helps.</p>
+        </div>
+      </div>
+    </div>
+  </div>
   <div id="dialog-overlay" class="modal-overlay" hidden>
     <div id="dialog-panel" class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="dialog-title">
       <button type="button" id="dialog-close" class="icon-btn modal-close" aria-label="Close" hidden data-glass-press="icon">&#x2715;</button>
@@ -689,6 +713,7 @@
   <script type="module" src="song-reminders.js" fetchpriority="low"></script>
   <script type="module" src="account-photo.js" fetchpriority="low"></script>
   <script src="welcome-question.js" defer></script>
+  <script src="question-card.js" defer></script>
   <script type="module" src="theme-switch.js" fetchpriority="low"></script>
   <script type="module" src="sample-start.js" fetchpriority="low"></script>
   <script type="module" src="save-nudge.js" fetchpriority="low"></script>

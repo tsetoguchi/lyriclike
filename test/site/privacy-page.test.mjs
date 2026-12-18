@@ -52,6 +52,18 @@ describe('privacy page', () => {
     assert.match(row, /Until you delete your account/);
   });
 
+  it('lists the one-time question record, kept until the account is deleted', () => {
+    const row = findRow(html, 'one-time question');
+    assert.ok(row, 'no row for the one-time question');
+    assert.match(row, /Until you delete your account/);
+    assert.match(findSection(html, DELETING_HEADING), /one-time question/);
+  });
+
+  it('says an answer to the one-time question is emailed, not kept', () => {
+    assert.match(html, /We keep only whether you were asked and whether you answered/);
+    assert.match(html, /emailed to Tao/);
+  });
+
   it('deleting a page or account deletes earlier versions within a day', () => {
     const section = findSection(html, DELETING_HEADING);
     assert.ok(section, 'no deleting section');
