@@ -6798,9 +6798,10 @@ body.signed-in .sidebar-links {
 /* The popup itself is the shared .modal-panel; only the rows are its own.
    Body text for the words, keycaps a step smaller, both from the type
    tokens so they grow with the reader's text size. Rows wrap their keys
-   under the words when the text is large. */
+   under the words when the text is large. Space alone parts the rows, no
+   lines, and the keycaps are a flat tint with no rim. */
 .shortcuts-list {
-  margin: var(--space-3) 0 0;
+  margin: var(--space-4) 0 0;
   padding: 0;
   list-style: none;
 }
@@ -6811,21 +6812,16 @@ body.signed-in .sidebar-links {
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2) var(--space-6);
-  padding: var(--space-3) 0;
-  border-top: var(--hairline) solid var(--rule);
+  padding: var(--space-2) 0;
   font-size: var(--text-body);
   line-height: 1.35;
   color: var(--ink);
 }
 
-.shortcuts-list li:first-child {
-  border-top: 0;
-}
-
 .shortcuts-keys {
   display: flex;
   flex: none;
-  gap: calc(6 * var(--type-unit));
+  gap: calc(4 * var(--type-unit));
 }
 
 .shortcuts-keys kbd {
@@ -6833,13 +6829,11 @@ body.signed-in .sidebar-links {
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  min-width: calc(32 * var(--type-unit));
-  height: calc(32 * var(--type-unit));
+  min-width: calc(28 * var(--type-unit));
+  height: calc(28 * var(--type-unit));
   padding: 0 var(--space-2);
-  border: var(--hairline) solid var(--margin-line);
-  border-bottom-width: 2px;
   border-radius: var(--radius-md);
-  background: var(--field-fill);
+  background: var(--ink-wash);
   font-family: var(--font-ui);
   font-size: var(--text-subhead);
   font-weight: var(--weight-semibold);
@@ -6847,7 +6841,7 @@ body.signed-in .sidebar-links {
 }
 
 .shortcuts-foot {
-  margin-top: var(--space-3);
+  margin-top: var(--space-4);
 }
 
 /* ── Mobile layout ── */
