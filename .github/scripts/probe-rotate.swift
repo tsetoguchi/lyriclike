@@ -26,6 +26,7 @@ final class ProbeRotate: NSObject, WKScriptMessageHandler {
     }
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard #available(iOS 16, *) else { return }
         guard let scene = window?.windowScene, let word = message.body as? String else { return }
         let mask: UIInterfaceOrientationMask = word == "portrait" ? .portrait : .landscapeRight
         window?.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
