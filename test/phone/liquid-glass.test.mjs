@@ -196,7 +196,7 @@ describe('glass buttons', () => {
       .filter((tag) => /class="[^"]*\b(modal-confirm|modal-close|google-btn|apple-btn)\b/.test(tag))
       .filter((tag) => !plain.some((id) => tag.includes(`id="${id}"`)));
     assert.ok(byClass.length >= 10, String(byClass.length));
-    const byId = ['feedback-cancel', 'share-submit', 'invite-copy',
+    const byId = ['feedback-cancel',
       'cancel-password-btn', 'sign-in-btn-phone', 'coach-next', 'coach-back']
       .map((id) => tags.find((tag) => tag.includes(`id="${id}"`)));
     for (const tag of [...byClass, ...byId]) {
@@ -301,19 +301,27 @@ describe('glass buttons', () => {
     assert.match(styles, /\.account-subpage-back \{[^}]*--glass-tint-text/);
   });
 
-  // The owner asked: the invite's Copy is not amber; it looks like Add.
-  it('the invite\'s Copy is quiet glass, never amber', () => {
-    const amber = styles.split('}').filter((rule) => /--glass-prominent/.test(rule));
-    for (const rule of amber) {
+  // The owner asked (12-19): buttons inside a sheet are plain, so Share's
+  // Add and Invite's Copy are not glass. They only dim on press.
+  it('Share\'s Add and Invite\'s Copy are plain, not glass', () => {
+    const html = read('index.html');
+    for (const id of ['share-submit', 'invite-copy']) {
+      const tag = html.match(new RegExp(`<button\\b[^>]*id="${id}"[^>]*>`));
+      assert.ok(tag, `missing #${id}`);
+      assert.doesNotMatch(tag[0], /data-glass-press|data-native-glass/, tag[0]);
+      assert.match(read('press-state.js'), new RegExp(`'#${id}'`));
+      assert.match(styles, new RegExp(`#${id}\\.is-pressing,`));
+    }
+    const glass = styles.split('}').filter((rule) => /--glass-(sheen|prominent|tint-text|blur-text|line)/.test(rule));
+    for (const rule of glass) {
       for (const sel of selectorsOf(rule)) {
-        if (sel.includes('.field-action')) assert.match(sel, /:not\(#invite-copy\)/, sel.trim());
+        assert.doesNotMatch(sel, /\.field-action|#invite-copy|#share-submit/, sel.trim());
       }
     }
-    assert.match(styles, /#invite-copy,\s*#invite-copy:hover \{\s*background: var\(--glass-sheen\), var\(--glass-tint-text\);/);
   });
 
   // The owner asked why these were boxes: on the phone the field with a
-  // button inside, and its button, are capsules like the other glass.
+  // button inside, and its button, are capsules.
   it('Share\'s and Invite\'s fields and their buttons are capsules on the phone', () => {
     assert.match(styles, /\.modal-field\.field-with-action,\s*\.field-action \{\s*border-radius: var\(--radius-pill\);/);
     const phone = styles.indexOf('.modal-field.field-with-action,\n  .field-action {');
