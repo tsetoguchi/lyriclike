@@ -51,6 +51,25 @@ jobs:
           grep -q 'glass-bar-probe.js' www/index.html
           npx cap sync ios
 
+      # The runner's simulator has no window to turn, so this build can turn
+      # itself when the probe asks (probe-rotate.swift). Only this build.
+      - name: Let the screenshot build turn the phone
+        run: |
+          set -euo pipefail
+          delegate="$PROJECT_DIR/App/SceneDelegate.swift"
+          python3 - "$delegate" <<'PY'
+          import sys
+          path = sys.argv[1]
+          text = open(path).read()
+          text = text.replace("import Capacitor\n", "import Capacitor\nimport WebKit\n", 1)
+          anchor = "window?.makeKeyAndVisible()\n"
+          assert anchor in text
+          text = text.replace(anchor, anchor + "        ProbeRotate.install(window)\n", 1)
+          open(path, "w").write(text)
+          PY
+          cat "$GITHUB_WORKSPACE/.github/scripts/probe-rotate.swift" >> "$delegate"
+          grep -q 'ProbeRotate.install' "$delegate"
+
       - name: Pick Xcode 27.1
         run: sudo xcode-select -s /Applications/Xcode_27.1.app
 

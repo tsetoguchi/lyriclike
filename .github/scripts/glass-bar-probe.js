@@ -134,8 +134,13 @@
       + ` calls=${barCalls.join(',') || '-'}`;
   }
 
+  // The app turns itself (probe-rotate.swift, this build only): the
+  // runner's simulator has no window to turn.
   async function turn(direction) {
-    await post(`ROTATE|${direction}`);
+    const handler = window.webkit && window.webkit.messageHandlers
+      && window.webkit.messageHandlers.probeRotate;
+    if (!handler) await post('LOG|TURN FAILED: no probeRotate handler');
+    else handler.postMessage(direction === 'left' ? 'landscape' : 'portrait');
     await wait(REVEAL_MS);
     await post(`LOG|turned ${direction}: ${barState()}`);
   }
