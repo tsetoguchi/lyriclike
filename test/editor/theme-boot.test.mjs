@@ -26,7 +26,8 @@ function fakeRoot(log) {
     getAttribute: name => (attributes.has(name) ? attributes.get(name) : null),
     setAttribute: (name, value) => {
       attributes.set(name, value);
-      log.push(`theme ${value} (swapping: ${classes.has(SWAP_CLASS)})`);
+      if (name === 'data-theme') log.push(`theme ${value} (swapping: ${classes.has(SWAP_CLASS)})`);
+      else log.push(`${name} ${value}`);
     },
     removeAttribute: name => {
       attributes.delete(name);
@@ -45,6 +46,7 @@ function loadThemeBoot({ signedIn = true, saved = 'dark' } = {}) {
   const store = new Map([['signed_in_hint', signedIn ? '1' : null], ['theme', saved]]);
   const window = {
     matchMedia: () => ({ matches: false, addEventListener() {} }),
+    Capacitor: { Plugins: { StatusBar: { setStyle: ({ style }) => log.push(`status bar ${style}`) } } },
   };
   const context = {
     window,
@@ -74,6 +76,8 @@ describe('theme-boot', () => {
       'theme light (swapping: true)',
       'layout',
       `remove ${SWAP_CLASS}`,
+      'data-native-theme light',
+      'status bar LIGHT',
     ]);
     assert.equal(root.classList.contains(SWAP_CLASS), false);
   });
@@ -86,7 +90,36 @@ describe('theme-boot', () => {
       'theme dark (swapping: true)',
       'layout',
       `remove ${SWAP_CLASS}`,
+      'data-native-theme dark',
+      'status bar DARK',
     ]);
+  });
+
+  // theme-switch.js's reveal: the page turns under the picture of the old
+  // one, and Apple's parts (glass bar, glass buttons, clock) wait for the
+  // reveal to cross the screen, then all turn at once.
+  it('holds Apple\'s parts on the old theme until the reveal settles them', () => {
+    const { AppTheme, log, root } = loadThemeBoot({ saved: 'dark' });
+    AppTheme.setPage('light');
+    assert.equal(root.getAttribute('data-theme'), 'light');
+    assert.equal(root.getAttribute('data-native-theme'), 'dark');
+    assert.equal(log.some(entry => entry.startsWith('status bar')), false);
+    log.length = 0;
+    AppTheme.settleNative();
+    assert.deepEqual(log, ['data-native-theme light', 'status bar LIGHT']);
+  });
+
+  it('settles Apple\'s parts on the theme the page shows', () => {
+    const { AppTheme, root } = loadThemeBoot({ signedIn: false, saved: 'dark' });
+    AppTheme.setPage('light');
+    AppTheme.settleNative();
+    assert.equal(root.getAttribute('data-native-theme'), 'light');
+  });
+
+  it('saves the choice a reveal makes', () => {
+    const { AppTheme } = loadThemeBoot({ saved: 'dark' });
+    AppTheme.setPage('light');
+    assert.equal(AppTheme.current(), 'light');
   });
 
   it('leaves the page alone when the theme does not change', () => {
@@ -101,6 +134,13 @@ describe('theme swap stylesheet', () => {
 
   it('turns transitions off while the theme swaps', () => {
     assert.match(css, /:root\.is-theme-swapping \*[^{]*\{\s*transition: none !important;\s*\}/);
+  });
+
+  it('lets the reveal cover the old theme instead of blending with it', () => {
+    const rule = css.match(/:root\.is-theme-revealing::view-transition-old\(root\),\s*:root\.is-theme-revealing::view-transition-new\(root\) \{[^}]*\}/);
+    assert.ok(rule, 'no rule for the reveal');
+    assert.match(rule[0], /animation: none;/);
+    assert.match(rule[0], /mix-blend-mode: normal;/);
   });
 
   it('keeps the light mode switch sliding while the theme swaps', () => {

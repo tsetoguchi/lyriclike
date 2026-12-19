@@ -43,6 +43,7 @@
       `nav="${nav ? nav.className : 'missing'}"`,
       `body="${document.body.className}"`,
       `theme=${html.getAttribute('data-theme') || 'dark'}`,
+      `native=${html.getAttribute('data-native-theme') || 'dark'}`,
       `height=${html.style.getPropertyValue('--glass-bar-height') || '-'}`,
       `buttons=${buttons()}`,
     ].join(' ');
@@ -127,8 +128,10 @@
     await shot('native-switch-on');
 
     document.documentElement.setAttribute('data-theme', 'light');
+    document.documentElement.setAttribute('data-native-theme', 'light');
     await shot('native-light');
     document.documentElement.removeAttribute('data-theme');
+    document.documentElement.setAttribute('data-native-theme', 'dark');
     await wait(STEP_MS);
 
     byId('notebook-btn').click();
@@ -168,8 +171,10 @@
     await shot('rhymes-check');
     showPageCopies(false);
     document.documentElement.setAttribute('data-theme', 'light');
+    document.documentElement.setAttribute('data-native-theme', 'light');
     await shot('rhymes-light');
     document.documentElement.removeAttribute('data-theme');
+    document.documentElement.setAttribute('data-native-theme', 'dark');
     byId('rhymes-close-btn').click();
     await wait(STEP_MS);
 
@@ -211,8 +216,10 @@
     await shot('account-page-check');
     showPageCopies(false);
     document.documentElement.setAttribute('data-theme', 'light');
+    document.documentElement.setAttribute('data-native-theme', 'light');
     await shot('account-page-light');
     document.documentElement.removeAttribute('data-theme');
+    document.documentElement.setAttribute('data-native-theme', 'dark');
     byId('account-page-close').click();
     await wait(REVEAL_MS);
     await shot('account-closed');

@@ -33,7 +33,13 @@
   // of the page. They are off for the one style pass that flips the colors.
   const SWAP_CLASS = 'is-theme-swapping';
 
-  function apply(theme) {
+  // What Apple draws over the page (the glass bar, the glass buttons, the
+  // clock) and the browser bar go by this one, not data-theme, so a reveal
+  // (theme-switch.js) can hold them on the old theme until it has crossed
+  // the screen.
+  const NATIVE_THEME_ATTRIBUTE = 'data-native-theme';
+
+  function apply(theme, { holdNative = false } = {}) {
     const root = document.documentElement;
     const changes = (root.getAttribute('data-theme') === 'light') !== (theme === 'light');
     if (changes) root.classList.add(SWAP_CLASS);
@@ -44,6 +50,11 @@
       if (document.body) void root.offsetWidth;
       root.classList.remove(SWAP_CLASS);
     }
+    if (!holdNative) applyNative(theme);
+  }
+
+  function applyNative(theme) {
+    document.documentElement.setAttribute(NATIVE_THEME_ATTRIBUTE, theme);
     const bar = document.querySelector('meta[name="theme-color"]');
     if (bar) bar.setAttribute('content', BAR_COLOR[theme]);
     setStatusBar(theme);
@@ -84,17 +95,32 @@
     apply(shown());
   });
 
+  function save(theme) {
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, theme);
+    } catch {
+      // Private mode: the choice holds for this page only.
+    }
+  }
+
   // The account menu's Light mode switch (theme-switch.js) reads and sets it
   // here. Choosing saves the choice, so it no longer follows the system.
+  // A reveal sets the page with setPage while the old one is still on
+  // screen as a picture, then brings Apple's parts along with settleNative
+  // once the new theme has covered it.
   window.AppTheme = {
     current,
     set(theme) {
-      try {
-        localStorage.setItem(THEME_STORAGE_KEY, theme);
-      } catch {
-        // Private mode: the choice holds for this page only.
-      }
+      save(theme);
       apply(theme);
+    },
+    setPage(theme) {
+      save(theme);
+      apply(theme, { holdNative: true });
+    },
+    // Apple's parts take the theme the page shows now, whatever set it.
+    settleNative() {
+      applyNative(document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark');
     },
   };
 })();
