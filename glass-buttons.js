@@ -63,8 +63,11 @@
   // trail the page.
   const BODY_HIDING = ['is-tab-swiping', 'sidebar-dragging'];
   const VIEW_TRANSITION_SELECTOR = ':active-view-transition';
+  // The light/dark reveal (theme-switch.js) moves nothing, so Apple's copies
+  // stay put through it and change theme as it ends.
+  const THEME_REVEAL_CLASS = 'is-theme-revealing';
   const MAIN_HIDING = ['is-side-panel-swiping', 'is-side-panel-settling', 'is-preview-swiping', 'is-preview-settling'];
-  const WATCHED_ATTRIBUTES = ['class', 'hidden', 'style', 'open', 'inert', 'data-theme', 'aria-label', 'aria-checked', MARK];
+  const WATCHED_ATTRIBUTES = ['class', 'hidden', 'style', 'open', 'inert', 'data-native-theme', 'aria-label', 'aria-checked', MARK];
   const TRIGGER_EVENTS = [
     'transitionrun', 'transitionstart', 'transitionend', 'transitioncancel',
     'animationstart', 'animationend', 'animationcancel', 'pointerdown', 'pointerup', 'pointercancel',
@@ -705,7 +708,7 @@
     }
 
     function send({ buttons, images, keys }) {
-      const dark = html.getAttribute('data-theme') !== LIGHT_THEME;
+      const dark = html.getAttribute('data-native-theme') !== LIGHT_THEME;
       // Moves and fades happen once; the rest is the same until it changes.
       const steady = JSON.stringify({ dark, buttons: buttons.map(({ move, fade, ...rest }) => rest) });
       const plays = buttons.some((button) => button.move || button.fade);
@@ -731,7 +734,7 @@
       if (!running || document.hidden) return;
       const pageShowsOwn = !isMobile();
       if (html.classList.contains(NATIVE_CLASS) === pageShowsOwn) html.classList.toggle(NATIVE_CLASS, !pageShowsOwn);
-      const viewSliding = isViewTransitionRunning();
+      const viewSliding = !html.classList.contains(THEME_REVEAL_CLASS) && isViewTransitionRunning();
       const ready = !pageShowsOwn && !viewSliding && !isScreenSliding() && !isZoomed();
       const tour = openTour();
       const page = tour ? null : openAccountPage();

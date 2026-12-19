@@ -394,7 +394,7 @@ describe('the glass bar controller', () => {
 
   it('sends the theme when it changes', async () => {
     const { page, glassBar } = await started();
-    page.html.setAttribute('data-theme', 'light');
+    page.html.setAttribute('data-native-theme', 'light');
     page.mutate([page.html]);
     await page.flush();
     assert.deepEqual(glassBar.calls.at(-1), ['update', { on: ALL_OFF, dark: false }]);
@@ -417,7 +417,7 @@ describe('the glass bar controller', () => {
   for (const name of ['update', 'hide']) {
     it(`falls back when ${name} fails, and a later stop still runs`, async () => {
       const { page, glassBar, controller } = await started({ fail: { [name]: true } });
-      if (name === 'update') page.html.setAttribute('data-theme', 'light');
+      if (name === 'update') page.html.setAttribute('data-native-theme', 'light');
       else page.setCover(() => page.outsider);
       page.mutate([page.html]);
       await page.flush();
@@ -432,7 +432,7 @@ describe('the glass bar controller', () => {
 
   it('takes the native bar down when update fails', async () => {
     const { page, glassBar } = await started({ fail: { update: true } });
-    page.html.setAttribute('data-theme', 'light');
+    page.html.setAttribute('data-native-theme', 'light');
     page.mutate([page.html]);
     await page.flush();
     assert.deepEqual(glassBar.names(), ['show', 'update', 'hide']);

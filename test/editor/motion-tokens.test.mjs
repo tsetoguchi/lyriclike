@@ -167,6 +167,17 @@ describe('motion token ranges', () => {
     }
   });
 
+  // The light/dark reveal (theme-switch.js) is an expand across the whole
+  // screen: inside an expand's 200-300ms, and Reduce Motion's fade no longer.
+  it('reveals a theme change at an expand\'s length', () => {
+    const reveal = readMotionMs('--duration-theme-reveal');
+    const fade = readMotionMs('--duration-theme-fade');
+    assert.ok(reveal >= 200 && reveal <= 300, `--duration-theme-reveal is ${reveal}ms`);
+    assert.ok(fade > 0 && fade <= reveal, `--duration-theme-fade is ${fade}ms`);
+    const script = readFileSync(new URL('theme-switch.js', ROOT), 'utf8');
+    assert.match(script, /readMotionEase\('--ease-theme-reveal'\)/);
+  });
+
   it('runs the Notebook fold at a rhyme group\'s lengths', () => {
     assert.equal(stepOf(FOLDS.notebook.open), stepOf(FOLDS.rhyme.open));
     assert.equal(stepOf(FOLDS.notebook.close), stepOf(FOLDS.rhyme.close));

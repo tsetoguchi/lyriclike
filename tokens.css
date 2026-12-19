@@ -103,6 +103,13 @@
   --duration-list-fold-open: var(--duration-fold-open);
   --duration-list-fold-close: var(--duration-fold-close);
   --stagger-list-fold: 20ms;
+  /* Light/dark (theme-switch.js): the new theme grows out of the switch to
+     the far corner on the slow step, an expand's length, eased out so most
+     of the screen turns early and the edge settles into the last corner.
+     Reduce Motion fades it in on the base step instead. */
+  --duration-theme-reveal: var(--duration-slow);
+  --duration-theme-fade: var(--duration-base);
+  --ease-theme-reveal: var(--ease-enter);
   /* How far a Notebook page drifts as it fades: enough to read as moving,
      too little to read as a slide. */
   --list-fold-drift: 6px;

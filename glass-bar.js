@@ -38,7 +38,7 @@
   // check also looks just under the native bar's top edge, across it.
   const EDGE_DEPTH_PX = 4;
   const EDGE_SPOTS = [0.1, 0.5, 0.9];
-  const WATCHED_ATTRIBUTES = ['class', 'hidden', 'open', 'inert', 'aria-pressed', 'data-theme'];
+  const WATCHED_ATTRIBUTES = ['class', 'hidden', 'open', 'inert', 'aria-pressed', 'data-native-theme'];
   const SETTLE_EVENTS = ['transitionend', 'transitioncancel', 'animationend'];
   // A quiet first visit's buttons pop in one at a time (quiet-start.js). The
   // page can't animate Apple's items, so it sends the plan: which button at
@@ -145,7 +145,7 @@
         main: main && main.classList,
         uncovered: () => isUncovered(document, nativeHeight),
       });
-      return { visible, on: readSwitches(document), dark: html.getAttribute('data-theme') !== LIGHT_THEME };
+      return { visible, on: readSwitches(document), dark: html.getAttribute('data-native-theme') !== LIGHT_THEME };
     }
 
     function queue(call, { isHide = false } = {}) {

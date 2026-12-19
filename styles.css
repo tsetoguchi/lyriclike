@@ -3847,6 +3847,15 @@ body:not(.signed-in) .invite-btn {
   transition: none !important;
 }
 
+/* theme-switch.js plays the light/dark reveal itself, on the new picture:
+   the browser's own cross-fade is off, and the new theme covers the old one
+   as it grows rather than blending with it. */
+:root.is-theme-revealing::view-transition-old(root),
+:root.is-theme-revealing::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .account-menu-switch,
   .account-menu-switch::after {
