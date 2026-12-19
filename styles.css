@@ -9025,8 +9025,19 @@ html.glass-buttons-native .coach-next[data-native-glass-drawn] {
 @media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
   .main {
     flex-direction: row;
+  }
+
+  /* The notch and corners are kept clear inside the panels, not around
+     them: Apple's glass bar (glass-bar.js) shows only when what lies under
+     its whole width is the lyrics, and a margin around them read as
+     something in the way. */
+  .lyrics-panel {
     padding-left: env(safe-area-inset-left);
     padding-right: env(safe-area-inset-right);
+  }
+
+  .main.show-rhymes .lyrics-panel {
+    padding-right: 0;
   }
 
   .main.show-rhymes .lyrics-panel {
@@ -9039,9 +9050,11 @@ html.glass-buttons-native .coach-next[data-native-glass-drawn] {
      not the whole screen's. */
   .main.show-rhymes .rhymes-panel {
     position: relative;
+    box-sizing: border-box;
     flex: 0 0 auto;
-    width: var(--rhymes-panel-width) !important;
+    width: calc(var(--rhymes-panel-width) + env(safe-area-inset-right)) !important;
     max-width: 60%;
+    padding-right: env(safe-area-inset-right);
   }
 
   /* The grip: a wide strip a finger can catch, with a short pill in it
@@ -9073,5 +9086,13 @@ html.glass-buttons-native .coach-next[data-native-glass-drawn] {
 
   body:has(.main.show-rhymes) .bottom-nav {
     right: calc(env(safe-area-inset-right) + var(--rhymes-panel-width) + var(--space-5));
+  }
+
+  /* Apple's bar spans the whole screen, so with the rhymes open beside the
+     lyrics it would run under them too, and glass-bar.js takes it down.
+     The page's own glass pills show under the lyrics instead. */
+  html.glass-bar-native body:has(.main.show-rhymes) .bottom-nav:not(.has-bar-slot) > .bar-switches,
+  html.glass-bar-native body:has(.main.show-rhymes) .bottom-nav:not(.has-bar-slot) > .bar-places {
+    visibility: visible;
   }
 }
