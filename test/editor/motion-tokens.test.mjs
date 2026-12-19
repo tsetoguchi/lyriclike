@@ -167,12 +167,12 @@ describe('motion token ranges', () => {
     }
   });
 
-  // The light/dark reveal (theme-switch.js) is an expand across the whole
-  // screen: inside an expand's 200-300ms, and Reduce Motion's fade no longer.
-  it('reveals a theme change at an expand\'s length', () => {
+  // The light/dark reveal (theme-switch.js) travels across the whole screen,
+  // so it takes the glide's 300-500ms, and Reduce Motion's fade no longer.
+  it('reveals a theme change at a glide\'s length', () => {
     const reveal = readMotionMs('--duration-theme-reveal');
     const fade = readMotionMs('--duration-theme-fade');
-    assert.ok(reveal >= 200 && reveal <= 300, `--duration-theme-reveal is ${reveal}ms`);
+    assert.ok(reveal >= 300 && reveal <= 500, `--duration-theme-reveal is ${reveal}ms`);
     assert.ok(fade > 0 && fade <= reveal, `--duration-theme-fade is ${fade}ms`);
     const script = readFileSync(new URL('theme-switch.js', ROOT), 'utf8');
     assert.match(script, /readMotionEase\('--ease-theme-reveal'\)/);
