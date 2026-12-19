@@ -79,6 +79,9 @@ describe('mobile-view.js', () => {
     // second one; the app stayed at the sideways height when turned upright.
     assert.match(app, /matchMedia\('\(orientation: portrait\)'\)\.addEventListener\('change', handleTurn\)/);
     assert.match(app, /function refitWhileTurning\(\) \{\r?\n  fitAppToVisualViewport\(\);/);
+    // Sideways the writing nearly always reaches the bar, so ducking on
+    // scroll hid it for good and left only the rhymes chip.
+    assert.match(app, /function handleEditorScrollForNav\(\) \{\r?\n  if \(isSidewaysView\(\)\) \{\r?\n    setBottomNavDucked\(false\);/);
   });
 });
 
