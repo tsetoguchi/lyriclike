@@ -321,7 +321,7 @@ function buildGroupBodyHtml(key, entries) {
   // The rest waits behind one more chip, faded, so the list reads as going on.
   const restCount = entries.length - first.length;
   if (restCount > 0) {
-    html += `<button class="show-more-btn" type="button" data-type="${key}" aria-label="Show all ${entries.length}">+${restCount} more</button>`;
+    html += `<button class="show-more-btn" type="button" data-type="${key}">+${restCount} more</button>`;
   }
   return html;
 }

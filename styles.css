@@ -6314,7 +6314,7 @@ body.sidebar-open #sidebar-scrim {
   height: 16px;
 }
 
-/* The fine print's smaller type leaves these rows, and Show all under the
+/* The fine print's smaller type leaves these rows, and the +N more chip under the
    rhymes, a few pixels short of a fingertip. An unseen strip makes up the
    height without moving anything, as the Notebook fold's does. */
 @media (max-width: 768px), (hover: none) and (pointer: coarse) {
