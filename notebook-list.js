@@ -22,16 +22,17 @@
   const LEAVE_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10"/></svg>';
   const TRASH_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>';
   const EXTRA_ACTION_PREFIX = 'extra-';
-  // A click folds a group the iOS way (slideFold() in motion.js): what sits
-  // below its pages glides up over them, or down off them, and a cover at
-  // the end hides what the last row uncovers. Loads and refreshes do not
-  // slide, since only the click asked for it.
+  // A click folds a group the iOS way (slideFold() in motion.js): its pages
+  // slide up under whatever sits above them (the open page, or the top of
+  // the list), or down out from under it, and the rest of the list moves
+  // with them. Loads and refreshes do not slide, since only the click asked
+  // for it.
   const SLIDING_CLASS = 'is-sliding';
+  // The pages that fold pass under the rows that stay.
+  const TUCKING_CLASS = 'is-tucking';
   // Held for one style pass as the slide ends, so the rows take back their
   // own colours at once: the open page's wash would fade in again (a blink).
   const SETTLING_CLASS = 'is-settling';
-  const FOLD_COVER_CLASS = 'fold-cover';
-  const CLIPPED_CLASS = 'is-clipped';
 
   const container = document.getElementById('lyrics-list-items');
 
@@ -233,23 +234,21 @@
   }
 
   // How far each item of the list moves while a group's pages fold: up by
-  // the pages folding above it. A page that folds moves only with the pages
-  // folding above its own run, so a run rides up under whatever covers it,
-  // and the open page, which never folds, covers the run above it.
+  // the pages folding above it. Each run of folding pages also moves up by
+  // its own height, so it slides away under the row above it (or the top of
+  // the list, which clips it) while what sits below moves up with it.
   function planListSlide(folding) {
+    const children = [...container.children];
     const items = [];
     let passed = 0;
-    let run = 0;
-    for (const el of container.children) {
-      if (folding.has(el)) {
-        run += el.offsetHeight;
-      } else {
-        passed += run;
-        run = 0;
+    children.forEach((el, index) => {
+      // A run starts here: it and everything after it move up by its height.
+      if (folding.has(el) && !folding.has(children[index - 1])) {
+        for (let next = index; folding.has(children[next]); next++) passed += children[next].offsetHeight;
       }
-      items.push({ el, distance: passed });
-    }
-    return { items: items.filter(item => item.distance > 0), total: passed + run };
+      if (passed > 0) items.push({ el, distance: passed });
+    });
+    return items;
   }
 
   function rollListGroup(group, isFolding, folds) {
@@ -263,24 +262,16 @@
     // them out first, so both measure the open list.
     if (isFolding) showFoldToggles(folds);
     else applyListFolds();
-    const { items, total } = planListSlide(folding);
-    // The cover makes the list taller than its box while it slides. A list
-    // that fits must not grow a scroll bar for that: on a computer the bar
-    // narrows every row for the slide, then they snap back.
-    container.classList.toggle(CLIPPED_CLASS, container.scrollHeight <= container.clientHeight);
-    const cover = document.createElement('div');
-    cover.className = FOLD_COVER_CLASS;
-    cover.style.height = `${total}px`;
-    container.appendChild(cover);
-    items.push({ el: cover, distance: total });
+    const items = planListSlide(folding);
+    for (const row of folding) row.classList.add(TUCKING_CLASS);
     container.classList.add(SLIDING_CLASS);
     const stop = slideFold({
       items,
       isOpening: !isFolding,
       done: () => {
-        cover.remove();
+        for (const row of folding) row.classList.remove(TUCKING_CLASS);
         container.classList.add(SETTLING_CLASS);
-        container.classList.remove(SLIDING_CLASS, CLIPPED_CLASS);
+        container.classList.remove(SLIDING_CLASS);
         if (isFolding) applyListFolds();
         void container.offsetHeight; // the style pass the rows settle in
         container.classList.remove(SETTLING_CLASS);
