@@ -66,6 +66,17 @@ function slideFold({ items, isOpening, done }) {
   return stop;
 }
 
+// Takes off .is-gliding with the row's own fades held off until the browser
+// has seen it go, so the solid colour doesn't fade back to the row's usual
+// one: the open page's wash would drop out and fade back in, and its title
+// would blink.
+function dropGlideLook(el) {
+  el.style.transition = 'none';
+  el.classList.remove('is-gliding');
+  void el.offsetWidth;
+  el.style.transition = '';
+}
+
 // Fades a list's rows in one after another, top to bottom, or out bottom to
 // top, on the compositor, on the fold curve, each drifting a few px from the
 // heading's side so the eye has something to follow. The whole wave takes
@@ -109,7 +120,7 @@ function cascadeFade({ rows, glide = [], isOpening, done }) {
     if (isStopped) return;
     isStopped = true;
     for (const animation of all) animation.cancel();
-    for (const { el } of glide) el.classList.remove('is-gliding');
+    for (const { el } of glide) dropGlideLook(el);
     done();
   };
   Promise.all(all.map(animation => animation.finished)).then(stop, () => {});
