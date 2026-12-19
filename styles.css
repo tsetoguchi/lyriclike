@@ -3849,11 +3849,56 @@ body:not(.signed-in) .invite-btn {
 
 /* theme-switch.js plays the light/dark reveal itself, on the new picture:
    the browser's own cross-fade is off, and the new theme covers the old one
-   as it grows rather than blending with it. */
+   rather than blending with it. Reduce Motion's fade uses the root names. */
 :root.is-theme-revealing::view-transition-old(root),
 :root.is-theme-revealing::view-transition-new(root) {
   animation: none;
   mix-blend-mode: normal;
+}
+
+/* The circle: the old page and the new one get names of their own, so the
+   new picture sits alone in a round window (the image pair) centred on the
+   switch. theme-switch.js grows the window by scale and shrinks the picture
+   by the same, so only transforms move, on the compositor. --reveal-x/y is
+   the switch, --reveal-r the far corner's distance, --reveal-w/h the page. */
+:root.is-theme-circle {
+  view-transition-name: theme-before;
+}
+
+:root.is-theme-circle.is-theme-after {
+  view-transition-name: theme-after;
+}
+
+:root.is-theme-circle::view-transition-group(theme-before),
+:root.is-theme-circle::view-transition-group(theme-after),
+:root.is-theme-circle::view-transition-old(theme-before),
+:root.is-theme-circle::view-transition-new(theme-after) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+:root.is-theme-circle::view-transition-group(theme-after) {
+  z-index: 1;
+}
+
+:root.is-theme-circle::view-transition-image-pair(theme-after) {
+  inset: auto;
+  left: calc(var(--reveal-x) - var(--reveal-r));
+  top: calc(var(--reveal-y) - var(--reveal-r));
+  width: calc(var(--reveal-r) * 2);
+  height: calc(var(--reveal-r) * 2);
+  border-radius: 50%;
+  overflow: hidden;
+  transform: scale(0);
+}
+
+:root.is-theme-circle::view-transition-new(theme-after) {
+  inset: auto;
+  left: calc(var(--reveal-r) - var(--reveal-x));
+  top: calc(var(--reveal-r) - var(--reveal-y));
+  width: var(--reveal-w);
+  height: var(--reveal-h);
+  transform-origin: var(--reveal-x) var(--reveal-y);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -143,6 +143,18 @@ describe('theme swap stylesheet', () => {
     assert.match(rule[0], /mix-blend-mode: normal;/);
   });
 
+  // The circle moves by transforms only (theme-switch.js), so the stylesheet
+  // gives the new picture its own round window and no clip-path.
+  it('gives the circle a round window of its own and no clip-path', () => {
+    assert.match(css, /:root\.is-theme-circle \{\s*view-transition-name: theme-before;\s*\}/);
+    assert.match(css, /:root\.is-theme-circle\.is-theme-after \{\s*view-transition-name: theme-after;\s*\}/);
+    const pair = css.match(/:root\.is-theme-circle::view-transition-image-pair\(theme-after\) \{[^}]*\}/);
+    assert.ok(pair, 'no window rule');
+    assert.match(pair[0], /border-radius: 50%;/);
+    assert.match(pair[0], /overflow: hidden;/);
+    assert.doesNotMatch(readFileSync(new URL('../../theme-switch.js', import.meta.url), 'utf8'), /clipPath/);
+  });
+
   it('keeps the light mode switch sliding while the theme swaps', () => {
     const rule = css.match(/([^{}]*)\{\s*transition: none !important;\s*\}/g)
       .find(block => block.includes('is-theme-swapping'));

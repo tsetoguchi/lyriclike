@@ -13,6 +13,9 @@ import vm from 'node:vm';
 
 const SOURCE = readFileSync(new URL('../../theme-switch.js', import.meta.url), 'utf8');
 const REVEAL_CLASS = 'is-theme-revealing';
+const CIRCLE_CLASS = 'is-theme-circle';
+const AFTER_CLASS = 'is-theme-after';
+const STEP = 1.04;
 const TOKENS = {
   '--duration-theme-reveal': 280,
   '--duration-theme-fade': 200,
@@ -43,11 +46,19 @@ function load({ viewTransitions = true, reduced = false, hidden = false } = {}) 
     querySelector: () => ({ getBoundingClientRect: () => KNOB }),
     getBoundingClientRect: () => ({ left: 0, top: 0, width: 0, height: 0 }),
   };
+  const properties = new Map();
   const root = {
     classList: {
-      add: name => classes.add(name),
-      remove: name => classes.delete(name),
+      add: (...names) => names.forEach(name => classes.add(name)),
+      remove: (...names) => names.forEach(name => classes.delete(name)),
+      toggle: (name, on) => (on ? classes.add(name) : classes.delete(name)),
       contains: name => classes.has(name),
+    },
+    // The page's picture is the root's box, the viewport's size.
+    getBoundingClientRect: () => ({ width: VIEW.width, height: VIEW.height }),
+    style: {
+      setProperty: (name, value) => properties.set(name, value),
+      removeProperty: name => properties.delete(name),
     },
     animate: (frames, options) => animations.push(JSON.parse(JSON.stringify({ frames, options }))),
   };
@@ -81,11 +92,12 @@ function load({ viewTransitions = true, reduced = false, hidden = false } = {}) 
     innerWidth: VIEW.width,
     innerHeight: VIEW.height,
     Math,
+    Object,
     readMotionMs: token => TOKENS[token],
     readMotionEase: token => TOKENS[token],
     isMotionReduced: () => reduced,
   });
-  return { tap: () => handlers.click(), touch: () => handlers.pointerdown(), log, classes, animations, transitions };
+  return { tap: () => handlers.click(), touch: () => handlers.pointerdown(), log, classes, properties, animations, transitions };
 }
 
 // Lets the ready and finished handlers run.
@@ -116,33 +128,83 @@ describe('theme-switch reveal', () => {
     assert.deepEqual(themeOnly(log), ['page light']);
   });
 
-  it('grows a circle from the knob to the farthest corner on the reveal tokens', async () => {
-    const { tap, animations, transitions } = load();
+  // WebKit redraws a clip-path circle on the main thread, at 60 frames a
+  // second on an iPhone. The circle is a round window growing by scale with
+  // the picture in it shrinking by the same, so only transforms move.
+  it('grows a round window from the knob to the farthest corner, holding the page still', async () => {
+    const { tap, animations, properties, transitions } = load();
     tap();
     transitions[0].ready_.resolve();
     await settle();
-    assert.equal(animations.length, 1);
-    const { frames, options } = animations[0];
-    // The knob's middle is (340, 300); the far corner is (0, 844).
-    const radius = Math.hypot(340, 544);
-    assert.deepEqual(frames, [
-      { clipPath: 'circle(0px at 340px 300px)' },
-      { clipPath: `circle(${radius}px at 340px 300px)` },
-    ]);
-    assert.deepEqual(options, {
-      duration: 280,
-      easing: TOKENS['--ease-theme-reveal'],
-      pseudoElement: '::view-transition-new(root)',
+    // The knob's middle is (340, 300), its radius 10; the far corner is (0, 844).
+    const radius = Math.ceil(Math.hypot(340, 544));
+    assert.deepEqual(Object.fromEntries(properties), {
+      '--reveal-x': '340px', '--reveal-y': '300px', '--reveal-r': `${radius}px`, '--reveal-w': '390px', '--reveal-h': '844px',
+    });
+    const [grow, hold] = animations;
+    assert.equal(grow.options.pseudoElement, '::view-transition-image-pair(theme-after)');
+    assert.equal(hold.options.pseudoElement, '::view-transition-new(theme-after)');
+    for (const { options } of animations) {
+      assert.equal(options.duration, 280);
+      assert.equal(options.easing, TOKENS['--ease-theme-reveal']);
+      assert.equal(options.fill, 'forwards');
+    }
+    const scaleOf = frame => Number(frame.transform.match(/scale\(([\d.e-]+)\)/)[1]);
+    const start = 10 / radius;
+    assert.ok(Math.abs(scaleOf(grow.frames[0]) - start) < 1e-9, 'starts the size of the knob');
+    assert.equal(scaleOf(grow.frames.at(-1)), 1);
+    assert.equal(grow.frames.at(-1).offset, 1);
+    assert.equal(grow.frames.length, hold.frames.length);
+    grow.frames.forEach((frame, index) => {
+      const scale = scaleOf(frame);
+      const back = hold.frames[index];
+      assert.equal(back.offset, frame.offset);
+      assert.ok(Math.abs(scale * scaleOf(back) - 1) < 1e-9, `frame ${index} moves the page`);
+      // The radius grows evenly along the curve, as a clip-path circle's did.
+      assert.ok(Math.abs(frame.offset - (scale - start) / (1 - start)) < 1e-9);
+      if (index) assert.ok(scale / scaleOf(grow.frames[index - 1]) <= STEP + 1e-9, `step ${index} too big`);
     });
   });
 
+  it('names the two pictures apart only for the circle', () => {
+    const { tap, classes, transitions } = load();
+    tap();
+    assert.equal(classes.has(CIRCLE_CLASS), true);
+    assert.equal(classes.has(AFTER_CLASS), false, 'the old picture is taken under the old name');
+    transitions[0].update();
+    assert.equal(classes.has(AFTER_CLASS), true);
+  });
+
+  it('clears the circle\'s names and place when it ends', async () => {
+    const { tap, classes, properties, transitions } = load();
+    tap();
+    transitions[0].update();
+    transitions[0].ready_.resolve();
+    transitions[0].finished_.resolve();
+    await settle();
+    for (const name of [REVEAL_CLASS, CIRCLE_CLASS, AFTER_CLASS]) assert.equal(classes.has(name), false, name);
+    assert.equal(properties.size, 0);
+  });
+
+  it('takes the second tap\'s old picture under the old name', () => {
+    const { tap, classes, transitions } = load();
+    tap();
+    transitions[0].update();
+    tap();
+    assert.equal(classes.has(AFTER_CLASS), false);
+    transitions[1].update();
+    assert.equal(classes.has(AFTER_CLASS), true);
+  });
+
   it('fades the new theme in under Reduce Motion', async () => {
-    const { tap, animations, transitions } = load({ reduced: true });
+    const { tap, animations, classes, transitions } = load({ reduced: true });
     tap();
     transitions[0].ready_.resolve();
     await settle();
     assert.deepEqual(animations[0].frames, [{ opacity: 0 }, { opacity: 1 }]);
     assert.equal(animations[0].options.duration, 200);
+    assert.equal(animations[0].options.pseudoElement, '::view-transition-new(root)');
+    assert.equal(classes.has(CIRCLE_CLASS), false, 'the fade keeps the root names');
   });
 
   it('settles Apple\'s parts and drops the class when the reveal ends', async () => {
