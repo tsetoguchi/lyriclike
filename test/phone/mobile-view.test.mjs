@@ -45,4 +45,40 @@ describe('mobile-view.js', () => {
     state.isPhone = true;
     assert.equal(vm.runInContext('isMobileView()', context), true);
   });
+
+  it('gives a phone on its side the phone layout in every phone rule', () => {
+    // An iPhone on its side is wider than 768px. Each phone rule names the
+    // sideways case too, and each wide rule leaves it out, so no rule of the
+    // desktop layout reaches a sideways phone.
+    const sideways = read('mobile-view.js').match(/SIDEWAYS_VIEW_MEDIA = '([^']+)'/)[1];
+    const queries = [...read('styles.css').matchAll(/@media ([^{]+)\{/g)].map(m => m[1].trim());
+    const phone = queries.filter(q => q.includes('(max-width: 768px)'));
+    const wide = queries.filter(q => q.includes('(min-width: 769px)'));
+    assert.ok(phone.length > 20 && wide.length > 5);
+    for (const q of phone) assert.ok(q.includes(sideways), `phone rule misses the sideways case: ${q}`);
+    for (const q of wide) {
+      assert.ok(q.includes('(min-height: 501px)') && q.includes('(pointer: fine)'),
+        `wide rule reaches a sideways phone: ${q}`);
+    }
+  });
+
+  it('opens the rhymes beside the lyrics on a phone on its side', () => {
+    const styles = read('styles.css');
+    const at = styles.lastIndexOf('@media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {');
+    assert.ok(at >= 0, 'the sideways block is in styles.css');
+    const block = styles.slice(at);
+    assert.match(block, /\.main\.show-rhymes \.lyrics-panel \{[^}]*display: flex/);
+    assert.match(block, /\.main\.show-rhymes \.resize-handle \{[^}]*touch-action: none/);
+  });
+
+  it('lets a finger drag the panel edge, and refits the app after a turn', () => {
+    const app = read('app.js');
+    assert.match(app, /resizeHandleEl\.addEventListener\('pointerdown', handleResizeStart\)/);
+    assert.doesNotMatch(app, /resizeHandleEl\.addEventListener\('mousedown'/);
+    // iOS reports the old height in its resize during a turn, and sends no
+    // second one; the app stayed at the sideways height when turned upright.
+    assert.match(app, /matchMedia\('\(orientation: portrait\)'\)\.addEventListener\('change', handleTurn\)/);
+    assert.match(app, /function refitWhileTurning\(\) \{\r?\n  fitAppToVisualViewport\(\);/);
+  });
 });
+

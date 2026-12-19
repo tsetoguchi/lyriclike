@@ -14,7 +14,10 @@
   const MOD_LABEL = isMac ? '⌘' : 'Ctrl+';
   // The phone has its own way between lyrics and rhymes, and no keyboard to
   // speak of. A keyboard on a narrow window still gets the sidebar and lookup.
-  const PANEL_QUERY = root.matchMedia('(min-width: 769px)');
+  // A phone on its side is past that width but keeps the phone layout, so
+  // it is left out, as styles.css leaves it out of the wide layout.
+  const PANEL_QUERY = root.matchMedia('(min-width: 769px) and (min-height: 501px), '
+    + '(min-width: 769px) and (pointer: fine), (min-width: 769px) and (pointer: none)');
 
   const SHORTCUTS = {
     '\\': { keys: isMac ? 'Meta+\\' : 'Control+\\', run: toggleSidebar },

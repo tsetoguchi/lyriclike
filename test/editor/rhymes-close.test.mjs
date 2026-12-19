@@ -351,7 +351,7 @@ describe('phone layout is untouched', () => {
     const closedRules = cssRules(css).filter((rule) => rule.selector.includes(CLOSED_CLASS));
     assert.ok(closedRules.length >= 2, 'expected rules that hide the panel and show the chip');
     for (const rule of closedRules) {
-      assert.ok(rule.media.includes(DESKTOP_MEDIA), `${rule.selector} is outside ${DESKTOP_MEDIA}`);
+      assert.ok(rule.media.some((media) => media.startsWith(DESKTOP_MEDIA)), `${rule.selector} is outside ${DESKTOP_MEDIA}`);
     }
   });
 

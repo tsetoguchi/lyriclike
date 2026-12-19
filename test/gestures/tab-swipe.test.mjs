@@ -68,7 +68,8 @@ function startTabs(options = {}) {
   const felt = [];
   const handlers = {};
   const window = {
-    matchMedia: () => ({ matches: isPhone }),
+    // An upright phone: the sideways question (mobile-view.js) says no.
+    matchMedia: query => ({ matches: isPhone && !query.startsWith('(orientation') }),
     Sidebar: { isOpen: () => isSidebarOpen },
     SidebarSwipe: { isShutting: () => isSidebarShutting },
     isCoachTourOpen: () => isTourOpen,
