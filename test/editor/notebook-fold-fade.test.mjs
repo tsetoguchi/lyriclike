@@ -1,6 +1,6 @@
 // A Notebook fold fades its pages: in one after another from the top as it
 // unfolds, out from the bottom up as it folds (cascadeFade() in motion.js).
-// The wave never spreads past one fold length, so a long list never drags.
+// The whole wave takes the fold length, so it lands with the chevron.
 //
 //   node --test "test/editor/*.test.mjs"
 
@@ -8,7 +8,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import vm from 'node:vm';
-import { motionGlobals, readMotionMs } from '../support/motion.mjs';
+import { motionGlobals, readMotionMs, readMotionNumber } from '../support/motion.mjs';
+
+const readMotionEase = motionGlobals.readMotionEase;
 
 const MOTION_SOURCE = readFileSync(new URL('../../motion.js', import.meta.url), 'utf8');
 const LIST_SOURCE = readFileSync(new URL('../../notebook-list.js', import.meta.url), 'utf8');
@@ -48,7 +50,7 @@ describe('cascadeFade', () => {
     cascadeFade({ rows, isOpening: true, done() {} });
     assert.deepEqual(rows.map(row => row.fades[0].timing.delay), [0, STEP_MS, 2 * STEP_MS]);
     for (const row of rows) {
-      assert.equal(row.fades[0].timing.duration, OPEN_MS);
+      assert.equal(row.fades[0].timing.duration, OPEN_MS - 2 * STEP_MS);
       assert.deepEqual(Array.from(row.fades[0].frames, frame => frame.opacity), [0, 1]);
     }
   });
@@ -58,15 +60,39 @@ describe('cascadeFade', () => {
     cascadeFade({ rows, isOpening: false, done() {} });
     assert.deepEqual(rows.map(row => row.fades[0].timing.delay), [2 * STEP_MS, STEP_MS, 0]);
     for (const row of rows) {
-      assert.equal(row.fades[0].timing.duration, CLOSE_MS);
+      assert.equal(row.fades[0].timing.duration, CLOSE_MS - 2 * STEP_MS);
       assert.deepEqual(Array.from(row.fades[0].frames, frame => frame.opacity), [1, 0]);
     }
   });
 
-  it('never spreads the wave past one fold length', () => {
-    const rows = Array.from({ length: 60 }, (_, index) => fakeRow(String(index)));
+  it('spaces a long list evenly across half the fold length, so no rows bunch up', () => {
+    const rows = Array.from({ length: 61 }, (_, index) => fakeRow(String(index)));
     cascadeFade({ rows, isOpening: true, done() {} });
-    assert.equal(Math.max(...rows.map(row => row.fades[0].timing.delay)), OPEN_MS);
+    const delays = rows.map(row => row.fades[0].timing.delay);
+    assert.equal(delays.at(-1), OPEN_MS / 2);
+    const gaps = delays.slice(1).map((delay, index) => delay - delays[index]);
+    for (const gap of gaps) assert.ok(Math.abs(gap - OPEN_MS / 2 / 60) < 1e-9, `gap ${gap}ms`);
+  });
+
+  // The chevron turns over the fold length, so the last row lands with it.
+  for (const [isOpening, length] of [[true, OPEN_MS], [false, CLOSE_MS]]) {
+    for (const count of [1, 2, 5, 12, 60]) {
+      it(`fits the whole wave in the fold length (${isOpening ? 'open' : 'fold'}, ${count} rows)`, () => {
+        const rows = Array.from({ length: count }, (_, index) => fakeRow(String(index)));
+        cascadeFade({ rows, isOpening, done() {} });
+        const end = Math.max(...rows.map(row => row.fades[0].timing.delay + row.fades[0].timing.duration));
+        assert.ok(Math.abs(end - length) < 1e-9 || end < length, `ends at ${end}ms`);
+      });
+    }
+  }
+
+  it('drifts each row from the heading side on the fold curve', () => {
+    const [row] = [fakeRow('a')];
+    cascadeFade({ rows: [row], isOpening: true, done() {} });
+    const { frames, timing } = row.fades[0];
+    assert.equal(frames[0].transform, `translateY(${-readMotionNumber('--list-fold-drift')}px)`);
+    assert.equal(frames[1].transform, 'none');
+    assert.equal(timing.easing, readMotionEase('--ease-fold'));
   });
 
   it('runs done once when stopped', () => {

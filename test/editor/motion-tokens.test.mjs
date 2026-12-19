@@ -179,11 +179,11 @@ describe('motion token ranges', () => {
     assert.match(readFileSync(new URL('app.js', ROOT), 'utf8'), /slideFold\(\{/);
   });
 
-  it('fades the Notebook on its fold lengths, the wave no longer than one fold', () => {
+  // notebook-fold-fade.test.mjs checks that the whole wave fits the length.
+  it('fades the Notebook within its fold lengths', () => {
     const motion = readFileSync(new URL('motion.js', ROOT), 'utf8');
     assert.match(motion, /isOpening \? '--duration-list-fold-open' : '--duration-list-fold-close'/);
     assert.match(motion, /readMotionMs\('--stagger-list-fold'\)/);
-    assert.match(motion, /delay: Math\.min\(index \* step, duration\)/);
     assert.match(readFileSync(new URL('notebook-list.js', ROOT), 'utf8'), /cascadeFade\(\{/);
     const step = readMotionMs('--stagger-list-fold');
     assert.ok(step > 0 && step < readMotionMs('--duration-list-fold-close'), `stagger is ${step}ms`);

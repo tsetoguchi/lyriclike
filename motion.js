@@ -67,21 +67,26 @@ function slideFold({ items, isOpening, done }) {
 }
 
 // Fades a list's rows in one after another, top to bottom, or out bottom to
-// top, on the compositor (opacity only). Each row fades over the Notebook's
-// fold length and starts one stagger step after the row before, and the
-// wave never spreads past one fold length, so a long list never drags.
-// done runs once, when the last fade ends or is stopped; the returned
-// function stops it.
+// top, on the compositor, on the fold curve, each drifting a few px from the
+// heading's side so the eye has something to follow. The whole wave takes
+// the Notebook's fold length, so it lands with the chevron: the rows start
+// one stagger step apart over at most half of it, and each fades over the
+// rest. A long list spaces its rows evenly across that half instead, so
+// the rhythm holds to the last row. done runs once, when the last fade
+// ends or is stopped; the returned function stops it.
 function cascadeFade({ rows, isOpening, done }) {
-  const duration = readMotionMs(isOpening ? '--duration-list-fold-open' : '--duration-list-fold-close');
-  const step = readMotionMs('--stagger-list-fold');
-  const easing = readMotionEase(isOpening ? '--ease-enter' : '--ease-exit');
-  const frames = isOpening ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 1 }, { opacity: 0 }];
+  const length = readMotionMs(isOpening ? '--duration-list-fold-open' : '--duration-list-fold-close');
+  const spread = Math.min((rows.length - 1) * readMotionMs('--stagger-list-fold'), length / 2);
+  const gap = rows.length > 1 ? spread / (rows.length - 1) : 0;
+  const duration = length - spread;
+  const away = { opacity: 0, transform: `translateY(${-readMotionNumber('--list-fold-drift')}px)` };
+  const shown = { opacity: 1, transform: 'none' };
+  const frames = isOpening ? [away, shown] : [shown, away];
   const order = isOpening ? rows : [...rows].reverse();
   const fades = order.map((row, index) => row.animate(frames, {
     duration,
-    delay: Math.min(index * step, duration),
-    easing,
+    delay: index * gap,
+    easing: readMotionEase('--ease-fold'),
     fill: 'both',
   }));
   let isStopped = false;
