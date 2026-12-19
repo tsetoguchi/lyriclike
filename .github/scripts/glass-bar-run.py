@@ -114,7 +114,11 @@ def start_simulator(app, bundle_id, log_path):
            udid, bundle_id)
     # simctl has no way to turn the phone, so Simulator's window is opened
     # for its Device menu. The screenshots still come from simctl.
-    subprocess.run(["open", "-a", "Simulator", "--args", "-CurrentDeviceUDID", udid], check=False)
+    developer = subprocess.run(["xcode-select", "-p"], capture_output=True, text=True).stdout.strip()
+    simulator_app = f"{developer}/Applications/Simulator.app"
+    opened = subprocess.run(["open", "-a", simulator_app, "--args", "-CurrentDeviceUDID", udid],
+                            capture_output=True, text=True)
+    print(f"  opened {simulator_app}: {opened.returncode} {opened.stderr.strip()}")
     time.sleep(SIMULATOR_OPEN_SECONDS)
     return udid
 
@@ -123,7 +127,9 @@ def rotate(direction):
     item = ROTATE_ITEMS.get(direction)
     if not item:
         return f"ROTATE: unknown direction {direction}"
-    script = ('tell application "Simulator" to activate\n'
+    # By its id: on the runner the name "Simulator" finds nothing.
+    script = ('tell application id "com.apple.iphonesimulator" to activate\n'
+              'delay 1\n'
               'tell application "System Events" to tell process "Simulator" to '
               f'click menu item "{item}" of menu "Device" of menu bar 1')
     done = subprocess.run(["osascript", "-e", script], capture_output=True, text=True)
