@@ -2470,7 +2470,14 @@ function setBottomNavOffScreen(isOffScreen) {
 // Position cannot be argued with. Being scrolled at all is not enough on its
 // own: a tap that centers a short lyric scrolls it a little, and the bar then
 // stayed away with nothing under it.
+// A phone on its side is so short that the writing nearly always reaches the
+// bar, so it ducked at the first scroll and the rhymes chip took its place.
+// There the bar stays.
 function handleEditorScrollForNav() {
+  if (isSidewaysView()) {
+    setBottomNavDucked(false);
+    return;
+  }
   const scrollTop = lyricsAreaEl.scrollTop;
   const barTop = lyricsAreaEl.clientHeight - bottomNavEl.offsetHeight;
   const writingReachesBar = writingEnd - scrollTop > barTop;
@@ -2584,6 +2591,7 @@ function handleTurn() {
   if (!isSettling) requestAnimationFrame(refitWhileTurning);
   // Open rhymes cover the bar when upright and sit beside it on the side.
   setBottomNavOffScreen(mainEl.classList.contains('show-rhymes') && !isSidewaysView());
+  handleEditorScrollForNav();
 }
 
 window.matchMedia('(orientation: portrait)').addEventListener('change', handleTurn);
