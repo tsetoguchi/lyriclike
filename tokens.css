@@ -103,15 +103,12 @@
   --duration-list-fold-open: var(--duration-fold-open);
   --duration-list-fold-close: var(--duration-fold-close);
   --stagger-list-fold: 20ms;
-  /* Light/dark (theme-switch.js): the new theme grows out of the switch to
-     the far corner. It crosses the whole screen, so it takes the glide's
-     length, not an expand's, on Apple's default curve: the edge moves from
-     the first frame and never jumps far in one, so the screen fills evenly
-     instead of flooding and then crawling into the last corner (the owner
-     asked for smoother, 12-19). Reduce Motion fades it in on the slow step. */
-  --duration-theme-reveal: var(--duration-glide);
-  --duration-theme-fade: var(--duration-slow);
-  --ease-theme-reveal: var(--ease-fold);
+  /* Light/dark (theme-switch.js): the new theme fades in over the old one
+     at the glide's length, so the change reads as a slow dissolve, not a
+     cut. The standard curve leaves the old theme gently and settles softly
+     into the new one. The owner dropped the circle reveal for this, 12-19. */
+  --duration-theme-fade: var(--duration-glide);
+  --ease-theme-fade: var(--ease-standard);
   /* How far a Notebook page drifts as it fades: enough to read as moving,
      too little to read as a slide. */
   --list-fold-drift: 6px;

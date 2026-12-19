@@ -167,15 +167,14 @@ describe('motion token ranges', () => {
     }
   });
 
-  // The light/dark reveal (theme-switch.js) travels across the whole screen,
-  // so it takes the glide's 300-500ms, and Reduce Motion's fade no longer.
-  it('reveals a theme change at a glide\'s length', () => {
-    const reveal = readMotionMs('--duration-theme-reveal');
+  // The light/dark fade (theme-switch.js) changes the whole screen, so it
+  // takes a glide's 300-500ms: long enough to read as a dissolve, short
+  // enough not to wait on.
+  it('fades a theme change at a glide\'s length', () => {
     const fade = readMotionMs('--duration-theme-fade');
-    assert.ok(reveal >= 300 && reveal <= 500, `--duration-theme-reveal is ${reveal}ms`);
-    assert.ok(fade > 0 && fade <= reveal, `--duration-theme-fade is ${fade}ms`);
+    assert.ok(fade >= 300 && fade <= 500, `--duration-theme-fade is ${fade}ms`);
     const script = readFileSync(new URL('theme-switch.js', ROOT), 'utf8');
-    assert.match(script, /readMotionEase\('--ease-theme-reveal'\)/);
+    assert.match(script, /readMotionEase\('--ease-theme-fade'\)/);
   });
 
   it('runs the Notebook fold at a rhyme group\'s lengths', () => {

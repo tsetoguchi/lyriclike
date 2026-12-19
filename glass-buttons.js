@@ -63,9 +63,9 @@
   // trail the page.
   const BODY_HIDING = ['is-tab-swiping', 'sidebar-dragging'];
   const VIEW_TRANSITION_SELECTOR = ':active-view-transition';
-  // The light/dark reveal (theme-switch.js) moves nothing, so Apple's copies
+  // The light/dark fade (theme-switch.js) moves nothing, so Apple's copies
   // stay put through it and change theme as it ends.
-  const THEME_REVEAL_CLASS = 'is-theme-revealing';
+  const THEME_FADE_CLASS = 'is-theme-fading';
   const MAIN_HIDING = ['is-side-panel-swiping', 'is-side-panel-settling', 'is-preview-swiping', 'is-preview-settling'];
   const WATCHED_ATTRIBUTES = ['class', 'hidden', 'style', 'open', 'inert', 'data-native-theme', 'aria-label', 'aria-checked', MARK];
   const TRIGGER_EVENTS = [
@@ -734,7 +734,7 @@
       if (!running || document.hidden) return;
       const pageShowsOwn = !isMobile();
       if (html.classList.contains(NATIVE_CLASS) === pageShowsOwn) html.classList.toggle(NATIVE_CLASS, !pageShowsOwn);
-      const viewSliding = !html.classList.contains(THEME_REVEAL_CLASS) && isViewTransitionRunning();
+      const viewSliding = !html.classList.contains(THEME_FADE_CLASS) && isViewTransitionRunning();
       const ready = !pageShowsOwn && !viewSliding && !isScreenSliding() && !isZoomed();
       const tour = openTour();
       const page = tour ? null : openAccountPage();
