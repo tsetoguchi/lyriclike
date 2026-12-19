@@ -159,7 +159,7 @@ describe('shortcuts list in the page', () => {
     const foot = html.match(/<p class="sidebar-links">.*<\/p>/)[0];
     assert.doesNotMatch(foot, /·/);
     const css = read('styles.css');
-    assert.match(css, /\.sidebar-links \{\n  display: flex;\n  align-items: center;\n  column-gap: var\(--space-3\);/);
+    assert.match(css, /\.sidebar-links \{\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  column-gap: var\(--space-3\);\n  row-gap: var\(--space-1\);/);
     assert.doesNotMatch(css, /\.sidebar-feedback-text::after/);
   });
 

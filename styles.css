@@ -6762,13 +6762,15 @@ body.signed-in .rail-slot:empty ~ .rail-account-slot {
   transform-origin: bottom left;
 }
 
-/* Signed in, these links live in the account menu instead. One row, a
-   gap between each link and no dots; the slot a script refills lends its
+/* Signed in, these links live in the account menu instead. One row (two
+   at a large text size), a gap between each link and no dots; the slot a script refills lends its
    links to the row, so the gap falls between them too. */
 .sidebar-links {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   column-gap: var(--space-3);
+  row-gap: var(--space-1);
   margin: 0;
   color: var(--ink-faded);
   font-size: var(--text-caption-1);
