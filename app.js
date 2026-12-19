@@ -2504,16 +2504,27 @@ function publishBottomNavHeight() {
 
 // ── Keyboard-aware resize on mobile ──
 
+// Sent on window whenever the fit changes the app's height. A turn ends with
+// the fit after the browser's own resize, so whatever measured the screen on
+// that resize (Apple's glass bar, glass-bar.js) measures again on this.
+const APP_FITTED_EVENT = 'app-fitted';
+
+function setAppHeight(appContent, height) {
+  if (appContent.style.height === height) return;
+  appContent.style.height = height;
+  window.dispatchEvent(new Event(APP_FITTED_EVENT));
+}
+
 function fitAppToVisualViewport() {
   const appContent = document.getElementById('app-content');
   if (!appContent) return;
   // A window widened past the mobile breakpoint would otherwise keep the
   // narrow height it was last fitted to, and leave the desk showing below.
   if (!isMobileView()) {
-    appContent.style.height = '';
+    setAppHeight(appContent, '');
     return;
   }
-  appContent.style.height = window.visualViewport.height + 'px';
+  setAppHeight(appContent, window.visualViewport.height + 'px');
 
   // The app is already sized to the space the keyboard leaves, so the
   // document behind it never needs to move. iOS scrolls it anyway when it
