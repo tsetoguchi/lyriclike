@@ -18,7 +18,7 @@ const MIN_WORD_LENGTH = 2;
 const EDITOR_FADE_SLACK_PX = 1;
 // How many screens of blank page can be scrolled past the last line.
 const EDITOR_OVERSCROLL_PAGES = 3;
-// A group opens on its best words and keeps the rest behind "Show all".
+// A group opens on its best words and keeps the rest behind "+N more".
 const INITIAL_RESULTS_PER_GROUP = 30;
 const BURIED_TIER = 'buried';
 const BURIED_SECTION_LABEL = 'Names and rare words';
@@ -294,7 +294,7 @@ function buildChipsHtml(key, entries, extraClass = '') {
   }).join('');
 }
 
-// The folded words come last under their own heading, dimmed, so "Show all"
+// The folded words come last under their own heading, dimmed, so "+N more"
 // can open everything without the junk mixing in with the usable words.
 function buildBuriedSectionHtml(key, buried) {
   if (buried.length === 0) return '';
@@ -316,10 +316,12 @@ function buildGroupBodyHtml(key, entries) {
   if (entries.length === 0) return '<span class="no-rhymes">No rhymes found</span>';
 
   const { shown, buried } = splitBuriedEntries(entries);
-  let html = buildChipsHtml(key, shown.slice(0, INITIAL_RESULTS_PER_GROUP));
-  const hasMore = shown.length > INITIAL_RESULTS_PER_GROUP || buried.length > 0;
-  if (hasMore) {
-    html += `<button class="show-more-btn" data-type="${key}">Show all ${entries.length}</button>`;
+  const first = shown.slice(0, INITIAL_RESULTS_PER_GROUP);
+  let html = buildChipsHtml(key, first);
+  // The rest waits behind one more chip, faded, so the list reads as going on.
+  const restCount = entries.length - first.length;
+  if (restCount > 0) {
+    html += `<button class="show-more-btn" type="button" data-type="${key}">+${restCount} more</button>`;
   }
   return html;
 }

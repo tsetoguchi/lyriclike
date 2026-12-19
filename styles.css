@@ -3106,16 +3106,17 @@ body:has(.coach-tour:not([hidden])) .def-popup {
 .dot-assonance { background: var(--rhyme-dot-assonance); }
 .dot-consonance { background: var(--rhyme-dot-consonance); }
 
+/* One more chip after the words, with no fill until the pointer is on it,
+   so the list reads as going on rather than ending in a big button. */
 .show-more-btn {
-  width: 100%;
-  padding: var(--space-3);
-  margin-top: var(--space-2);
+  border: 0;
+  padding: var(--space-1) var(--space-3);
   background: transparent;
-  border: var(--hairline) solid var(--rule);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-sm);
   color: var(--ink-faded);
   font-family: var(--font-ui);
-  font-size: var(--text-caption-1);
+  font-size: var(--text-footnote);
+  line-height: inherit;
   cursor: pointer;
   transition: background var(--duration-fast) var(--ease-standard);
 }
@@ -6313,7 +6314,7 @@ body.sidebar-open #sidebar-scrim {
   height: 16px;
 }
 
-/* The fine print's smaller type leaves these rows, and Show all under the
+/* The fine print's smaller type leaves these rows, and the +N more chip under the
    rhymes, a few pixels short of a fingertip. An unseen strip makes up the
    height without moving anything, as the Notebook fold's does. */
 @media (max-width: 768px), (hover: none) and (pointer: coarse) {
