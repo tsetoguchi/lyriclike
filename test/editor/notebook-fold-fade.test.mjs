@@ -115,6 +115,22 @@ describe('cascadeFade', () => {
     });
   }
 
+  // The open page's wash is drawn as a shadow while it glides. If its
+  // background could fade when the glide ends, the wash would drop out and
+  // fade back in: the title would blink.
+  it('drops the glide look with no fade, then gives the row its fades back', () => {
+    const below = { ...fakeRow('open page'), ...fakeElement('open page') };
+    below.fades = [];
+    const seen = [];
+    const remove = below.classList.remove;
+    below.classList.remove = (...cs) => { seen.push(`remove with transition ${below.style.transition}`); remove(...cs); };
+    Object.defineProperty(below, 'offsetWidth', { get() { seen.push(`flush with transition ${below.style.transition}`); return 0; } });
+    const stop = cascadeFade({ rows: [fakeRow('a')], glide: [{ el: below, distance: 90 }], isOpening: false, done() {} });
+    stop();
+    assert.deepEqual(seen, ['remove with transition none', 'flush with transition none']);
+    assert.equal(below.style.transition, '');
+  });
+
   it('runs done once when stopped', () => {
     let calls = 0;
     const stop = cascadeFade({ rows: [fakeRow('a')], isOpening: true, done: () => calls++ });
