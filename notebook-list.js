@@ -31,6 +31,7 @@
   // own colours at once: the open page's wash would fade in again (a blink).
   const SETTLING_CLASS = 'is-settling';
   const FOLD_COVER_CLASS = 'fold-cover';
+  const CLIPPED_CLASS = 'is-clipped';
 
   const container = document.getElementById('lyrics-list-items');
 
@@ -263,6 +264,10 @@
     if (isFolding) showFoldToggles(folds);
     else applyListFolds();
     const { items, total } = planListSlide(folding);
+    // The cover makes the list taller than its box while it slides. A list
+    // that fits must not grow a scroll bar for that: on a computer the bar
+    // narrows every row for the slide, then they snap back.
+    container.classList.toggle(CLIPPED_CLASS, container.scrollHeight <= container.clientHeight);
     const cover = document.createElement('div');
     cover.className = FOLD_COVER_CLASS;
     cover.style.height = `${total}px`;
@@ -275,7 +280,7 @@
       done: () => {
         cover.remove();
         container.classList.add(SETTLING_CLASS);
-        container.classList.remove(SLIDING_CLASS);
+        container.classList.remove(SLIDING_CLASS, CLIPPED_CLASS);
         if (isFolding) applyListFolds();
         void container.offsetHeight; // the style pass the rows settle in
         container.classList.remove(SETTLING_CLASS);

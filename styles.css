@@ -1470,6 +1470,11 @@ header .nav-icon circle {
   transition: none;
 }
 
+/* A list that fits its box keeps no scroll bar while the cover slides. */
+#lyrics-list-items.is-clipped {
+  overflow-y: hidden;
+}
+
 #lyrics-list-items.is-sliding > .lyrics-list-item.active {
   box-shadow: inset 0 0 0 100vmax var(--ink-wash-strong);
 }
