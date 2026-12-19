@@ -9095,4 +9095,33 @@ html.glass-buttons-native .coach-next[data-native-glass-drawn] {
   html.glass-bar-native body:has(.main.show-rhymes) .bottom-nav:not(.has-bar-slot) > .bar-places {
     visibility: visible;
   }
+
+  /* With the rhymes open the lyrics are narrow, so the switches and the
+     places join into one bar, centred under them: one glass pill, with no
+     seam where the two meet. */
+  body:has(.main.show-rhymes) .bottom-nav {
+    justify-content: center;
+    gap: 0;
+  }
+
+  body:has(.main.show-rhymes) .bottom-nav > .bar-switches {
+    border-right: 0;
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+
+  body:has(.main.show-rhymes) .bottom-nav > .bar-places {
+    flex-shrink: 0;
+    padding-left: 0;
+    border-left: 0;
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+  }
+
+  /* Each pill's bright edge rings it all round, which would draw a line
+     down the middle of the joined bar. */
+  body:has(.main.show-rhymes) .bottom-nav > .bar-switches::after,
+  body:has(.main.show-rhymes) .bottom-nav > .bar-places::after {
+    display: none;
+  }
 }
