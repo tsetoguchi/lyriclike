@@ -1433,13 +1433,13 @@ header .nav-icon circle {
   stroke-linecap: round;
   stroke-linejoin: round;
   /* Turns at the fold's own pace and curve, so the arrow lands when the
-     rows do: the slow step opening, the base step folding. */
-  transition: transform var(--duration-slow) var(--ease-fold);
+     rows do. */
+  transition: transform var(--duration-list-fold-open) var(--ease-fold);
 }
 
 .list-group-toggle[aria-expanded="false"] .list-group-chevron {
   transform: rotate(-90deg);
-  transition-duration: var(--duration-base);
+  transition-duration: var(--duration-list-fold-close);
 }
 
 #lyrics-list-items.is-own-folded .lyrics-list-item[data-group="own"]:not(.active),
@@ -2846,14 +2846,13 @@ header .nav-icon circle {
   stroke-linecap: round;
   stroke-linejoin: round;
   /* Turns at the fold's own pace and curve (rollGroup() in app.js), so the
-     arrow lands when the edge does: the base step folding, the slow step
-     opening. */
-  transition: transform var(--duration-base) var(--ease-fold);
+     arrow lands when the edge does. */
+  transition: transform var(--duration-fold-close) var(--ease-fold);
 }
 
 .rhyme-group.open .chevron {
   transform: rotate(90deg);
-  transition-duration: var(--duration-slow);
+  transition-duration: var(--duration-fold-open);
 }
 
 .rhyme-group-body {

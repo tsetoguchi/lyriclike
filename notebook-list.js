@@ -268,6 +268,7 @@
     const stop = slideFold({
       items,
       isOpening: !isFolding,
+      isList: true,
       done: () => {
         for (const row of folding) row.classList.remove(TUCKING_CLASS);
         container.classList.add(SETTLING_CLASS);

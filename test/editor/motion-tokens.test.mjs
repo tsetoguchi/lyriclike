@@ -149,21 +149,45 @@ describe('motion token ranges', () => {
   });
 
   // Both folds (rollGroup() in app.js, rollListGroup() in notebook-list.js)
-  // slide with motion.js's slideFold: open at the slow step, fold at the base.
-  it('unrolls a fold within 300ms and folds it quicker', () => {
-    const open = readMotionMs('--duration-slow');
-    const close = readMotionMs('--duration-base');
-    assert.ok(open <= 300, `unroll takes ${open}ms`);
-    assert.ok(close < open);
+  // slide with motion.js's slideFold. A rhyme group opens on the slow step
+  // and folds on the base step; the Notebook runs one step quicker on the
+  // same scale, so each fold closes quicker than it opens.
+  const STEPS = ['--duration-fast', '--duration-base', '--duration-slow'];
+  const FOLDS = {
+    rhyme: { open: '--duration-fold-open', close: '--duration-fold-close' },
+    notebook: { open: '--duration-list-fold-open', close: '--duration-list-fold-close' },
+  };
+  const stepOf = token => STEPS.findIndex(step => readMotionMs(step) === readMotionMs(token));
+
+  it('unrolls each fold within 300ms and folds it one step quicker', () => {
+    for (const [name, { open, close }] of Object.entries(FOLDS)) {
+      assert.ok(readMotionMs(open) <= 300, `${name} unroll takes ${readMotionMs(open)}ms`);
+      assert.ok(stepOf(open) >= 0 && stepOf(close) >= 0, `${name} fold lengths sit on the step scale`);
+      assert.equal(stepOf(close), stepOf(open) - 1, `${name} folds one step quicker than it opens`);
+    }
+  });
+
+  it('runs the Notebook fold one step quicker than a rhyme group', () => {
+    assert.equal(stepOf(FOLDS.notebook.open), stepOf(FOLDS.rhyme.open) - 1);
+    assert.equal(stepOf(FOLDS.notebook.close), stepOf(FOLDS.rhyme.close) - 1);
   });
 
   it('slides both folds on the fold curve and the fold lengths', () => {
     const motion = readFileSync(new URL('motion.js', ROOT), 'utf8');
     assert.match(motion, /readMotionEase\('--ease-fold'\)/);
-    assert.match(motion, /isOpening \? '--duration-slow' : '--duration-base'/);
+    assert.match(motion, /isList \? '--duration-list-fold-' : '--duration-fold-'/);
     for (const path of ['app.js', 'notebook-list.js']) {
       assert.match(readFileSync(new URL(path, ROOT), 'utf8'), /slideFold\(\{/, `${path} folds with slideFold`);
     }
+    assert.match(readFileSync(new URL('notebook-list.js', ROOT), 'utf8'), /isList: true/);
+  });
+
+  it('turns each chevron at its own fold\'s pace', () => {
+    const styles = readFileSync(new URL('styles.css', ROOT), 'utf8');
+    assert.match(styles, /\.list-group-chevron \{[^}]*var\(--duration-list-fold-open\)/);
+    assert.match(styles, /\.list-group-chevron \{[^}]*var\(--duration-list-fold-close\)/);
+    assert.match(styles, /\.rhyme-group-header \.chevron \{[^}]*var\(--duration-fold-close\)/);
+    assert.match(styles, /\.rhyme-group\.open \.chevron \{[^}]*var\(--duration-fold-open\)/);
   });
 
   // The owner asked for Show all to move like the rest: it opens the rest of
