@@ -26,9 +26,9 @@ final class ProbeRotate: NSObject, WKScriptMessageHandler {
     }
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
-        guard let scene = shared.window?.windowScene, let word = message.body as? String else { return }
+        guard let scene = window?.windowScene, let word = message.body as? String else { return }
         let mask: UIInterfaceOrientationMask = word == "portrait" ? .portrait : .landscapeRight
-        shared.window?.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
+        window?.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
         scene.requestGeometryUpdate(.iOS(interfaceOrientations: mask)) { error in
             NSLog("probeRotate failed: \(error)")
         }
