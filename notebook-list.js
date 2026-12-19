@@ -22,17 +22,6 @@
   const LEAVE_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10"/></svg>';
   const TRASH_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>';
   const EXTRA_ACTION_PREFIX = 'extra-';
-  // A click folds a group the iOS way (slideFold() in motion.js): its pages
-  // slide up under whatever sits above them (the open page, or the top of
-  // the list), or down out from under it, and the rest of the list moves
-  // with them. Loads and refreshes do not slide, since only the click asked
-  // for it.
-  const SLIDING_CLASS = 'is-sliding';
-  // The pages that fold pass under the rows that stay.
-  const TUCKING_CLASS = 'is-tucking';
-  // Held for one style pass as the slide ends, so the rows take back their
-  // own colours at once: the open page's wash would fade in again (a blink).
-  const SETTLING_CLASS = 'is-settling';
 
   const container = document.getElementById('lyrics-list-items');
 
@@ -44,7 +33,7 @@
   // How many pages of their own the list last showed, for the limit check at
   // New page. Null until the list loads; /api/me's count stands in until then.
   let ownPageCount = null;
-  let stopListSlide = null;
+  let stopListFade = null;
 
   function currentOwnPageCount() {
     if (ownPageCount !== null) return ownPageCount;
@@ -159,8 +148,8 @@
   // Draws the rows from a list already fetched, so a change to the row
   // buttons needs no request.
   function renderLyricsList(lyrics) {
-    // A slide still running would leave the redrawn rows mid-slide.
-    if (stopListSlide) stopListSlide();
+    // A fade still running would leave the redrawn rows half faded.
+    if (stopListFade) stopListFade();
     listedTitles = new Map(lyrics.map(lyric => [lyric.id, lyric.title]));
     const own = lyrics.filter(lyric => !lyric.shared);
     const shared = lyrics.filter(lyric => lyric.shared);
@@ -233,53 +222,29 @@
     rollListGroup(group, folds[group], folds);
   }
 
-  // How far each item of the list moves while a group's pages fold: up by
-  // the pages folding above it. Each run of folding pages also moves up by
-  // its own height, so it slides away under the row above it (or the top of
-  // the list, which clips it) while what sits below moves up with it.
-  function planListSlide(folding) {
-    const children = [...container.children];
-    const items = [];
-    let passed = 0;
-    children.forEach((el, index) => {
-      // A run starts here: it and everything after it move up by its height.
-      if (folding.has(el) && !folding.has(children[index - 1])) {
-        for (let next = index; folding.has(children[next]); next++) passed += children[next].offsetHeight;
-      }
-      if (passed > 0) items.push({ el, distance: passed });
-    });
-    return items;
-  }
-
+  // A click fades a group's pages (cascadeFade() in motion.js): in one after
+  // another from the top as it unfolds, out from the bottom up as it folds.
+  // Unfolding lays the pages out first; folding keeps them laid out until
+  // the last has faded. Loads and refreshes do not fade, since only the
+  // click asked for it.
   function rollListGroup(group, isFolding, folds) {
-    if (stopListSlide) stopListSlide();
-    const folding = new Set(container.querySelectorAll(`.lyrics-list-item[data-group="${group}"]:not(.active)`));
-    if (isMotionReduced() || folding.size === 0) {
+    if (stopListFade) stopListFade();
+    const rows = [...container.querySelectorAll(`.lyrics-list-item[data-group="${group}"]:not(.active)`)];
+    if (isMotionReduced() || rows.length === 0) {
       applyListFolds();
       return;
     }
-    // Folding keeps the pages laid out until they are covered; unfolding lays
-    // them out first, so both measure the open list.
     if (isFolding) showFoldToggles(folds);
     else applyListFolds();
-    const items = planListSlide(folding);
-    for (const row of folding) row.classList.add(TUCKING_CLASS);
-    container.classList.add(SLIDING_CLASS);
-    const stop = slideFold({
-      items,
+    const stop = cascadeFade({
+      rows,
       isOpening: !isFolding,
-      isList: true,
       done: () => {
-        for (const row of folding) row.classList.remove(TUCKING_CLASS);
-        container.classList.add(SETTLING_CLASS);
-        container.classList.remove(SLIDING_CLASS);
         if (isFolding) applyListFolds();
-        void container.offsetHeight; // the style pass the rows settle in
-        container.classList.remove(SETTLING_CLASS);
-        if (stopListSlide === stop) stopListSlide = null;
+        if (stopListFade === stop) stopListFade = null;
       },
     });
-    stopListSlide = stop;
+    stopListFade = stop;
   }
 
   // The buttons an extension added to every row, in the order they were added.

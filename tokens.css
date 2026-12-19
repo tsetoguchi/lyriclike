@@ -91,15 +91,18 @@
      first frame, never jumps far in one frame, and glides to a stop, so
      what sits below lands softly instead of slamming into place. */
   --ease-fold: cubic-bezier(0.25, 0.1, 0.25, 1);
-  /* How long a fold takes (slideFold() in motion.js). A rhyme group opens
+  /* How long a fold takes. A rhyme group (slideFold() in motion.js) opens
      on the slow step and folds one step quicker, on the base step. The
      Notebook's pages are short rows you flip past, so its fold runs one
-     step quicker again on the same scale: open on the base step, fold on
-     the fast step. Each chevron turns at its own fold's pace. */
+     step quicker again on the same scale: each page fades in over the base
+     step and out over the fast step (cascadeFade() in motion.js), the next
+     page one stagger step later, and the wave spreads over one fold length
+     at most. Each chevron turns at its own fold's pace. */
   --duration-fold-open: var(--duration-slow);
   --duration-fold-close: var(--duration-base);
   --duration-list-fold-open: var(--duration-base);
   --duration-list-fold-close: var(--duration-fast);
+  --stagger-list-fold: 20ms;
   /* A full screen sent away by a tap on its blank space (the phone rhymes)
      drops this far as it fades, so it reads as put down, not cut. */
   --dismiss-drop: 24px;

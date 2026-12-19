@@ -42,13 +42,11 @@ function isMotionReduced() {
 // held to 60). Nothing changes size: the items below the group glide up
 // over its rows as it folds, or down off them as it unfolds, each by its
 // own distance in px. They need a solid background to hide what they pass.
-// The fold's lengths and curve come from tokens.css: a rhyme group's fold
-// lengths, or with isList the Notebook's, one step quicker. done runs once,
-// when the slide ends or is stopped; the returned function stops it.
-function slideFold({ items, isOpening, isList = false, done }) {
-  const prefix = isList ? '--duration-list-fold-' : '--duration-fold-';
+// The fold's lengths and curve come from tokens.css. done runs once, when
+// the slide ends or is stopped; the returned function stops it.
+function slideFold({ items, isOpening, done }) {
   const timing = {
-    duration: readMotionMs(prefix + (isOpening ? 'open' : 'close')),
+    duration: readMotionMs(isOpening ? '--duration-fold-open' : '--duration-fold-close'),
     easing: readMotionEase('--ease-fold'),
     fill: 'both',
   };
@@ -65,5 +63,34 @@ function slideFold({ items, isOpening, isList = false, done }) {
     done();
   };
   Promise.all(slides.map(slide => slide.finished)).then(stop, () => {});
+  return stop;
+}
+
+// Fades a list's rows in one after another, top to bottom, or out bottom to
+// top, on the compositor (opacity only). Each row fades over the Notebook's
+// fold length and starts one stagger step after the row before, and the
+// wave never spreads past one fold length, so a long list never drags.
+// done runs once, when the last fade ends or is stopped; the returned
+// function stops it.
+function cascadeFade({ rows, isOpening, done }) {
+  const duration = readMotionMs(isOpening ? '--duration-list-fold-open' : '--duration-list-fold-close');
+  const step = readMotionMs('--stagger-list-fold');
+  const easing = readMotionEase(isOpening ? '--ease-enter' : '--ease-exit');
+  const frames = isOpening ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 1 }, { opacity: 0 }];
+  const order = isOpening ? rows : [...rows].reverse();
+  const fades = order.map((row, index) => row.animate(frames, {
+    duration,
+    delay: Math.min(index * step, duration),
+    easing,
+    fill: 'both',
+  }));
+  let isStopped = false;
+  const stop = () => {
+    if (isStopped) return;
+    isStopped = true;
+    for (const fade of fades) fade.cancel();
+    done();
+  };
+  Promise.all(fades.map(fade => fade.finished)).then(stop, () => {});
   return stop;
 }

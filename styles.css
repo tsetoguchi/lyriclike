@@ -1451,35 +1451,6 @@ header .nav-icon circle {
   visibility: hidden;
 }
 
-/* While a group's pages fold (rollListGroup() in notebook-list.js), the
-   rows and heading below glide over them, so each takes the sidebar's solid
-   colour at once (a row's hover fade would leave it see-through for the
-   first frames); the open page lays its wash over it, as a stuck header
-   does. The wash is an inset shadow, not a gradient: the first gradient
-   the graphics chip draws stalls the first fold for about 100ms. */
-#lyrics-list-items.is-sliding > * {
-  position: relative;
-  z-index: 1;
-  background-color: var(--paper);
-  transition: none;
-}
-
-/* As the slide ends the rows take back their own colours at once: with a
-   fade, the open page's wash would drop to nothing and fade back in. */
-#lyrics-list-items.is-settling > * {
-  transition: none;
-}
-
-/* The folding pages pass under the rows that stay; the first run passes
-   under the top of the list, which clips it. */
-#lyrics-list-items.is-sliding > .is-tucking {
-  z-index: 0;
-}
-
-#lyrics-list-items.is-sliding > .lyrics-list-item.active {
-  box-shadow: inset 0 0 0 100vmax var(--ink-wash-strong);
-}
-
 @media (prefers-reduced-motion: reduce) {
   .list-group-chevron {
     transition: none;
