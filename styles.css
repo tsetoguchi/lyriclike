@@ -455,7 +455,7 @@ header .nav-icon circle {
 
 /* The way out of the sample, there from the start: under the verse and
    lined up with where its lines start, finger-sized. sample-start.js sets
-   its top and left. It keeps the outlined amber of a switch that is on;
+   its top and left. It keeps the amber tint of a switch that is on;
    solid amber is sign-up's. */
 .sample-clear {
   position: absolute;
@@ -464,7 +464,7 @@ header .nav-icon circle {
   min-height: var(--tap-target);
   padding: var(--space-2) var(--space-6);
   background: var(--accent-wash);
-  border: var(--hairline) solid var(--accent-border);
+  border: var(--hairline) solid transparent;
   border-radius: var(--radius-pill);
   font-family: var(--font-ui);
   font-size: var(--text-callout);
@@ -482,7 +482,6 @@ header .nav-icon circle {
 
 .sample-clear:hover {
   background: var(--accent-wash-strong);
-  border-color: var(--accent);
 }
 
 /* On a phone the way out of the sample runs the width of the verse, so it
@@ -912,12 +911,12 @@ header .nav-icon circle {
   color: var(--ink);
 }
 
-/* Dressed like the sample's "Start your own": the warm outline the app gives
+/* Dressed like the sample's "Start your own": the warm tint the app gives
    the one thing it wants pressed next. */
 .coach-next {
   padding: 0 var(--space-5);
   background: var(--accent-wash);
-  border: var(--hairline) solid var(--accent-border);
+  border: var(--hairline) solid transparent;
   border-radius: var(--radius-pill);
   color: var(--accent);
   transition: filter var(--duration-fast) var(--ease-standard);
@@ -3302,11 +3301,11 @@ body:has(.coach-tour:not([hidden])) .def-popup {
 }
 
 /* The thing we most want pressed, tinted like a page that is open rather
-   than filled, so it stays warm without outshining the lyrics. Like every
-   amber button, it dims a little under the pointer. */
+   than filled, with no outline, so it stays warm without outshining the
+   lyrics. Like every amber button, it dims a little under the pointer. */
 .toggle-btn.primary-btn {
   background: var(--accent-wash);
-  border-color: var(--accent-border);
+  border-color: transparent;
   color: var(--accent);
 }
 
@@ -3336,7 +3335,7 @@ body:has(.coach-tour:not([hidden])) .def-popup {
     height: var(--hub-pill-height);
     padding: 0 var(--space-4);
     background: var(--accent-wash);
-    border-color: var(--accent-border);
+    border-color: transparent;
     color: var(--accent);
   }
 
