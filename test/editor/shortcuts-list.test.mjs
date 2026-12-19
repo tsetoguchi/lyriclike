@@ -155,6 +155,14 @@ describe('shortcuts list in the page', () => {
     assert.match(foot, /id="shortcuts-open"/);
   });
 
+  it('spaces the foot links with a gap, never dots', () => {
+    const foot = html.match(/<p class="sidebar-links">.*<\/p>/)[0];
+    assert.doesNotMatch(foot, /·/);
+    const css = read('styles.css');
+    assert.match(css, /\.sidebar-links \{\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  column-gap: var\(--space-3\);\n  row-gap: var\(--space-1\);/);
+    assert.doesNotMatch(css, /\.sidebar-feedback-text::after/);
+  });
+
   it('has a Settings menu row, which phones hide like the foot link', () => {
     assert.match(html, /id="account-shortcuts-btn" class="account-menu-item account-menu-shortcuts"[^>]*\n\s*data-shortcuts-open/);
     assert.match(read('styles.css'), /\.shortcuts-link-wrap,\n  \.account-menu-shortcuts \{\n    display: none;/);
