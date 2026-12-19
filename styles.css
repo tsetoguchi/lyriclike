@@ -6821,7 +6821,7 @@ body.signed-in .sidebar-links {
 .shortcuts-keys {
   display: flex;
   flex: none;
-  gap: var(--space-1);
+  gap: calc(4 * var(--type-unit));
 }
 
 .shortcuts-keys kbd {
