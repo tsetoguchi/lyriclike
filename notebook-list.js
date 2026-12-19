@@ -222,11 +222,32 @@
     rollListGroup(group, folds[group], folds);
   }
 
+  // How far each item outside the folding pages moves between the open list
+  // and the folded one, read off both layouts (margins and gaps included).
+  // Called with the list laid out open; leaves it that way.
+  function planListGlide(group, rows) {
+    const folding = new Set(rows);
+    const others = [...container.children].filter(el => !folding.has(el));
+    const openTops = others.map(el => el.offsetTop);
+    const foldedClass = `is-${group}-folded`;
+    const wasFolded = container.classList.contains(foldedClass);
+    container.classList.add(foldedClass);
+    const glide = [];
+    others.forEach((el, index) => {
+      const distance = openTops[index] - el.offsetTop;
+      if (distance > 0) glide.push({ el, distance });
+    });
+    container.classList.toggle(foldedClass, wasFolded);
+    return glide;
+  }
+
   // A click fades a group's pages (cascadeFade() in motion.js): in one after
   // another from the top as it unfolds, out from the bottom up as it folds.
-  // Unfolding lays the pages out first; folding keeps them laid out until
-  // the last has faded. Loads and refreshes do not fade, since only the
-  // click asked for it.
+  // What sits below them (the open page, the other group) glides over the
+  // space they leave instead of jumping when the layout changes. Unfolding
+  // lays the pages out first; folding keeps them laid out until the last has
+  // faded. Loads and refreshes do not fade, since only the click asked for
+  // it.
   function rollListGroup(group, isFolding, folds) {
     if (stopListFade) stopListFade();
     const rows = [...container.querySelectorAll(`.lyrics-list-item[data-group="${group}"]:not(.active)`)];
@@ -236,8 +257,10 @@
     }
     if (isFolding) showFoldToggles(folds);
     else applyListFolds();
+    const glide = planListGlide(group, rows);
     const stop = cascadeFade({
       rows,
+      glide,
       isOpening: !isFolding,
       done: () => {
         if (isFolding) applyListFolds();
