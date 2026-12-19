@@ -6386,7 +6386,6 @@ body.sidebar-open #sidebar-scrim {
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-1) var(--space-2);
-  border-top: var(--hairline) solid var(--margin-line);
   flex-shrink: 0;
 }
 
@@ -6432,7 +6431,7 @@ body.sidebar-open #sidebar-scrim {
 
 /* Signed in, auth.js moves the account here whenever the sidebar shows: one
    row of the round initial, the name and the account's kind, filling the
-   foot after the envelope. The extension hook's spot comes after it, for the
+   foot. The extension hook's spot comes after it, for the
    script's button at the far right. */
 .sidebar-account-slot {
   flex: 1;
@@ -6463,10 +6462,10 @@ body.sidebar-open #sidebar-scrim {
   display: none;
 }
 
-@media (min-width: 769px) {
-  .account-menu-feedback {
-    display: none;
-  }
+/* Signed in, feedback is an item in the account menu, so the envelope
+   leaves the foot. Signed out there is no menu, so it stays. */
+body.signed-in .sidebar-feedback-icon {
+  display: none;
 }
 
 /* On phones the foot rests on the bottom bar's line beside it. The bar is a
@@ -6486,7 +6485,6 @@ body.sidebar-open #sidebar-scrim {
     min-height: var(--bottom-nav-height);
     padding-inline: var(--space-4);
     padding-bottom: max(var(--space-2), env(safe-area-inset-bottom));
-    border-top: 0;
   }
 
   .sidebar-feedback-icon {
@@ -6675,13 +6673,9 @@ body.signed-in .sidebar-foot > [data-feedback-open] .hover-tip {
   transform-origin: bottom left;
 }
 
-/* Folded, the rail keeps the account at its foot, under the envelope, with
-   the script's button above it. The menu opens out to the right of the
-   rail, its bottom level with the account.
-   The envelope's drawing sits in a 44px box, so about 19px of air already
-   shows under it (box, rail gap, the glyph's own margin). The button and
-   the avatar get the same 20px between them, so the three read as evenly
-   spaced. */
+/* Folded, the rail keeps the account at its foot, with the script's button
+   above it, 20px apart. The menu opens out to the right of the rail, its
+   bottom level with the account. */
 .rail-account-slot {
   display: none;
 }
@@ -6694,8 +6688,14 @@ body.signed-in .rail-account-slot {
   margin-bottom: var(--space-3);
 }
 
+/* Signed in, feedback lives in the account menu, so the envelope goes and
+   the account pins itself to the foot. */
 body.signed-in .rail-feedback-btn {
-  margin-bottom: 0;
+  display: none;
+}
+
+body.signed-in .rail-slot:empty ~ .rail-account-slot {
+  margin-top: auto;
 }
 
 .rail-account-action-slot {
