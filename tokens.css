@@ -93,15 +93,15 @@
   --ease-fold: cubic-bezier(0.25, 0.1, 0.25, 1);
   /* How long a fold takes. A rhyme group (slideFold() in motion.js) opens
      on the slow step and folds one step quicker, on the base step. The
-     Notebook's pages are short rows you flip past, so its fold runs one
-     step quicker again on the same scale: its pages fade in over the base
-     step and out over the fast step (cascadeFade() in motion.js), the whole
-     wave included, each page one stagger step after the last. Each chevron
-     turns at its own fold's pace, so it lands with the last row. */
+     Notebook folds at the same lengths: its pages fade in and out
+     (cascadeFade() in motion.js), the whole wave included, each page one
+     stagger step after the last. One step quicker left each page only a
+     few frames of fade, which read as flicker. Each chevron turns at its
+     own fold's pace, so it lands with the last row. */
   --duration-fold-open: var(--duration-slow);
   --duration-fold-close: var(--duration-base);
-  --duration-list-fold-open: var(--duration-base);
-  --duration-list-fold-close: var(--duration-fast);
+  --duration-list-fold-open: var(--duration-fold-open);
+  --duration-list-fold-close: var(--duration-fold-close);
   --stagger-list-fold: 20ms;
   /* How far a Notebook page drifts as it fades: enough to read as moving,
      too little to read as a slide. */

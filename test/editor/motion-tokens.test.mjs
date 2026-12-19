@@ -150,8 +150,8 @@ describe('motion token ranges', () => {
 
   // A rhyme group (rollGroup() in app.js) slides with motion.js's slideFold,
   // opening on the slow step and folding on the base step. The Notebook
-  // (rollListGroup() in notebook-list.js) fades with cascadeFade one step
-  // quicker on the same scale, so each fold closes quicker than it opens.
+  // (rollListGroup() in notebook-list.js) fades with cascadeFade at the same
+  // lengths, so each fold closes one step quicker than it opens.
   const STEPS = ['--duration-fast', '--duration-base', '--duration-slow'];
   const FOLDS = {
     rhyme: { open: '--duration-fold-open', close: '--duration-fold-close' },
@@ -167,9 +167,9 @@ describe('motion token ranges', () => {
     }
   });
 
-  it('runs the Notebook fold one step quicker than a rhyme group', () => {
-    assert.equal(stepOf(FOLDS.notebook.open), stepOf(FOLDS.rhyme.open) - 1);
-    assert.equal(stepOf(FOLDS.notebook.close), stepOf(FOLDS.rhyme.close) - 1);
+  it('runs the Notebook fold at a rhyme group\'s lengths', () => {
+    assert.equal(stepOf(FOLDS.notebook.open), stepOf(FOLDS.rhyme.open));
+    assert.equal(stepOf(FOLDS.notebook.close), stepOf(FOLDS.rhyme.close));
   });
 
   it('slides a rhyme group on the fold curve and lengths', () => {
