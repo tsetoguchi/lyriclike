@@ -1822,8 +1822,19 @@ function toggleInternalRhymes() {
 
 let isResizing = false;
 
+// A phone on its side keeps the lyrics at least this much of the screen.
+const SIDEWAYS_MIN_PANEL_WIDTH = 280;
+const SIDEWAYS_MAX_PANEL_SHARE = 0.6;
+
+// Pointer events, so a finger drags it as a mouse does: on a phone on its
+// side the rhymes panel has this edge too. The capture keeps the moves
+// coming when the finger slides past the thin strip.
 function handleResizeStart(event) {
+  if (event.button !== undefined && event.button !== 0) return;
   event.preventDefault();
+  if (resizeHandleEl.setPointerCapture && event.pointerId !== undefined) {
+    resizeHandleEl.setPointerCapture(event.pointerId);
+  }
   isResizing = true;
   resizeHandleEl.classList.add('active');
   const bodyStyle = document.body.style;
@@ -1844,7 +1855,11 @@ function handleResizeMove(event) {
   // the drag, so it anchors the width math to the pointer exactly.
   const panelRight = getShowingPanel().getBoundingClientRect().right;
   const newWidth = panelRight - event.clientX;
-  const clampedWidth = Math.max(MIN_PANEL_WIDTH, Math.min(MAX_PANEL_WIDTH, newWidth));
+  const isSideways = isSidewaysView();
+  const minWidth = isSideways ? SIDEWAYS_MIN_PANEL_WIDTH : MIN_PANEL_WIDTH;
+  const maxWidth = isSideways
+    ? Math.round(mainEl.clientWidth * SIDEWAYS_MAX_PANEL_SHARE) : MAX_PANEL_WIDTH;
+  const clampedWidth = Math.max(minWidth, Math.min(maxWidth, newWidth));
   // Set on the page's token rather than on each panel: both panels take
   // their width from it, and the header centres its switches over the
   // lyrics by it, so all three keep in step.
@@ -2340,9 +2355,10 @@ function renderMeaning(meaning, remaining) {
   return { html: html, count: definitions.length };
 }
 
-resizeHandleEl.addEventListener('mousedown', handleResizeStart);
-document.addEventListener('mousemove', handleResizeMove);
-document.addEventListener('mouseup', handleResizeEnd);
+resizeHandleEl.addEventListener('pointerdown', handleResizeStart);
+document.addEventListener('pointermove', handleResizeMove);
+document.addEventListener('pointerup', handleResizeEnd);
+document.addEventListener('pointercancel', handleResizeEnd);
 
 // ── Mobile tabs ──
 
@@ -2383,7 +2399,9 @@ function switchMobileTab(tab, via) {
   // Swap immediately and fade the incoming panel in; a delayed swap
   // shows a blank desk, and a lingering inline opacity:0 would hide
   // the rhymes panel after a mobile-to-desktop resize.
-  setBottomNavOffScreen(tab !== LYRICS_TAB);
+  // On its side the rhymes sit beside the lyrics, so the bar under the
+  // lyrics stays.
+  setBottomNavOffScreen(tab !== LYRICS_TAB && !isSidewaysView());
   if (tab !== LYRICS_TAB) endEditorSelection();
 
   mainEl.classList.remove('show-lyrics', 'show-rhymes');
@@ -2545,6 +2563,31 @@ if (window.visualViewport) {
   window.visualViewport.addEventListener('resize', handleViewportResize);
   window.visualViewport.addEventListener('scroll', fitAppToVisualViewport);
 }
+
+// Turning the phone: iOS sends its resize while the visible area still has
+// the old height, and no second one once it settles. The app was then left
+// sized to the sideways height when turned back upright: the bottom half of
+// the screen empty and the bar gone with it. So for a moment after a turn,
+// the fit runs again every frame, each time reading the height afresh.
+const TURN_SETTLE_MS = 600;
+let turnSettleUntil = 0;
+
+function refitWhileTurning() {
+  fitAppToVisualViewport();
+  hideBottomNavUnderKeyboard();
+  if (performance.now() < turnSettleUntil) requestAnimationFrame(refitWhileTurning);
+}
+
+function handleTurn() {
+  const isSettling = performance.now() < turnSettleUntil;
+  turnSettleUntil = performance.now() + TURN_SETTLE_MS;
+  if (!isSettling) requestAnimationFrame(refitWhileTurning);
+  // Open rhymes cover the bar when upright and sit beside it on the side.
+  setBottomNavOffScreen(mainEl.classList.contains('show-rhymes') && !isSidewaysView());
+}
+
+window.matchMedia('(orientation: portrait)').addEventListener('change', handleTurn);
+window.addEventListener('orientationchange', handleTurn);
 
 // ── First-run guidance ──
 

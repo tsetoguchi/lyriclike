@@ -211,6 +211,7 @@ export function replay(recording, { sources = loadSources(), tokens = {} } = {})
     readMotionMs: ms,
     isMotionReduced: () => false,
     isMobileView: () => true,
+    isSidewaysView: () => false,
     isHubShowing: () => false,
     isCoachTourOpen: () => false,
     Sidebar: {

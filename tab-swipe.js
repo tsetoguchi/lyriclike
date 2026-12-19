@@ -107,8 +107,10 @@
   }
 
   // Whether a sideways swipe from here is the page's to take, on a phone.
+  // On its side the rhymes sit beside the lyrics, so there is no screen to
+  // slide in.
   function canSwipeFrom(target) {
-    if (!isMobileView() || !mainEl.contains(target)) return false;
+    if (!isMobileView() || isSidewaysView() || !mainEl.contains(target)) return false;
     return !isInSidewaysScroller(target) && !hasTextSelected();
   }
 

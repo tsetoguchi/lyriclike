@@ -487,7 +487,7 @@ header .nav-icon circle {
 /* On a phone the way out of the sample runs the width of the verse, so it
    reads as the next step and is an easy thumb target. Notice copies of the
    button sit in a row and keep their own size. */
-@media (max-width: 768px) {
+@media (max-width: 768px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
   #sample-clear,
   #save-keep {
     right: var(--space-6);
@@ -1033,7 +1033,7 @@ header .nav-icon circle {
   }
 }
 
-@media (max-width: 768px) {
+@media (max-width: 768px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
   .tip-pill .tip-btn-label {
     display: none;
   }
@@ -1137,7 +1137,7 @@ header .nav-icon circle {
   display: none;
 }
 
-@media (min-width: 769px) {
+@media (min-width: 769px) and (min-height: 501px), (min-width: 769px) and (pointer: fine), (min-width: 769px) and (pointer: none) {
   .lyric-bar {
     flex-shrink: 0;
     box-sizing: border-box;
@@ -1408,7 +1408,7 @@ header .nav-icon circle {
 
 /* Under a fingertip the heading is too short to hit, so an unseen strip
    gives it a tap target's height without moving anything. */
-@media (max-width: 768px), (hover: none) and (pointer: coarse) {
+@media (max-width: 768px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse), (hover: none) and (pointer: coarse) {
   .list-group-toggle {
     position: relative;
   }
@@ -2202,7 +2202,7 @@ header .nav-icon circle {
   position: relative;
 }
 
-@media (min-width: 769px) {
+@media (min-width: 769px) and (min-height: 501px), (min-width: 769px) and (pointer: fine), (min-width: 769px) and (pointer: none) {
   .rhymes-panel {
     position: relative;
   }
@@ -3057,7 +3057,7 @@ body:has(.coach-tour:not([hidden])) .def-popup {
   to { transform: none; }
 }
 
-@media (max-width: 768px) {
+@media (max-width: 768px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
   .def-overlay {
     background: var(--scrim-light);
     animation: modal-fade-in var(--duration-base) var(--ease-enter);
@@ -3488,7 +3488,7 @@ body:not(.signed-in) .invite-btn {
   z-index: var(--z-bar);
 }
 
-@media (min-width: 769px) {
+@media (min-width: 769px) and (min-height: 501px), (min-width: 769px) and (pointer: fine), (min-width: 769px) and (pointer: none) {
   .invite-btn-phone {
     display: none;
   }
@@ -3531,7 +3531,7 @@ body:not(.signed-in) .invite-btn {
 /* Phones: the title, its buttons and any notice scroll away with the words
    (page-head.js moves them), and Invite stays in the panel's top corner,
    level with the button row, as tall as its buttons. */
-@media (max-width: 768px) {
+@media (max-width: 768px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
   .lyrics-panel {
     overflow: hidden;
   }
@@ -3585,7 +3585,7 @@ body:not(.signed-in) .invite-btn {
 
 /* Only a real pointer lightens it: iOS leaves a lifted finger's hover on,
    which would keep the wash after every tap. The wash lies over the glass. */
-@media (max-width: 768px) and (hover: hover) {
+@media (max-width: 768px) and (hover: hover), (orientation: landscape) and (max-height: 500px) and (pointer: coarse) and (hover: hover) {
   .invite-btn-panel:not([hidden]):hover {
     background: var(--glass-sheen), linear-gradient(var(--ink-wash), var(--ink-wash)), var(--glass-tint-text);
   }
@@ -4123,7 +4123,7 @@ button.account-page-avatar:active {
 
 /* On the desktop popup the big circle stands in for the small "Signed in as"
    lines, the same circle the phone page has. */
-@media (min-width: 769px) {
+@media (min-width: 769px) and (min-height: 501px), (min-width: 769px) and (pointer: fine), (min-width: 769px) and (pointer: none) {
   #account-menu .account-menu-who {
     display: none;
   }
@@ -4133,7 +4133,7 @@ button.account-page-avatar:active {
   }
 }
 
-@media (max-width: 768px) {
+@media (max-width: 768px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
   #account-menu {
     position: fixed;
     inset: 0;
@@ -4309,7 +4309,7 @@ button.account-page-avatar:active {
   }
 }
 
-@media (max-width: 768px) and (prefers-reduced-motion: reduce) {
+@media (max-width: 768px) and (prefers-reduced-motion: reduce), (orientation: landscape) and (max-height: 500px) and (pointer: coarse) and (prefers-reduced-motion: reduce) {
   #account-menu,
   #account-menu[hidden] {
     transform: none;
@@ -4469,7 +4469,7 @@ button.account-page-avatar:active {
   background: var(--ink-wash);
 }
 
-@media (max-width: 768px) {
+@media (max-width: 768px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
   .icon-btn.modal-close {
     width: var(--tap-target);
     height: var(--tap-target);
@@ -4507,7 +4507,7 @@ button.account-page-avatar:active {
 /* On a phone every X is the same 44px glass circle with a 20px mark, as
    the rhymes screen's and the account page's are. The owner asked for one
    size. Repeated on hover and for the tour card so none stays small. */
-@media (max-width: 768px) {
+@media (max-width: 768px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
   .modal-panel .icon-btn.modal-close,
   .modal-panel .icon-btn.modal-close:hover,
   .coach-card .coach-head .modal-close,
@@ -4565,7 +4565,7 @@ button.account-page-avatar:active {
    sheet inside stays solid. No line on its top edge: the dimmed page
    already sets it apart, and a hairline thinning round the corners read
    as a gloss (the owner asked for it gone, the meaning's sheet too). */
-@media (max-width: 768px) {
+@media (max-width: 768px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
   .sheet-overlay {
     bottom: 0;
     align-items: flex-end;
@@ -4625,7 +4625,7 @@ button.account-page-avatar:active {
   padding-right: var(--space-8);
 }
 
-@media (max-width: 768px) {
+@media (max-width: 768px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
   .modal-panel:has(> .modal-close:not([hidden])) .modal-header {
     padding-right: var(--tap-target);
   }
@@ -4760,7 +4760,7 @@ button.account-page-avatar:active {
 
 /* Callout size on touch screens, because a smaller field makes iOS zoom the
    page. Wide ones count too: an unfolded iPhone Duo is over 768px. */
-@media (max-width: 768px), (hover: none) and (pointer: coarse) {
+@media (max-width: 768px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse), (hover: none) and (pointer: coarse) {
   .modal-input {
     font-size: var(--text-callout);
   }
@@ -4886,7 +4886,7 @@ button.account-page-avatar:active {
   background: var(--panel-fill-hover);
 }
 
-@media (max-width: 768px) {
+@media (max-width: 768px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
   .modal-panel .toggle-btn {
     min-height: var(--tap-target);
   }
@@ -4929,7 +4929,7 @@ button.account-page-avatar:active {
   padding: 0;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 768px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
   .modal-panel .modal-actions .tip-btn {
     min-width: var(--tap-target);
   }
@@ -5004,7 +5004,7 @@ button.account-page-avatar:active {
 
 /* A tall sheet, as the big apps' invite screens are: the gift sits high,
    the count under it, Share at the foot where a thumb is. */
-@media (max-width: 768px) {
+@media (max-width: 768px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
   .sheet-overlay > #invite-panel {
     display: flex;
     flex-direction: column;
@@ -5612,7 +5612,7 @@ body.sidebar-open #sidebar-scrim {
   display: none;
 }
 
-@media (min-width: 769px) {
+@media (min-width: 769px) and (min-height: 501px), (min-width: 769px) and (pointer: fine), (min-width: 769px) and (pointer: none) {
   #sidebar-rail {
     position: fixed;
     inset: 0 auto 0 0;
@@ -5707,7 +5707,7 @@ body.sidebar-open #sidebar-scrim {
   display: none;
 }
 
-@media (min-width: 769px) {
+@media (min-width: 769px) and (min-height: 501px), (min-width: 769px) and (pointer: fine), (min-width: 769px) and (pointer: none) {
   .rail-tip {
     display: block;
     position: fixed;
@@ -6243,7 +6243,7 @@ body.sidebar-open #sidebar-scrim {
 /* On a phone the sidebar is the whole notebook, as in Gemini: wider, with
    bigger type and taller rows a thumb can hit. The dim behind it marks its
    edge, so it has no edge line. */
-@media (max-width: 768px) {
+@media (max-width: 768px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
   #sidebar {
     width: var(--sidebar-width-phone);
     border-right: 0;
@@ -6351,7 +6351,7 @@ body.sidebar-open #sidebar-scrim {
 /* The fine print's smaller type leaves these rows, and the +N more chip under the
    rhymes, a few pixels short of a fingertip. An unseen strip makes up the
    height without moving anything, as the Notebook fold's does. */
-@media (max-width: 768px), (hover: none) and (pointer: coarse) {
+@media (max-width: 768px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse), (hover: none) and (pointer: coarse) {
   .sidebar-slot .sidebar-item,
   .show-more-btn {
     position: relative;
@@ -6470,7 +6470,7 @@ body.sidebar-open #sidebar-scrim {
 
 /* The same for the small links at the foot: a tap target's height, and a
    step wider each side, short of the gap between two links. */
-@media (max-width: 768px), (hover: none) and (pointer: coarse) {
+@media (max-width: 768px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse), (hover: none) and (pointer: coarse) {
   .sidebar-links a,
   .sidebar-links .sidebar-link-btn {
     position: relative;
@@ -6533,7 +6533,7 @@ body.signed-in .sidebar-feedback-icon {
    it was and change only what's inside. Signed out, the words for feedback
    and the fine print take the room the bar's fade takes above it. The
    envelope's job moves to those words and to the account menu. */
-@media (max-width: 768px) {
+@media (max-width: 768px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
   .sidebar-foot {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
@@ -6834,7 +6834,7 @@ body.signed-in .sidebar-links {
   cursor: pointer;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 768px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
   .shortcuts-link-wrap,
   .account-menu-shortcuts {
     display: none;
@@ -6892,7 +6892,7 @@ body.signed-in .sidebar-links {
 
 /* ── Mobile layout ── */
 
-@media (max-width: 768px) {
+@media (max-width: 768px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
   /* Account controls on the left, wordmark centred. The trailing spacer
      column matches the left cell so the title centres on the header rather
      than on whatever space the controls leave behind. */
@@ -7844,7 +7844,7 @@ body.signed-in .sidebar-links {
 
 /* Forced colors drop the chip's fill, so an on switch gets the system's
    own highlight instead. */
-@media (max-width: 768px) and (forced-colors: active) {
+@media (max-width: 768px) and (forced-colors: active), (orientation: landscape) and (max-height: 500px) and (pointer: coarse) and (forced-colors: active) {
   .bar-switches > .toggle-btn.active {
     forced-color-adjust: none;
     background: Highlight;
@@ -7869,7 +7869,7 @@ body.signed-in .sidebar-links {
   }
 }
 
-@media (prefers-reduced-motion: reduce) and (max-width: 768px) {
+@media (prefers-reduced-motion: reduce) and (max-width: 768px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse) and (prefers-reduced-motion: reduce) {
   .lyrics-panel {
     transition: opacity var(--duration-fast) var(--ease-standard);
   }
@@ -7952,7 +7952,7 @@ body.signed-in .sidebar-links {
   display: none;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 768px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
   .is-hub .hub {
     display: block;
     position: fixed;
@@ -8145,7 +8145,7 @@ body.signed-in .sidebar-links {
   display: none;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 768px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
   /* Off the start screen nothing is left for a header: signed in it was
      already gone, and signed out its Log in moved down to the page. */
   :root:not(.is-hub) header,
@@ -8403,7 +8403,7 @@ body.signed-in .sidebar-links {
 /* The phone account pill is plain, not glass, but one big target: under a
    finger the whole capsule sinks a little on the press spring and springs
    back on letting go, with whatever else the capsule holds, so it moves as one thing. */
-@media (max-width: 768px) {
+@media (max-width: 768px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
   .sidebar-capsule {
     --duration-press-now: var(--duration-glass-reshape);
     --ease-press-now: var(--ease-glass-reshape);
@@ -8433,7 +8433,7 @@ body.signed-in .sidebar-links {
 
 /* The account pages' buttons are plain too, and press the same way. As
    popups (a wider screen) they keep the glass press. */
-@media (max-width: 768px) {
+@media (max-width: 768px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
   .is-page .modal-actions [data-glass-press] {
     transition: none;
   }
@@ -8543,7 +8543,7 @@ body.signed-in .sidebar-links {
 
 /* The phone's own glass. On a wider screen these are not glass, and a
    finger only grows the chip and the X. */
-@media (max-width: 768px) {
+@media (max-width: 768px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
   .page-meta .toggle-btn:not(.sign-in-btn-phone).is-pressing {
     scale: var(--glass-grow-icon);
   }
@@ -8640,7 +8640,7 @@ body.signed-in .sidebar-links {
    all three; narrower, the sidebar has to push it, and only then does it
    move. --sheet-pin-gap is the room left over beside the sheet, the
    sidebar folded and the rhymes panel open. */
-@media (min-width: 769px) {
+@media (min-width: 769px) and (min-height: 501px), (min-width: 769px) and (pointer: fine), (min-width: 769px) and (pointer: none) {
   .lyrics-panel {
     --sheet-pin-width: calc(var(--gutter-syllables) + var(--sheet-text-pinned)
       + var(--editor-pad) * 2 + var(--gutter-scheme));
@@ -8721,7 +8721,7 @@ body.signed-in .sidebar-links {
    sidebar's pages and the rhyme words stay plain too: as in iOS, the panel
    they sit on is the glass. The selectors match the rules they replace,
    hover included: a tap on a phone leaves :hover stuck. */
-@media (max-width: 768px) {
+@media (max-width: 768px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
   .modal-panel .icon-btn.modal-close,
   .coach-card .coach-head .modal-close,
   .coach-next,
@@ -8794,7 +8794,7 @@ body.signed-in .sidebar-links {
 /* Panels are thick glass. color-mix() needs Safari 16.2 and the app runs on
    iOS 15, where a panel keeps its solid colour. */
 @supports (background: color-mix(in srgb, red 50%, transparent)) {
-  @media (max-width: 768px) {
+  @media (max-width: 768px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
     .modal-panel,
     .coach-card {
       background: color-mix(in srgb, var(--panel-card) var(--glass-panel-solid), transparent);
@@ -8857,7 +8857,7 @@ html.glass-buttons-native .coach-next[data-native-glass-drawn] {
   display: none;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 768px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
   /* As a popup the box stops above the keyboard. As a page it must reach
      the bottom of the screen, or the account page shows through below it
      while the keyboard goes away. The keyboard's room goes inside instead,
@@ -9000,7 +9000,7 @@ html.glass-buttons-native .coach-next[data-native-glass-drawn] {
   to { transform: none; }
 }
 
-@media (max-width: 768px) and (prefers-reduced-motion: reduce) {
+@media (max-width: 768px) and (prefers-reduced-motion: reduce), (orientation: landscape) and (max-height: 500px) and (pointer: coarse) and (prefers-reduced-motion: reduce) {
   :is(#password-overlay, #feedback-overlay, #delete-overlay).is-page,
   :is(#password-overlay, #feedback-overlay, #delete-overlay).is-page.open {
     transform: none;
@@ -9012,5 +9012,66 @@ html.glass-buttons-native .coach-next[data-native-glass-drawn] {
   :is(#password-overlay, #feedback-overlay, #delete-overlay).is-page.open {
     opacity: 1;
     transition: opacity var(--duration-base) var(--ease-enter), visibility 0s;
+  }
+}
+
+/* ── A phone on its side ──
+   It keeps the phone layout (the round buttons at the top, the bar of icons
+   at the bottom), but the screen is too wide to give the rhymes all of it.
+   They open as a panel on the right instead, beside the lyrics, and the
+   edge between them drags to make the panel wider or narrower (app.js,
+   handleResizeStart). The notch and the rounded corners sit at the sides,
+   so the page keeps clear of them. */
+@media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+  .main {
+    flex-direction: row;
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+  }
+
+  .main.show-rhymes .lyrics-panel {
+    display: flex;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  /* Relative, so the search box and the X pin to the panel's own top,
+     not the whole screen's. */
+  .main.show-rhymes .rhymes-panel {
+    position: relative;
+    flex: 0 0 auto;
+    width: var(--rhymes-panel-width) !important;
+    max-width: 60%;
+  }
+
+  /* The grip: a wide strip a finger can catch, with a short pill in it
+     where the line is on the desk. */
+  .main.show-rhymes .resize-handle {
+    display: block;
+    width: var(--space-5);
+    touch-action: none;
+  }
+
+  .main.show-rhymes .resize-handle::after {
+    inset: 50% auto auto 50%;
+    width: var(--space-1);
+    height: var(--tap-target);
+    translate: -50% -50%;
+    border-radius: var(--radius-pill);
+    background: var(--ink-border);
+  }
+
+  .main.show-rhymes .resize-handle.active::after {
+    background: var(--accent);
+  }
+
+  /* The bar stays under the lyrics, clear of the panel. */
+  .bottom-nav {
+    left: env(safe-area-inset-left);
+    right: env(safe-area-inset-right);
+  }
+
+  body:has(.main.show-rhymes) .bottom-nav {
+    right: calc(env(safe-area-inset-right) + var(--rhymes-panel-width) + var(--space-5));
   }
 }
