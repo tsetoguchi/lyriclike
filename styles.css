@@ -1451,6 +1451,22 @@ header .nav-icon circle {
   visibility: hidden;
 }
 
+/* What glides over a Notebook group's fading pages (cascadeFade() in
+   motion.js) is drawn solid above them, so the pages it passes don't show
+   through; it drops its hover fade so it is solid from the first frame. The
+   open page lays its wash over the solid colour as an inset shadow: the
+   first gradient the graphics chip draws stalls the fold. */
+#lyrics-list-items > .is-gliding {
+  position: relative;
+  z-index: 1;
+  background-color: var(--paper);
+  transition: none;
+}
+
+#lyrics-list-items > .lyrics-list-item.active.is-gliding {
+  box-shadow: inset 0 0 0 100vmax var(--ink-wash-strong);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .list-group-chevron {
     transition: none;
@@ -5764,9 +5780,13 @@ body.sidebar-open #sidebar-scrim {
   flex-shrink: 0;
 }
 
+/* The scroll bar's room is kept even when the list fits, so a fold that
+   makes it fit (or overflow) doesn't make every row 12px wider or narrower
+   in one frame. */
 #lyrics-list-items {
   flex: 1;
   overflow-y: auto;
+  scrollbar-gutter: stable;
   padding: 0 var(--space-2) var(--space-2);
 }
 

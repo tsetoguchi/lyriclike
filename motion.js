@@ -72,9 +72,13 @@ function slideFold({ items, isOpening, done }) {
 // the Notebook's fold length, so it lands with the chevron: the rows start
 // one stagger step apart over at most half of it, and each fades over the
 // rest. A long list spaces its rows evenly across that half instead, so
-// the rhythm holds to the last row. done runs once, when the last fade
-// ends or is stopped; the returned function stops it.
-function cascadeFade({ rows, isOpening, done }) {
+// the rhythm holds to the last row. Each glide item ({ el, distance }) sits
+// below the rows and moves over the whole fold length, up by its distance
+// as they fade out or down from there as they fade in, so nothing below
+// jumps when the layout changes; it is drawn solid over the rows it passes
+// (.is-gliding in styles.css). done runs once, when the last fade ends or
+// is stopped; the returned function stops it.
+function cascadeFade({ rows, glide = [], isOpening, done }) {
   const length = readMotionMs(isOpening ? '--duration-list-fold-open' : '--duration-list-fold-close');
   const spread = Math.min((rows.length - 1) * readMotionMs('--stagger-list-fold'), length / 2);
   const gap = rows.length > 1 ? spread / (rows.length - 1) : 0;
@@ -89,13 +93,25 @@ function cascadeFade({ rows, isOpening, done }) {
     easing: readMotionEase('--ease-fold'),
     fill: 'both',
   }));
+  const glides = glide.map(({ el, distance }) => {
+    el.classList.add('is-gliding');
+    const moved = { transform: `translateY(${-distance}px)` };
+    const still = { transform: 'none' };
+    return el.animate(isOpening ? [moved, still] : [still, moved], {
+      duration: length,
+      easing: readMotionEase('--ease-fold'),
+      fill: 'both',
+    });
+  });
+  const all = [...fades, ...glides];
   let isStopped = false;
   const stop = () => {
     if (isStopped) return;
     isStopped = true;
-    for (const fade of fades) fade.cancel();
+    for (const animation of all) animation.cancel();
+    for (const { el } of glide) el.classList.remove('is-gliding');
     done();
   };
-  Promise.all(fades.map(fade => fade.finished)).then(stop, () => {});
+  Promise.all(all.map(animation => animation.finished)).then(stop, () => {});
   return stop;
 }

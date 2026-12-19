@@ -95,6 +95,26 @@ describe('cascadeFade', () => {
     assert.equal(timing.easing, readMotionEase('--ease-fold'));
   });
 
+  // What sits below the pages glides over the whole fold length instead of
+  // jumping when the layout changes, drawn solid while it moves.
+  for (const [isOpening, length, frames] of [
+    [false, CLOSE_MS, ['none', 'translateY(-90px)']],
+    [true, OPEN_MS, ['translateY(-90px)', 'none']],
+  ]) {
+    it(`glides what sits below by its distance (${isOpening ? 'open' : 'fold'})`, () => {
+      const below = { ...fakeRow('heading'), ...fakeElement('heading') };
+      below.fades = [];
+      const stop = cascadeFade({ rows: [fakeRow('a')], glide: [{ el: below, distance: 90 }], isOpening, done() {} });
+      const [glide] = below.fades;
+      assert.deepEqual(Array.from(glide.frames, frame => frame.transform), frames);
+      assert.equal(glide.timing.duration, length);
+      assert.equal(glide.timing.easing, readMotionEase('--ease-fold'));
+      assert.equal(below.classList.contains('is-gliding'), true);
+      stop();
+      assert.equal(below.classList.contains('is-gliding'), false);
+    });
+  }
+
   it('runs done once when stopped', () => {
     let calls = 0;
     const stop = cascadeFade({ rows: [fakeRow('a')], isOpening: true, done: () => calls++ });
@@ -134,6 +154,11 @@ function loadNotebook() {
   const list = document.getElementById('lyrics-list-items');
   const rows = ['a', 'b', 'c'].map(name => fakeElement(name));
   list.querySelectorAll = () => rows;
+  // A group heading below the pages: 120px down with them laid out, 12px
+  // with them folded.
+  const heading = fakeElement('heading');
+  Object.defineProperty(heading, 'offsetTop', { get: () => (list.classList.contains('is-own-folded') ? 12 : 120) });
+  list.children = [...rows, heading];
   const fades = [];
   const stored = {};
   const window = {
@@ -142,8 +167,14 @@ function loadNotebook() {
     escapeHtml: text => text,
     currentUser: null,
     ...motionGlobals,
-    cascadeFade({ rows: faded, isOpening, done }) {
-      fades.push({ names: Array.from(faded, row => row.name), isOpening, isFoldedWhileFading: list.classList.contains('is-own-folded'), done });
+    cascadeFade({ rows: faded, glide, isOpening, done }) {
+      fades.push({
+        names: Array.from(faded, row => row.name),
+        glide: Array.from(glide, ({ el, distance }) => [el.name, distance]),
+        isOpening,
+        isFoldedWhileFading: list.classList.contains('is-own-folded'),
+        done,
+      });
       return () => done();
     },
   };
@@ -177,5 +208,15 @@ describe('Notebook fold', () => {
     const fade = page.fades[1];
     assert.equal(fade.isOpening, true);
     assert.equal(fade.isFoldedWhileFading, false);
+  });
+
+  // The heading below moves by the gap between the open and folded layouts.
+  it('glides the heading below by the height the pages leave, both ways', () => {
+    const page = loadNotebook();
+    page.clickFold();
+    assert.deepEqual(page.fades[0].glide, [['heading', 108]]);
+    page.fades[0].done();
+    page.clickFold();
+    assert.deepEqual(page.fades[1].glide, [['heading', 108]]);
   });
 });
