@@ -1,4 +1,4 @@
-// The rhyme panel's "Look up any word" box. It shows rhymes for a word that
+// The rhyme panel's search box. It shows rhymes for a word that
 // is not in the lyrics, never changes the lyrics, and gives the panel back
 // to the lyrics as soon as the writer picks a word there again.
 //
@@ -33,7 +33,7 @@ describe('rhyme word lookup', () => {
     const panel = html.slice(html.indexOf('id="rhymes-panel"'), html.indexOf('id="rhyme-results"'));
     assert.match(panel, /<form class="rhyme-lookup" id="rhyme-lookup-form" role="search">/);
     assert.match(panel, /<input id="rhyme-lookup" class="panel-field" type="search"/);
-    assert.match(panel, /aria-label="Look up any word"/);
+    assert.match(panel, /aria-label="Search for a word"/);
   });
 
   it('empties when the writer picks a lyric word or opens another page', () => {

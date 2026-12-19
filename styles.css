@@ -2474,13 +2474,17 @@ header .nav-icon circle {
 }
 
 /* The rhyme panel's search box: a pencil-grey magnifier sits inside it on
-   the left, and the text starts after it. */
+   the left, and the text starts after it. It grows with text size. */
+.rhyme-lookup {
+  --lookup-icon-size: calc(16 * var(--type-unit));
+}
+
 .rhyme-lookup-icon {
   position: absolute;
   left: var(--space-3);
   top: 50%;
-  width: var(--space-4);
-  height: var(--space-4);
+  width: var(--lookup-icon-size);
+  height: var(--lookup-icon-size);
   transform: translateY(-50%);
   fill: none;
   stroke: var(--ink-faded);
@@ -2490,7 +2494,7 @@ header .nav-icon circle {
 }
 
 .rhyme-lookup .panel-field {
-  padding-left: calc(var(--space-3) + var(--space-4) + var(--space-2));
+  padding-left: calc(var(--space-3) + var(--lookup-icon-size) + var(--space-2));
 }
 
 /* Shaped like a rhyme chip, with no category colour. */
