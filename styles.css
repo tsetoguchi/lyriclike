@@ -2197,6 +2197,12 @@ header .nav-icon circle {
   display: none;
 }
 
+/* Holds the search icon in place; the wide and phone layouts move it.
+   Before those rules, so they win. */
+.rhyme-lookup {
+  position: relative;
+}
+
 @media (min-width: 769px) {
   .rhymes-panel {
     position: relative;
@@ -2269,7 +2275,7 @@ header .nav-icon circle {
 
   /* With an added tab the tab row holds the X, so the box drops under it. */
   .rhymes-panel:has(> .panel-tabs:not([hidden])) .rhyme-lookup {
-    position: static;
+    position: relative;
     margin: var(--space-3) var(--space-5) 0;
   }
 
@@ -2465,6 +2471,26 @@ header .nav-icon circle {
 
 .panel-field:focus-visible {
   outline: none;
+}
+
+/* The rhyme panel's search box: a pencil-grey magnifier sits inside it on
+   the left, and the text starts after it. */
+.rhyme-lookup-icon {
+  position: absolute;
+  left: var(--space-3);
+  top: 50%;
+  width: var(--space-4);
+  height: var(--space-4);
+  transform: translateY(-50%);
+  fill: none;
+  stroke: var(--ink-faded);
+  stroke-width: 2;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
+.rhyme-lookup .panel-field {
+  padding-left: calc(var(--space-3) + var(--space-4) + var(--space-2));
 }
 
 /* Shaped like a rhyme chip, with no category colour. */
