@@ -20,11 +20,13 @@
     '.rhymes-close-btn',
     '.invite-btn-panel',
     '.page-meta .toggle-btn:not(.sign-in-btn-phone)',
-    // The sign-in buttons and the Invite sheet Share: plain, not glass, so they only dim.
+    // The sign-in buttons, the Invite sheet Share and the field buttons (Add, Copy): plain, not glass, so they only dim.
     '.auth-body .apple-btn',
     '.auth-body .google-btn',
     '.auth-body .toggle-btn',
     '#invite-share',
+    '#share-submit',
+    '#invite-copy',
     '#dialog-actions .toggle-btn',
     '#share-leave',
     '.account-photo-choice',

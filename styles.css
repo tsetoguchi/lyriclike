@@ -8323,6 +8323,8 @@ body.signed-in .sidebar-links {
 .auth-body .google-btn,
 .auth-body .toggle-btn,
 #invite-share,
+#share-submit,
+#invite-copy,
 #dialog-actions .toggle-btn,
 .account-photo-choice,
 #share-leave {
@@ -8353,6 +8355,8 @@ body.signed-in .sidebar-links {
 .auth-body .google-btn.is-pressing,
 .auth-body .toggle-btn.is-pressing,
 #invite-share.is-pressing,
+#share-submit.is-pressing,
+#invite-copy.is-pressing,
 #dialog-actions .toggle-btn.is-pressing,
 #share-leave.is-pressing {
   opacity: var(--press-dim);
@@ -8653,7 +8657,6 @@ body.signed-in .sidebar-links {
   .coach-card .coach-head .modal-close,
   .coach-next,
   .coach-back,
-  .field-action,
   .page-meta .sign-in-btn-phone:not([hidden]) {
     border: var(--hairline) solid var(--glass-line);
     -webkit-backdrop-filter: var(--glass-blur-text);
@@ -8664,7 +8667,6 @@ body.signed-in .sidebar-links {
   /* A place for the edge ring. The close marks keep their own corner. */
   .coach-next,
   .coach-back,
-  .field-action,
   .page-meta .sign-in-btn-phone:not([hidden]) {
     position: relative;
   }
@@ -8680,32 +8682,23 @@ body.signed-in .sidebar-links {
   .coach-card .coach-head .modal-close,
   .coach-card .coach-head .modal-close:hover,
   .coach-back,
-  .coach-back:hover,
-  .field-action:not(.is-ready),
-  #invite-copy,
-  #invite-copy:hover {
+  .coach-back:hover {
     background: var(--glass-sheen), var(--glass-tint-text);
     color: var(--glass-quiet-ink);
   }
 
   /* A field with its button inside (Share's Add, Invite's Copy) is a
-     capsule, as iOS 26's fields are, and so is its glass button, like every
-     other glass button here. The button sits the same gap from the top,
-     bottom and right edge, so the two curves run side by side. */
+     capsule, as iOS 26's fields are, and so is its button. The button is
+     plain, not glass, as every button inside a sheet is. It sits the same
+     gap from the top, bottom and right edge, so the two curves run side by
+     side. */
   .modal-field.field-with-action,
   .field-action {
     border-radius: var(--radius-pill);
   }
 
-  /* Copy is always ready, and that look's rim would set it apart from Add. */
-  #invite-copy {
-    border-color: var(--glass-line);
-  }
-
   .coach-next,
   .coach-next:hover,
-  .field-action.is-ready:not(#invite-copy),
-  .field-action.is-ready:not(#invite-copy):hover,
   .page-meta .sign-in-btn-phone:not([hidden]) {
     background: var(--glass-sheen), var(--glass-prominent);
     color: var(--on-accent);
@@ -8715,7 +8708,6 @@ body.signed-in .sidebar-links {
      ::after for their tap room. */
   .coach-next::after,
   .coach-back::after,
-  .field-action::after,
   .page-meta .sign-in-btn-phone:not([hidden])::after {
     content: "";
     position: absolute;
