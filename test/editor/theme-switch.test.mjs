@@ -72,7 +72,7 @@ function load({ viewTransitions = true, reduced = false, hidden = false } = {}) 
       setPage: next => { theme = next; log.push(`page ${next}`); },
       settleNative: () => log.push(`native ${theme}`),
     },
-    AppHaptics: { tap() {}, prepareTap() {} },
+    AppHaptics: { tap: () => log.push('haptic tap'), prepareTap: () => log.push('haptic ready') },
     matchMedia: () => ({ matches: false, addEventListener() {} }),
   };
   vm.runInNewContext(SOURCE, {
@@ -85,24 +85,25 @@ function load({ viewTransitions = true, reduced = false, hidden = false } = {}) 
     readMotionEase: token => TOKENS[token],
     isMotionReduced: () => reduced,
   });
-  return { tap: () => handlers.click(), log, classes, animations, transitions };
+  return { tap: () => handlers.click(), touch: () => handlers.pointerdown(), log, classes, animations, transitions };
 }
 
 // Lets the ready and finished handlers run.
 const settle = () => new Promise(resolve => setImmediate(resolve));
+const themeOnly = log => log.filter(entry => !entry.startsWith('haptic'));
 
 describe('theme-switch reveal', () => {
   it('changes at once in a browser without view transitions', () => {
     const { tap, log, classes } = load({ viewTransitions: false });
     tap();
-    assert.deepEqual(log, ['set light']);
+    assert.deepEqual(themeOnly(log), ['set light']);
     assert.equal(classes.has(REVEAL_CLASS), false);
   });
 
   it('changes at once while the page is hidden', () => {
     const { tap, log, transitions } = load({ hidden: true });
     tap();
-    assert.deepEqual(log, ['set light']);
+    assert.deepEqual(themeOnly(log), ['set light']);
     assert.equal(transitions.length, 0);
   });
 
@@ -110,9 +111,9 @@ describe('theme-switch reveal', () => {
     const { tap, log, classes, transitions } = load();
     tap();
     assert.equal(classes.has(REVEAL_CLASS), true);
-    assert.deepEqual(log, []);
+    assert.deepEqual(themeOnly(log), []);
     transitions[0].update();
-    assert.deepEqual(log, ['page light']);
+    assert.deepEqual(themeOnly(log), ['page light']);
   });
 
   it('grows a circle from the knob to the farthest corner on the reveal tokens', async () => {
@@ -150,7 +151,7 @@ describe('theme-switch reveal', () => {
     transitions[0].update();
     transitions[0].finished_.resolve();
     await settle();
-    assert.deepEqual(log, ['page light', 'native light']);
+    assert.deepEqual(themeOnly(log), ['page light', 'native light']);
     assert.equal(classes.has(REVEAL_CLASS), false);
   });
 
@@ -162,7 +163,7 @@ describe('theme-switch reveal', () => {
     transitions[0].finished_.resolve();
     await settle();
     assert.equal(animations.length, 0);
-    assert.deepEqual(log, ['page light', 'native light']);
+    assert.deepEqual(themeOnly(log), ['page light', 'native light']);
     assert.equal(classes.has(REVEAL_CLASS), false);
   });
 
@@ -175,10 +176,31 @@ describe('theme-switch reveal', () => {
     transitions[0].finished_.resolve();
     await settle();
     assert.equal(classes.has(REVEAL_CLASS), true, 'the second reveal is still running');
-    assert.deepEqual(log, ['page light', 'page dark']);
+    assert.deepEqual(themeOnly(log), ['page light', 'page dark']);
     transitions[1].finished_.resolve();
     await settle();
-    assert.deepEqual(log, ['page light', 'page dark', 'native dark']);
+    assert.deepEqual(themeOnly(log), ['page light', 'page dark', 'native dark']);
     assert.equal(classes.has(REVEAL_CLASS), false);
+  });
+
+  // haptics.js: a switch flipping plays one light tap, as iOS's own
+  // switches do (the 12-13 haptics audit passed it). The reveal is the
+  // switch's picture, not a second moment: it lands silent, like a fold.
+  it('plays the switch\'s one light tap, readied on touch, and lands silent', async () => {
+    const { tap, touch, log, transitions } = load();
+    touch();
+    tap();
+    assert.deepEqual(log, ['haptic ready', 'haptic tap']);
+    transitions[0].update();
+    transitions[0].ready_.resolve();
+    transitions[0].finished_.resolve();
+    await settle();
+    assert.equal(log.filter(entry => entry.startsWith('haptic')).length, 2);
+  });
+
+  it('plays the same tap where the reveal can\'t run', () => {
+    const { tap, log } = load({ viewTransitions: false });
+    tap();
+    assert.deepEqual(log, ['set light', 'haptic tap']);
   });
 });
