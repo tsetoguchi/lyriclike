@@ -34,9 +34,8 @@
   const SWAP_CLASS = 'is-theme-swapping';
 
   // What Apple draws over the page (the glass bar, the glass buttons, the
-  // clock) and the browser bar go by this one, not data-theme, so a reveal
-  // (theme-switch.js) can hold them on the old theme until it has crossed
-  // the screen.
+  // clock) and the browser bar go by this one, not data-theme, so the fade
+  // (theme-switch.js) can hold them on the old theme until it ends.
   const NATIVE_THEME_ATTRIBUTE = 'data-native-theme';
 
   function apply(theme, { holdNative = false } = {}) {
@@ -105,9 +104,9 @@
 
   // The account menu's Light mode switch (theme-switch.js) reads and sets it
   // here. Choosing saves the choice, so it no longer follows the system.
-  // A reveal sets the page with setPage while the old one is still on
+  // The fade sets the page with setPage while the old one is still on
   // screen as a picture, then brings Apple's parts along with settleNative
-  // once the new theme has covered it.
+  // once the new theme has faded in.
   window.AppTheme = {
     current,
     set(theme) {

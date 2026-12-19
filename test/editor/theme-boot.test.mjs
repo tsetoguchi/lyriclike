@@ -95,10 +95,10 @@ describe('theme-boot', () => {
     ]);
   });
 
-  // theme-switch.js's reveal: the page turns under the picture of the old
+  // theme-switch.js's fade: the page turns under the picture of the old
   // one, and Apple's parts (glass bar, glass buttons, clock) wait for the
-  // reveal to cross the screen, then all turn at once.
-  it('holds Apple\'s parts on the old theme until the reveal settles them', () => {
+  // fade to finish, then all turn at once.
+  it('holds Apple\'s parts on the old theme until the fade settles them', () => {
     const { AppTheme, log, root } = loadThemeBoot({ saved: 'dark' });
     AppTheme.setPage('light');
     assert.equal(root.getAttribute('data-theme'), 'light');
@@ -116,7 +116,7 @@ describe('theme-boot', () => {
     assert.equal(root.getAttribute('data-native-theme'), 'light');
   });
 
-  it('saves the choice a reveal makes', () => {
+  it('saves the choice a fade makes', () => {
     const { AppTheme } = loadThemeBoot({ saved: 'dark' });
     AppTheme.setPage('light');
     assert.equal(AppTheme.current(), 'light');
@@ -136,9 +136,9 @@ describe('theme swap stylesheet', () => {
     assert.match(css, /:root\.is-theme-swapping \*[^{]*\{\s*transition: none !important;\s*\}/);
   });
 
-  it('lets the reveal cover the old theme instead of blending with it', () => {
-    const rule = css.match(/:root\.is-theme-revealing::view-transition-old\(root\),\s*:root\.is-theme-revealing::view-transition-new\(root\) \{[^}]*\}/);
-    assert.ok(rule, 'no rule for the reveal');
+  it('keeps the old theme solid under the fade instead of blending both', () => {
+    const rule = css.match(/:root\.is-theme-fading::view-transition-old\(root\),\s*:root\.is-theme-fading::view-transition-new\(root\) \{[^}]*\}/);
+    assert.ok(rule, 'no rule for the fade');
     assert.match(rule[0], /animation: none;/);
     assert.match(rule[0], /mix-blend-mode: normal;/);
   });

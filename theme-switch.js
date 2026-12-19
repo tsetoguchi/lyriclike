@@ -1,62 +1,45 @@
 // The account menu's "Light mode" switch. theme-boot.js already picked the
 // theme before the first paint; this only shows it and changes it.
 //
-// A tap grows the new theme out of the switch over a picture of the old one,
-// as a plain round edge (no gradient, no blur): the light comes on from the
-// thing that was touched. Apple's parts (glass bar, glass buttons, clock)
-// change once it has crossed the screen, together. Reduce Motion gets a
-// fade instead; a browser without view transitions gets the instant change.
-// A system or sign-in change has no tap to grow from, and no one watching
-// it happen, so it stays instant (theme-boot.js).
+// A tap fades the new theme in over a still picture of the old one. Only
+// its opacity moves, which the phone's graphics chip plays on its own, so
+// it stays smooth (the circle that grew from the switch, 1.58-1.60, clipped
+// a new shape every frame and stuttered on the phone). Apple's parts (glass
+// bar, glass buttons, clock) change as it ends, together. A fade moves
+// nothing, so Reduce Motion gets it too. A browser without view
+// transitions gets the instant change, and so do system and sign-in
+// changes, with no one watching them (theme-boot.js).
 
 const button = document.getElementById('theme-toggle-btn');
-const knob = button && button.querySelector('.account-menu-switch');
-const REVEAL_CLASS = 'is-theme-revealing';
+const FADE_CLASS = 'is-theme-fading';
 const NEW_VIEW = '::view-transition-new(root)';
-let revealing = null;
+let fading = null;
 
 function showState() {
   button.setAttribute('aria-checked', String(window.AppTheme.current() === 'light'));
 }
 
-// The middle of the switch's knob, in the viewport.
-function origin() {
-  const rect = (knob || button).getBoundingClientRect();
-  return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
-}
-
-// From nothing at the knob to a circle that reaches the farthest corner.
-function circleFrames({ x, y }) {
-  const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
-  return [
-    { clipPath: `circle(0px at ${x}px ${y}px)` },
-    { clipPath: `circle(${radius}px at ${x}px ${y}px)` },
-  ];
-}
-
-function reveal(theme) {
+function fade(theme) {
   const root = document.documentElement;
   if (typeof document.startViewTransition !== 'function' || document.hidden) {
     window.AppTheme.set(theme);
     return;
   }
-  const from = origin();
-  root.classList.add(REVEAL_CLASS);
+  root.classList.add(FADE_CLASS);
   const transition = document.startViewTransition(() => window.AppTheme.setPage(theme));
-  revealing = transition;
+  fading = transition;
   transition.ready.then(() => {
-    const isFade = isMotionReduced();
-    root.animate(isFade ? [{ opacity: 0 }, { opacity: 1 }] : circleFrames(from), {
-      duration: readMotionMs(isFade ? '--duration-theme-fade' : '--duration-theme-reveal'),
-      easing: readMotionEase('--ease-theme-reveal'),
+    root.animate([{ opacity: 0 }, { opacity: 1 }], {
+      duration: readMotionMs('--duration-theme-fade'),
+      easing: readMotionEase('--ease-theme-fade'),
       pseudoElement: NEW_VIEW,
     });
   }, () => {});
-  // A second tap mid-reveal skips this one; the last one settles.
+  // A second tap mid-fade skips this one; the last one settles.
   const settle = () => {
-    if (revealing !== transition) return;
-    revealing = null;
-    root.classList.remove(REVEAL_CLASS);
+    if (fading !== transition) return;
+    fading = null;
+    root.classList.remove(FADE_CLASS);
     window.AppTheme.settleNative();
   };
   transition.finished.then(settle, settle);
@@ -64,7 +47,7 @@ function reveal(theme) {
 
 function toggle() {
   const next = window.AppTheme.current() === 'light' ? 'dark' : 'light';
-  reveal(next);
+  fade(next);
   showState();
   // The light tap the system's own switches play (haptics.js).
   window.AppHaptics.tap();
