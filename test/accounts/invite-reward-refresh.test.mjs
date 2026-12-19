@@ -16,6 +16,7 @@ function fakeElement() {
 async function loadPage(refreshLimits) {
   const listeners = {};
   const events = [];
+  const headings = [];
   const user = { page_limit: 3, invite_pages_per_friend: 2 };
   let refreshes = 0;
   Object.assign(globalThis, {
@@ -37,7 +38,7 @@ async function loadPage(refreshLimits) {
   globalThis.window = Object.assign(globalThis, {
     currentUser: user,
     trackEvent: name => events.push(name),
-    Dialog: { open() {} },
+    Dialog: { open: ({ heading }) => headings.push(heading) },
     refreshCurrentUser: async () => {
       if (refreshes < refreshLimits.length) user.page_limit = refreshLimits[refreshes];
       refreshes += 1;
@@ -52,7 +53,7 @@ async function loadPage(refreshLimits) {
   await fire('DOMContentLoaded');
   await fire('auth-checked');
   await new Promise(resolve => setImmediate(resolve));
-  return { events, fire, refreshCount: () => refreshes };
+  return { events, headings, fire, refreshCount: () => refreshes };
 }
 
 async function runTimers(t, ms) {
@@ -71,6 +72,15 @@ describe('the reward after the first save', () => {
     await saving;
     assert.equal(page.refreshCount(), 3);
     assert.ok(page.events.includes('invite_rewarded'));
+  });
+
+  it('congratulates the friend once the reward lands', async t => {
+    const page = await loadPage([3, 3, null]);
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const saving = page.fire('page-created');
+    await runTimers(t, 30_000);
+    await saving;
+    assert.equal(page.headings.filter(h => h === 'Congratulations!').length, 1);
   });
 
   it('gives up after a few tries, and the next save tries again', async t => {
@@ -97,6 +107,7 @@ describe('the reward after the first save', () => {
     }
     assert.equal(page.refreshCount(), 10);
     assert.ok(!page.events.includes('invite_rewarded'));
+    assert.ok(!page.headings.includes('Congratulations!'));
   });
 
   it('starts no second round while one is running', async t => {
