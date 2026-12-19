@@ -9097,37 +9097,47 @@ html.glass-buttons-native .coach-next[data-native-glass-drawn] {
   }
 
   /* With the rhymes open the lyrics are narrow, so the switches and the
-     places join into one bar, centred under them: one glass pill, with no
-     seam where the two meet. */
+     places join into one bar, centred under them. Two glass pills set edge
+     to edge each blur what is behind them on their own and leave a line
+     where they meet, so the bar itself is the one glass pill and the two
+     inside it are clear. Its left and right stay, so with a width that
+     fits its content the auto margins centre it under the lyrics. */
   body:has(.main.show-rhymes) .bottom-nav {
-    justify-content: center;
+    bottom: max(var(--space-2), env(safe-area-inset-bottom));
+    width: fit-content;
+    margin-inline: auto;
     gap: 0;
+    padding: var(--space-1);
+    border: var(--hairline) solid var(--glass-line);
+    border-radius: var(--radius-pill);
+    background: var(--glass-sheen), var(--glass-tint);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    box-shadow: var(--glass-depth);
   }
 
-  body:has(.main.show-rhymes) .bottom-nav > .bar-switches {
-    border-right: 0;
-    border-top-right-radius: 0;
-    border-bottom-right-radius: 0;
-  }
-
-  body:has(.main.show-rhymes) .bottom-nav > .bar-places {
-    flex-shrink: 0;
-    padding-left: 0;
-    border-left: 0;
-    border-top-left-radius: 0;
-    border-bottom-left-radius: 0;
-  }
-
-  /* Each half's drop shadow fell across the other where they meet and
-     drew a dark line down the middle, so the joined bar keeps only the
-     glass's inner light. */
   body:has(.main.show-rhymes) .bottom-nav > .bar-switches,
   body:has(.main.show-rhymes) .bottom-nav > .bar-places {
-    box-shadow: var(--glass-depth-inner);
+    flex-shrink: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
   }
 
-  /* Each pill's bright edge rings it all round, which would draw a line
-     down the middle of the joined bar. */
+  /* Apple's bar sets the page's bar to its own height; the pill is
+     only as tall as its buttons. */
+  html.glass-bar-native body:has(.main.show-rhymes) .bottom-nav:not(.has-bar-slot) {
+    min-height: 0;
+  }
+
+  body:has(.main.show-rhymes) .bottom-nav > .bar-places {
+    margin-left: var(--space-1);
+  }
+
   body:has(.main.show-rhymes) .bottom-nav > .bar-switches::after,
   body:has(.main.show-rhymes) .bottom-nav > .bar-places::after {
     display: none;

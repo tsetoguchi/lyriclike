@@ -460,8 +460,6 @@
   --glass-sheen: linear-gradient(180deg, rgb(255 255 255 / 0.04), rgb(255 255 255 / 0) 40%, rgb(255 255 255 / 0.02));
   --glass-edge: linear-gradient(135deg, rgb(255 255 255 / 0.50), rgb(255 255 255 / 0.10) 32%, rgb(255 255 255 / 0.04) 68%, rgb(255 255 255 / 0.30));
   --glass-depth: inset 0 1px 1px rgb(255 255 255 / 0.14), inset 0 -1px 2px rgb(0 0 0 / 0.22), 0 8px 24px rgb(0 0 0 / 0.38);
-  /* The depth's inner light alone, for glass pieces that join edge to edge. */
-  --glass-depth-inner: inset 0 1px 1px rgb(255 255 255 / 0.14), inset 0 -1px 2px rgb(0 0 0 / 0.22);
   /* Glass drops the hairline a button had: the edge light draws its rim.
      The versions screens come from the paid add-on, which loads live, so
      they fall back to the hairline in an app build that lacks this. */
@@ -697,7 +695,6 @@
   --glass-sheen: linear-gradient(180deg, rgb(255 255 255 / 0.45), rgb(255 255 255 / 0.08) 60%, rgb(255 255 255 / 0.18));
   --glass-edge: linear-gradient(135deg, rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.40) 35%, rgb(255 255 255 / 0.25) 65%, rgb(255 255 255 / 0.85));
   --glass-depth: inset 0 1px 1px rgb(255 255 255 / 0.7), 0 0 0 0.5px oklch(27% 0.02 255 / 0.14), 0 6px 20px oklch(30% 0.02 70 / 0.16);
-  --glass-depth-inner: inset 0 1px 1px rgb(255 255 255 / 0.7);
   --glass-on: oklch(27% 0.02 255 / 0.10);
   --glass-on-ink: var(--ink);
   --glass-off-ink: oklch(45% 0.02 255);
