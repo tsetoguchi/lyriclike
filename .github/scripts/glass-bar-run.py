@@ -5,7 +5,8 @@ Starts an iPhone simulator (the last iPhone listed for the newest iOS that has
 one), installs the screenshot build and runs it. The build carries
 glass-bar-probe.js, which posts each step to a small server here and waits for
 the answer: SHOT|<name> is answered once the screenshot is taken, LOG|<text> is
-printed, DONE ends the run. Writes a report and exits 1 if a screenshot is
+printed, ROTATE|left or ROTATE|right turns the simulated phone a quarter turn
+(through Simulator's Device menu), DONE ends the run. Writes a report and exits 1 if a screenshot is
 missing.
 
   glass-bar-run.py --app <App.app> --bundle-id <id> --shots <dir>
@@ -18,6 +19,7 @@ import queue
 import subprocess
 import sys
 import threading
+import time
 from pathlib import Path
 
 RUNNER_ADDRESS = ("127.0.0.1", 8724)
@@ -30,7 +32,12 @@ EXPECTED_SHOTS = (
     "tour-open", "tour-check",
     "account-pill", "account-pill-check", "account-page", "account-page-check",
     "account-page-light", "account-closed",
+    "sideways", "sideways-rhymes", "upright-again", "sideways-again",
 )
+# Simulator's menu items for a quarter turn, by the probe's word.
+ROTATE_ITEMS = {"left": "Rotate Left", "right": "Rotate Right"}
+# How long Simulator's window takes to open before its menu can be used.
+SIMULATOR_OPEN_SECONDS = 10
 
 
 class ProbeStep:
@@ -105,7 +112,24 @@ def start_simulator(app, bundle_id, log_path):
     simctl("install", udid, str(app))
     simctl("launch", "--terminate-running-process", f"--stdout={log_path}", f"--stderr={log_path}",
            udid, bundle_id)
+    # simctl has no way to turn the phone, so Simulator's window is opened
+    # for its Device menu. The screenshots still come from simctl.
+    subprocess.run(["open", "-a", "Simulator", "--args", "-CurrentDeviceUDID", udid], check=False)
+    time.sleep(SIMULATOR_OPEN_SECONDS)
     return udid
+
+
+def rotate(direction):
+    item = ROTATE_ITEMS.get(direction)
+    if not item:
+        return f"ROTATE: unknown direction {direction}"
+    script = ('tell application "Simulator" to activate\n'
+              'tell application "System Events" to tell process "Simulator" to '
+              f'click menu item "{item}" of menu "Device" of menu bar 1')
+    done = subprocess.run(["osascript", "-e", script], capture_output=True, text=True)
+    if done.returncode != 0:
+        return f"ROTATE {direction} FAILED: {done.stderr.strip()}"
+    return f"rotated {direction}"
 
 
 def follow_probe(udid, steps, shots_dir, log_lines):
@@ -123,6 +147,9 @@ def follow_probe(udid, steps, shots_dir, log_lines):
                 simctl("io", udid, "screenshot", str(path))
                 shots.append(step.text)
                 print(f"  shot {path.name}")
+            elif step.kind == "ROTATE":
+                log_lines.append(rotate(step.text))
+                print(f"  {log_lines[-1]}")
             elif step.kind == "LOG":
                 log_lines.append(step.text)
                 print(f"  {step.text}")
