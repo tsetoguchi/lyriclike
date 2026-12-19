@@ -6469,8 +6469,8 @@ body.signed-in .sidebar-feedback-icon {
 }
 
 /* On phones the foot rests on the bottom bar's line beside it. The bar is a
-   capsule on the home indicator's inset with no line above it, so the foot
-   drops its top line and holds the account in a capsule of the same size at
+   capsule on the home indicator's inset with no line above it, and the foot
+   holds the account in a capsule of the same size at
    the same spot: opening the notebook seems to keep the bar's capsule where
    it was and change only what's inside. Signed out, the words for feedback
    and the fine print take the room the bar's fade takes above it. The
