@@ -148,10 +148,10 @@ describe('motion token ranges', () => {
     }
   });
 
-  // Both folds (rollGroup() in app.js, rollListGroup() in notebook-list.js)
-  // slide with motion.js's slideFold. A rhyme group opens on the slow step
-  // and folds on the base step; the Notebook runs one step quicker on the
-  // same scale, so each fold closes quicker than it opens.
+  // A rhyme group (rollGroup() in app.js) slides with motion.js's slideFold,
+  // opening on the slow step and folding on the base step. The Notebook
+  // (rollListGroup() in notebook-list.js) fades with cascadeFade at the same
+  // lengths, so each fold closes one step quicker than it opens.
   const STEPS = ['--duration-fast', '--duration-base', '--duration-slow'];
   const FOLDS = {
     rhyme: { open: '--duration-fold-open', close: '--duration-fold-close' },
@@ -167,19 +167,26 @@ describe('motion token ranges', () => {
     }
   });
 
-  it('runs the Notebook fold one step quicker than a rhyme group', () => {
-    assert.equal(stepOf(FOLDS.notebook.open), stepOf(FOLDS.rhyme.open) - 1);
-    assert.equal(stepOf(FOLDS.notebook.close), stepOf(FOLDS.rhyme.close) - 1);
+  it('runs the Notebook fold at a rhyme group\'s lengths', () => {
+    assert.equal(stepOf(FOLDS.notebook.open), stepOf(FOLDS.rhyme.open));
+    assert.equal(stepOf(FOLDS.notebook.close), stepOf(FOLDS.rhyme.close));
   });
 
-  it('slides both folds on the fold curve and the fold lengths', () => {
+  it('slides a rhyme group on the fold curve and lengths', () => {
     const motion = readFileSync(new URL('motion.js', ROOT), 'utf8');
     assert.match(motion, /readMotionEase\('--ease-fold'\)/);
-    assert.match(motion, /isList \? '--duration-list-fold-' : '--duration-fold-'/);
-    for (const path of ['app.js', 'notebook-list.js']) {
-      assert.match(readFileSync(new URL(path, ROOT), 'utf8'), /slideFold\(\{/, `${path} folds with slideFold`);
-    }
-    assert.match(readFileSync(new URL('notebook-list.js', ROOT), 'utf8'), /isList: true/);
+    assert.match(motion, /isOpening \? '--duration-fold-open' : '--duration-fold-close'/);
+    assert.match(readFileSync(new URL('app.js', ROOT), 'utf8'), /slideFold\(\{/);
+  });
+
+  // notebook-fold-fade.test.mjs checks that the whole wave fits the length.
+  it('fades the Notebook within its fold lengths', () => {
+    const motion = readFileSync(new URL('motion.js', ROOT), 'utf8');
+    assert.match(motion, /isOpening \? '--duration-list-fold-open' : '--duration-list-fold-close'/);
+    assert.match(motion, /readMotionMs\('--stagger-list-fold'\)/);
+    assert.match(readFileSync(new URL('notebook-list.js', ROOT), 'utf8'), /cascadeFade\(\{/);
+    const step = readMotionMs('--stagger-list-fold');
+    assert.ok(step > 0 && step < readMotionMs('--duration-list-fold-close'), `stagger is ${step}ms`);
   });
 
   it('turns each chevron at its own fold\'s pace', () => {
