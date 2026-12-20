@@ -7877,8 +7877,9 @@ body.signed-in .sidebar-links {
 
 /* On touch devices a selection gesture that outlives the element it started
    in gets re-homed onto whatever text is still on screen — usually the header.
-   Only the editor and definition text are meant to be selectable there; a
-   mouse keeps full run of the page. */
+   Only the editor, definition text and text fields are meant to be selectable
+   there; a mouse keeps full run of the page. A field left at none still takes
+   typing, but iOS won't place the cursor or select a word in it. */
 @media (hover: none) and (pointer: coarse) {
   body {
     -webkit-user-select: none;
@@ -7887,7 +7888,9 @@ body.signed-in .sidebar-links {
   }
 
   #lyrics,
-  .def-popup {
+  .def-popup,
+  input,
+  textarea {
     -webkit-user-select: text;
     user-select: text;
     -webkit-touch-callout: default;

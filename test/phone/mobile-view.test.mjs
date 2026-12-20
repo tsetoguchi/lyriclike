@@ -62,6 +62,19 @@ describe('mobile-view.js', () => {
     }
   });
 
+  it('lets a finger move the cursor and select words in text fields', () => {
+    // The page turns selection off on touch screens. A field that inherits
+    // that can be typed in, but iOS won't place the cursor or select a word
+    // in it, so renaming a page meant clearing the whole name.
+    const styles = read('styles.css');
+    const block = styles.slice(styles.indexOf('@media (hover: none) and (pointer: coarse) {'));
+    const giveBack = block.match(/([^{}]+)\{\s*-webkit-user-select: text;/);
+    assert.ok(giveBack, 'the touch block gives selection back to something');
+    for (const sel of ['input', 'textarea']) {
+      assert.ok(giveBack[1].split(',').map(s => s.trim()).includes(sel), `${sel} gets selection back`);
+    }
+  });
+
   it('opens the rhymes beside the lyrics on a phone on its side', () => {
     const styles = read('styles.css');
     const at = styles.indexOf('@media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {');

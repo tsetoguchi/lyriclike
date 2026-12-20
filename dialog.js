@@ -16,6 +16,10 @@
   // The overlay's fade out in styles.css, waited out before it is hidden.
   const CLOSE_FADE_TOKEN = '--duration-base';
   const OPEN_CLASS = 'open';
+  // The touch screens styles.css asks about. On iPhone a tap inside
+  // highlighted text only shows or hides the copy menu, so a name that
+  // opened all highlighted could only be cleared, never edited.
+  const TOUCH_MEDIA = '(hover: none) and (pointer: coarse)';
 
   const overlay = document.getElementById('dialog-overlay');
   const input = document.getElementById('dialog-input');
@@ -113,10 +117,19 @@
 
     // Focus once the panel is on its way in, so iOS raises the keyboard for it.
     setTimeout(() => {
-      if (field) { input.focus(); input.select(); } else if (!confirm.hidden) { confirm.focus(); } else { focusPanel(); }
+      if (field) { input.focus(); placeCursor(); } else if (!confirm.hidden) { confirm.focus(); } else { focusPanel(); }
     }, FOCUS_DELAY_MS);
 
     return new Promise(resolve => { resolveDialog = resolve; });
+  }
+
+  // A mouse gets the whole field selected, ready to type over. A finger
+  // gets the cursor at the end, free to tap it anywhere in the text.
+  function placeCursor() {
+    const isTouch = window.matchMedia && window.matchMedia(TOUCH_MEDIA).matches;
+    if (!isTouch) { input.select(); return; }
+    const end = input.value.length;
+    input.setSelectionRange(end, end);
   }
 
   // Only a field that has to match can hold the button shut.

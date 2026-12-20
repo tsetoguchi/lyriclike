@@ -28,10 +28,11 @@ class FakeElement {
   setAttribute(name, value) { this.attributes.set(name, value); }
   removeAttribute(name) { this.attributes.delete(name); }
   focus() {}
-  select() {}
+  select() { this.selected = [0, this.value.length]; }
+  setSelectionRange(start, end) { this.selected = [start, end]; }
 }
 
-function loadDialog() {
+function loadDialog({ touch = false } = {}) {
   const elements = new Map();
   const document = {
     getElementById: id => {
@@ -39,7 +40,12 @@ function loadDialog() {
       return elements.get(id);
     },
   };
-  const context = { document, setTimeout: () => 0, clearTimeout() {} };
+  const context = {
+    document,
+    setTimeout: run => { run(); return 0; },
+    clearTimeout() {},
+    matchMedia: query => ({ matches: touch && query === '(hover: none) and (pointer: coarse)' }),
+  };
   context.window = context;
   vm.runInNewContext(SOURCE, Object.assign(context, motionGlobals));
   return { Dialog: context.Dialog, input: elements.get('dialog-input'),
@@ -80,5 +86,25 @@ describe('a field that has to be typed back', () => {
     assert.equal(input.attributes.get('autocapitalize'), 'off');
     Dialog.open({ heading: 'Rename', confirmLabel: 'Save', field: { label: 'Title', value: '' } });
     assert.equal(input.attributes.has('autocapitalize'), false);
+  });
+});
+
+// On iPhone a tap inside highlighted text only shows or hides the copy menu,
+// so a name that opens all highlighted can't take the cursor anywhere.
+describe('a name to change', () => {
+  const rename = Dialog => Dialog.open({
+    heading: 'Rename', confirmLabel: 'Rename', field: { label: 'Title', value: 'Midnight Train' },
+  });
+
+  it('opens with the cursor at the end on a touch screen', () => {
+    const { Dialog, input } = loadDialog({ touch: true });
+    rename(Dialog);
+    assert.deepEqual(input.selected, [14, 14]);
+  });
+
+  it('opens all selected with a mouse, ready to type over', () => {
+    const { Dialog, input } = loadDialog();
+    rename(Dialog);
+    assert.deepEqual(input.selected, [0, 14]);
   });
 });
