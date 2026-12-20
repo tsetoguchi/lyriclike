@@ -1451,7 +1451,9 @@ function drawGutterRows(gutter, parts) {
   else inner.insertAdjacentHTML('beforeend', html);
 }
 
-const lineMeasureEl = document.getElementById('line-measure');
+// Spaces at the end of a line hang past the edge and take no room, so a
+// line's rhyme letter goes after the last character that shows.
+const TRAILING_SPACES = /[ \t]+$/;
 
 let cachedLineHeights = null;
 let cachedLineHeightsText = null;
@@ -1459,10 +1461,49 @@ let cachedLineHeightsWidth = null;
 let cachedLineEnds = null;
 let cachedLines = null;
 
+// The marks are measured off the words on screen, not off a copy of them. A
+// copy wraps the same only while it is built and styled exactly the same, and
+// it kept drifting: a marker that was a place to wrap, a marker after hanging
+// spaces, and in Firefox the wash layer behind each word, which moves where a
+// link may wrap. Each miss put a line a row out and slid every mark below it.
+function highlightTextLeft() {
+  return highlightEl.getBoundingClientRect().left +
+    parseFloat(getComputedStyle(highlightEl).paddingLeft);
+}
+
+// How many rows a drawn line takes: from its first row to its last.
+function drawnLineRows(lineEl, pitch) {
+  const rects = lineEl.getClientRects();
+  if (rects.length === 0) return 1;
+  return Math.round((rects[rects.length - 1].top - rects[0].top) / pitch) + 1;
+}
+
+// Where a drawn line's last character that shows ends, from the text's left
+// edge, so its rhyme letter can sit right after it.
+function drawnLineEnd(lineEl, line, textLeft) {
+  const shownLength = line.replace(TRAILING_SPACES, '').length;
+  if (shownLength === 0) return 0;
+  const walker = document.createTreeWalker(lineEl, NodeFilter.SHOW_TEXT);
+  let seen = 0;
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    if (seen + node.data.length >= shownLength) return charRight(node, shownLength - seen - 1) - textLeft;
+    seen += node.data.length;
+  }
+  return 0;
+}
+
+function charRight(node, index) {
+  const range = document.createRange();
+  range.setStart(node, index);
+  range.setEnd(node, index + 1);
+  const rects = range.getClientRects();
+  return rects.length > 0 ? rects[rects.length - 1].right : 0;
+}
+
 // Typing inside one line rarely changes how many rows it wraps to. Then only
-// that line is measured, for where its last row ends, and every height is
-// kept as the last full measure left it, so nothing drifts. A line that
-// wraps to a new row, or any other edit, is measured in full.
+// that line's end is measured again, and every height is kept as the last
+// full measure left it. A line that wraps to a new row, or any other edit,
+// is measured in full.
 function remeasureOneLine(lines, textKey, width) {
   if (!cachedLineHeights || !cachedLines || cachedLineHeightsWidth !== width) return false;
   if (cachedLines.length !== lines.length) return false;
@@ -1473,17 +1514,11 @@ function remeasureOneLine(lines, textKey, width) {
     changed = i;
   }
   if (changed === -1) return false;
-  lineMeasureEl.innerHTML = '<span data-ln>\u200b</span>' + (escapeHtml(lines[changed]) || '\u200b') +
-    '<span data-end>\u200b</span>\n<span data-ln>\u200b</span>';
-  const [start, next] = lineMeasureEl.querySelectorAll('span[data-ln]');
-  const end = lineMeasureEl.querySelector('span[data-end]');
-  const pitch = parseFloat(getComputedStyle(lineMeasureEl).lineHeight);
-  const rows = (height) => Math.round(height / pitch);
-  const isSameRows = pitch > 0 && rows(next.offsetTop - start.offsetTop) === rows(cachedLineHeights[changed]);
-  const endLeft = end.offsetLeft - start.offsetLeft;
-  lineMeasureEl.innerHTML = '';
-  if (!isSameRows) return false;
-  cachedLineEnds[changed] = endLeft;
+  const lineEl = highlightEl.children[changed];
+  const pitch = parseFloat(getComputedStyle(highlightEl).lineHeight);
+  if (!lineEl || !(pitch > 0)) return false;
+  if (drawnLineRows(lineEl, pitch) * pitch !== cachedLineHeights[changed]) return false;
+  cachedLineEnds[changed] = drawnLineEnd(lineEl, lines[changed], highlightTextLeft());
   cachedLines[changed] = lines[changed];
   cachedLineHeightsText = textKey;
   return true;
@@ -1496,30 +1531,19 @@ function measureLineHeights(lines) {
   if (cachedLineHeights && cachedLineHeightsText === textKey && cachedLineHeightsWidth === currentWidth) {
     return cachedLineHeights;
   }
-  lineMeasureEl.style.width = currentWidth + 'px';
+  // The words have to be drawn for the text being measured.
+  renderHighlight();
   if (remeasureOneLine(lines, textKey, currentWidth)) return cachedLineHeights;
-  // Render all lines at once with span markers to avoid rounding drift. A
-  // trailing marker closes the last line: measuring it against scrollHeight
-  // instead reports a short final row, because scrollHeight stops at the
-  // text rather than at the end of its line box.
-  let html = '';
-  for (let i = 0; i < lines.length; i++) {
-    html += '<span data-ln="' + i + '">\u200b</span>';
-    html += (escapeHtml(lines[i]) || '\u200b') + '<span data-end>\u200b</span>\n';
-  }
-  html += '<span data-ln="end">\u200b</span>';
-  lineMeasureEl.innerHTML = html;
-  const markers = lineMeasureEl.querySelectorAll('span[data-ln]');
+  const pitch = parseFloat(getComputedStyle(highlightEl).lineHeight);
+  const textLeft = highlightTextLeft();
   const heights = [];
-  for (let j = 0; j < markers.length - 1; j++) {
-    heights.push(markers[j + 1].offsetTop - markers[j].offsetTop);
+  const ends = [];
+  for (let i = 0; i < lines.length; i++) {
+    const lineEl = highlightEl.children[i];
+    heights.push(lineEl ? drawnLineRows(lineEl, pitch) * pitch : pitch);
+    ends.push(lineEl ? drawnLineEnd(lineEl, lines[i], textLeft) : 0);
   }
-  // How far each line's last row runs from the text's left edge, so its
-  // rhyme letter can sit at the line's end instead of the column's.
-  const lineStart = markers[0].offsetLeft;
-  cachedLineEnds = Array.from(lineMeasureEl.querySelectorAll('span[data-end]'),
-    (end) => end.offsetLeft - lineStart);
-  lineMeasureEl.innerHTML = '';
+  cachedLineEnds = ends;
   cachedLineHeights = heights;
   cachedLineHeightsText = textKey;
   cachedLineHeightsWidth = currentWidth;
