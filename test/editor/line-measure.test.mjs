@@ -1,5 +1,6 @@
-// The margins measure each line in a hidden copy. That copy must wrap every
-// line exactly as the words on screen do, or the marks below slide a row.
+// The margins measure each line off the words drawn on screen. A hidden copy
+// of the words wrapped some lines differently (a link in Firefox, a line
+// ending in spaces), and every mark below such a line sat a row low.
 //
 //   node --test "test/editor/*.test.mjs"
 
@@ -7,29 +8,41 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 
-const APP = readFileSync(new URL('../../app.js', import.meta.url), 'utf8');
+const read = (file) => readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8');
+const APP = read('app.js');
+const HTML = read('index.html');
+const CSS = read('styles.css');
 
-describe('the hidden line measure', () => {
-  it('opens each line with a word joiner, which is no place to wrap', () => {
-    assert.match(APP, /const LINE_START_MARK = '\\u2060';/);
+const fn = (name) => {
+  const start = APP.indexOf(`function ${name}(`);
+  assert.notEqual(start, -1, `${name} exists`);
+  return APP.slice(start, APP.indexOf('\n}\n', start));
+};
+
+describe('measuring the lines for the margins', () => {
+  it('has no hidden copy of the words left', () => {
+    assert.doesNotMatch(HTML, /id="line-measure"/);
+    assert.doesNotMatch(CSS, /#line-measure/);
+    assert.doesNotMatch(APP, /line-measure|lineMeasureEl/);
   });
 
-  it('never opens a line with a zero-width space', () => {
-    // A link too long for one row wrapped after it, so that line measured a
-    // row too tall and every rhyme letter under it sat a row low.
-    assert.doesNotMatch(APP, /<span data-ln[^>]*>\\u200b/);
+  it('draws the words before measuring them', () => {
+    const body = fn('measureLineHeights');
+    assert.ok(body.indexOf('renderHighlight();') !== -1);
+    assert.ok(body.indexOf('renderHighlight();') < body.indexOf('drawnLineRows('));
   });
 
-  it('closes each line before its trailing spaces', () => {
-    // On screen the spaces hang past the edge. A marker after them wrapped
-    // onto a row of its own, and the marks under that line sat a row low.
-    const body = APP.slice(APP.indexOf('function lineMeasureBody('));
-    assert.match(body, /const shown = line\.replace\(TRAILING_SPACES, ''\);/);
-    assert.match(body, /escapeHtml\(shown\) \+ LINE_END_MARKER \+ escapeHtml\(line\.slice\(shown\.length\)\)/);
+  it('counts each line\'s rows from the line drawn on screen', () => {
+    assert.match(fn('measureLineHeights'), /highlightEl\.children\[i\]/);
+    assert.match(fn('drawnLineRows'), /lineEl\.getClientRects\(\)/);
   });
 
-  it('builds every measured line the same way', () => {
-    assert.equal(APP.match(/lineMeasureBody\(lines\[/g).length, 2);
-    assert.doesNotMatch(APP, /escapeHtml\(lines\[\w+\]\) \|\| '\\u200b'/);
+  it('puts the letter after the last character that shows, not after hanging spaces', () => {
+    assert.match(fn('drawnLineEnd'), /line\.replace\(TRAILING_SPACES, ''\)/);
+    assert.match(APP, /const TRAILING_SPACES = \/\[ \\t\]\+\$\/;/);
+  });
+
+  it('remeasures a one-line edit off the same drawn line', () => {
+    assert.match(fn('remeasureOneLine'), /highlightEl\.children\[changed\]/);
   });
 });

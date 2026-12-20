@@ -47,9 +47,9 @@
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
 /* iOS inflates text in block containers but leaves form controls alone, which
-   would render the hidden line-measuring div at a different size than the
-   textarea it is measuring — the syllable and rhyme gutters then drift out of
-   step with the lines they annotate. Opt out so both size identically. */
+   would draw the words layer at a different size than the textarea under it —
+   the caret and the margins' marks then drift out of step with the words.
+   Opt out so both size identically. */
 html {
   /* The default text size. The type scale (tokens.css) counts from it. */
   font-size: 17px;
@@ -1726,18 +1726,6 @@ header .nav-icon circle {
   /* Its own stacking context, so a word's wash can sit behind its letters
      without dropping behind the card. */
   isolation: isolate;
-}
-
-#line-measure {
-  position: absolute;
-  visibility: hidden;
-  pointer-events: none;
-  white-space: pre-wrap;
-  word-wrap: break-word;
-  font-family: var(--font-editor);
-  font-size: var(--editor-font-size);
-  line-height: var(--line-pitch);
-  padding: 0 var(--editor-pad);
 }
 
 /* The picked word, only where it was clicked. */
