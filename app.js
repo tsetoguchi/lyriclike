@@ -1452,6 +1452,12 @@ function drawGutterRows(gutter, parts) {
 }
 
 const lineMeasureEl = document.getElementById('line-measure');
+// What each line's start marker holds: something with a line box, so its
+// offsetTop is the row's top. A word joiner, not a zero-width space: a
+// zero-width space is a place to wrap, so a line opening with a word too long
+// for one row (a link) wrapped after the marker, measured one row too many,
+// and every mark below it slid down a row.
+const LINE_START_MARK = '\u2060';
 
 let cachedLineHeights = null;
 let cachedLineHeightsText = null;
@@ -1473,8 +1479,8 @@ function remeasureOneLine(lines, textKey, width) {
     changed = i;
   }
   if (changed === -1) return false;
-  lineMeasureEl.innerHTML = '<span data-ln>\u200b</span>' + (escapeHtml(lines[changed]) || '\u200b') +
-    '<span data-end>\u200b</span>\n<span data-ln>\u200b</span>';
+  lineMeasureEl.innerHTML = '<span data-ln>' + LINE_START_MARK + '</span>' + (escapeHtml(lines[changed]) || '\u200b') +
+    '<span data-end>\u200b</span>\n<span data-ln>' + LINE_START_MARK + '</span>';
   const [start, next] = lineMeasureEl.querySelectorAll('span[data-ln]');
   const end = lineMeasureEl.querySelector('span[data-end]');
   const pitch = parseFloat(getComputedStyle(lineMeasureEl).lineHeight);
@@ -1504,10 +1510,10 @@ function measureLineHeights(lines) {
   // text rather than at the end of its line box.
   let html = '';
   for (let i = 0; i < lines.length; i++) {
-    html += '<span data-ln="' + i + '">\u200b</span>';
+    html += '<span data-ln="' + i + '">' + LINE_START_MARK + '</span>';
     html += (escapeHtml(lines[i]) || '\u200b') + '<span data-end>\u200b</span>\n';
   }
-  html += '<span data-ln="end">\u200b</span>';
+  html += '<span data-ln="end">' + LINE_START_MARK + '</span>';
   lineMeasureEl.innerHTML = html;
   const markers = lineMeasureEl.querySelectorAll('span[data-ln]');
   const heights = [];
