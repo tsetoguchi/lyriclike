@@ -30,6 +30,7 @@ EXPECTED_SHOTS = (
     "tour-open", "tour-check",
     "account-pill", "account-pill-check", "account-page", "account-page-check",
     "account-page-light", "account-closed",
+    "sideways", "sideways-rhymes", "upright-again", "sideways-again",
 )
 
 

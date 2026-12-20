@@ -157,6 +157,9 @@ function makePage() {
       for (const [t, handler] of listeners.document) if (t === type) handler({ type, target });
     },
     documentListeners: () => listeners.document,
+    fireWindow: (type) => {
+      for (const [t, handler] of listeners.window) if (t === type) handler({ type });
+    },
     isWatching: () => observers.some((o) => o.on) || listeners.document.length > 0 || listeners.window.length > 0,
     // Runs the waiting frame, then lets the native calls settle.
     flush: async () => {
@@ -682,5 +685,24 @@ describe('starting the glass bar', () => {
 
   it('there is no Settings switch for it any more', () => {
     assert.doesNotMatch(read('index.html'), /glass-bar-toggle-btn|Apple glass bar/);
+  });
+});
+
+describe('a turn of the phone', () => {
+  // During a turn the browser's resize comes while the app still has its old
+  // height, so the look finds the bar's spot empty. app.js refits the app a
+  // moment later and says so; without a second look then, the bar stayed gone.
+  it('looks again when the app is refitted, and brings the bar back', async () => {
+    const { page, glassBar } = await started();
+    await page.flush();
+    assert.equal(glassBar.names().at(-1), 'show');
+    page.setCover(() => page.outsider);
+    page.fireWindow('resize');
+    await page.flush();
+    assert.equal(glassBar.names().at(-1), 'hide');
+    page.setCover(() => page.editorLine);
+    page.fireWindow('app-fitted');
+    await page.flush();
+    assert.equal(glassBar.names().at(-1), 'show');
   });
 });

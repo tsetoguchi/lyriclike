@@ -9025,8 +9025,19 @@ html.glass-buttons-native .coach-next[data-native-glass-drawn] {
 @media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
   .main {
     flex-direction: row;
+  }
+
+  /* The notch and corners are kept clear inside the panels, not around
+     them: Apple's glass bar (glass-bar.js) shows only when what lies under
+     its whole width is the lyrics, and a margin around them read as
+     something in the way. */
+  .lyrics-panel {
     padding-left: env(safe-area-inset-left);
     padding-right: env(safe-area-inset-right);
+  }
+
+  .main.show-rhymes .lyrics-panel {
+    padding-right: 0;
   }
 
   .main.show-rhymes .lyrics-panel {
@@ -9039,9 +9050,11 @@ html.glass-buttons-native .coach-next[data-native-glass-drawn] {
      not the whole screen's. */
   .main.show-rhymes .rhymes-panel {
     position: relative;
+    box-sizing: border-box;
     flex: 0 0 auto;
-    width: var(--rhymes-panel-width) !important;
+    width: calc(var(--rhymes-panel-width) + env(safe-area-inset-right)) !important;
     max-width: 60%;
+    padding-right: env(safe-area-inset-right);
   }
 
   /* The grip: a wide strip a finger can catch, with a short pill in it
@@ -9073,5 +9086,60 @@ html.glass-buttons-native .coach-next[data-native-glass-drawn] {
 
   body:has(.main.show-rhymes) .bottom-nav {
     right: calc(env(safe-area-inset-right) + var(--rhymes-panel-width) + var(--space-5));
+  }
+
+  /* Apple's bar spans the whole screen, so with the rhymes open beside the
+     lyrics it would run under them too, and glass-bar.js takes it down.
+     The page's own glass pills show under the lyrics instead. */
+  html.glass-bar-native body:has(.main.show-rhymes) .bottom-nav:not(.has-bar-slot) > .bar-switches,
+  html.glass-bar-native body:has(.main.show-rhymes) .bottom-nav:not(.has-bar-slot) > .bar-places {
+    visibility: visible;
+  }
+
+  /* With the rhymes open the lyrics are narrow, so the switches and the
+     places join into one bar, centred under them. Two glass pills set edge
+     to edge each blur what is behind them on their own and leave a line
+     where they meet, so the bar itself is the one glass pill and the two
+     inside it are clear. Its left and right stay, so with a width that
+     fits its content the auto margins centre it under the lyrics. */
+  body:has(.main.show-rhymes) .bottom-nav {
+    bottom: max(var(--space-2), env(safe-area-inset-bottom));
+    width: fit-content;
+    margin-inline: auto;
+    gap: 0;
+    padding: var(--space-1);
+    border: var(--hairline) solid var(--glass-line);
+    border-radius: var(--radius-pill);
+    background: var(--glass-sheen), var(--glass-tint);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    box-shadow: var(--glass-depth);
+  }
+
+  body:has(.main.show-rhymes) .bottom-nav > .bar-switches,
+  body:has(.main.show-rhymes) .bottom-nav > .bar-places {
+    flex-shrink: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+  }
+
+  /* Apple's bar sets the page's bar to its own height; the pill is
+     only as tall as its buttons. */
+  html.glass-bar-native body:has(.main.show-rhymes) .bottom-nav:not(.has-bar-slot) {
+    min-height: 0;
+  }
+
+  body:has(.main.show-rhymes) .bottom-nav > .bar-places {
+    margin-left: var(--space-1);
+  }
+
+  body:has(.main.show-rhymes) .bottom-nav > .bar-switches::after,
+  body:has(.main.show-rhymes) .bottom-nav > .bar-places::after {
+    display: none;
   }
 }

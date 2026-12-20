@@ -46,6 +46,11 @@
   // enough for the plan still to line up with the rest of the ripple.
   const POP_EVENT = 'quiet-pop';
   const POP_SETTLE_EVENT = 'quiet-pop-settle';
+  // app.js sends it when it changes the app's height. During a turn the
+  // browser's resize comes while the app still has its old height, so the
+  // look finds the bar's spot empty and the bar goes; without a second look
+  // once the app is refitted it stayed gone, sideways above all.
+  const APP_FITTED_EVENT = 'app-fitted';
 
   function hasAny(classes, names) {
     return names.some((name) => classes.contains(name));
@@ -251,6 +256,7 @@
       document.addEventListener(POP_EVENT, onPop);
       document.addEventListener(POP_SETTLE_EVENT, onPopSettle);
       window.addEventListener('resize', schedule);
+      window.addEventListener(APP_FITTED_EVENT, schedule);
     }
 
     function unwatch() {
@@ -260,6 +266,7 @@
       document.removeEventListener(POP_EVENT, onPop);
       document.removeEventListener(POP_SETTLE_EVENT, onPopSettle);
       window.removeEventListener('resize', schedule);
+      window.removeEventListener(APP_FITTED_EVENT, schedule);
       if (frame) window.cancelAnimationFrame(frame);
       frame = 0;
     }

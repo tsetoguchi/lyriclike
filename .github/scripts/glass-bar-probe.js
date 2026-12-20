@@ -113,7 +113,58 @@
     if (document.body.classList.contains('sidebar-open')) byId('notebook-btn').click();
   }
 
+  // Every show and hide the page asks of Apple's bar, in order, so the log
+  // says whether the page wanted the bar, not only what the picture shows.
+  const barCalls = [];
+  function watchBarCalls() {
+    const bar = window.NativeShell && window.NativeShell.glassBar;
+    if (!bar) return;
+    for (const name of ['show', 'hide']) {
+      const call = bar[name].bind(bar);
+      bar[name] = (...args) => {
+        barCalls.push(`${name}@${window.innerWidth}x${window.innerHeight}`);
+        return call(...args);
+      };
+    }
+  }
+
+  function barState() {
+    const app = byId('app-content');
+    return `size=${window.innerWidth}x${window.innerHeight} app=${app ? Math.round(app.getBoundingClientRect().height) : '-'}`
+      + ` calls=${barCalls.join(',') || '-'}`;
+  }
+
+  // The app turns itself (probe-rotate.swift, this build only): the
+  // runner's simulator has no window to turn.
+  async function turn(direction) {
+    const handler = window.webkit && window.webkit.messageHandlers
+      && window.webkit.messageHandlers.probeRotate;
+    if (!handler) await post('LOG|TURN FAILED: no probeRotate handler');
+    else handler.postMessage(direction === 'left' ? 'landscape' : 'portrait');
+    await wait(REVEAL_MS);
+    await post(`LOG|turned ${direction}: ${barState()}`);
+  }
+
+  // A phone on its side keeps the phone layout with Apple's bar, and the
+  // rhymes open beside the lyrics. Then upright and sideways again: a turn
+  // used to leave the bar hidden.
+  async function sideways() {
+    await turn('left');
+    await shot('sideways');
+    byId('rhymes-chip').click();
+    await wait(REVEAL_MS);
+    await shot('sideways-rhymes');
+    byId('rhymes-close-btn').click();
+    await wait(STEP_MS);
+    await turn('right');
+    await shot('upright-again');
+    await turn('left');
+    await shot('sideways-again');
+    await post(`LOG|sideways done: ${barState()}`);
+  }
+
   async function run() {
+    watchBarCalls();
     await wait(SETTLE_MS);
     await post(`LOG|start: glassBar=${Boolean(window.NativeShell && window.NativeShell.glassBar)} ${state()}`);
     if (document.documentElement.classList.contains('is-hub')) {
@@ -225,6 +276,10 @@
     await shot('account-closed');
     closeSidebar();
     await wait(STEP_MS);
+
+    write([...LINES, 'Maybe you can show me how to love, maybe'].join('\n'));
+    await wait(STEP_MS);
+    await sideways();
     await post('DONE');
   }
 
