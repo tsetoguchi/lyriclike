@@ -160,6 +160,17 @@
     await shot('upright-again');
     await turn('left');
     await shot('sideways-again');
+    // Sideways the sidebar fills the screen in two columns, and the tour
+    // started from it puts it away first.
+    byId('notebook-btn').click();
+    await wait(REVEAL_MS);
+    await shot('sideways-sidebar');
+    byId('tutorial-btn').click();
+    await wait(REVEAL_MS);
+    await post(`LOG|tour from sidebar: sidebar open=${document.body.classList.contains('sidebar-open')}`);
+    await shot('sideways-tour');
+    byId('coach-skip').click();
+    await wait(STEP_MS);
     await post(`LOG|sideways done: ${barState()}`);
   }
 

@@ -64,11 +64,23 @@ describe('mobile-view.js', () => {
 
   it('opens the rhymes beside the lyrics on a phone on its side', () => {
     const styles = read('styles.css');
-    const at = styles.lastIndexOf('@media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {');
+    const at = styles.indexOf('@media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {');
     assert.ok(at >= 0, 'the sideways block is in styles.css');
     const block = styles.slice(at);
     assert.match(block, /\.main\.show-rhymes \.lyrics-panel \{[^}]*display: flex/);
     assert.match(block, /\.main\.show-rhymes \.resize-handle \{[^}]*touch-action: none/);
+  });
+
+  it('fills a sideways screen with the sidebar, in two columns', () => {
+    const styles = read('styles.css');
+    const block = styles.slice(styles.indexOf('@media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {'));
+    assert.match(block, /#sidebar \{[^}]*width: 100vw;[^}]*display: grid;/);
+    // The pages run the whole height of the right column.
+    assert.match(block, /grid-template-areas:\s*"top label"\s*"nav list"/);
+    assert.match(block, /#lyrics-list-items \{ grid-area: list; \}/);
+    // The tour puts the sidebar away before it starts, so a sidebar that
+    // covers the page never hides what the tour points at.
+    assert.match(read('storage.js'), /function handleTutorialClick\(\) \{\s*Sidebar\.close\(\);/);
   });
 
   it('lets a finger drag the panel edge, and refits the app after a turn', () => {
