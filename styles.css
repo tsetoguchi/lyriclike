@@ -386,9 +386,10 @@ header .nav-icon circle {
   --sheet-scheme: 0px;
   --sheet-width: calc(var(--sheet-syllables) + var(--sheet-text)
     + var(--editor-pad) * 2 + var(--sheet-scheme));
-  transition:
-    --sheet-syllables var(--duration-base) var(--ease-enter),
-    --sheet-scheme var(--duration-base) var(--ease-enter);
+  /* The syllable margin opens at once and its parts slide on the compositor
+     (openSyllableGutter in app.js): easing its width re-wrapped a long lyric
+     on every frame. */
+  transition: --sheet-scheme var(--duration-base) var(--ease-enter);
   position: relative;
   flex: 1;
   display: flex;
@@ -7058,15 +7059,12 @@ body.signed-in .sidebar-links {
     transition: opacity var(--duration-fast) var(--ease-standard);
   }
 
-  /* Keeps the desk's syllable ease: a bare opacity transition here replaced
-     it, and the text jumped. The rhyme margin opens at once instead: here it
-     moves nothing sideways, so easing it only re-wrapped a line mid-way. */
+  /* The rhyme margin opens at once here: it moves nothing sideways, so easing
+     it only re-wrapped a line mid-way. */
   .lyrics-panel {
     flex: 1;
     min-height: 0;
-    transition:
-      opacity var(--duration-fast) var(--ease-standard),
-      --sheet-syllables var(--duration-base) var(--ease-enter);
+    transition: opacity var(--duration-fast) var(--ease-standard);
   }
 
   /* Phones keep only the title here, so a page can be named where it is
