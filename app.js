@@ -33,7 +33,7 @@ const INDEX_BATCH_WORDS = 250;
 const RHYME_DATA_ERROR_MESSAGE = 'Failed to load dictionary';
 const RHYME_SORT_STORAGE_KEY = 'rhymeSort';
 const DEFAULT_RHYME_SORT = 'closest';
-// The margin widths the lyrics sheet eases; see --sheet-syllables in styles.css.
+// The margin widths the lyrics sheet eases; see --sheet-scheme in styles.css.
 const SHEET_WIDTH_PROPERTY_PREFIX = '--sheet-';
 const RANDOM_RHYME_SORT = 'random';
 const RANDOM_SORT_LABEL = 'Random';
@@ -1818,13 +1818,51 @@ function openGutter(gutterElement, isVisible) {
   updateGutters();
 }
 
+// What moves sideways when the syllable margin opens or closes, each with the
+// element whose left edge says how far it went.
+const SYLLABLE_SLIDE_PARTS = [
+  { move: '.lyrics-area', measure: '.lyrics-wrapper' },
+  { move: '.panel-header', measure: '.panel-header' },
+  { move: '.page-meta', measure: '.page-meta' },
+  { move: '.page-notice', measure: '.page-notice' },
+  { move: '.lyric-bar', measure: '.lyric-bar' },
+];
+let syllableSlides = [];
+
+// Easing the margin's width re-wrapped the whole lyric and measured and drew
+// every mark again on each frame: on a long page a phone managed a few frames
+// a second. The margin opens at once instead, so the page is wrapped and
+// measured once, and the parts slide from where they were to where they now
+// are on the compositor, which keeps the screen's full rate.
+function openSyllableGutter(isVisible) {
+  const parts = SYLLABLE_SLIDE_PARTS
+    .map(({ move, measure }) => ({ move: document.querySelector(move), measure: document.querySelector(measure) }))
+    .filter(({ move, measure }) => move && measure);
+  // Taken mid-slide too, so a quick second tap carries on from where they are.
+  const before = parts.map(({ measure }) => measure.getBoundingClientRect().left);
+  for (const slide of syllableSlides) slide.cancel();
+  syllableSlides = [];
+  openGutter(gutterEl, isVisible);
+  const after = parts.map(({ measure }) => measure.getBoundingClientRect().left);
+  if (isMotionReduced()) return;
+  const timing = { duration: readMotionMs('--duration-base'), easing: readMotionEase('--ease-enter') };
+  parts.forEach(({ move }, index) => {
+    const distance = before[index] - after[index];
+    if (Math.abs(distance) < 0.5) return;
+    syllableSlides.push(move.animate([{ transform: `translateX(${distance}px)` }, { transform: 'none' }], timing));
+  });
+  // On the desk the lyrics hold still and the margin opens beside them, so
+  // its counts fade in rather than appear.
+  if (isVisible) syllableSlides.push(gutterEl.animate([{ opacity: 0 }, { opacity: 1 }], timing));
+}
+
 function toggleSyllables() {
   syllablesVisible = !syllablesVisible;
   sessionStorage.setItem('syllablesVisible', syllablesVisible ? '1' : '0');
   setToggleState(toggleBtn, syllablesVisible);
   tapSwitch();
   trackEvent('overlay_toggled', { overlay: 'syllables', is_on: syllablesVisible });
-  openGutter(gutterEl, syllablesVisible);
+  openSyllableGutter(syllablesVisible);
   redrawPreview();
 }
 
