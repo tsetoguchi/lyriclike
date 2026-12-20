@@ -9143,3 +9143,48 @@ html.glass-buttons-native .coach-next[data-native-glass-drawn] {
     display: none;
   }
 }
+
+/* A sideways phone is too short for the sidebar's one column: the menu and
+   the account took the height and left the pages a line. So it fills the
+   screen in two columns, the menu on the left and the pages the whole
+   height on the right. The close button keeps the top right corner. */
+@media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+  #sidebar {
+    width: 100vw;
+    max-width: none;
+    padding-right: env(safe-area-inset-right);
+    display: grid;
+    grid-template-columns: var(--sidebar-width-phone) minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto auto auto;
+    grid-template-areas:
+      "top label"
+      "nav list"
+      ". list"
+      "slot list"
+      "count list"
+      "foot list";
+    column-gap: var(--space-5);
+  }
+
+  .sidebar-top { grid-area: top; }
+  .sidebar-nav { grid-area: nav; }
+  .sidebar-label { grid-area: label; }
+  #lyrics-list-items { grid-area: list; }
+  #sidebar-slot { grid-area: slot; }
+  #page-count { grid-area: count; }
+  .sidebar-foot { grid-area: foot; }
+
+  #sidebar-close-btn {
+    position: absolute;
+    top: env(safe-area-inset-top);
+    right: calc(env(safe-area-inset-right) + var(--space-2));
+  }
+
+  /* Level with the wordmark, clear of the close button. */
+  .sidebar-label {
+    align-self: center;
+    padding-top: calc(var(--space-2) + env(safe-area-inset-top));
+    padding-bottom: var(--space-2);
+    padding-right: calc(var(--tap-target) + var(--space-4));
+  }
+}
