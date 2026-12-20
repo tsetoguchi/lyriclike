@@ -19,4 +19,17 @@ describe('the hidden line measure', () => {
     // row too tall and every rhyme letter under it sat a row low.
     assert.doesNotMatch(APP, /<span data-ln[^>]*>\\u200b/);
   });
+
+  it('closes each line before its trailing spaces', () => {
+    // On screen the spaces hang past the edge. A marker after them wrapped
+    // onto a row of its own, and the marks under that line sat a row low.
+    const body = APP.slice(APP.indexOf('function lineMeasureBody('));
+    assert.match(body, /const shown = line\.replace\(TRAILING_SPACES, ''\);/);
+    assert.match(body, /escapeHtml\(shown\) \+ LINE_END_MARKER \+ escapeHtml\(line\.slice\(shown\.length\)\)/);
+  });
+
+  it('builds every measured line the same way', () => {
+    assert.equal(APP.match(/lineMeasureBody\(lines\[/g).length, 2);
+    assert.doesNotMatch(APP, /escapeHtml\(lines\[\w+\]\) \|\| '\\u200b'/);
+  });
 });

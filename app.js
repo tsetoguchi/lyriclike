@@ -1458,6 +1458,21 @@ const lineMeasureEl = document.getElementById('line-measure');
 // for one row (a link) wrapped after the marker, measured one row too many,
 // and every mark below it slid down a row.
 const LINE_START_MARK = '\u2060';
+const LINE_END_MARKER = '<span data-end>\u200b</span>';
+// An empty line still needs a row to measure.
+const EMPTY_LINE_FILL = '\u200b';
+const TRAILING_SPACES = /[ \t]+$/;
+
+// One line's text with its end marker after the last character that shows.
+// Spaces at the end of a row hang past the edge on screen and take no row,
+// but a marker written after them is real text and wraps onto a row of its
+// own: a line ending in many spaces measured a row too tall. Kept after the
+// marker, the spaces hang here too, and the letter sits by the last word.
+function lineMeasureBody(line) {
+  if (line === '') return EMPTY_LINE_FILL + LINE_END_MARKER;
+  const shown = line.replace(TRAILING_SPACES, '');
+  return escapeHtml(shown) + LINE_END_MARKER + escapeHtml(line.slice(shown.length));
+}
 
 let cachedLineHeights = null;
 let cachedLineHeightsText = null;
@@ -1479,8 +1494,8 @@ function remeasureOneLine(lines, textKey, width) {
     changed = i;
   }
   if (changed === -1) return false;
-  lineMeasureEl.innerHTML = '<span data-ln>' + LINE_START_MARK + '</span>' + (escapeHtml(lines[changed]) || '\u200b') +
-    '<span data-end>\u200b</span>\n<span data-ln>' + LINE_START_MARK + '</span>';
+  lineMeasureEl.innerHTML = '<span data-ln>' + LINE_START_MARK + '</span>' + lineMeasureBody(lines[changed]) +
+    '\n<span data-ln>' + LINE_START_MARK + '</span>';
   const [start, next] = lineMeasureEl.querySelectorAll('span[data-ln]');
   const end = lineMeasureEl.querySelector('span[data-end]');
   const pitch = parseFloat(getComputedStyle(lineMeasureEl).lineHeight);
@@ -1511,7 +1526,7 @@ function measureLineHeights(lines) {
   let html = '';
   for (let i = 0; i < lines.length; i++) {
     html += '<span data-ln="' + i + '">' + LINE_START_MARK + '</span>';
-    html += (escapeHtml(lines[i]) || '\u200b') + '<span data-end>\u200b</span>\n';
+    html += lineMeasureBody(lines[i]) + '\n';
   }
   html += '<span data-ln="end">' + LINE_START_MARK + '</span>';
   lineMeasureEl.innerHTML = html;
