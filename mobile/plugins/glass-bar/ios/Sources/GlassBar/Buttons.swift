@@ -204,6 +204,28 @@ private func fontWeight(_ css: CGFloat) -> UIFont.Weight {
     }
 }
 
+// A press on a button of a group's glass (the corner pill). Apple's glass
+// only answers a finger on itself, and here the finger lands on the plain
+// button over it, so the press is played here, the same as the page's own
+// pill (tokens.css, press states): the button grows as a bar button does,
+// the glass swells under it, and a soft light shows behind the icon. Down
+// is Spring(duration: 0.15, bounce: 0); letting go is the reshape spring,
+// Spring(duration: 0.26, bounce: 0.29). Reduce Motion keeps the light only.
+private let PRESS_GROW_ITEM: CGFloat = 1.06 // --glass-grow-item
+private let PRESS_GROW_BAR: CGFloat = 1.03 // --glass-grow-bar
+private let PRESS_DOWN = (duration: 0.15, bounce: CGFloat(0))
+private let PRESS_UP = (duration: 0.26, bounce: CGFloat(0.29))
+// --duration-glass-press lights it, --duration-base fades it off.
+private let LIGHT_ON: TimeInterval = 0.18
+private let LIGHT_OFF: TimeInterval = 0.2
+// --glass-press-light: white by night; by day a faint shade of the ink, as
+// white would read as the button going off.
+private let PRESS_LIGHT = UIColor {
+    $0.userInterfaceStyle == .dark
+        ? UIColor(white: 1, alpha: 0.15)
+        : UIColor(red: 37 / 255, green: 42 / 255, blue: 52 / 255, alpha: 0.06)
+}
+
 // Apple's copies of the page's floating buttons, over the whole page. A copy
 // is only ever faded out, never hidden or taken away, while the page still
 // has its button: a held chip hides its page copy as the rhymes rise, and
@@ -267,9 +289,36 @@ final class GlassButtonLayer {
         // A pick in its menu clicks the page's own choice, by the choice's id.
         button.onPick = { [weak self] choice in self?.onTap?(choice) }
         button.onHold = { [weak self] phase in self?.onHold?(id, phase) }
+        button.onPress = { [weak self, weak button] pressed in
+            guard let self, let button else { return }
+            self.press(button, pressed)
+        }
         container.addSubview(button)
         buttons[id] = button
         return button
+    }
+
+    // A finger went down on, or up from, a button on a group's glass: the
+    // glass and every button on it move together, as one pill.
+    private func press(_ button: GlassButton, _ pressed: Bool) {
+        button.showLight(pressed)
+        guard let plate = buttons.values.first(where: { $0.isPlate && $0.place.contains(button.center) }) else { return }
+        let members = buttons.values.filter { $0.isPlain && plate.place.contains($0.center) }
+        let still = UIAccessibility.isReduceMotionEnabled
+        let anyPressed = members.contains { $0.isHighlighted }
+        let bar = anyPressed && !still ? PRESS_GROW_BAR : 1
+        let spring = pressed ? PRESS_DOWN : PRESS_UP
+        UIView.animate(springDuration: spring.duration, bounce: spring.bounce, initialSpringVelocity: 0, delay: 0,
+                       options: [.allowUserInteraction, .beginFromCurrentState]) {
+            plate.transform = CGAffineTransform(scaleX: bar, y: bar)
+            for member in members {
+                // Carried out from the glass's middle as the glass swells.
+                let dx = (member.center.x - plate.center.x) * (bar - 1)
+                let dy = (member.center.y - plate.center.y) * (bar - 1)
+                let grow = bar * (member.isHighlighted && !still ? PRESS_GROW_ITEM : 1)
+                member.transform = CGAffineTransform(translationX: dx, y: dy).scaledBy(x: grow, y: grow)
+            }
+        }
     }
 }
 
@@ -279,7 +328,10 @@ final class GlassButton: UIButton {
     var onTap: (() -> Void)?
     var onHold: ((String) -> Void)?
     var onPick: ((String) -> Void)?
+    // A finger on or off a button of a group's glass (see press in the layer).
+    var onPress: ((Bool) -> Void)?
     private var lookKey = ""
+    private let pressLight = UIView()
     private var lastSpec: GlassButtonSpec?
     private var lastImage: UIImage?
     private var mover: UIViewPropertyAnimator?
@@ -299,6 +351,10 @@ final class GlassButton: UIButton {
         solidWords.isAccessibilityElement = false
         solidWords.alpha = 0
         addSubview(solidWords)
+        pressLight.isUserInteractionEnabled = false
+        pressLight.backgroundColor = PRESS_LIGHT
+        pressLight.alpha = 0
+        insertSubview(pressLight, at: 0)
         // A button that opens a menu only opens it; the page hears the pick.
         addAction(UIAction { [weak self] _ in
             guard let self, self.menu == nil else { return }
@@ -343,8 +399,34 @@ final class GlassButton: UIButton {
         }
     }
 
+    var isPlate: Bool { lastSpec?.plate ?? false }
+    var isPlain: Bool { lastSpec?.plain ?? false }
+
+    // Where the page put it, as the page gave it: a press's grow left out.
+    var place: CGRect {
+        CGRect(x: center.x - bounds.width / 2, y: center.y - bounds.height / 2,
+               width: bounds.width, height: bounds.height)
+    }
+
+    override var isHighlighted: Bool {
+        didSet {
+            guard isHighlighted != oldValue, isPlain else { return }
+            onPress?(isHighlighted)
+        }
+    }
+
+    func showLight(_ on: Bool) {
+        UIView.animate(withDuration: on ? LIGHT_ON : LIGHT_OFF, delay: 0,
+                       options: [.allowUserInteraction, .beginFromCurrentState]) {
+            self.pressLight.alpha = on ? 1 : 0
+        }
+    }
+
     override func layoutSubviews() {
         super.layoutSubviews()
+        pressLight.frame = bounds
+        pressLight.layer.cornerRadius = min(bounds.width, bounds.height) / 2
+        sendSubviewToBack(pressLight)
         guard solidWords.alpha > 0, let words = titleLabel else { return }
         bringSubviewToFront(solidWords)
         solidWords.frame = convert(words.bounds, from: words)
@@ -421,16 +503,22 @@ final class GlassButton: UIButton {
                 duration: move.duration,
                 controlPoint1: CGPoint(x: curve[0], y: curve[1]),
                 controlPoint2: CGPoint(x: curve[2], y: curve[3])) { [weak self] in
-                    self?.frame = spec.frame
+                    self?.setPlace(spec.frame)
                 }
             animator.isUserInteractionEnabled = true
             animator.startAnimation()
             mover = animator
-        } else if frame != spec.frame {
+        } else if place != spec.frame {
             mover?.stopAnimation(true)
             mover = nil
-            frame = spec.frame
+            setPlace(spec.frame)
         }
+    }
+
+    // By size and middle, not frame: frame is wrong while a press grows it.
+    private func setPlace(_ rect: CGRect) {
+        bounds.size = rect.size
+        center = CGPoint(x: rect.midX, y: rect.midY)
     }
 
     private func fadeTo(_ alpha: CGFloat, over seconds: TimeInterval) {
