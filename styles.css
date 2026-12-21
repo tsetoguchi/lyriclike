@@ -1636,7 +1636,8 @@ header .nav-icon circle {
      measured height is the whole point of these rows; never shrink it. */
   flex-shrink: 0;
   font-family: var(--font-editor);
-  font-size: var(--text-callout);
+  /* The syllable counts' size: two gutters side by side read as one margin. */
+  font-size: var(--text-subhead);
   line-height: var(--line-pitch);
   font-weight: var(--weight-bold);
   display: flex;
@@ -2569,7 +2570,7 @@ header .nav-icon circle {
 .preview-letter {
   align-self: end;
   overflow: hidden;
-  font-size: var(--text-callout);
+  font-size: var(--text-subhead);
   font-weight: var(--weight-bold);
   color: var(--ink-faded);
   user-select: none;

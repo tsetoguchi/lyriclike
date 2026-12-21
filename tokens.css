@@ -439,7 +439,8 @@
   --bar-chip: #2c3441;
   --bar-chip-hover: #232a35;
   --bar-ink-off: #8b96a6;
-  --bar-ink-on: #eef1f6;
+  /* The page's own ink: a brighter white beside it read as a second white. */
+  --bar-ink-on: var(--ink);
   /* Liquid glass: the phone's floating buttons (the bottom bar's two pills,
      the rhymes chip, Invite, Share, History, the rhymes screen's X and the
      versions screens' buttons) are clear glass, as in iOS 26, so the words
@@ -494,8 +495,9 @@
      show behind the glass, the way Apple's bars soften what scrolls under. */
   --bar-fade-mid: color-mix(in srgb, var(--paper) 40%, transparent);
   --bar-fade-end: color-mix(in srgb, var(--paper) 55%, transparent);
-  /* A step under --text-subhead: the bar's words sit quieter than the lyrics. */
-  --bar-text: calc(14 * var(--type-unit));
+  /* The phone bar's size, on the type scale: the bar's words sit quieter
+     than the lyrics. */
+  --bar-text: calc(13 * var(--type-unit));
   --panel-radius: 24px;
   --field-radius: 14px;
   --field-action-radius: 10px;

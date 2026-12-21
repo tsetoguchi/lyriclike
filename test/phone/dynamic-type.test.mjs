@@ -20,7 +20,7 @@ const STEPS = {
   'text-body': 17,
   'text-title-3': 20,
   'text-title-2': 22,
-  'bar-text': 14,
+  'bar-text': 13,
   'text-panel-title': 18,
 };
 
