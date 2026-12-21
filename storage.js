@@ -1238,6 +1238,15 @@ for (const id of ['tutorial-btn', 'rail-tutorial-btn']) {
   document.getElementById(id).addEventListener('click', handleTutorialClick);
 }
 document.getElementById('rail-new-btn').addEventListener('click', handleCreateClick);
+
+// One count per sidebar button (and its rail twin), so the order can follow
+// what people tap. The event name says which button; there is no other data.
+document.addEventListener('click', (event) => {
+  const tapped = event.target instanceof Element ? event.target.closest('[data-sidebar-tap]') : null;
+  if (tapped && typeof window.trackEvent === 'function') {
+    window.trackEvent(tapped.dataset.sidebarTap);
+  }
+});
 window.openNotebook = openNotebook;
 
 // A pad holding nothing but the sample, or nothing at all, on a page the
