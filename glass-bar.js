@@ -21,6 +21,8 @@
   const SWITCH_BUTTON_IDS = SWITCHES.map((id) => BUTTON_IDS[id]);
   // On <html> while the native bar stands in; styles.css hides the pills.
   const NATIVE_CLASS = 'glass-bar-native';
+  // switch-look.js puts it on <html> while on switches are amber.
+  const AMBER_CLASS = 'amber-switches';
   const HEIGHT_PROPERTY = '--glass-bar-height';
   const NAV_ID = 'bottom-nav';
   const PILL_IDS = ['bar-switches', 'bar-places'];
@@ -140,6 +142,12 @@
       return Boolean(tour) && !tour.hidden;
     }
 
+    // An on switch's look (switch-look.js): amber, or Apple's gray. Apple
+    // takes it with the bar's first show, as its tint can't change later.
+    function isAmberLook() {
+      return html.classList.contains(AMBER_CLASS);
+    }
+
     function currentState() {
       const nav = document.getElementById(NAV_ID);
       const main = document.querySelector(MAIN_SELECTOR);
@@ -162,7 +170,7 @@
       const last = lastSent;
       if (last && sameState(last, state)) return;
       lastSent = state;
-      const nativeState = { on: state.on, dark: state.dark };
+      const nativeState = { on: state.on, dark: state.dark, amber: isAmberLook() };
       if (!state.visible) {
         popPlaying = false;
         if (!last || last.visible) queue(() => glassBar.hide(), { isHide: true });
@@ -210,7 +218,7 @@
       pendingPop = null;
       if (!running || !popPlaying || !lastSent || !lastSent.visible) return;
       popPlaying = false;
-      const state = { on: lastSent.on, dark: lastSent.dark, settle: true };
+      const state = { on: lastSent.on, dark: lastSent.dark, amber: isAmberLook(), settle: true };
       queue(() => glassBar.update(state));
     }
 

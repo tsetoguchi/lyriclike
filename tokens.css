@@ -468,10 +468,11 @@
   /* The one main action on a screen (Restore) is amber glass, as iOS tints
      its main button, with dark words on it. */
   --glass-prominent: rgb(233 180 95 / 0.88);
-  /* A bar switch that is on: a lighter pill inside the glass and an amber
-     icon, as Apple Music marks its picked tab. The dots fill in too. */
+  /* A bar switch that is on: a lighter pill inside the glass with the icon
+     in ink, one color as Apple keeps its bars. The dots fill in too. With
+     the amber look on (switch-look.js) the icon is amber instead. */
   --glass-on: rgb(255 255 255 / 0.12);
-  --glass-on-ink: var(--accent);
+  --glass-on-ink: var(--ink);
   --bar-switch-on-fill: var(--glass-on);
   --bar-switch-on-ink: var(--glass-on-ink);
   --glass-off-ink: #b3bdca;
@@ -618,6 +619,12 @@
    The rhyme colors keep their hues and are deepened until each reads as a
    letter on the paper. Colors are OKLCH so each step is an
    even step to the eye. tools/theme-contrast.mjs checks every pair. */
+/* The amber look for on switches (switch-look.js), dark theme only: by day
+   the on icon stays ink, as amber icons fall under 3:1 on light glass. */
+:root.amber-switches:not([data-theme="light"]) {
+  --glass-on-ink: var(--accent);
+}
+
 :root[data-theme="light"] {
   color-scheme: light;
 

@@ -41,6 +41,9 @@ struct GlassButtonSpec {
     let fade: TimeInterval
     let move: Move?
     let prominent: Bool
+    // A switch that is on without the amber look (switch-look.js): gray
+    // glass, words in their own ink.
+    let selected: Bool
     let parts: [Part]
     let imageKey: String?
     let imageTrails: Bool
@@ -59,12 +62,20 @@ struct GlassButtonSpec {
     // A button on a group's glass: drawn plain, as a bar's buttons are.
     let plain: Bool
 
+    // Tinted glass: amber for Log in and an amber on switch, gray for an on
+    // switch without the amber look, none for plain glass.
+    var tint: UIColor? {
+        if prominent { return AMBER }
+        if selected { return GRAY_ON }
+        return nil
+    }
+
     // What changes the button's look, not its place or clearness.
     var lookKey: String {
         let words = parts.map { "\($0.text)|\($0.color)|\($0.weight.rawValue)|\($0.size)" }.joined(separator: "/")
         let choices = menu.map { items in items.map { "\($0.id)|\($0.title)|\($0.checked)" }.joined(separator: "/") } ?? "-"
         let face = avatar.map { "\($0.url)|\($0.letter)|\($0.size)|\(String(describing: $0.fill))|\(String(describing: $0.line))|\($0.ink)" } ?? "-"
-        return "\(prominent)|\(words)|\(imageKey ?? "")|\(imageTrails)|\(gap)|\(leading)|\(trailing)|\(choices)|\(face)|\(leads)|\(plate)|\(plain)"
+        return "\(prominent)|\(selected)|\(words)|\(imageKey ?? "")|\(imageTrails)|\(gap)|\(leading)|\(trailing)|\(choices)|\(face)|\(leads)|\(plate)|\(plain)"
     }
 
     init?(json: JSObject) {
@@ -81,6 +92,7 @@ struct GlassButtonSpec {
             move = nil
         }
         prominent = (json["prominent"] as? Bool) ?? false
+        selected = (json["selected"] as? Bool) ?? false
         parts = ((json["parts"] as? JSArray) ?? []).compactMap { value in
             guard let part = value as? JSObject, let text = part["text"] as? String else { return nil }
             return Part(
@@ -322,8 +334,8 @@ final class GlassButton: UIButton {
             lookKey = key
             configuration = makeConfiguration(spec, image: picture)
             contentHorizontalAlignment = spec.leads ? .leading : .center
-            tintColor = spec.prominent ? AMBER : nil
-            solidWords.attributedText = spec.prominent && !spec.parts.isEmpty
+            tintColor = spec.tint
+            solidWords.attributedText = spec.tint != nil && !spec.parts.isEmpty
                 ? NSAttributedString(title(spec, clear: false)) : nil
             solidWords.alpha = solidWords.attributedText == nil ? 0 : 1
             setNeedsLayout()
@@ -346,7 +358,7 @@ final class GlassButton: UIButton {
     }
 
     private func makeConfiguration(_ spec: GlassButtonSpec, image: UIImage?) -> UIButton.Configuration {
-        var config: UIButton.Configuration = spec.plain ? .plain() : spec.prominent ? .prominentGlass() : .glass()
+        var config: UIButton.Configuration = spec.plain ? .plain() : spec.tint != nil ? .prominentGlass() : .glass()
         config.cornerStyle = .capsule
         config.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: spec.leading, bottom: 0, trailing: spec.trailing)
         config.image = image
@@ -361,11 +373,11 @@ final class GlassButton: UIButton {
         }
         // Amber glass shows its tint as given in both themes (measured in the
         // simulator), unlike a selected bar item, so it takes the brand amber.
-        if spec.prominent {
-            config.baseBackgroundColor = AMBER
+        if let tint = spec.tint {
+            config.baseBackgroundColor = tint
         }
         if !spec.parts.isEmpty {
-            config.attributedTitle = title(spec, clear: spec.prominent)
+            config.attributedTitle = title(spec, clear: spec.tint != nil)
         }
         return config
     }
