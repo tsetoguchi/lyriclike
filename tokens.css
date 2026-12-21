@@ -364,6 +364,7 @@
   --text-body: calc(17 * var(--type-unit));
   --text-title-3: calc(20 * var(--type-unit));
   --text-title-2: calc(22 * var(--type-unit));
+  --text-title-1: calc(28 * var(--type-unit));
 
   /* Corner radii: four steps, plus a pill for count badges. */
   --radius-sm: 4px;
