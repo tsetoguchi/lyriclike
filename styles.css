@@ -3889,6 +3889,23 @@ body:not(.signed-in) .invite-btn {
   mix-blend-mode: normal;
 }
 
+/* The tapped switch is its own layer while the page fades, shown live
+   only. Left in the page, the still picture of the old page held a knob
+   too, caught wherever its slide was when the picture was taken, and the
+   new page faded in a second knob over it: two knobs that jittered. */
+:root.is-theme-fading .account-menu-switch {
+  view-transition-name: theme-switch;
+}
+
+:root.is-theme-fading::view-transition-old(theme-switch) {
+  display: none;
+}
+
+:root.is-theme-fading::view-transition-group(theme-switch),
+:root.is-theme-fading::view-transition-new(theme-switch) {
+  animation: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .account-menu-switch,
   .account-menu-switch::after {
