@@ -91,6 +91,9 @@ describe('mobile-view.js', () => {
     // The pages run the whole height of the right column.
     assert.match(block, /grid-template-areas:\s*"top label"\s*"nav list"/);
     assert.match(block, /#lyrics-list-items \{ grid-area: list; \}/);
+    // The tour puts the sidebar away before it starts, so a sidebar that
+    // covers the page never hides what the tour points at.
+    assert.match(read('storage.js'), /function handleTutorialClick\(\) \{\s*Sidebar\.close\(\);/);
   });
 
   it('lets a finger drag the panel edge, and refits the app after a turn', () => {
