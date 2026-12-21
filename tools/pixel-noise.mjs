@@ -9,11 +9,14 @@
 //
 // --pick <word> clicks that word in the lyrics first, and on a phone opens
 // its rhymes, so the rhymes list is what gets measured.
+// --lines <n> makes the song n lines long (real pages: median 17, 75th
+// percentile 40). The squint test runs every time.
 // --parts hides each part that draws something, one at a time, and ranks
 // the parts by how many edge pixels go with them. --maps <dir> saves a
-// picture of each screen with its hard edges marked in red.
+// picture of each screen with its hard edges marked in red, and the screen
+// itself.
 //
-//   node tools/pixel-noise.mjs [--root .] [--engine chromium|firefox|webkit] [--json out.json] [--detail] [--exe path] [--parts] [--maps dir] [--pick word]
+//   node tools/pixel-noise.mjs [--root .] [--engine chromium|firefox|webkit] [--json out.json] [--detail] [--exe path] [--parts] [--maps dir] [--pick word] [--lines n]
 //
 // --root serves the site's own files from that folder (serve-from-root.mjs).
 // Needs playwright-core; point PLAYWRIGHT_CORE at the package folder if it
@@ -40,7 +43,7 @@ async function loadPlaywright() {
 }
 
 const NOW = Date.now();
-const BODY = [
+const SAMPLE = [
   '[Verse 1]',
   'I left the porch light on for you',
   'A habit that I never knew',
@@ -51,7 +54,33 @@ const BODY = [
   'So come back slow, come back late',
   'I kept the gate, I kept the gate',
   '',
-].join('\n');
+];
+// More song, for --lines: real pages run longer than the sample (median 17
+// lines, 75th percentile 40, pages edited in the 90 days to 2026-12-21).
+const MORE = [
+  '[Verse 2]',
+  'The radio still finds your song',
+  'It plays it right and plays it wrong',
+  'I wash two cups, I set one down',
+  'The quiet is the loudest sound',
+  '',
+  '[Chorus]',
+  'So come back slow, come back late',
+  'I kept the gate, I kept the gate',
+  '',
+  '[Bridge]',
+  'Maybe the road is long tonight',
+  'Maybe you missed the turn',
+  'I will leave on every light',
+  'Until the bulbs all burn',
+  '',
+];
+const lineCount = Number(option('--lines', 0));
+const BODY = (() => {
+  const lines = [...SAMPLE];
+  while (lines.length < lineCount) lines.push(...MORE);
+  return (lineCount ? lines.slice(0, lineCount) : lines).join('\n');
+})();
 const PAGE = {
   id: 'p1', title: 'Porch Light', body: BODY,
   revision: 1, updated_at: NOW, created_at: NOW, share_count: 0, owner_name: 'Tester', role: 'owner', live: false,
@@ -77,6 +106,7 @@ function inventory() {
   const sets = {
     textColor: new Map(), fill: new Map(), border: new Map(), shadow: new Map(),
     radius: new Map(), fontSize: new Map(), fontWeight: new Map(), blur: new Map(), opacity: new Map(),
+    textLeft: new Map(), iconSize: new Map(), stroke: new Map(), space: new Map(),
   };
   let icons = 0, boxes = 0, borderedBoxes = 0, shadowedBoxes = 0, filledBoxes = 0;
   const add = (set, key, where) => {
@@ -131,6 +161,29 @@ function inventory() {
     const where = nameOf(el);
     boxes++;
     if (el.tagName === 'svg' || el.tagName === 'IMG') icons++;
+    if (el.tagName === 'svg') {
+      const r = el.getBoundingClientRect();
+      add('iconSize', `${Math.round(r.width)}x${Math.round(r.height)}`, where);
+      const line = el.querySelector('path, line, circle, rect, polyline, polygon');
+      const sw = line && getComputedStyle(line).stroke !== 'none' ? getComputedStyle(line).strokeWidth : null;
+      if (sw) add('stroke', sw, where);
+    }
+    // Where text starts on the left: each one is a line the eye tries to
+    // line up. Words flowing in a line (display inline) are content, not
+    // layout, so only blocks count.
+    if (ownText(el) && !cs.display.startsWith('inline') && !clear(cs.color) && !el.matches('.visually-hidden')) {
+      const node = [...el.childNodes].find(n => n.nodeType === 3 && n.textContent.trim());
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      const first = range.getClientRects()[0];
+      if (first && first.width > 0) add('textLeft', String(Math.round(first.left)), where);
+    }
+    if (el.tagName !== 'svg' && !el.closest('svg')) {
+      for (const prop of ['paddingTop', 'paddingLeft', 'rowGap', 'columnGap']) {
+        const v = parseFloat(cs[prop]);
+        if (v > 0 && (prop.endsWith('Gap') ? /flex|grid/.test(cs.display) : true)) add('space', `${Math.round(v)}px`, where);
+      }
+    }
     // Words drawn see-through (the typing layer under the highlight) or
     // hidden for screen readers show nothing.
     if ((ownText(el) || el.matches('input, textarea, [contenteditable="true"]')) && !clear(cs.color) && !el.matches('.visually-hidden')) {
@@ -269,6 +322,63 @@ function markParts() {
   return out;
 }
 
+// The squint test: blur the screen 8px, the way a squint does, and see which
+// region still pulls the eye. Each region is the box around what it draws
+// (words, icons, fills); its pull is the sum of every blurred pixel's step
+// from the paper, in thousands: size times strength, the way a blob reads
+// when squinting. (A mean ranked a small bold title over a whole verse.)
+// The lyrics should win.
+const REGIONS = {
+  lyrics: '#lyrics-highlight', sidebar: '#sidebar', rhymes: '#rhymes-panel', bar: '#lyric-bar',
+  'page top': '#page-head', 'corner pill': '#corner-pill', 'bottom nav': '#bottom-nav', 'rhymes chip': '#rhymes-chip',
+};
+function regionBoxes(regions) {
+  const vw = innerWidth, vh = innerHeight;
+  const clear = c => !c || c === 'transparent' || /rgba\([^)]*,\s*0\)$/.test(c) || /\/\s*0\)$/.test(c);
+  const out = {};
+  for (const [name, sel] of Object.entries(regions)) {
+    const root = document.querySelector(sel);
+    if (!root || !root.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const el of [root, ...root.querySelectorAll('*')]) {
+      const r = el.getBoundingClientRect();
+      if (r.width < 1 || r.height < 1 || r.right <= 0 || r.bottom <= 0 || r.left >= vw || r.top >= vh) continue;
+      if (!el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+      const cs = getComputedStyle(el);
+      const text = [...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()) && !clear(cs.color);
+      if (!(text || el.tagName === 'svg' || !clear(cs.backgroundColor))) continue;
+      if (el === root && !text) continue;
+      x0 = Math.min(x0, r.left); y0 = Math.min(y0, r.top); x1 = Math.max(x1, r.right); y1 = Math.max(y1, r.bottom);
+    }
+    if (x1 > x0) out[name] = { x: Math.max(0, x0), y: Math.max(0, y0), w: Math.min(vw, x1) - Math.max(0, x0), h: Math.min(vh, y1) - Math.max(0, y0) };
+  }
+  return out;
+}
+async function squint({ png, boxes }) {
+  const img = new Image();
+  img.src = `data:image/png;base64,${png}`;
+  await img.decode();
+  const c = document.createElement('canvas');
+  c.width = img.width; c.height = img.height;
+  const g = c.getContext('2d');
+  g.filter = 'blur(8px)';
+  g.drawImage(img, 0, 0);
+  const { data, width } = g.getImageData(0, 0, c.width, c.height);
+  const lum = i => 0.2126 * data[i * 4] + 0.7152 * data[i * 4 + 1] + 0.0722 * data[i * 4 + 2];
+  const counts = new Map();
+  for (let i = 0; i < data.length / 4; i += 7) { const v = Math.round(lum(i)); counts.set(v, (counts.get(v) || 0) + 1); }
+  const paper = [...counts].sort((a, b) => b[1] - a[1])[0][0];
+  const out = {};
+  for (const [name, b] of Object.entries(boxes)) {
+    let sum = 0, n = 0;
+    for (let y = Math.round(b.y); y < Math.round(b.y + b.h); y++) {
+      for (let x = Math.round(b.x); x < Math.round(b.x + b.w); x++) { sum += Math.abs(lum(y * width + x) - paper); n++; }
+    }
+    out[name] = sum / 1000;
+  }
+  return out;
+}
+
 async function screenEdges(page, blank, extra = {}) {
   const png = (await page.screenshot()).toString('base64');
   return blank.evaluate(edgeShare, { png, box: null, scale: 1, ...extra });
@@ -370,20 +480,32 @@ for (const combo of COMBOS) {
   const blank = await context.newPage();
   await blank.goto('about:blank');
   const edges = await blank.evaluate(edgeShare, { png, box: inv.lyricsBox, scale: 1 });
-  results[combo.name] = { ...inv, edges };
+  const boxes = await page.evaluate(regionBoxes, REGIONS);
+  results[combo.name] = { ...inv, edges, squint: await blank.evaluate(squint, { png, boxes }) };
   if (mapDir) {
     const map = await blank.evaluate(edgeShare, { png, box: null, scale: 1, map: true });
     writeFileSync(`${mapDir}/${combo.name.replace(' ', '-')}-${engine}.png`, Buffer.from(map.map, 'base64'));
+    writeFileSync(`${mapDir}/${combo.name.replace(' ', '-')}-${engine}-screen.png`, Buffer.from(png, 'base64'));
   }
   if (parts) results[combo.name].parts = await rankParts(page, blank);
   await context.close();
 }
 await browser.close();
 
-const KEYS = ['textColor', 'fill', 'border', 'shadow', 'radius', 'fontSize', 'fontWeight', 'blur', 'opacity'];
+const KEYS = ['textColor', 'fill', 'border', 'shadow', 'radius', 'fontSize', 'fontWeight', 'blur', 'opacity', 'textLeft', 'iconSize', 'stroke', 'space'];
+// Two values a hair apart read as a mistake, not a choice: text edges 1-4px
+// apart, spaces 1-2px apart.
+const nearMisses = (values, most) => {
+  const nums = values.map(parseFloat).filter(Number.isFinite).sort((a, b) => a - b);
+  let n = 0;
+  for (let i = 1; i < nums.length; i++) if (nums[i] - nums[i - 1] > 0 && nums[i] - nums[i - 1] <= most) n++;
+  return n;
+};
 const rows = [['', ...COMBOS.map(c => c.name)]];
 for (const k of KEYS) rows.push([`distinct ${k}`, ...COMBOS.map(c => String(Object.keys(results[c.name][k]).length))]);
 for (const k of ['boxes', 'icons', 'filledBoxes', 'borderedBoxes', 'shadowedBoxes']) rows.push([k, ...COMBOS.map(c => String(results[c.name][k]))]);
+rows.push(['text edges 1-4px apart', ...COMBOS.map(c => String(nearMisses(Object.keys(results[c.name].textLeft), 4)))]);
+rows.push(['spaces 1-2px apart', ...COMBOS.map(c => String(nearMisses(Object.keys(results[c.name].space), 2)))]);
 rows.push(['edge % whole', ...COMBOS.map(c => results[c.name].edges.whole.toFixed(2))]);
 rows.push(['edge % outside lyrics', ...COMBOS.map(c => (results[c.name].edges.outside ?? NaN).toFixed(2))]);
 const widths = rows[0].map((_, i) => Math.max(...rows.map(r => r[i].length)));
@@ -399,6 +521,11 @@ if (detail) {
   }
 }
 if (jsonOut) writeFileSync(jsonOut, JSON.stringify(results, null, 2));
+console.log('\nsquint test (blur 8px), pull of each region, strongest first:');
+for (const c of COMBOS) {
+  const ranked = Object.entries(results[c.name].squint).sort((a, b) => b[1] - a[1]);
+  console.log(`  ${c.name.padEnd(13)} ${ranked.map(([k, v]) => `${k} ${v.toFixed(0)}`).join(' > ')}`);
+}
 if (parts) {
   for (const c of COMBOS) {
     const { base, ranked } = results[c.name].parts;
