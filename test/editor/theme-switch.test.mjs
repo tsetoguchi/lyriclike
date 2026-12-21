@@ -32,8 +32,11 @@ function load({ viewTransitions = true, reduced = false, hidden = false } = {}) 
   const transitions = [];
   let theme = 'dark';
   const handlers = {};
+  const attributes = {};
   const button = {
-    setAttribute() {},
+    attributes,
+    setAttribute: (name, value) => { attributes[name] = value; },
+    getAttribute: name => (name in attributes ? attributes[name] : null),
     addEventListener: (type, handler) => { handlers[type] = handler; },
   };
   const root = {
@@ -75,7 +78,7 @@ function load({ viewTransitions = true, reduced = false, hidden = false } = {}) 
     readMotionEase: token => TOKENS[token],
     isMotionReduced: () => reduced,
   });
-  return { tap: () => handlers.click(), touch: () => handlers.pointerdown(), log, classes, animations, transitions };
+  return { tap: () => handlers.click(), touch: () => handlers.pointerdown(), log, classes, animations, transitions, button };
 }
 
 // Lets the ready and finished handlers run.
@@ -189,5 +192,50 @@ describe('theme-switch fade', () => {
     const { tap, log } = load({ viewTransitions: false });
     tap();
     assert.deepEqual(log, ['set light', 'haptic tap']);
+  });
+});
+
+// Two elements with one view-transition-name make the browser skip the
+// whole fade and change at once (#725 named every .account-menu-switch,
+// and Song reminders has one too).
+describe('the switch\'s own fade layer', () => {
+  const CSS = readFileSync(new URL('../../styles.css', import.meta.url), 'utf8');
+  const HTML = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
+
+  it('names only the Light mode switch', () => {
+    const named = [...CSS.matchAll(/([^{}]+)\{[^}]*view-transition-name:\s*theme-switch/g)].map((m) => m[1].replace(/\/\*[\s\S]*?\*\//g, '').trim());
+    assert.deepEqual(named, [':root.is-theme-fading #theme-toggle-btn .account-menu-switch']);
+  });
+
+  it('has one Light mode switch on the page', () => {
+    assert.equal(HTML.match(/id="theme-toggle-btn"/g).length, 1);
+    const button = HTML.slice(HTML.indexOf('id="theme-toggle-btn"'));
+    const inside = button.slice(0, button.indexOf('</button>'));
+    assert.equal(inside.match(/class="account-menu-switch"/g).length, 1);
+  });
+});
+
+// The fade saves the new theme later, inside the view transition, so the
+// switch has to show the theme the tap chose, not read the saved one back.
+describe('the switch\'s on look', () => {
+  it('shows the chosen theme at once, before the fade saves it', () => {
+    const { tap, button, transitions, log } = load();
+    assert.equal(button.attributes['aria-checked'], 'false');
+    tap();
+    assert.equal(transitions.length, 1);
+    assert.equal(button.attributes['aria-checked'], 'true');
+    tap();
+    assert.equal(button.attributes['aria-checked'], 'false', 'a second tap mid-fade turns it back');
+    assert.equal(transitions.length, 2);
+    transitions[1].update();
+    assert.ok(log.includes('page dark'), 'the second fade sets dark');
+  });
+
+  it('shows the chosen theme with no view transitions too', () => {
+    const { tap, button } = load({ viewTransitions: false });
+    tap();
+    assert.equal(button.attributes['aria-checked'], 'true');
+    tap();
+    assert.equal(button.attributes['aria-checked'], 'false');
   });
 });
