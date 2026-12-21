@@ -139,6 +139,7 @@ header {
   min-height: var(--header-height);
   padding: var(--space-2) var(--space-6);
   background: var(--paper);
+  border-bottom: var(--hairline) solid var(--margin-line);
   display: flex;
   align-items: center;
   gap: var(--space-3);
@@ -188,8 +189,7 @@ header h1 {
 
   /* The handle's line, carried up beside the header to the top of the page.
      The handle itself starts under the header: .main clips anything above
-     its top edge, so the header draws this part. Like the handle's, it shows
-     only under the cursor. */
+     its top edge, so the header draws this part. */
   body.signed-in header::after {
     content: '';
     position: absolute;
@@ -197,7 +197,7 @@ header h1 {
     bottom: calc(-1 * var(--hairline));
     left: 100%;
     width: var(--hairline);
-    background: transparent;
+    background: var(--rule);
     transition: background var(--duration-fast) var(--ease-standard);
   }
 
@@ -409,8 +409,8 @@ header .nav-icon circle {
 }
 
 /* The desk gap between pad and memo card; red when gripped. */
-/* Wide enough to catch with a cursor. Its hairline shows only under the
-   cursor: the page is divided by space, not lines. */
+/* Wide enough to catch with a cursor, but only a hairline is drawn — the same
+   hairline the rest of the page divides itself with. */
 .resize-handle {
   position: relative;
   width: var(--resize-handle-width);
@@ -424,7 +424,7 @@ header .nav-icon circle {
   position: absolute;
   inset: 0 auto 0 50%;
   width: var(--hairline);
-  background: transparent;
+  background: var(--rule);
   transition: background var(--duration-fast) var(--ease-standard);
 }
 
@@ -1553,8 +1553,9 @@ header .nav-icon circle {
   }
 }
 
-/* The annotation margin takes no width when closed, so the lyrics start at
-   the paper's edge; opening widens it. Space sets it off, not a line. */
+/* The annotation margin is only ruled off when there is something to write in
+   it. Closed it takes no width at all, so the lyrics start at the paper's
+   edge; opening widens it and the margin line arrives with it. */
 .syllable-gutter {
   display: flex;
   flex-direction: column;
@@ -1562,8 +1563,13 @@ header .nav-icon circle {
   width: var(--sheet-syllables);
   min-width: 0;
   flex-shrink: 0;
+  border-right: 0 solid var(--rule);
   overflow: hidden;
   user-select: none;
+}
+
+.syllable-gutter.visible {
+  border-right-width: var(--hairline);
 }
 
 /* Holds the rows as one block so the gutter's height is theirs. Nothing
@@ -2548,6 +2554,9 @@ header .nav-icon circle {
   user-select: none;
 }
 
+.lyrics-panel:has(.syllable-gutter.visible) .preview-count {
+  border-right: var(--hairline) solid var(--rule);
+}
 
 .preview-text {
   min-height: var(--line-pitch);
@@ -5413,6 +5422,7 @@ button.account-page-avatar:active {
   display: flex;
   flex-direction: column;
   background: var(--paper);
+  border-right: var(--hairline) solid var(--margin-line);
   z-index: var(--z-overlay);
   transform: translateX(-100%);
   visibility: hidden;
@@ -5603,6 +5613,7 @@ body.sidebar-open #sidebar-scrim {
     gap: var(--space-1);
     padding-top: var(--space-2);
     background: var(--paper);
+    border-right: var(--hairline) solid var(--margin-line);
     z-index: var(--z-bar);
   }
 
