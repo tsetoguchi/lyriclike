@@ -14,7 +14,10 @@
 // pinned box rests. Apple's copies float over the whole page, so each shows
 // only while what is at its spot belongs to its own panel
 // (data-native-glass-zone): a popup, a sheet or the sidebar over it takes it
-// down. Older iPhones, Android and the website keep the page's own buttons.
+// down. A group (data-native-glass-group, the corner pill) is drawn as one
+// glass shape with no words or taps of its own, under its buttons, which
+// Apple then draws plain, as iOS draws the buttons of a bar. Older iPhones,
+// Android and the website keep the page's own buttons.
 (function defineGlassButtons(root) {
   'use strict';
 
@@ -26,6 +29,7 @@
   const MENU_MARK = 'data-native-glass-menu';
   const MENU_ITEM_ROLES = new Set(['menuitem', 'menuitemradio', 'menuitemcheckbox']);
   const PIN_MARK = 'data-native-glass-pin';
+  const GROUP_MARK = 'data-native-glass-group';
   // On a round picture of the account inside a button: Apple draws the
   // circle, with the photo or the letter, where the page's sits.
   const AVATAR_MARK = 'data-native-glass-avatar';
@@ -517,13 +521,15 @@
       return drawings.get(picture.key);
     }
 
-    // What the page shows of a button now, or null if it shows nothing.
+    // What the page shows of a button now, or null if it shows nothing. A
+    // group's glass has no words or icon of its own: its buttons have them.
     function readButton(element) {
       if (!isRendered(element, window)) return null;
       const box = element.getBoundingClientRect();
       const shift = pinShift(element);
       const style = window.getComputedStyle(element);
-      const content = readContent(element, window);
+      const plate = element.hasAttribute(GROUP_MARK);
+      const content = plate ? { parts: [], icon: null, iconTrails: false, avatar: null } : readContent(element, window);
       return {
         frame: readFrame(box, shift, window),
         alpha: round(effectiveOpacity(element, window)),
@@ -543,7 +549,9 @@
           line: content.avatar.line ? toColor(content.avatar.line) : null,
           ink: content.avatar.ink ? toColor(content.avatar.ink) : null,
         } : null,
-        leads: style.justifyContent === 'flex-start' || style.justifyContent === 'start',
+        leads: !plate && (style.justifyContent === 'flex-start' || style.justifyContent === 'start'),
+        plate,
+        plain: !plate && Boolean(element.parentElement && element.parentElement.closest(`[${GROUP_MARK}]`)),
       };
     }
 
@@ -596,7 +604,8 @@
       let changing = false;
       const seenIds = new Set();
       const choices = new Map();
-      for (const element of document.querySelectorAll(`[${MARK}]`)) {
+      // In page order, so a group's glass comes before the buttons on it.
+      for (const element of document.querySelectorAll(`[${MARK}], [${GROUP_MARK}]`)) {
         // Left unseen, so its copy goes and the page's own shows.
         if (scope && !scope.contains(element)) continue;
         const state = stateFor(element);
@@ -662,6 +671,8 @@
         };
         if (reading.avatar) spec.avatar = reading.avatar;
         if (reading.leads) spec.align = 'leading';
+        if (reading.plate) spec.plate = true;
+        if (reading.plain) spec.plain = true;
         if (reading.menu) {
           spec.menu = reading.menu.map((item) => {
             const id = idFor(item.element);
@@ -762,7 +773,7 @@
     function isNoise(node) {
       const element = node && node.nodeType === ELEMENT_NODE ? node : node && node.parentElement;
       if (!element || !element.closest) return false;
-      return Boolean(element.closest(QUIET_SELECTOR)) && !element.closest(`[${PIN_MARK}], [${MARK}]`);
+      return Boolean(element.closest(QUIET_SELECTOR)) && !element.closest(`[${PIN_MARK}], [${MARK}], [${GROUP_MARK}]`);
     }
 
     function onMutations(records) {

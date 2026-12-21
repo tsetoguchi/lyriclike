@@ -152,7 +152,7 @@ function makePage() {
     documentElement: html, body, hidden: false,
     getElementById: (id) => all(html).find((node) => node.id === id) || null,
     querySelector: (selector) => all(html).find((node) => matches(node, selector)) || null,
-    querySelectorAll: (selector) => all(html).filter((node) => matches(node, selector) && node.isConnected),
+    querySelectorAll: (selector) => all(html).filter((node) => selector.split(', ').some((s) => matches(node, s)) && node.isConnected),
     elementFromPoint: () => cover || chip,
     addEventListener: () => {},
     removeEventListener: () => {},
@@ -804,5 +804,62 @@ describe('the page and the app agree', () => {
     assert.match(buttons, /showsMenuAsPrimaryAction = true/);
     assert.match(buttons, /state: item\.checked \? \.on : \.off/);
     assert.match(buttons, /button\.onPick = \{ \[weak self\] choice in self\?\.onTap\?\(choice\) \}/);
+  });
+});
+
+describe('a group of buttons (the corner pill)', () => {
+  // Share moved out of the head into a group in the panel's corner.
+  function pageWithGroup() {
+    const page = withSvgCopies(makePage());
+    page.head.childNodes = page.head.childNodes.filter((node) => node !== page.share);
+    const group = el({ id: 'corner-pill', attrs: { 'data-native-glass-group': '' }, rect: { left: 270, top: 12, width: 100, height: 44 } });
+    page.share.parentElement = group;
+    group.childNodes.push(page.share);
+    const panel = page.chip.parentElement;
+    group.parentElement = panel;
+    panel.childNodes.unshift(group);
+    return { page, group };
+  }
+
+  it('sends the group as one glass shape, before its buttons, with no words, icon or taps of its own', async () => {
+    const { page } = pageWithGroup();
+    await page.controller.start();
+    await page.settle();
+    const ids = page.last().buttons.map((button) => button.id);
+    assert.ok(ids.indexOf('corner-pill') < ids.indexOf('share-btn-phone'), 'the glass comes first, so it lies under');
+    const plate = page.spec('corner-pill');
+    assert.equal(plate.plate, true);
+    assert.deepEqual([plate.x, plate.y, plate.width, plate.height], [270, 12, 100, 44]);
+    assert.deepEqual(plate.parts, []);
+    assert.equal(plate.image, null);
+    assert.equal(plate.plain, undefined);
+  });
+
+  it('sends the buttons on it plain, and every other button as glass', async () => {
+    const { page } = pageWithGroup();
+    await page.controller.start();
+    await page.settle();
+    assert.equal(page.spec('share-btn-phone').plain, true);
+    assert.ok(page.spec('share-btn-phone').image, 'its icon still goes');
+    assert.equal(page.spec('rhymes-chip').plain, undefined);
+    assert.equal(page.spec('rhymes-chip').plate, undefined);
+  });
+});
+
+describe('the corner pill in the page', () => {
+  const html = read('index.html');
+  const css = read('styles.css');
+
+  it('holds Share, the page buttons and Invite, marked as one group', () => {
+    const pill = /<div class="corner-pill" id="corner-pill" data-native-glass-group>([\s\S]*?)<\/div>/.exec(html);
+    assert.ok(pill, 'the corner pill is in the page');
+    const order = ['share-btn-phone', 'page-actions-phone', 'invite-btn-panel'].map((id) => pill[1].indexOf(`id="${id}"`));
+    assert.ok(order.every((at) => at >= 0), 'all three are in it');
+    assert.deepEqual([...order].sort((a, b) => a - b), order, 'in that order');
+    assert.match(pill[1], /id="invite-btn-panel"[^>]*aria-label="Invite a friend"/, 'Invite keeps a name without its word');
+  });
+
+  it('lets Apple draw the group glass without hiding its buttons', () => {
+    assert.match(css, /html\.glass-buttons-native \[data-native-glass-group\]\[data-native-glass-drawn\] \{\s*filter: none !important;/);
   });
 });

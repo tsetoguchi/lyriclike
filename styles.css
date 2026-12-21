@@ -3469,13 +3469,20 @@ body:not(.signed-in) .invite-btn {
   }
 }
 
-/* Wider screens keep it in the lyrics' top corner, level with the title,
-   clear of the header's tools. */
-.invite-btn-panel {
+/* Wider screens keep Invite in the lyrics' top corner, level with the
+   title, clear of the header's tools. The corner box holds the place; on a
+   phone it is one glass pill of icons (below). */
+.corner-pill {
   position: absolute;
   top: var(--space-3);
   right: var(--space-5);
   z-index: var(--z-bar);
+  display: flex;
+  align-items: center;
+}
+
+.corner-pill:not(:has(> :not([hidden]))) {
+  display: none;
 }
 
 @media (min-width: 769px) and (min-height: 501px), (min-width: 769px) and (pointer: fine), (min-width: 769px) and (pointer: none) {
@@ -3490,7 +3497,7 @@ body:not(.signed-in) .invite-btn {
   }
 
   /* Invite stays level with the title as it moves down. */
-  .invite-btn-panel {
+  .corner-pill {
     top: var(--space-16);
   }
 
@@ -3549,35 +3556,57 @@ body:not(.signed-in) .invite-btn {
     display: none;
   }
 
-  /* The row stops short of the corner Invite stands in. Three of
-     --space-8 clears its width, as on wider screens. The selector has to
-     outweigh the row's padding shorthand further down. */
-  body.signed-in .lyrics-panel:has(.invite-btn-panel:not([hidden])) .page-meta {
-    padding-right: calc(var(--space-5) + var(--space-8) * 3);
+  /* The rows stop short of the corner pill. Three tap targets clear its
+     widest (Share, a page button and Invite). The selector has to outweigh
+     the rows' padding shorthands further down. */
+  body.signed-in .lyrics-panel:has(.corner-pill > :not([hidden])) .page-meta,
+  body.signed-in .lyrics-panel:has(.corner-pill > :not([hidden])) .panel-header {
+    padding-right: calc(var(--space-5) + var(--tap-target) * 3 + var(--space-2));
   }
 
-  /* Glass: once the page scrolls, Invite floats over the words. */
-  .invite-btn-panel:not([hidden]) {
+  /* One glass pill of icons in the corner, as iOS groups a bar's buttons:
+     it floats over the words once the page scrolls. A press swells it, as
+     the bar's pills do (at the end of this file). */
+  .corner-pill {
     top: var(--space-3);
-    box-sizing: border-box;
-    height: var(--tap-target);
-    padding: var(--space-1) var(--space-3) var(--space-1) var(--space-2);
+    padding: 0 var(--space-1);
+    border: var(--hairline) solid var(--glass-line);
+    border-radius: var(--radius-pill);
     background: var(--glass-sheen), var(--glass-tint-text);
     -webkit-backdrop-filter: var(--glass-blur-text);
     backdrop-filter: var(--glass-blur-text);
-    border-color: var(--glass-line);
     box-shadow: var(--glass-depth);
+    transition: scale var(--duration-press-now) var(--ease-press-now);
+  }
+
+  .corner-pill .page-actions-phone:not([hidden]) {
+    display: contents;
+  }
+
+  /* Icons alone, a tap target each; Invite's word stays for screen
+     readers in its label. Outranks the Share and row rules above. */
+  .corner-pill .toggle-btn:not([hidden]) {
+    position: relative;
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--tap-target);
+    min-width: 0;
+    height: var(--tap-target);
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    border-radius: var(--radius-pill);
+    color: var(--ink);
     /* The scale is its press (press-state.js, at the end of this file). */
     transition: all var(--duration-fast) var(--ease-standard),
       scale var(--duration-press-now) var(--ease-press-now);
   }
-}
 
-/* Only a real pointer lightens it: iOS leaves a lifted finger's hover on,
-   which would keep the wash after every tap. The wash lies over the glass. */
-@media (max-width: 768px) and (hover: hover), (orientation: landscape) and (max-height: 500px) and (pointer: coarse) and (hover: hover) {
-  .invite-btn-panel:not([hidden]):hover {
-    background: var(--glass-sheen), linear-gradient(var(--ink-wash), var(--ink-wash)), var(--glass-tint-text);
+  .corner-pill .invite-btn-label {
+    display: none;
   }
 }
 
@@ -7613,7 +7642,7 @@ body.signed-in .sidebar-links {
   .bar-places::after,
   .rhymes-chip::after,
   .rhymes-close-btn::after,
-  .invite-btn-panel::after,
+  .corner-pill::after,
   .page-meta .toggle-btn:not(.sign-in-btn-phone)::after {
     content: "";
     position: absolute;
@@ -8372,6 +8401,7 @@ body.signed-in .sidebar-links {
 .bar-places > .toggle-btn,
 .rhymes-close-btn,
 .invite-btn-panel,
+.corner-pill .toggle-btn,
 .page-meta .toggle-btn:not(.sign-in-btn-phone),
 [data-glass-press],
 .rhyme-word,
@@ -8451,6 +8481,8 @@ body.signed-in .sidebar-links {
 .bar-places > .toggle-btn,
 .rhymes-close-btn,
 .invite-btn-panel,
+.corner-pill,
+.corner-pill .toggle-btn,
 .page-meta .toggle-btn:not(.sign-in-btn-phone),
 [data-glass-press] {
   --duration-press-now: var(--duration-glass-reshape);
@@ -8462,6 +8494,7 @@ body.signed-in .sidebar-links {
 .bar-places > .toggle-btn.is-pressing,
 .rhymes-close-btn.is-pressing,
 .invite-btn-panel.is-pressing,
+.corner-pill .toggle-btn.is-pressing,
 .page-meta .toggle-btn:not(.sign-in-btn-phone).is-pressing,
 [data-glass-press].is-pressing {
   --duration-press-now: var(--duration-glass-press);
@@ -8538,20 +8571,28 @@ body.signed-in .sidebar-links {
     scale: var(--glass-grow-icon);
   }
 
-  .invite-btn-panel.is-pressing {
-    scale: var(--glass-grow-word);
+  /* A button in the corner pill grows as a bar button does, and the pill
+     swells under it. */
+  .corner-pill .toggle-btn.is-pressing {
+    scale: var(--glass-grow-item);
+  }
+
+  .corner-pill:has(.is-pressing) {
+    --duration-press-now: var(--duration-glass-press);
+    --ease-press-now: var(--ease-glass-press);
+    scale: var(--glass-grow-bar);
   }
 
   .rhymes-chip,
   .rhymes-close-btn,
-  .invite-btn-panel,
+  .corner-pill .toggle-btn,
   .page-meta .toggle-btn:not(.sign-in-btn-phone) {
     isolation: isolate;
   }
 
   .rhymes-chip::before,
   .rhymes-close-btn::before,
-  .invite-btn-panel::before,
+  .corner-pill .toggle-btn::before,
   .page-meta .toggle-btn:not(.sign-in-btn-phone)::before,
   .bar-switches > .toggle-btn::after,
   .bar-places > .toggle-btn::after {
@@ -8566,20 +8607,20 @@ body.signed-in .sidebar-links {
   }
 
   .rhymes-close-btn::before,
+  .corner-pill .toggle-btn::before,
   .page-meta .toggle-btn:not(.sign-in-btn-phone)::before,
   .bar-switches > .toggle-btn::after,
   .bar-places > .toggle-btn::after {
     background: var(--glass-press-light);
   }
 
-  .rhymes-chip::before,
-  .invite-btn-panel::before {
+  .rhymes-chip::before {
     box-shadow: var(--glass-press-rim);
   }
 
   .rhymes-chip.is-pressing::before,
   .rhymes-close-btn.is-pressing::before,
-  .invite-btn-panel.is-pressing::before,
+  .corner-pill .toggle-btn.is-pressing::before,
   .page-meta .toggle-btn:not(.sign-in-btn-phone).is-pressing::before,
   .bar-switches > .toggle-btn.is-pressing::after,
   .bar-places > .toggle-btn.is-pressing::after {
@@ -8819,6 +8860,19 @@ html.glass-buttons-native [data-native-glass-drawn] {
   filter: opacity(0) !important;
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
+}
+
+/* A group's glass (the corner pill) is drawn by Apple as one shape under
+   its buttons. Its page copy drops only its own glass: a filter on it would
+   hide its buttons too, before Apple's copies of them are ready. */
+html.glass-buttons-native [data-native-glass-group][data-native-glass-drawn] {
+  filter: none !important;
+  background: none !important;
+  box-shadow: none !important;
+}
+
+html.glass-buttons-native [data-native-glass-group][data-native-glass-drawn]::after {
+  content: none !important;
 }
 
 /* The sort was plain words, pulled right and up so its words lined up with

@@ -53,13 +53,18 @@ struct GlassButtonSpec {
     let avatar: Avatar?
     // Its picture and words sit at the start, as the account's row does.
     let leads: Bool
+    // A group's glass (the corner pill): one glass shape with no words and
+    // no taps, under the group's buttons.
+    let plate: Bool
+    // A button on a group's glass: drawn plain, as a bar's buttons are.
+    let plain: Bool
 
     // What changes the button's look, not its place or clearness.
     var lookKey: String {
         let words = parts.map { "\($0.text)|\($0.color)|\($0.weight.rawValue)|\($0.size)" }.joined(separator: "/")
         let choices = menu.map { items in items.map { "\($0.id)|\($0.title)|\($0.checked)" }.joined(separator: "/") } ?? "-"
         let face = avatar.map { "\($0.url)|\($0.letter)|\($0.size)|\(String(describing: $0.fill))|\(String(describing: $0.line))|\($0.ink)" } ?? "-"
-        return "\(prominent)|\(words)|\(imageKey ?? "")|\(imageTrails)|\(gap)|\(leading)|\(trailing)|\(choices)|\(face)|\(leads)"
+        return "\(prominent)|\(words)|\(imageKey ?? "")|\(imageTrails)|\(gap)|\(leading)|\(trailing)|\(choices)|\(face)|\(leads)|\(plate)|\(plain)"
     }
 
     init?(json: JSObject) {
@@ -122,6 +127,8 @@ struct GlassButtonSpec {
             avatar = nil
         }
         leads = (json["align"] as? String) == "leading"
+        plate = (json["plate"] as? Bool) ?? false
+        plain = (json["plain"] as? Bool) ?? false
     }
 
     // Icons sent this time, by key: a PNG and the pixels to a point it was drawn at.
@@ -225,6 +232,10 @@ final class GlassButtonLayer {
             let button = buttons[spec.id] ?? makeButton(spec.id)
             button.apply(spec, image: spec.imageKey.flatMap { images[$0] })
         }
+        // A group's glass lies under every button, whichever came first.
+        for spec in specs where spec.plate {
+            if let plate = buttons[spec.id] { container.sendSubviewToBack(plate) }
+        }
         let used = Set(specs.compactMap(\.imageKey))
         images = images.filter { used.contains($0.key) }
     }
@@ -290,6 +301,8 @@ final class GlassButton: UIButton {
     func apply(_ spec: GlassButtonSpec, image: UIImage?) {
         lastSpec = spec
         lastImage = image
+        // A group's glass takes no taps: they go to its buttons, or the page.
+        isUserInteractionEnabled = !spec.plate
         applyLook(spec, image: image)
         place(spec)
         fadeTo(spec.alpha, over: spec.fade)
@@ -333,7 +346,7 @@ final class GlassButton: UIButton {
     }
 
     private func makeConfiguration(_ spec: GlassButtonSpec, image: UIImage?) -> UIButton.Configuration {
-        var config: UIButton.Configuration = spec.prominent ? .prominentGlass() : .glass()
+        var config: UIButton.Configuration = spec.plain ? .plain() : spec.prominent ? .prominentGlass() : .glass()
         config.cornerStyle = .capsule
         config.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: spec.leading, bottom: 0, trailing: spec.trailing)
         config.image = image

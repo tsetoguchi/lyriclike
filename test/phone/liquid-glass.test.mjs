@@ -374,7 +374,7 @@ describe('glass buttons', () => {
 
   it('glass with words lights only its rim: a wash under words would drop them under 4.5:1', () => {
     const rules = [...styles.matchAll(/([^{};]*)\{([^{}]*)\}/g)];
-    for (const light of ['.rhymes-chip::before', '.invite-btn-panel::before', '[data-glass-press="word"]::before']) {
+    for (const light of ['.rhymes-chip::before', '[data-glass-press="word"]::before']) {
       const bodies = rules.filter(([, selector]) => selector.split(',').map((s) => s.trim()).includes(light))
         .map(([, , body]) => body);
       assert.ok(bodies.some((body) => /box-shadow: var\(--glass-press-rim\)/.test(body)), `${light} has no rim`);
@@ -395,11 +395,9 @@ describe('glass buttons', () => {
     assert.match(darkBlock, /--bar-switch-on-ink: var\(--glass-on-ink\);/);
   });
 
-  it('the tap-left hover on Invite is for a real pointer only', () => {
-    const at = styles.indexOf('.invite-btn-panel:not([hidden]):hover');
-    assert.ok(at > 0);
-    const before = styles.slice(0, at);
-    assert.ok(before.lastIndexOf('(hover: hover)') > before.lastIndexOf('}\n}'), 'hover rule is not inside (hover: hover)');
+  it('the corner pill\'s buttons take no hover wash, so a lifted finger leaves none', () => {
+    assert.equal(styles.indexOf('.invite-btn-panel:not([hidden]):hover'), -1);
+    assert.match(styles, /\.corner-pill \.toggle-btn:not\(\[hidden\]\) \{[^}]*background: transparent;/);
   });
 });
 
