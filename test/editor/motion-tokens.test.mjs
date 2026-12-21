@@ -242,4 +242,15 @@ describe('motion token ranges', () => {
     assert.match(roll, /isOpening \? 0 : foldOvershoot\(height\)/);
     assert.match(roll, /followFoldScroll\(cover, height, overshoot\)/);
   });
+
+  // Ending only has no group below it, so the only thing that slid was the
+  // hidden cover and its rows seemed to vanish. Its rows slide under its own
+  // header instead, under the groups above.
+  it('the last group slides its own rows', () => {
+    const app = readFileSync(new URL('app.js', ROOT), 'utf8');
+    assert.match(app, /playGroupRoll\(group, height, isOpening, !group\.nextElementSibling\)/);
+    assert.match(app, /items\.push\(\{ el: fold, distance: height \}\)/);
+    const styles = readFileSync(new URL('styles.css', ROOT), 'utf8');
+    assert.match(styles, /#rhyme-results\.is-sliding > \.rhyme-group\.is-drawer \{\s*z-index: 1;/);
+  });
 });
