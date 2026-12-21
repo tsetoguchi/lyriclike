@@ -1207,13 +1207,8 @@ const titleEl = document.getElementById('lyrics-panel-title');
 // True while Create waits with the cursor already in the title. What shows
 // there then belongs to the page about to open, not the one still open.
 let isTitleHeld = false;
-titleEl.addEventListener('focus', () => {
-  const range = document.createRange();
-  range.selectNodeContents(titleEl);
-  const sel = window.getSelection();
-  sel.removeAllRanges();
-  sel.addRange(range);
-});
+// A tap on the title puts the caret where it landed, as in any text field:
+// selecting the whole title made a tap to fix one letter wipe it.
 titleEl.addEventListener('keydown', e => {
   // Enter goes on to the words, so a new page can be named and written in
   // without reaching for the mouse.
