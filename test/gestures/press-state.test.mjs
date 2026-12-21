@@ -147,7 +147,7 @@ describe('press looks in the styles', () => {
     const timed = [...css.matchAll(/([^{};]*)\{([^{}]*)\}/g)]
       .filter(([, , body]) => /scale var\(--duration-press-now\) var\(--ease-press-now\)/.test(body))
       .map(([, selector]) => selector);
-    const glass = ['.rhymes-chip', '.rhymes-close-btn', '.invite-btn-panel', '.page-meta .toggle-btn',
+    const glass = ['.rhymes-chip', '.rhymes-close-btn', '.corner-pill .toggle-btn', '.page-meta .toggle-btn',
       '.bar-switches > .toggle-btn', '.bar-places > .toggle-btn', '.bar-switches,', '[data-glass-press]'];
     for (const selector of glass) {
       assert.ok(timed.some(rule => rule.includes(selector)), `${selector} has no timed scale`);

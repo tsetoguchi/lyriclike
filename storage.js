@@ -1232,16 +1232,6 @@ titleEl.addEventListener('blur', () => {
 document.getElementById('create-btn').addEventListener('click', handleCreateClick);
 document.getElementById('new-lyric-btn').addEventListener('click', handleCreateClick);
 
-// A sliding sidebar is put away first, or it would sit over the lit parts.
-function handleTutorialClick() {
-  Sidebar.close();
-  const tour = isSampleShowing() ? 'sample' : 'page';
-  if (window.replayCoachTour) window.replayCoachTour(tour);
-}
-
-for (const id of ['tutorial-btn', 'rail-tutorial-btn']) {
-  document.getElementById(id).addEventListener('click', handleTutorialClick);
-}
 document.getElementById('rail-new-btn').addEventListener('click', handleCreateClick);
 window.openNotebook = openNotebook;
 

@@ -31,7 +31,7 @@
   --ink-faded: #8b96a6;         /* pencil: marginalia, placeholders (5.3:1 on the card) */
   --ink-wash: rgba(226, 231, 239, 0.07);  /* hover/focus tint on paper */
   --ink-wash-strong: rgba(226, 231, 239, 0.14);
-  --field-fill: rgba(226, 231, 239, 0.05);  /* inside a text box, so it reads as a place to type */
+  --field-fill: var(--ink-wash);  /* inside a text box, so it reads as a place to type; the same wash as the buttons beside it */
   --ink-border: rgba(226, 231, 239, 0.22); /* button borders on paper cards */
   --paper-card: #1c222d;        /* the memo card (dialogs, menus, overlays) */
   --paper-panel: var(--desk);   /* the lyrics and rhymes panels: the desk too,
@@ -439,7 +439,8 @@
   --bar-chip: #2c3441;
   --bar-chip-hover: #232a35;
   --bar-ink-off: #8b96a6;
-  --bar-ink-on: #eef1f6;
+  /* The page's own ink: a brighter white beside it read as a second white. */
+  --bar-ink-on: var(--ink);
   /* Liquid glass: the phone's floating buttons (the bottom bar's two pills,
      the rhymes chip, Invite, Share, History, the rhymes screen's X and the
      versions screens' buttons) are clear glass, as in iOS 26, so the words
@@ -494,8 +495,9 @@
      show behind the glass, the way Apple's bars soften what scrolls under. */
   --bar-fade-mid: color-mix(in srgb, var(--paper) 40%, transparent);
   --bar-fade-end: color-mix(in srgb, var(--paper) 55%, transparent);
-  /* A step under --text-subhead: the bar's words sit quieter than the lyrics. */
-  --bar-text: calc(14 * var(--type-unit));
+  /* The phone bar's size, on the type scale: the bar's words sit quieter
+     than the lyrics. */
+  --bar-text: calc(13 * var(--type-unit));
   --panel-radius: 24px;
   --field-radius: 14px;
   --field-action-radius: 10px;
@@ -635,7 +637,6 @@
   --ink-faded: oklch(50% 0.02 255);
   --ink-wash: oklch(27% 0.02 255 / 0.055);
   --ink-wash-strong: oklch(27% 0.02 255 / 0.1);
-  --field-fill: oklch(27% 0.02 255 / 0.035);
   --ink-border: oklch(27% 0.02 255 / 0.2);
 
   /* The same amber as the dark theme. Solid amber keeps its dark words.

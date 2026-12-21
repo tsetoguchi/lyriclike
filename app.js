@@ -142,7 +142,6 @@ const userAreaEl = document.getElementById('user-area');
 const rhymeSortEl = document.getElementById('rhyme-sort');
 const rhymeSortBtn = document.getElementById('rhyme-sort-btn');
 const rhymeSortMenuEl = document.getElementById('rhyme-sort-menu');
-const rhymeSortLabelEl = document.getElementById('rhyme-sort-label');
 const randomSortOptionEl = rhymeSortMenuEl.querySelector('[data-order="random"]');
 
 // ── Restore session state ──
@@ -637,7 +636,6 @@ function updateSortButtons() {
   }
   if (rhymeSort === RANDOM_RHYME_SORT) chosenLabel = RANDOM_SORT_LABEL;
   labelRandomOption();
-  rhymeSortLabelEl.textContent = chosenLabel;
   rhymeSortBtn.setAttribute('aria-label', SORT_BUTTON_LABEL + ': ' + chosenLabel);
 }
 
@@ -2679,7 +2677,7 @@ const RHYME_HINT_TOUCH =
 const RHYME_HINT_POINTER =
   'Write a line. When you start the next one, rhymes for its last word show up.';
 const EMPTY_RESULTS_TOUCH = 'Tap a word in your lyrics<br>and its rhymes appear here';
-const EMPTY_RESULTS_POINTER = 'Click a word in your lyrics<br>to see what rhymes with it';
+const EMPTY_RESULTS_POINTER = 'Click a word to see its rhymes';
 
 // The tap/click wording follows the pointer, not the viewport width: a narrow
 // desktop window is still a mouse, and a wide tablet is still a finger.

@@ -160,14 +160,15 @@
     await shot('upright-again');
     await turn('left');
     await shot('sideways-again');
-    // Sideways the sidebar fills the screen in two columns, and the tour
-    // started from it puts it away first.
+    // Sideways the sidebar fills the screen in two columns; put away, the
+    // tour runs over the page.
     byId('notebook-btn').click();
     await wait(REVEAL_MS);
     await shot('sideways-sidebar');
-    byId('tutorial-btn').click();
+    window.Sidebar.close();
+    window.replayCoachTour('sample');
     await wait(REVEAL_MS);
-    await post(`LOG|tour from sidebar: sidebar open=${document.body.classList.contains('sidebar-open')}`);
+    await post(`LOG|tour after sidebar: sidebar open=${document.body.classList.contains('sidebar-open')}`);
     await shot('sideways-tour');
     byId('coach-skip').click();
     await wait(STEP_MS);
@@ -226,7 +227,7 @@
     byId('rhyme-lookup').value = 'love';
     byId('rhyme-lookup-form').requestSubmit();
     await wait(REVEAL_MS);
-    await post(`LOG|sort: ${byId('rhyme-sort-label').textContent} checked=${
+    await post(`LOG|sort: ${byId('rhyme-sort-btn').getAttribute('aria-label')} checked=${
       byId('rhyme-sort-menu').querySelector('[aria-checked="true"]').dataset.order}`);
     await shot('rhymes-screen');
     showPageCopies(true);
