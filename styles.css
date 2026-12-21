@@ -1680,16 +1680,10 @@ header .nav-icon circle {
   font-family: var(--font-ui);
 }
 
-/* A rule under the title on hover says it can be written on, the way a form
-   marks its blanks. Once it is being written in, the rule goes: it would sit
-   under the selection and the caret (and a phone keeps hover after a tap). */
+/* The title gets a soft wash on hover to say it can be written on. No
+   underline: it read as a link. */
 #lyrics-panel-title:hover {
   background: var(--ink-wash);
-}
-
-#lyrics-panel-title:hover:not(:focus) {
-  text-decoration: underline solid var(--ink-faded);
-  text-underline-offset: var(--space-1);
 }
 
 /* An unnamed page shows its placeholder in full ink, since pencil made the
