@@ -262,7 +262,7 @@ describe('the glass bar controller', () => {
   it('starts by marking the page and showing the bar', async () => {
     const { page, glassBar } = await started();
     assert.ok(page.html.classList.contains(GlassBar.NATIVE_CLASS));
-    assert.deepEqual(glassBar.calls, [['show', { on: ALL_OFF, dark: true }]]);
+    assert.deepEqual(glassBar.calls, [['show', { on: ALL_OFF, dark: true, amber: false }]]);
     assert.equal(page.styles.get('--glass-bar-height'), `${NATIVE_HEIGHT}px`);
   });
 
@@ -379,7 +379,7 @@ describe('the glass bar controller', () => {
     syllables.setAttribute('aria-pressed', 'true');
     page.mutate([syllables]);
     await page.flush();
-    assert.deepEqual(glassBar.calls.at(-1), ['update', { on: { ...ALL_OFF, syllables: true }, dark: true }]);
+    assert.deepEqual(glassBar.calls.at(-1), ['update', { on: { ...ALL_OFF, syllables: true }, dark: true, amber: false }]);
     page.mutate([syllables]);
     await page.flush();
     assert.deepEqual(glassBar.names(), ['show', 'update']);
@@ -392,7 +392,7 @@ describe('the glass bar controller', () => {
     rhymes.setAttribute('aria-pressed', 'true');
     page.mutate([rhymes]);
     await page.flush();
-    assert.deepEqual(glassBar.calls.at(-1), ['update', { on: { ...ALL_OFF, 'internal-rhymes': true }, dark: true }]);
+    assert.deepEqual(glassBar.calls.at(-1), ['update', { on: { ...ALL_OFF, 'internal-rhymes': true }, dark: true, amber: false }]);
   });
 
   it('sends the theme when it changes', async () => {
@@ -400,7 +400,7 @@ describe('the glass bar controller', () => {
     page.html.setAttribute('data-native-theme', 'light');
     page.mutate([page.html]);
     await page.flush();
-    assert.deepEqual(glassBar.calls.at(-1), ['update', { on: ALL_OFF, dark: false }]);
+    assert.deepEqual(glassBar.calls.at(-1), ['update', { on: ALL_OFF, dark: false, amber: false }]);
   });
 
   it('gives the extension bar slot the CSS bar', async () => {
@@ -511,7 +511,7 @@ describe('the native bar\'s on look', () => {
     assert.ok(accent, '--accent missing');
     const [r, g, b] = accent[1].match(/../g).map((hex) => parseInt(hex, 16));
     assert.match(swift, new RegExp(`AMBER = UIColor\\(red: ${r} / 255, green: ${g} / 255, blue: ${b} / 255, alpha: 1\\)`));
-    assert.match(swift, /item\.tintColor = ON_TINT\n/);
+    assert.match(swift, /item\.tintColor = amberOn \? ON_TINT : GRAY_ON\n/);
     assert.match(swift, /item\.isSelected = isOn/);
   });
 
@@ -533,6 +533,22 @@ describe('the native bar\'s on look', () => {
     const [r, g, b] = ink[1].match(/../g).map((hex) => parseInt(hex, 16));
     assert.match(swift, new RegExp(`AMBER_INK = UIColor\\(red: ${r} / 255, green: ${g} / 255, blue: ${b} / 255, alpha: 1\\)`));
     assert.match(swift, /withTintColor\(AMBER_INK, renderingMode: \.alwaysOriginal\)/);
+  });
+
+  // switch-look.js: amber is off for now, so an on switch is Apple's gray
+  // with the icon in ink, and the page's own pill matches it.
+  it('draws an on switch gray with an ink icon while the amber look is off', () => {
+    const swift = read('mobile/plugins/glass-bar/ios/Sources/GlassBar/Plugin.swift');
+    assert.match(swift, /let image = isOn && amberOn \? entry\.on : offImage/);
+    assert.match(swift, /let amber = call\.getBool\("amber"\) \?\? true/);
+    const tokens = read('tokens.css');
+    assert.match(tokens, /^\s*--glass-on-ink: var\(--ink\);/m);
+    assert.match(tokens, /:root\.amber-switches:not\(\[data-theme="light"\]\) \{\s*--glass-on-ink: var\(--accent\);/);
+  });
+
+  it('keeps amber switched off, with one line to bring it back', () => {
+    assert.match(read('switch-look.js'), /^\s*const AMBER_ON = false;/m);
+    assert.match(read('index.html'), /<script src="switch-look\.js"><\/script>/);
   });
 });
 
@@ -645,7 +661,7 @@ describe('the quiet first visit\'s pop on Apple\'s bar', () => {
       await page.flush();
       settlePop(page);
       await settle();
-      assert.deepEqual(glassBar.calls.at(-1), ['update', { on: ALL_OFF, dark: true, settle: true }]);
+      assert.deepEqual(glassBar.calls.at(-1), ['update', { on: ALL_OFF, dark: true, amber: false, settle: true }]);
     });
   });
 

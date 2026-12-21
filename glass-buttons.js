@@ -24,6 +24,10 @@
   const MARK = 'data-native-glass';
   // The mark's value for amber glass with dark words, as Log in is.
   const PROMINENT = 'prominent';
+  // The mark's value for a switch that is on, as Changes is: amber glass
+  // while switch-look.js has the amber look, else Apple's gray.
+  const ON = 'on';
+  const AMBER_CLASS = 'amber-switches';
   const HOLD_MARK = 'data-native-glass-hold';
   // Its value is the id of the page's menu that Apple's menu stands in for.
   const MENU_MARK = 'data-native-glass-menu';
@@ -158,6 +162,13 @@
   function readNumber(view, token, fallback) {
     const value = typeof view.readMotionNumber === 'function' ? view.readMotionNumber(token) : NaN;
     return Number.isFinite(value) ? value : fallback;
+  }
+
+  // Amber glass: Log in's mark, or an on switch while the amber look is in.
+  function isProminent(element, document) {
+    const mark = element.getAttribute(MARK);
+    if (mark === PROMINENT) return true;
+    return mark === ON && document.documentElement.classList.contains(AMBER_CLASS);
   }
 
   // How clear the button shows: its own opacity times every box around it,
@@ -534,7 +545,8 @@
         frame: readFrame(box, shift, window),
         alpha: round(effectiveOpacity(element, window)),
         uncovered: isUncovered(element, box, shift, document),
-        prominent: element.getAttribute(MARK) === PROMINENT,
+        prominent: isProminent(element, document),
+        selected: element.getAttribute(MARK) === ON && !isProminent(element, document),
         parts: content.parts.map((part) => ({ ...part, color: toColor(part.color) })),
         picture: content.icon ? pictureFor(content.icon) : null,
         iconTrails: content.iconTrails,
@@ -662,6 +674,7 @@
           ...reading.frame,
           alpha: visible ? reading.alpha : 0,
           prominent: reading.prominent,
+          selected: reading.selected,
           parts: reading.parts,
           image,
           gap: reading.gap,

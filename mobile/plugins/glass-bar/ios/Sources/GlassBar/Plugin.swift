@@ -25,6 +25,14 @@ let AMBER_INK = UIColor(red: 20 / 255, green: 25 / 255, blue: 34 / 255, alpha: 1
 // the brand one; light mode shows the tint as given.
 private let AMBER_DARK_ASK = UIColor(red: 204 / 255, green: 150 / 255, blue: 65 / 255, alpha: 1)
 private let ON_TINT = UIColor { $0.userInterfaceStyle == .dark ? AMBER_DARK_ASK : AMBER }
+// A switch that is on while the amber look is off (switch-look.js): a soft
+// gray fill with the icon in ink, as the page's own on pill (tokens.css
+// --glass-on). Changes' glass (Buttons.swift) takes the same gray.
+let GRAY_ON = UIColor {
+    $0.userInterfaceStyle == .dark
+        ? UIColor(white: 1, alpha: 0.12)
+        : UIColor(red: 37 / 255, green: 42 / 255, blue: 52 / 255, alpha: 0.10)
+}
 
 // Apple's own toolbar, with real Liquid Glass, stands in for the page's
 // bottom bar on iOS 26 and later. The page says when it shows (glass-bar.js)
@@ -67,6 +75,9 @@ public class GlassBar: CAPPlugin, CAPBridgedPlugin {
     private var popCount = 0
     private var switchItems: [String: (item: UIBarButtonItem, image: UIImage, on: UIImage)] = [:]
     private var shown = false
+    // The page's switch look, read with the bar's first show: a selected
+    // item's tint can't change later without Apple fading it in from blue.
+    private var amberOn = true
     // Counts hides, so a melt that finishes after a new show leaves it alone.
     private var hideCount = 0
     private var loadingWatch: NSKeyValueObservation?
@@ -104,7 +115,11 @@ public class GlassBar: CAPPlugin, CAPBridgedPlugin {
         let on = call.getObject("on") ?? [:]
         let dark = call.getBool("dark") ?? true
         let pop = call.getObject("pop")
+        let amber = call.getBool("amber") ?? true
         DispatchQueue.main.async {
+            if self.container == nil {
+                self.amberOn = amber
+            }
             guard let view = self.bridge?.viewController?.view else {
                 call.reject("The bar has no view to sit on")
                 return
@@ -241,10 +256,10 @@ public class GlassBar: CAPPlugin, CAPBridgedPlugin {
             item.accessibilityLabel = entry.label
             if entry.isSwitch {
                 let on = entry.image.withTintColor(AMBER_INK, renderingMode: .alwaysOriginal)
-                // Amber from the start, never changed: a tint that changes as
+                // Set from the start, never changed: a tint that changes as
                 // the switch turns on makes Apple fade the fill in from the
                 // system blue.
-                item.tintColor = ON_TINT
+                item.tintColor = amberOn ? ON_TINT : GRAY_ON
                 switchItems[entry.id] = (item, entry.image, on)
             }
             items.append(item)
@@ -283,7 +298,8 @@ public class GlassBar: CAPPlugin, CAPBridgedPlugin {
         style: UIUserInterfaceStyle
     ) {
         let item = entry.item
-        let image = isOn ? entry.on : offImage(entry.image, id: id, style: style)
+        // Gray on keeps the icon in ink, as off does.
+        let image = isOn && amberOn ? entry.on : offImage(entry.image, id: id, style: style)
         if item.image !== image {
             item.image = image
         }

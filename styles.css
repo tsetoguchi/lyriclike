@@ -3608,6 +3608,20 @@ body:not(.signed-in) .invite-btn {
   .corner-pill .invite-btn-label {
     display: none;
   }
+
+  /* 20pt icons, about the size of Apple's own bar icons; each button stays
+     a 44pt tap target. */
+  .corner-pill .toggle-btn svg {
+    width: var(--header-icon-size);
+    height: var(--header-icon-size);
+  }
+
+  /* A version's screen has its own top bar (back, the date, Done), so the
+     page's buttons step away rather than sit under Done. */
+  .main.is-previewing .corner-pill,
+  .main.has-side-panel .corner-pill {
+    display: none;
+  }
 }
 
 /* Pencil grey, not full ink: a bright hairline shows its steps around so
