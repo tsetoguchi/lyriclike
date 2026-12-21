@@ -227,7 +227,7 @@
     byId('rhyme-lookup').value = 'love';
     byId('rhyme-lookup-form').requestSubmit();
     await wait(REVEAL_MS);
-    await post(`LOG|sort: ${byId('rhyme-sort-label').textContent} checked=${
+    await post(`LOG|sort: ${byId('rhyme-sort-btn').getAttribute('aria-label')} checked=${
       byId('rhyme-sort-menu').querySelector('[aria-checked="true"]').dataset.order}`);
     await shot('rhymes-screen');
     showPageCopies(true);

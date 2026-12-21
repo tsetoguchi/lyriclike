@@ -7,11 +7,13 @@
 // picture and measures edge density: the share of pixels on a hard edge
 // (Sobel), for the whole screen and the lyrics area. Fewer of each = calmer.
 //
+// --pick <word> clicks that word in the lyrics first, and on a phone opens
+// its rhymes, so the rhymes list is what gets measured.
 // --parts hides each part that draws something, one at a time, and ranks
 // the parts by how many edge pixels go with them. --maps <dir> saves a
 // picture of each screen with its hard edges marked in red.
 //
-//   node tools/pixel-noise.mjs [--root .] [--engine chromium|firefox|webkit] [--json out.json] [--detail] [--exe path] [--parts] [--maps dir]
+//   node tools/pixel-noise.mjs [--root .] [--engine chromium|firefox|webkit] [--json out.json] [--detail] [--exe path] [--parts] [--maps dir] [--pick word]
 //
 // --root serves the site's own files from that folder (serve-from-root.mjs).
 // Needs playwright-core; point PLAYWRIGHT_CORE at the package folder if it
@@ -29,6 +31,7 @@ const jsonOut = option('--json', null);
 const detail = args.includes('--detail');
 const parts = args.includes('--parts');
 const mapDir = option('--maps', null);
+const pick = option('--pick', null);
 
 async function loadPlaywright() {
   const from = process.env.PLAYWRIGHT_CORE;
@@ -167,7 +170,7 @@ async function edgeShare({ png, box, scale, map }) {
   const { data, width, height } = g.getImageData(0, 0, c.width, c.height);
   const lum = new Float32Array(width * height);
   for (let i = 0; i < lum.length; i++) lum[i] = 0.2126 * data[i * 4] + 0.7152 * data[i * 4 + 1] + 0.0722 * data[i * 4 + 2];
-  const T = 48; // a hard edge: a step about a fifth of black to white
+  const T = 48; // an edge: Sobel answers 4x a step, so a step of 12 in 255 (about 5%) counts, faint fills included
   const count = (x0, y0, x1, y1) => {
     let edges = 0, all = 0;
     for (let y = Math.max(1, y0); y < Math.min(height - 1, y1); y++) {
@@ -349,6 +352,19 @@ for (const combo of COMBOS) {
   await page.goto(siteUrl, { waitUntil: 'load' });
   await page.waitForFunction(() => document.body.classList.contains('signed-in'));
   await page.waitForTimeout(2500);
+  if (pick) {
+    const word = page.locator('#lyrics-highlight .lyric-word', { hasText: new RegExp(`^${pick}$`) }).first();
+    const box = await word.boundingBox();
+    if (combo.mobile) await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+    else await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await page.waitForTimeout(1500);
+    if (combo.mobile) {
+      await page.locator('#rhymes-chip').click();
+      await page.waitForTimeout(1500);
+    }
+    await page.evaluate(() => document.activeElement?.blur());
+    await page.waitForTimeout(300);
+  }
   const inv = await page.evaluate(inventory);
   const png = (await page.screenshot()).toString('base64');
   const blank = await context.newPage();

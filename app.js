@@ -142,7 +142,6 @@ const userAreaEl = document.getElementById('user-area');
 const rhymeSortEl = document.getElementById('rhyme-sort');
 const rhymeSortBtn = document.getElementById('rhyme-sort-btn');
 const rhymeSortMenuEl = document.getElementById('rhyme-sort-menu');
-const rhymeSortLabelEl = document.getElementById('rhyme-sort-label');
 const randomSortOptionEl = rhymeSortMenuEl.querySelector('[data-order="random"]');
 
 // ── Restore session state ──
@@ -637,7 +636,6 @@ function updateSortButtons() {
   }
   if (rhymeSort === RANDOM_RHYME_SORT) chosenLabel = RANDOM_SORT_LABEL;
   labelRandomOption();
-  rhymeSortLabelEl.textContent = chosenLabel;
   rhymeSortBtn.setAttribute('aria-label', SORT_BUTTON_LABEL + ': ' + chosenLabel);
 }
 
