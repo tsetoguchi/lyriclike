@@ -7138,9 +7138,12 @@ body.signed-in .sidebar-links {
   }
 
   /* Phones keep only the title here, so a page can be named where it is
-     written. Share, who is here and the rest live in the row below it. */
+     written. Share, who is here and the rest live in the row below it. The
+     title is Title 1 over the lyrics, near the step Notes takes from its
+     body to its title (28 over 17). */
   .panel-header {
     padding-bottom: 0;
+    font-size: var(--text-title-1);
   }
 
   .panel-header > :not(#lyrics-panel-title, #preview-panel-title) {
@@ -7180,6 +7183,15 @@ body.signed-in .sidebar-links {
   .page-head:has(> .page-meta > :not([hidden])) .panel-header {
     padding-top: 0;
     padding-bottom: var(--space-2);
+  }
+
+  /* With no row above it, the title starts under the corner pill, as Notes
+     starts its title under the bar's buttons. Clear of the pill, it can run
+     the full width. The
+     selector has to outweigh the corner-pill padding rule further up. */
+  body .lyrics-panel .page-head:not(:has(> .page-meta > :not([hidden]))) .panel-header {
+    padding-top: calc(var(--space-3) + var(--tap-target) + var(--space-4));
+    padding-right: var(--space-5);
   }
 
   .page-meta:has(> :not([hidden])) + .page-notice {
