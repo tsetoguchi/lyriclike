@@ -218,4 +218,28 @@ describe('motion token ranges', () => {
     assert.match(body, /playGroupRoll\(group, grown, true\)/);
     assert.match(app, /showAllWords\(showMoreBtn, /);
   });
+
+  // Folding Ending only, the last group, read to its end: the list gets
+  // shorter than where it is scrolled. The browser pulled the scroll back in
+  // one jump after the slide, so the scroll follows the slide instead.
+  it('folding a group at the end of the list scrolls back with the slide', () => {
+    const app = readFileSync(new URL('app.js', ROOT), 'utf8');
+    const slice = name => {
+      const start = app.indexOf(`function ${name}(`);
+      assert.ok(start > 0, `missing ${name}`);
+      const end = app.slice(start).search(/\r?\n\}\r?\n/);
+      return app.slice(start, start + end) + '\n}\n';
+    };
+    const overshootOf = new Function('resultsEl', `${slice('foldOvershoot')} return foldOvershoot;`);
+    // 300px list in a 200px window, scrolled to its end; a 60px fold closes.
+    const atEnd = overshootOf({ scrollHeight: 300, clientHeight: 200, scrollTop: 100 });
+    assert.equal(atEnd(60), 60);
+    // Scrolled to the top, nothing has to move.
+    assert.equal(overshootOf({ scrollHeight: 300, clientHeight: 200, scrollTop: 0 })(60), 0);
+    // Only the part past the new end moves.
+    assert.equal(overshootOf({ scrollHeight: 300, clientHeight: 200, scrollTop: 70 })(60), 30);
+    const roll = slice('playGroupRoll');
+    assert.match(roll, /isOpening \? 0 : foldOvershoot\(height\)/);
+    assert.match(roll, /followFoldScroll\(cover, height, overshoot\)/);
+  });
 });
