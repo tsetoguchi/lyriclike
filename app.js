@@ -410,6 +410,7 @@ function rememberOpenGroups() {
 const GROUP_FOLDING_CLASS = 'is-folding';
 const GROUPS_SLIDING_CLASS = 'is-sliding';
 const FOLD_COVER_CLASS = 'fold-cover';
+const GROUP_DRAWER_CLASS = 'is-drawer';
 let stopGroupSlide = null;
 
 function stopGroupRoll() {
@@ -418,9 +419,18 @@ function stopGroupRoll() {
 
 // A folding group keeps its rows shown until the groups below have covered
 // them; the clean-up then lets it close up, with nothing left to see move.
-function playGroupRoll(group, height, isOpening) {
+// The last group has no group below it to see move, only the cover, so its
+// rows slide instead (slidesRows): up under its own header to fold, down
+// from under it to open.
+function playGroupRoll(group, height, isOpening, slidesRows = false) {
   if (!isOpening) group.classList.add(GROUP_FOLDING_CLASS);
+  const overshoot = isOpening ? 0 : foldOvershoot(height);
   const items = [];
+  const fold = slidesRows && group.querySelector('.rhyme-group-fold');
+  if (fold) {
+    group.classList.add(GROUP_DRAWER_CLASS);
+    items.push({ el: fold, distance: height });
+  }
   for (let el = group.nextElementSibling; el; el = el.nextElementSibling) items.push({ el, distance: height });
   const cover = document.createElement('div');
   cover.className = FOLD_COVER_CLASS;
@@ -432,13 +442,35 @@ function playGroupRoll(group, height, isOpening) {
     items,
     isOpening,
     done: () => {
-      group.classList.remove(GROUP_FOLDING_CLASS);
+      group.classList.remove(GROUP_FOLDING_CLASS, GROUP_DRAWER_CLASS);
       cover.remove();
       resultsEl.classList.remove(GROUPS_SLIDING_CLASS);
       if (stopGroupSlide === stop) stopGroupSlide = null;
     },
   });
   stopGroupSlide = stop;
+  if (overshoot > 0) followFoldScroll(cover, height, overshoot);
+}
+
+// How far past the shorter list's end the list is scrolled, once a fold of
+// this height closes. Folding the last group, read to its end, always is.
+function foldOvershoot(height) {
+  const endAfter = resultsEl.scrollHeight - height - resultsEl.clientHeight;
+  return Math.max(0, resultsEl.scrollTop - endAfter);
+}
+
+// Left alone, the browser pulls the scroll back in one jump when the rows
+// close, after the slide. Instead the list scrolls back along with it, frame
+// by frame, as far as the cover has risen.
+function followFoldScroll(cover, height, overshoot) {
+  const start = resultsEl.scrollTop;
+  requestAnimationFrame(function step() {
+    if (!cover.isConnected) return;
+    const transform = getComputedStyle(cover).transform;
+    const risen = transform === 'none' ? 0 : -new DOMMatrixReadOnly(transform).m42;
+    resultsEl.scrollTop = start - overshoot * (risen / height);
+    requestAnimationFrame(step);
+  });
 }
 
 // The group is measured while it shows: after opening, or before folding.
@@ -448,7 +480,7 @@ function rollGroup(group, isOpening) {
   if (isOpening) setGroupOpen(group, true);
   const height = fold && !isMotionReduced() ? fold.offsetHeight : 0;
   if (!isOpening) setGroupOpen(group, false);
-  if (height > 0) playGroupRoll(group, height, isOpening);
+  if (height > 0) playGroupRoll(group, height, isOpening, !group.nextElementSibling);
 }
 
 // Show all opens the rest of a group the way the group itself opens: the

@@ -2888,6 +2888,13 @@ header .nav-icon circle {
   padding-bottom: var(--space-1);
 }
 
+/* The last group's rows slide under its own header (is-drawer, app.js).
+   It sits under the groups above, so rows that rise past the header go
+   under them too. */
+#rhyme-results.is-sliding > .rhyme-group.is-drawer {
+  z-index: 1;
+}
+
 .rhyme-group.is-folding .rhyme-group-body {
   display: flex;
 }
