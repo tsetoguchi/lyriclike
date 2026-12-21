@@ -1849,10 +1849,13 @@ function openGutter(gutterElement, isVisible) {
 }
 
 // What moves sideways when the syllable margin opens or closes, each with the
-// element whose left edge says how far it went.
+// element whose left edge says how far it went. The header is measured by its
+// title: on the desk the header's box shifts while its padding keeps the
+// title still, so the box's edge would slide a title that never moved. The
+// title also rides the lyrics area's slide (carriedBy), which is taken off.
 const SYLLABLE_SLIDE_PARTS = [
   { move: '.lyrics-area', measure: '.lyrics-wrapper' },
-  { move: '.panel-header', measure: '.panel-header' },
+  { move: '.panel-header', measure: '#lyrics-panel-title', carriedBy: '.lyrics-area' },
   { move: '.page-meta', measure: '.page-meta' },
   { move: '.page-notice', measure: '.page-notice' },
   { move: '.lyric-bar', measure: '.lyric-bar' },
@@ -1866,7 +1869,7 @@ let syllableSlides = [];
 // are on the compositor, which keeps the screen's full rate.
 function openSyllableGutter(isVisible) {
   const parts = SYLLABLE_SLIDE_PARTS
-    .map(({ move, measure }) => ({ move: document.querySelector(move), measure: document.querySelector(measure) }))
+    .map(({ move, measure, carriedBy }) => ({ move: document.querySelector(move), measure: document.querySelector(measure), carriedBy }))
     .filter(({ move, measure }) => move && measure);
   // Taken mid-slide too, so a quick second tap carries on from where they are.
   const before = parts.map(({ measure }) => measure.getBoundingClientRect().left);
@@ -1876,8 +1879,10 @@ function openSyllableGutter(isVisible) {
   const after = parts.map(({ measure }) => measure.getBoundingClientRect().left);
   if (isMotionReduced()) return;
   const timing = { duration: readMotionMs('--duration-base'), easing: readMotionEase('--ease-enter') };
-  parts.forEach(({ move }, index) => {
-    const distance = before[index] - after[index];
+  const moved = parts.map((part, index) => before[index] - after[index]);
+  parts.forEach(({ move, carriedBy }, index) => {
+    const carrier = carriedBy ? parts.findIndex((other) => other.move.matches(carriedBy)) : -1;
+    const distance = moved[index] - (carrier === -1 ? 0 : moved[carrier]);
     if (Math.abs(distance) < 0.5) return;
     syllableSlides.push(move.animate([{ transform: `translateX(${distance}px)` }, { transform: 'none' }], timing));
   });
