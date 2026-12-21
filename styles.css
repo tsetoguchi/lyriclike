@@ -1659,8 +1659,9 @@ header .nav-icon circle {
   margin-inline: auto;
   padding: var(--space-3) var(--space-5) var(--space-3)
     calc(var(--sheet-syllables) + var(--editor-pad) - var(--space-1));
-  /* Above the lyrics' own size and bold, so the title reads as the heading. */
-  font-size: var(--text-title-3);
+  /* Title 1 and bold over the lyrics, near the step Notes takes from its
+     body to its title (28 over 17), so the title reads as the page's name. */
+  font-size: var(--text-title-1);
   font-weight: var(--weight-bold);
   color: var(--ink);
   flex-shrink: 0;
@@ -7140,12 +7141,9 @@ body.signed-in .sidebar-links {
   }
 
   /* Phones keep only the title here, so a page can be named where it is
-     written. Share, who is here and the rest live in the row below it. The
-     title is Title 1 over the lyrics, near the step Notes takes from its
-     body to its title (28 over 17). */
+     written. Share, who is here and the rest live in the row below it. */
   .panel-header {
     padding-bottom: 0;
-    font-size: var(--text-title-1);
   }
 
   .panel-header > :not(#lyrics-panel-title, #preview-panel-title) {
