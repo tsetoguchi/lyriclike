@@ -253,4 +253,11 @@ describe('motion token ranges', () => {
     const styles = readFileSync(new URL('styles.css', ROOT), 'utf8');
     assert.match(styles, /#rhyme-results\.is-sliding > \.rhyme-group\.is-drawer \{\s*z-index: 1;/);
   });
+
+  // A long Ending only fold rose past the top of the list and showed as a
+  // thin strip of chips in the list's top padding, above Perfect.
+  it('the last group clips its rows at its own top edge', () => {
+    const styles = readFileSync(new URL('styles.css', ROOT), 'utf8');
+    assert.match(styles, /\.rhyme-group\.is-drawer \{\s*z-index: 1;\s*clip-path: inset\(0\);/);
+  });
 });
