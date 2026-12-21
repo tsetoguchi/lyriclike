@@ -191,3 +191,23 @@ describe('theme-switch fade', () => {
     assert.deepEqual(log, ['set light', 'haptic tap']);
   });
 });
+
+// Two elements with one view-transition-name make the browser skip the
+// whole fade and change at once (#725 named every .account-menu-switch,
+// and Song reminders has one too).
+describe('the switch\'s own fade layer', () => {
+  const CSS = readFileSync(new URL('../../styles.css', import.meta.url), 'utf8');
+  const HTML = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
+
+  it('names only the Light mode switch', () => {
+    const named = [...CSS.matchAll(/([^{}]+)\{[^}]*view-transition-name:\s*theme-switch/g)].map((m) => m[1].replace(/\/\*[\s\S]*?\*\//g, '').trim());
+    assert.deepEqual(named, [':root.is-theme-fading #theme-toggle-btn .account-menu-switch']);
+  });
+
+  it('has one Light mode switch on the page', () => {
+    assert.equal(HTML.match(/id="theme-toggle-btn"/g).length, 1);
+    const button = HTML.slice(HTML.indexOf('id="theme-toggle-btn"'));
+    const inside = button.slice(0, button.indexOf('</button>'));
+    assert.equal(inside.match(/class="account-menu-switch"/g).length, 1);
+  });
+});
