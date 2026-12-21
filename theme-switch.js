@@ -15,8 +15,11 @@ const FADE_CLASS = 'is-theme-fading';
 const NEW_VIEW = '::view-transition-new(root)';
 let fading = null;
 
-function showState() {
-  button.setAttribute('aria-checked', String(window.AppTheme.current() === 'light'));
+// A tap passes the theme it chose: the fade saves it only once the old
+// page's picture is taken, so reading it back at once gave the old theme
+// and the switch showed the opposite of the page.
+function showState(theme = window.AppTheme.current()) {
+  button.setAttribute('aria-checked', String(theme === 'light'));
 }
 
 function fade(theme) {
@@ -46,9 +49,11 @@ function fade(theme) {
 }
 
 function toggle() {
-  const next = window.AppTheme.current() === 'light' ? 'dark' : 'light';
+  // From the switch, not the saved theme: a second tap mid-fade comes
+  // before the first one's theme is saved.
+  const next = button.getAttribute('aria-checked') === 'true' ? 'dark' : 'light';
   fade(next);
-  showState();
+  showState(next);
   // The light tap the system's own switches play (haptics.js).
   window.AppHaptics.tap();
 }
@@ -62,6 +67,6 @@ if (button && window.AppTheme) {
   button.addEventListener('pointerdown', readyTap);
   button.addEventListener('click', toggle);
   // With no choice saved, the theme follows the system, so the switch does too.
-  window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', showState);
+  window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => showState());
   showState();
 }
