@@ -13,7 +13,10 @@ export const COMPARE_PAGES = [
     description: 'LyricLike vs RhymeZone: write your lyrics with rhymes one click away, syllables counted on every line and your rhyme scheme marked. Free, no ads.',
     shareDescription: 'Rhymes one click away, syllables counted on every line and your rhyme scheme marked, all on the page you write on.',
     lede: 'RhymeZone makes you leave your song to find a rhyme. LyricLike puts the rhymes right next to your lyrics, counts every syllable and marks your rhyme scheme while you write. Free, no ads, no sign-up.',
-    verseCaption: "What RhymeZone can't show you: your own verse, with syllable counts, rhyme letters and internal rhymes marked.",
+    verse: {
+      heading: 'Made for writing songs',
+      text: "A rhyming dictionary gives you a list. A song needs more. LyricLike counts syllables on each line, labels your rhyme scheme and marks rhymes inside lines, right on the page you're writing.",
+    },
     steps: {
       heading: 'One click instead of six steps',
       rival: [
@@ -45,10 +48,6 @@ export const COMPARE_PAGES = [
     ],
     closing: [
       {
-        heading: 'Made for writing songs',
-        text: "A rhyming dictionary gives you a list. A song needs more. LyricLike counts syllables on each line, labels your rhyme scheme and marks rhymes inside lines, right on the page you're writing.",
-      },
-      {
         heading: 'Still want a thesaurus?',
         text: 'RhymeZone is a fine word reference. Keep it for synonyms. Write the song in LyricLike.',
       },
@@ -61,7 +60,10 @@ export const COMPARE_PAGES = [
     description: 'LyricLike vs MasterWriter: a free lyric editor with no sign-up that counts syllables, marks your rhyme scheme and puts rhymes one click away.',
     shareDescription: 'Free, no sign-up, and it checks your syllables and rhyme scheme as you write.',
     lede: 'MasterWriter asks you to buy a license before you write a line. LyricLike opens in your browser for free, with no sign-up, and checks your syllables and rhyme scheme while you write.',
-    verseCaption: 'Your verse in LyricLike: syllable counts, rhyme letters and internal rhymes marked as you write.',
+    verse: {
+      heading: 'LyricLike checks your verse',
+      text: "A big dictionary helps when you know what you're looking for. LyricLike also tells you what you didn't think to look for: a line that runs two syllables long, a rhyme scheme that slipped, or a rhyme hiding inside a line. It's all on the page you're writing.",
+    },
     steps: {
       heading: 'Start in one step instead of four',
       rival: [
@@ -71,10 +73,6 @@ export const COMPARE_PAGES = [
         'Start writing',
       ],
       ours: 'Open the page and write. No account needed.',
-    },
-    beforeTable: {
-      heading: 'LyricLike checks your verse',
-      text: "A big dictionary helps when you know what you're looking for. LyricLike also tells you what you didn't think to look for: a line that runs two syllables long, a rhyme scheme that slipped, or a rhyme hiding inside a line. It's all on the page you're writing.",
     },
     wins: [
       ['Start writing', 'Free, no sign-up', 'Buy a license first'],
@@ -109,7 +107,10 @@ export const COMPARE_PAGES = [
     description: 'LyricLike vs RhymeBrain: click a rhyme and it goes into your line, with syllables counted on every line and your rhyme scheme marked. Free.',
     shareDescription: 'Click a rhyme and it goes into your line, with syllables counted and your rhyme scheme marked as you write.',
     lede: 'RhymeBrain shows you rhymes. LyricLike puts them in your line with one click, counts every syllable and marks your rhyme scheme while you write. Free, no ads, no sign-up.',
-    verseCaption: "What a plain text box can't show you: syllable counts, rhyme letters and internal rhymes, marked as you write.",
+    verse: {
+      heading: 'Made for writing songs',
+      text: "A rhyme list gives you options. A song needs more. LyricLike counts syllables on each line, labels your rhyme scheme and marks rhymes inside lines, right on the page you're writing.",
+    },
     steps: {
       heading: 'Click instead of retype',
       rival: [
@@ -137,10 +138,6 @@ export const COMPARE_PAGES = [
     hasNotListedNote: true,
     closing: [
       {
-        heading: 'Made for writing songs',
-        text: "A rhyme list gives you options. A song needs more. LyricLike counts syllables on each line, labels your rhyme scheme and marks rhymes inside lines, right on the page you're writing.",
-      },
-      {
         heading: 'Writing in another language?',
         text: 'RhymeBrain covers French, Spanish, German and more. For songs in English, write them in LyricLike.',
       },
@@ -153,7 +150,10 @@ export const COMPARE_PAGES = [
     description: 'LyricLike vs Rhyme Genie: a free lyric editor in any browser that counts syllables, marks your rhyme scheme and puts rhymes one click away.',
     shareDescription: 'Free, no download, and it checks your syllables and rhyme scheme as you write.',
     lede: 'Rhyme Genie is an app for Mac, iPhone and iPad that finds rhymes. LyricLike is a page you write your lyrics on, in any browser, for free. It checks your syllables and rhyme scheme while you write.',
-    verseCaption: 'Your verse in LyricLike: syllable counts, rhyme letters and internal rhymes marked as you write.',
+    verse: {
+      heading: 'LyricLike checks your verse',
+      text: "A rhyme finder answers the question you ask it. LyricLike also tells you what you didn't think to ask: a line that runs two syllables long, a rhyme scheme that slipped, or a rhyme hiding inside a line. It's all on the page you're writing.",
+    },
     steps: {
       heading: 'Start in one step',
       rival: [
@@ -163,10 +163,6 @@ export const COMPARE_PAGES = [
         'Take it back to your lyrics',
       ],
       ours: 'Open the page and write. Any computer or phone, no account needed.',
-    },
-    beforeTable: {
-      heading: 'LyricLike checks your verse',
-      text: "A rhyme finder answers the question you ask it. LyricLike also tells you what you didn't think to ask: a line that runs two syllables long, a rhyme scheme that slipped, or a rhyme hiding inside a line. It's all on the page you're writing.",
     },
     wins: [
       ['Where it runs', 'Any browser, Windows included, plus an iPhone app', 'Mac, iPhone and iPad'],

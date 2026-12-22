@@ -33,7 +33,7 @@ function renderOtherPages(page) {
   return COMPARE_PAGES
     .filter((other) => other.slug !== page.slug)
     .map((other) => `<a href="${comparePath(other)}">LyricLike vs ${other.rival}</a>`)
-    .join(' · ');
+    .join('\n');
 }
 
 export function renderComparePage(page) {
@@ -68,15 +68,18 @@ export function renderComparePage(page) {
 <link rel="stylesheet" href="/rhymes/rhymes.css">
 <script src="/analytics.js"></script>
 </head>
-<body>
+<body class="compare-page">
 <header class="site-header"><div class="site-header-inner">
 <a class="wordmark" href="/">Lyric<span>Like</span></a>
 <a class="header-link" href="/">Open the editor</a>
 </div></header>
-<main class="page guide">
+<main class="page guide manual">
 <h1>${escapeText(page.title)}</h1>
 <p class="lede">${escapeText(page.lede)}</p>
 
+<section>
+<h2>${escapeText(page.verse.heading)}</h2>
+<p>${escapeText(page.verse.text)}</p>
 <figure class="specimen">
 <div class="specimen-verse">
 <p class="specimen-line"><span class="specimen-count" aria-hidden="true">8</span><span class="specimen-text">I left the <span class="mark mark-1 is-slant">porch</span> <span class="mark mark-2 is-slant">light</span> on for <span class="mark mark-0 is-picked">you</span></span><span class="specimen-letter letter-a" aria-hidden="true">A</span></p>
@@ -84,8 +87,9 @@ export function renderComparePage(page) {
 <p class="specimen-line"><span class="specimen-count" aria-hidden="true">8</span><span class="specimen-text">The tea is cold, the <span class="mark mark-2 is-slant">sky</span> is <span class="mark mark-0">blue</span></span><span class="specimen-letter letter-a" aria-hidden="true">A</span></p>
 <p class="specimen-line"><span class="specimen-count" aria-hidden="true">8</span><span class="specimen-text">And still I listen for the <span class="mark mark-1 is-slant">door</span></span><span class="specimen-letter letter-b" aria-hidden="true">B</span></p>
 </div>
-<figcaption>${escapeText(page.verseCaption)}</figcaption>
+<figcaption>Your verse in LyricLike: syllable counts, rhyme letters and internal rhymes marked as you write.</figcaption>
 </figure>
+</section>
 
 <section>
 <h2>${escapeText(page.steps.heading)}</h2>
@@ -98,14 +102,12 @@ ${page.steps.rival.map((step) => `<li>${escapeText(step)}</li>`).join('\n')}
 </div>
 <div>
 <h3>With LyricLike</h3>
-<ol>
-<li class="is-one-step">${escapeText(page.steps.ours)}</li>
-</ol>
+<p>${escapeText(page.steps.ours)}</p>
 </div>
 </div>
 </section>
 
-${page.beforeTable ? renderSection(page.beforeTable) : ''}<section>
+<section>
 <h2>Side by side</h2>
 <table class="versus">
 <thead><tr><td></td><th scope="col">LyricLike</th><th scope="col">${page.rival}</th></tr></thead>
@@ -120,10 +122,18 @@ ${page.closing.map(renderSection).join('')}<aside class="cta">
 <a class="cta-button" href="/">Open the editor</a>
 </aside>
 
-<p class="also">Also compared: ${renderOtherPages(page)}</p>
 </main>
 <footer class="site-footer">
-<p><a href="/">LyricLike</a> · <a href="https://apps.apple.com/us/app/id6831974243">iPhone app</a> · <a href="/rhymes/">Rhyming dictionary</a> · <a href="/guide/">How it works</a> · <a href="/privacy/">Privacy</a></p>
+<p>
+${renderOtherPages(page)}
+</p>
+<p>
+<a href="/">LyricLike</a>
+<a href="https://apps.apple.com/us/app/id6831974243">iPhone app</a>
+<a href="/rhymes/">Rhyming dictionary</a>
+<a href="/guide/">How it works</a>
+<a href="/privacy/">Privacy</a>
+</p>
 </footer>
 </body>
 </html>

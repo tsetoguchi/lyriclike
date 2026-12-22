@@ -45,6 +45,16 @@ describe('the comparison pages', () => {
       assert.ok(redirects.includes(`${file} ${path} 301`));
     });
 
+    it(`${path} shows the verse in the section that explains it`, () => {
+      const html = readRepoFile(compareFile(page));
+      const section = html.split('<section>').find((part) => part.includes('class="specimen"'));
+      assert.ok(section.startsWith(`\n<h2>${page.verse.heading}</h2>`));
+    });
+
+    it(`${path} parts its links with space, not dots`, () => {
+      assert.ok(!readRepoFile(compareFile(page)).includes(' · '));
+    });
+
     it(`${path} is never cached stale and is listed in llms.txt`, () => {
       assert.ok(readRepoFile('_headers').includes(`${path}*\n  Cache-Control: no-cache`));
       assert.ok(readRepoFile('llms.txt').includes(`https://lyriclike.com${path}`));
