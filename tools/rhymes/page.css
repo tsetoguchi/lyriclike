@@ -39,11 +39,13 @@
   --pledge-gutter: 40px;
   --icon-size: 20px;
   /* The guide's title and section sizes, measured from Apple's design
-     guidelines PDF as multiples of the 17px body: 2.82x and 1.88x. Half a
-     line plus a little parts paragraphs (0.77x). All else is body size. */
+     guidelines PDF as multiples of the 17px body: 2.82x and 1.88x. All else
+     is body size. Text beside an icon or a syllable count starts at one
+     shared indent. */
   --text-guide-title: calc(48 * var(--type-unit));
   --text-guide-section: calc(32 * var(--type-unit));
-  --guide-para-gap: calc(13 * var(--type-unit));
+  --guide-para-gap: var(--space-3);
+  --guide-indent: 40px;
   --guide-toc-width: 188px;
 }
 
@@ -785,6 +787,7 @@ a.rhyme-word:focus-visible {
 }
 
 .manual section > figure,
+.manual section > .shots,
 .manual section > table,
 .manual section > .switches,
 .manual section > .switches + p {
@@ -831,18 +834,42 @@ a.rhyme-word:focus-visible {
   width: 11em;
 }
 
-.manual .kind-name {
-  display: inline-flex;
-  align-items: baseline;
-  gap: var(--space-2);
+/* As tall as a row with a rhyme in it, so both tables keep one step. */
+.manual tbody tr {
+  height: 45px;
 }
 
-/* Kept out of the baseline, so the name lines up with the rest of its row. */
-.manual .kind-name .dot {
-  align-self: center;
+/* The two screenshots side by side at one scale: columns in the ratio of the
+   pictures' own shapes (1440x900, 390x844) make them the same height. On a
+   phone they stack. */
+.manual .shots {
+  display: grid;
+  gap: var(--space-6);
 }
 
-/* The sample verse, set apart by its fill alone. */
+.manual .shot {
+  margin-top: 0;
+}
+
+/* The edge is drawn inside the picture, so it adds nothing to its height. */
+.manual .shot img {
+  border: none;
+  outline: var(--hairline) solid var(--margin-line);
+  outline-offset: calc(-1 * var(--hairline));
+}
+
+@media (min-width: 641px) {
+  .manual .shots {
+    grid-template-columns: 1600fr 462fr;
+  }
+
+  .manual .shot.is-phone img {
+    max-width: none;
+  }
+}
+
+/* The sample verse, set apart by its fill alone. Its counts sit as far in from
+   the left as its letters do from the right. */
 .manual .specimen {
   margin-bottom: 0;
 }
@@ -851,8 +878,24 @@ a.rhyme-word:focus-visible {
   border: none;
 }
 
+.manual section .specimen-line {
+  grid-template-columns: calc(var(--guide-indent) - var(--space-4)) 1fr auto;
+  column-gap: 0;
+  align-items: baseline;
+  margin-top: 0;
+  padding-left: var(--space-4);
+  line-height: 1.7;
+}
+
+.manual .specimen-count,
+.manual .specimen-letter {
+  line-height: 1;
+}
+
 .manual .specimen-count {
   border-right: none;
+  padding-right: 0;
+  text-align: left;
 }
 
 /* The three highlights, one to a row: the button's icon, its name, what it
@@ -862,10 +905,11 @@ a.rhyme-word:focus-visible {
   padding-left: 0;
 }
 
+.manual .control,
 .manual .switches li {
   display: grid;
-  grid-template-columns: var(--icon-size) 1fr;
-  column-gap: var(--space-3);
+  grid-template-columns: var(--guide-indent) 1fr;
+  column-gap: 0;
 }
 
 .manual .switches li + li {
@@ -875,6 +919,16 @@ a.rhyme-word:focus-visible {
 .switches .guide-icon {
   margin-top: 3px;
   color: var(--ink-faded);
+}
+
+/* Space parts the footer, as it does the topics. */
+.has-toc .site-footer {
+  border-top: none;
+}
+
+/* The wordmark and the link beside it sit on one line of text. */
+.has-toc .site-header-inner {
+  align-items: baseline;
 }
 
 /* On this page: a link down to each topic. Under the lede on a phone or a
@@ -915,6 +969,11 @@ a.rhyme-word:focus-visible {
     max-width: var(--block-width);
   }
 
+  /* The first topic opens after the same gap as the rest. */
+  .manual .lede {
+    margin-bottom: 0;
+  }
+
   .has-toc .page,
   .has-toc .site-footer {
     margin-left: calc(var(--block-left) + var(--toc-column) - var(--gutter));
@@ -922,8 +981,10 @@ a.rhyme-word:focus-visible {
 
   .manual .toc {
     position: fixed;
-    /* The header's height, then the page's top padding. */
-    top: calc(var(--wordmark-height) + 2 * var(--space-2) + var(--space-8));
+    /* The header's height, the page's top padding, then down to the title's
+       baseline, which the list's own title shares. */
+    top: calc(var(--wordmark-height) + 2 * var(--space-2) + var(--space-8)
+      + 30 * var(--type-unit));
     left: var(--block-left);
     width: var(--guide-toc-width);
     font-size: var(--text-subhead);
@@ -960,13 +1021,14 @@ a.rhyme-word:focus-visible {
 }
 
 .manual .cta {
+  border: none;
   margin-top: var(--space-16);
 }
 
-/* A phone gives the middle column the room. */
+/* A phone gives the middle column the room, in both tables alike. */
 @media (max-width: 480px) {
   .manual tbody th {
-    width: auto;
+    width: 7em;
   }
 }
 
