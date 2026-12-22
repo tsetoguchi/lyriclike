@@ -145,6 +145,9 @@
     await post(`LOG|turned ${direction}: ${barState()}`);
   }
 
+  // The apps are upright only for now (Info.plist), so they can't turn.
+  const SIDEWAYS_IS_ON = false;
+
   // A phone on its side keeps the phone layout with Apple's bar, and the
   // rhymes open beside the lyrics. Then upright and sideways again: a turn
   // used to leave the bar hidden.
@@ -290,7 +293,7 @@
 
     write([...LINES, 'Maybe you can show me how to love, maybe'].join('\n'));
     await wait(STEP_MS);
-    await sideways();
+    if (SIDEWAYS_IS_ON) await sideways();
     await post('DONE');
   }
 

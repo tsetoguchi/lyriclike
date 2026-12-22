@@ -84,6 +84,13 @@ describe('mobile-view.js', () => {
     assert.match(block, /\.main\.show-rhymes \.resize-handle \{[^}]*touch-action: none/);
   });
 
+  it('keeps the phone apps upright, so the sideways layout shows only in a browser', () => {
+    const plist = read('mobile/ios/App/App/Info.plist');
+    const allowed = plist.match(/<key>UISupportedInterfaceOrientations<\/key>\s*<array>([\s\S]*?)<\/array>/)[1];
+    assert.deepEqual(allowed.match(/UIInterfaceOrientation\w+/g), ['UIInterfaceOrientationPortrait']);
+    assert.match(read('mobile/android/app/src/main/AndroidManifest.xml'), /android:screenOrientation="portrait"/);
+  });
+
   it('fills a sideways screen with the sidebar, in two columns', () => {
     const styles = read('styles.css');
     const block = styles.slice(styles.indexOf('@media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {'));

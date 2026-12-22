@@ -64,11 +64,14 @@
 	<array>
 		<string>arm64</string>
 	</array>
+	<!-- Upright only, on purpose. The sideways layout is still in styles.css
+	     and app.js: to bring it back, add UIInterfaceOrientationLandscapeLeft
+	     and UIInterfaceOrientationLandscapeRight here, drop screenOrientation
+	     from AndroidManifest.xml, and turn on SIDEWAYS_IS_ON in
+	     .github/scripts/glass-bar-probe.js and glass-bar-run.py. -->
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
-		<string>UIInterfaceOrientationLandscapeLeft</string>
-		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 	<key>LSApplicationQueriesSchemes</key>
 	<array>

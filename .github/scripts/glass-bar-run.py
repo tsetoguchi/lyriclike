@@ -23,6 +23,12 @@ from pathlib import Path
 RUNNER_ADDRESS = ("127.0.0.1", 8724)
 ANSWER_TIMEOUT_SECONDS = 60
 STEP_TIMEOUT_SECONDS = 120
+# The apps are upright only for now (Info.plist), so the probe skips these.
+SIDEWAYS_IS_ON = False
+SIDEWAYS_SHOTS = (
+    "sideways", "sideways-rhymes", "upright-again", "sideways-again",
+    "sideways-sidebar", "sideways-tour",
+)
 EXPECTED_SHOTS = (
     "native-dark", "native-switch-on", "native-light", "sidebar-open",
     "popup-open", "buttons-signed-in", "buttons-check", "scrolled",
@@ -30,9 +36,7 @@ EXPECTED_SHOTS = (
     "tour-open", "tour-check",
     "account-pill", "account-pill-check", "account-page", "account-page-check",
     "account-page-light", "account-closed",
-    "sideways", "sideways-rhymes", "upright-again", "sideways-again",
-    "sideways-sidebar", "sideways-tour",
-)
+) + (SIDEWAYS_SHOTS if SIDEWAYS_IS_ON else ())
 
 
 class ProbeStep:

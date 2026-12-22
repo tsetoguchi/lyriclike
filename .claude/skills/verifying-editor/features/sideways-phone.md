@@ -4,6 +4,9 @@ A phone turned on its side keeps the phone's buttons, but the rhymes open
 beside the lyrics instead of over them. The edge between the two can be
 dragged.
 
+The phone apps are locked upright (`Info.plist`, `AndroidManifest.xml`), so
+this shows only in a phone's browser. The layout is kept for later.
+
 ## Sub-features
 
 - `side-start` lyrics only, with the bottom bar and the rhymes chip.
@@ -47,5 +50,5 @@ Preconditions:
 
 - There is no swipe between lyrics and rhymes here, and only the left edge
   opens the sidebar by swipe.
-- The notch's side margins and Apple's glass bar show only on a real iPhone.
-  Ask the user to turn theirs.
+- The notch's side margins show only on a real iPhone, in Safari. Ask the
+  user to turn theirs.
