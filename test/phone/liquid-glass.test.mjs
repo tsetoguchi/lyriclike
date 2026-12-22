@@ -191,7 +191,7 @@ describe('glass buttons', () => {
     const html = read('index.html');
     const tags = [...html.matchAll(/<(?:button|a)\b[^>]*>/g)].map((m) => m[0]);
     const plain = ['auth-apple', 'auth-google', 'auth-submit', 'auth-open-mail', 'invite-share',
-      'dialog-confirm'];
+      'dialog-confirm', 'account-photo-change', 'settings-close'];
     const byClass = tags
       .filter((tag) => /class="[^"]*\b(modal-confirm|modal-close|google-btn|apple-btn)\b/.test(tag))
       .filter((tag) => !plain.some((id) => tag.includes(`id="${id}"`)));

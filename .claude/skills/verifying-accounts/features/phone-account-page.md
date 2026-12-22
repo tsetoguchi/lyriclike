@@ -25,8 +25,8 @@ Preconditions:
 
 - **Open.** Click `#notebook-btn`, then `#account-settings-btn`. The page
   shows Send feedback, Light mode, Song reminders, Change password, Log out,
-  Delete account and Privacy. `#account-page-btn`, `#notifications-page-btn`
-  and `#account-legal-btn` are hidden.
+  Delete account and Privacy. `#settings-window`, the desktop
+  window, stays hidden.
 - **Password.** Click `#change-password-btn`: `#password-overlay` has
   `is-page open`. Fill `#current-password` and `#new-password`, click
   `#save-password-btn`. The page slides away, `#security-status` reads

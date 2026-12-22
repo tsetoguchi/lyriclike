@@ -55,14 +55,12 @@ describe('what the account menu says', () => {
 
   it('shows an ordinary address as it is', () => {
     const who = context.accountWho({ email: 'ann@example.com', name: 'Ann' });
-    assert.equal(who.caption, 'Signed in as');
     assert.equal(who.line, 'ann@example.com');
     assert.equal(context.accountInitial({ email: 'ann@example.com', name: 'Zed' }), 'A');
   });
 
-  it('shows Apple and the name in place of a hidden address', () => {
+  it('shows the name in place of a hidden address', () => {
     const who = context.accountWho({ email: RELAY_EMAIL, name: 'Tao Setoguchi' });
-    assert.equal(who.caption, 'Signed in with Apple');
     assert.equal(who.line, 'Tao Setoguchi');
     assert.equal(context.accountInitial({ email: RELAY_EMAIL, name: 'Tao Setoguchi' }), 'T');
   });
@@ -74,8 +72,7 @@ describe('what the account menu says', () => {
   });
 
   it('reads the relay domain in any case', () => {
-    assert.equal(context.accountWho({ email: 'X@PrivateRelay.AppleID.com' }).caption,
-      'Signed in with Apple');
+    assert.equal(context.accountWho({ email: 'X@PrivateRelay.AppleID.com', name: 'Tao' }).line, 'Tao');
   });
 
   it('keeps an Apple account with a real address as an address', () => {

@@ -28,7 +28,7 @@ Preconditions:
 
 - Fresh seed, logged in as Pat.
 
-- **Ask.** Click `#account-settings-btn`, then `#account-page-btn`, then
+- **Ask.** Click `#account-settings-btn`, then `#settings-tab-account`, then
   `#settings-delete-account-btn`. A "Delete account" dialog says "This
   deletes your account and every page saved to it in 14 days. Sign in
   before then to keep it. Enter your password to confirm."

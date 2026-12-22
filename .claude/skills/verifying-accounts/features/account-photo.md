@@ -12,17 +12,19 @@ it or backs out. They can remove it later.
 
 ## How to get to it (user POV)
 
-- Open the account menu (or the phone's account page) and click the big
-  circle at the top.
+- On a desktop, open the settings window, pick Account
+  (`#settings-tab-account`) and click "Change photo"
+  (`#account-photo-change`). On a phone, open the account page and tap the
+  big circle (`#account-page-avatar`).
 
 ## Driving it with Playwright MCP
 
 Preconditions:
 
-- Logged in as Pat, who has no photo, with the account menu open
+- Logged in as Pat, who has no photo, with the Account section open
   (`#account-settings-btn`).
 
-The circle (`#account-page-avatar`) opens the system's file picker. Skip it
+Both open the system's file picker. Skip it
 and hand the file to the hidden input:
 
 ```js

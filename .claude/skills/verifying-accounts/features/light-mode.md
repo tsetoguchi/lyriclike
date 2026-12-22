@@ -17,7 +17,7 @@ account menu. The choice is saved in the browser, not the account.
 ## How to get to it (user POV)
 
 - The account row at the sidebar's foot (or the bottom of the rail when
-  the sidebar is folded), then "Light mode" on the menu's main view.
+  the sidebar is folded), then "Light mode" under General.
 
 ## Driving it with Playwright MCP
 
@@ -50,7 +50,7 @@ const look = () => page.evaluate(() => ({
   "light"`.
 - **Kept.** Load `/` again: still light. With `saved: "light"`,
   `emulateMedia({ colorScheme: 'dark' })` leaves it light.
-- **Signed out.** Log out (Account view, `#settings-sign-out-btn`, then
+- **Signed out.** Log out (`#settings-sign-out-btn`, then
   `#dialog-confirm`): the page turns dark, no reload. Load `/`: `theme` is still `dark`
   while `saved` is still `"light"`.
 - **Proof.** Screenshots of the open menu in both themes to

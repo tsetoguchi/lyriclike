@@ -23,7 +23,7 @@ Preconditions:
 
 - Fresh seed, logged in as Pat.
 
-- **Open.** Click `#account-settings-btn`, then `#account-page-btn`, then
+- **Open.** Click `#account-settings-btn`, then `#settings-tab-account`, then
   `#change-password-btn`. `#password-overlay` gets `open`.
 - **Wrong.** Fill `#current-password` with a wrong one and `#new-password`
   with `changed-pass-55-kv`, then click `#save-password-btn`.

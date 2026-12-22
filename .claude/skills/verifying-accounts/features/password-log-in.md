@@ -35,7 +35,7 @@ Preconditions:
 - **Right.** Submit `lyric-test-pass-42`. The box closes. `/api/me`
   returns Pat.
 - **Log out, then Cancel.** Click `#account-settings-btn`, then
-  `#account-page-btn`, then `#settings-sign-out-btn`. A "Log out" box asks
+  `#settings-sign-out-btn`. A "Log out" box asks
   "Are you sure you want to log out?" and `/api/me` is still 200. Click
   `#dialog-cancel`: still signed in, and the account menu is still open.
 - **Log out.** Click `#settings-sign-out-btn` again, then

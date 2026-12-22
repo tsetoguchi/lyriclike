@@ -17,8 +17,6 @@ const ACCOUNT_OPEN_WAIT_MS = 600;
 // Hide My Email gives the site a made-up address the person never saw, so it
 // is not shown back to them as who they are.
 const APPLE_RELAY_DOMAIN = '@privaterelay.appleid.com';
-const CAPTION_SIGNED_IN_AS = 'Signed in as';
-const CAPTION_SIGNED_IN_WITH_APPLE = 'Signed in with Apple';
 // The sidebar's name for a hidden Apple address whose name was not shared.
 const ACCOUNT_NAME_FALLBACK = 'Account';
 
@@ -40,18 +38,13 @@ function accountHome() {
   return document.getElementById(isSidebarShowing ? 'sidebar-account-slot' : 'rail-account-slot');
 }
 
-// On a phone the menu is a whole page (styles.css). It lives in the body
-// there: the sidebar's glass would hold a fixed page inside the sidebar.
-function placeAccountPage() {
-  const home = isMobileView() ? document.body : document.getElementById('user-info');
-  if (accountMenu.parentElement === home) return;
-  if (isAccountMenuOpen()) closeAccountMenu();
-  home.appendChild(accountMenu);
-}
+// The menu covers the screen, as a page on a phone and as a window over the
+// dimmed editor elsewhere (styles.css). It lives in the body: the sidebar's
+// glass would hold a fixed box inside the sidebar.
+document.body.appendChild(accountMenu);
 
 // Tells the extension script, which keeps its button beside the account.
 function placeAccountMenu() {
-  placeAccountPage();
   const userInfo = document.getElementById('user-info');
   const home = accountHome();
   if (userInfo.parentElement === home) return;
@@ -59,7 +52,10 @@ function placeAccountMenu() {
   home.appendChild(userInfo);
   document.dispatchEvent(new Event('account-placed'));
 }
-MOBILE_VIEW_QUERY.addEventListener('change', placeAccountMenu);
+MOBILE_VIEW_QUERY.addEventListener('change', () => {
+  if (isAccountMenuOpen()) closeAccountMenu();
+  placeAccountMenu();
+});
 document.addEventListener('sidebar-change', placeAccountMenu);
 placeAccountMenu();
 
@@ -179,9 +175,9 @@ function hasHiddenAppleEmail(user) {
 // the person's name (empty when Apple did not share it).
 function accountWho(user) {
   if (hasHiddenAppleEmail(user)) {
-    return { caption: CAPTION_SIGNED_IN_WITH_APPLE, line: (user.name || '').trim() };
+    return { line: (user.name || '').trim() };
   }
-  return { caption: CAPTION_SIGNED_IN_AS, line: (user && user.email) || '' };
+  return { line: (user && user.email) || '' };
 }
 
 // The first letter of what the menu shows stands for the account in the
@@ -253,10 +249,6 @@ function isAccountMenuOpen() {
 // size instead of growing under the reader.
 async function openAccountMenu() {
   const who = accountWho(window.currentUser);
-  const line = document.getElementById('settings-user-email');
-  document.getElementById('settings-user-caption').textContent = who.caption;
-  line.textContent = who.line;
-  line.hidden = !who.line;
   drawAccountPageWho(who);
   if (window.showAccountSecurity) {
     const settled = window.showAccountSecurity(window.currentUser);
@@ -366,6 +358,9 @@ function endSession() {
 // without one this device would only look logged out.
 async function signOut() {
   if (navigator.onLine === false) return tellSignOutOffline();
+  // One box at a time: the settings window steps aside for the question. The
+  // phone's page stays under it.
+  if (!isMobileView()) closeAccountMenu();
   const answer = await Dialog.open({
     heading: 'Log out',
     message: 'Are you sure you want to log out?',

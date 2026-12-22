@@ -3639,73 +3639,18 @@ body:not(.signed-in) .invite-btn {
   border-color: var(--ink-faded);
 }
 
+/* What the phone's page and the settings window share. Closed, it stays laid
+   out so it can move or fade away; hidden from clicks and screen readers. */
 .account-menu-popover {
-  position: absolute;
-  top: calc(100% + var(--space-2));
-  right: 0;
-  z-index: var(--z-overlay);
   display: flex;
   flex-direction: column;
-  width: calc(264 * var(--type-unit));
-  max-width: calc(100vw - 2 * var(--space-4));
-  padding: var(--space-2) 0;
-  background: var(--paper-card);
-  border: var(--hairline) solid var(--rule);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-popup);
   font-family: var(--font-ui);
-  font-size: var(--text-footnote);
-  /* The header keeps its buttons on one line; the menu's text may wrap. */
   white-space: normal;
-  /* Blows up like the dialogs, from the corner under the account button:
-     the same start size, curve and length. */
-  transform-origin: top right;
-  transition:
-    opacity var(--duration-base) var(--ease-enter),
-    transform var(--duration-pop) var(--ease-pop),
-    visibility 0s;
 }
 
-/* The menu stays laid out while hidden so it can grow and shrink instead of
-   popping. Visibility waits for the fade so the menu is gone to clicks and
-   screen readers only once it's out of sight. */
 .account-menu-popover[hidden] {
   display: flex;
-  opacity: 0;
   visibility: hidden;
-  transform: scale(var(--pop-from-scale));
-  transition:
-    opacity var(--duration-base) var(--ease-exit),
-    transform var(--duration-base) var(--ease-exit),
-    visibility 0s var(--duration-base);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .account-menu-popover,
-  .account-menu-popover[hidden] {
-    transform: none;
-  }
-}
-
-.account-menu-who {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  padding: var(--space-3) var(--space-4) var(--space-4);
-}
-
-.account-menu-caption {
-  font-size: var(--text-caption-2);
-  color: var(--ink-faded);
-}
-
-.account-menu-email {
-  color: var(--ink);
-  overflow-wrap: anywhere; /* a long address wraps instead of widening the menu */
-}
-
-.account-menu-email[hidden] {
-  display: none;
 }
 
 #account-initial svg {
@@ -3732,8 +3677,6 @@ body:not(.signed-in) .invite-btn {
 .account-menu-group {
   display: flex;
   flex-direction: column;
-  padding: var(--space-2) 0;
-  border-top: var(--hairline) solid var(--rule);
 }
 
 /* A switch's save that failed says so under it (song-reminders.js), lined up
@@ -3750,102 +3693,12 @@ body:not(.signed-in) .invite-btn {
   display: none;
 }
 
-.account-menu-group:last-child {
-  padding-bottom: 0;
-}
-
 /* An extension's rows sit in the Account group as if they were its own. */
 .account-menu-slot {
   display: contents;
 }
 
-/* An older server sends no reminder setting, so the Notifications page would
-   be empty and its row is left out. */
-.account-menu-views:not(:has(#reminders-toggle-btn:not([hidden]))) #notifications-page-btn {
-  display: none;
-}
-
-/* Names a group, quiet like "Signed in as". */
-.account-menu-heading {
-  margin: 0;
-  padding: var(--space-1) var(--space-4) var(--space-1);
-  font-size: var(--text-caption-2);
-  color: var(--ink-faded);
-}
-
-/* The menu's pages. They all sit in one grid cell, so the menu is as tall
-   as the tallest page and keeps one size on every page. The hidden ones
-   are slid a little to their side and faded, so switching reads as turning
-   a page: the first page leaves left, the opened page comes in from the
-   right. */
-.account-menu-views {
-  display: grid;
-  overflow: hidden;
-}
-
-.account-menu-view {
-  grid-area: 1 / 1;
-  display: flex;
-  flex-direction: column;
-  transition:
-    transform var(--duration-slow) var(--ease-glide),
-    opacity var(--duration-slow) var(--ease-glide),
-    visibility 0s;
-}
-
-.account-menu-view:not(.is-current) {
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  transition:
-    transform var(--duration-slow) var(--ease-glide),
-    opacity var(--duration-slow) var(--ease-glide),
-    visibility 0s var(--duration-slow);
-}
-
-#account-menu-main:not(.is-current) {
-  transform: translateX(-30%);
-}
-
-#account-menu-notifications:not(.is-current),
-#account-menu-account:not(.is-current),
-#account-menu-legal:not(.is-current) {
-  transform: translateX(30%);
-}
-
-.account-menu-views.is-instant,
-.account-menu-views.is-instant .account-menu-view {
-  transition: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .account-menu-view,
-  .account-menu-view:not(.is-current) {
-    transition: opacity var(--duration-base) var(--ease-enter), visibility 0s;
-  }
-
-  #account-menu-main:not(.is-current),
-  #account-menu-notifications:not(.is-current),
-  #account-menu-account:not(.is-current),
-  #account-menu-legal:not(.is-current) {
-    transform: none;
-  }
-}
-
-/* Says a row opens another page, as the notebook's groups do. */
-.account-menu-chevron {
-  flex-shrink: 0;
-  width: var(--space-4);
-  height: var(--space-4);
-  margin-left: auto;
-  fill: none;
-  stroke: var(--ink-faded);
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-/* The switch, where a submenu row has its chevron: a pill that fills
+/* The switch, at the end of its row: a pill that fills
    amber when on, with a white knob that slides to the side it's set to. */
 .account-menu-switch {
   position: relative;
@@ -3923,15 +3776,6 @@ body:not(.signed-in) .invite-btn {
   }
 }
 
-/* The second page's title doubles as the way back. */
-.account-menu-back {
-  font-weight: var(--weight-bold);
-}
-
-.account-menu-back .account-menu-icon {
-  stroke: var(--ink);
-}
-
 a.account-menu-item {
   text-decoration: none;
 }
@@ -3997,10 +3841,10 @@ a.account-menu-item {
 /* ── Account page (phones) ──
    On a phone the account menu is a whole page that slides up over the
    sidebar, like a settings screen: a title and an X on top, who is signed
-   in, then every group on one page with its name above it. auth.js moves the
-   menu to the body there, since the sidebar's glass would hold a fixed page
+   in, then every group on one page with its name above it. auth.js keeps the
+   menu in the body, since the sidebar's glass would hold a fixed page
    inside the sidebar. Off phones these parts stay hidden and the menu is the
-   small popup above. */
+   settings window below. */
 .account-page-top,
 .account-page-heading {
   display: none;
@@ -4079,7 +3923,7 @@ a.account-menu-item {
 
 /* Who is signed in: the big circle (tap it to pick a new photo), the name
    and the address. Phones show it on their page; the desktop popup shows it
-   at its top, in place of the small "Signed in as" lines. */
+   at its top. */
 .account-page-who {
   display: flex;
   flex-direction: column;
@@ -4181,15 +4025,298 @@ button.account-page-avatar:active {
   overflow-wrap: anywhere;
 }
 
-/* On the desktop popup the big circle stands in for the small "Signed in as"
-   lines, the same circle the phone page has. */
+/* The settings window's own button; a phone taps the circle. */
+.account-photo-change,
+.settings-window {
+  display: none;
+}
+
+/* ── Settings window (off phones) ──
+   The account menu's rows in a window over the dimmed editor: sections on
+   the left, the picked one's cards on the right (settings-window.js moves
+   the rows in). The cards and the picked section are the only fills. Space
+   parts everything: no lines, no outline, and no icons on the rows. */
 @media (min-width: 769px) and (min-height: 501px), (min-width: 769px) and (pointer: fine), (min-width: 769px) and (pointer: none) {
-  #account-menu .account-menu-who {
+  #account-menu {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-overlay-raised);
+    align-items: center;
+    justify-content: center;
+    padding: var(--space-4);
+    background: var(--scrim);
+    transition: opacity var(--duration-base) var(--ease-enter), visibility 0s;
+  }
+
+  #account-menu[hidden] {
+    opacity: 0;
+    transition:
+      opacity var(--duration-base) var(--ease-exit),
+      visibility 0s var(--duration-base);
+  }
+
+  #account-menu > :not(.settings-window) {
     display: none;
   }
 
-  #account-menu .account-page-who {
-    margin: var(--space-3) var(--space-4) var(--space-4);
+  .settings-window {
+    position: relative;
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: calc(var(--tap-target) * 5) minmax(0, 1fr);
+    width: var(--sheet-text);
+    max-width: 100%;
+    max-height: 100%;
+    overflow-y: auto;
+    background: var(--panel-card);
+    border-radius: var(--panel-radius);
+    box-shadow: var(--dialog-shadow);
+    color: var(--ink);
+    font-size: var(--text-subhead);
+    line-height: 1.35;
+    outline: none;
+    transition: transform var(--duration-pop) var(--ease-pop);
+  }
+
+  #account-menu[hidden] .settings-window {
+    transform: scale(var(--pop-from-scale));
+  }
+
+  .settings-heading {
+    margin: 0;
+    font-size: var(--text-panel-title);
+    font-weight: var(--weight-semibold);
+    line-height: var(--panel-close-size);
+  }
+
+  .settings-side {
+    display: flex;
+    flex-direction: column;
+    padding: var(--space-5) var(--space-3);
+  }
+
+  .settings-side .settings-heading {
+    padding: 0 var(--space-3) var(--space-4);
+  }
+
+  .settings-tabs {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+
+  .settings-tab,
+  .settings-leave .account-menu-item {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    width: 100%;
+    min-height: var(--bar-button-height);
+    margin: 0;
+    padding: 0 var(--space-3);
+    background: transparent;
+    border: 0;
+    border-radius: var(--radius-lg);
+    color: var(--ink);
+    font: inherit;
+    letter-spacing: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .settings-tab svg,
+  .settings-leave .account-menu-icon {
+    flex-shrink: 0;
+    width: var(--header-icon-size);
+    height: var(--header-icon-size);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .settings-tab[aria-selected="true"] {
+    background: var(--panel-fill-strong);
+  }
+
+  .settings-leave {
+    margin-top: auto;
+  }
+
+  /* Every section sits in one grid cell, so the window is as tall as the
+     tallest and keeps one size. */
+  .settings-panes {
+    display: grid;
+    padding: var(--space-5) var(--space-5) var(--space-5) var(--space-3);
+  }
+
+  .settings-pane {
+    grid-area: 1 / 1;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-width: 0;
+    transition: opacity var(--duration-fast) var(--ease-enter);
+  }
+
+  .settings-pane[hidden] {
+    display: flex;
+    opacity: 0;
+    visibility: hidden;
+    transition: none;
+  }
+
+  .settings-group {
+    display: flex;
+    flex-direction: column;
+    padding: var(--space-1) 0;
+    border-radius: var(--field-radius);
+    background: var(--panel-fill);
+  }
+
+  .settings-group .account-menu-item {
+    font-size: inherit;
+    letter-spacing: inherit;
+  }
+
+  .settings-group .account-menu-icon {
+    display: none;
+  }
+
+  .settings-group .account-menu-note,
+  .settings-group .account-menu-status {
+    padding-left: var(--space-4);
+    font-size: var(--text-footnote);
+  }
+
+  /* Who is signed in, on one row: the circle, the name over the address,
+     then what can be done with the photo. */
+  .settings-group .account-page-who {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 0;
+    margin: 0;
+    padding: var(--space-3) var(--space-4);
+    text-align: left;
+  }
+
+  .settings-group .account-page-avatar {
+    grid-row: 1 / 3;
+    width: var(--tap-target);
+    height: var(--tap-target);
+    margin: 0 var(--space-3) 0 0;
+    background: var(--panel-fill-strong);
+    border: 0;
+    font-size: inherit;
+  }
+
+  .settings-group .account-page-avatar::before,
+  .settings-group .account-page-avatar::after {
+    display: none;
+  }
+
+  .settings-group .account-page-name,
+  .settings-group .account-page-email {
+    grid-column: 2;
+    font-size: inherit;
+  }
+
+  .settings-group .account-page-name { align-self: end; }
+  .settings-group .account-page-email { align-self: start; }
+
+  .settings-group .account-page-name:has(+ .account-page-email:empty) {
+    grid-row: 1 / 3;
+    align-self: center;
+  }
+
+  .settings-group .account-photo-remove,
+  .settings-group .account-photo-change,
+  .settings-group .account-photo-choice {
+    display: block;
+    min-height: var(--field-action-height);
+    margin: 0;
+    padding: 0 var(--space-3);
+    background: var(--panel-fill-strong);
+    border: 0;
+    border-radius: var(--field-action-radius);
+    color: var(--panel-button-ink);
+    font-size: inherit;
+    font-weight: var(--weight-regular);
+    white-space: nowrap;
+  }
+
+  .settings-group .account-photo-remove,
+  .settings-group .account-photo-change {
+    grid-row: 1 / 3;
+    margin-left: var(--space-2);
+  }
+
+  .settings-group .account-photo-remove { grid-column: 3; }
+  .settings-group .account-photo-change { grid-column: 4; }
+
+  .settings-group .account-photo-remove[hidden],
+  .settings-group .account-photo-change:has(+ .account-photo-confirm:not([hidden])) {
+    display: none;
+  }
+
+  .settings-group .account-photo-confirm {
+    grid-row: 1 / 3;
+    grid-column: 3 / 5;
+    margin: 0 0 0 var(--space-2);
+  }
+
+  .settings-group .account-photo-error {
+    grid-column: 1 / -1;
+    margin-top: var(--space-2);
+  }
+
+  .settings-close {
+    position: absolute;
+    top: var(--space-5);
+    right: var(--space-5);
+    display: grid;
+    place-items: center;
+    width: var(--panel-close-size);
+    height: var(--panel-close-size);
+    padding: 0;
+    background: none;
+    border: 0;
+    border-radius: var(--radius-pill);
+    color: var(--ink-faded);
+    cursor: pointer;
+  }
+
+  .settings-close svg {
+    width: var(--quiet-icon-size);
+    height: var(--quiet-icon-size);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+
+  @media (hover: hover) {
+    .settings-tab:not([aria-selected="true"]):hover {
+      background: var(--ink-wash);
+    }
+
+    .settings-group .account-photo-remove:hover,
+    .settings-group .account-photo-choice:not(:disabled):hover {
+      background: var(--panel-fill-strong-hover);
+    }
+
+    .settings-close:hover {
+      color: var(--ink);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    #account-menu[hidden] .settings-window {
+      transform: none;
+    }
   }
 }
 
@@ -4271,15 +4398,6 @@ button.account-page-avatar:active {
     stroke-linecap: round;
   }
 
-  #account-menu .account-menu-who,
-  #account-menu .account-menu-back,
-  #account-menu #account-menu-settings-heading,
-  #account-menu #notifications-page-btn,
-  #account-menu #account-page-btn,
-  #account-menu #account-legal-btn {
-    display: none;
-  }
-
   /* Every page of the small menu shows at once, in this order: the
      Notifications page, Settings, the Account page's own rows, Legal, then
      Log out and Delete. */
@@ -4287,20 +4405,11 @@ button.account-page-avatar:active {
     display: flex;
     flex-direction: column;
     gap: var(--space-6);
-    overflow: visible;
   }
 
   #account-menu-main,
   #account-menu-account {
     display: contents;
-  }
-
-  #account-menu .account-menu-view {
-    opacity: 1;
-    visibility: visible;
-    pointer-events: auto;
-    transform: none;
-    transition: none;
   }
 
   #account-menu-notifications,
@@ -6770,29 +6879,12 @@ body.signed-in .sidebar-foot > [data-feedback-open] .hover-tip {
   right: 0;
 }
 
-/* The menu rises from the foot and spans the sidebar, as the foot is its
-   bottom edge and the row is too narrow to anchor a full menu on. */
 .sidebar-foot {
   position: relative;
 }
 
-.sidebar-account-slot .account-menu {
-  position: static;
-}
-
-.sidebar-account-slot .account-menu-popover {
-  top: auto;
-  bottom: calc(100% + var(--space-1));
-  left: var(--space-2);
-  right: var(--space-2);
-  width: auto;
-  max-width: none;
-  transform-origin: bottom left;
-}
-
 /* Folded, the rail keeps the account at its foot, with the script's button
-   above it, 20px apart. The menu opens out to the right of the rail, its
-   bottom level with the account. */
+   above it, 20px apart. */
 .rail-account-slot {
   display: none;
 }
@@ -6821,14 +6913,6 @@ body.signed-in .rail-slot:empty ~ .rail-account-slot {
 
 .rail-account-action-slot:empty {
   display: none;
-}
-
-.rail-account-slot .account-menu-popover {
-  top: auto;
-  bottom: 0;
-  left: calc(100% + var(--space-3));
-  right: auto;
-  transform-origin: bottom left;
 }
 
 /* Signed in, these links live in the account menu instead. One row (two

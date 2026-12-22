@@ -118,19 +118,21 @@
                   class="account-row-plan"></span></span></button>
           <div id="account-menu" class="account-menu-popover" hidden>
             <!-- On a phone the menu is a whole page: a title, an X and who is
-                 signed in, then every group on one page. -->
+                 signed in, then every group on one page. Off phones these rows
+                 move into the settings window below (settings-window.js). -->
             <div class="account-page-top">
               <h2 class="account-page-title">Account</h2>
               <button type="button" id="account-page-close" class="account-page-close" data-native-glass data-glass-press="icon"
                       aria-label="Close account"><svg viewBox="0 0 24 24" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg></button>
             </div>
-            <div class="account-page-who">
+            <div id="account-page-who" class="account-page-who">
               <button type="button" id="account-page-avatar" class="account-page-avatar"
                       aria-label="Change photo"></button>
               <input type="file" id="account-photo-input" accept="image/*" hidden>
               <span id="account-page-name" class="account-page-name"></span>
               <span id="account-page-email" class="account-page-email"></span>
               <button type="button" id="account-photo-remove" class="account-photo-remove" hidden>Remove photo</button>
+              <button type="button" id="account-photo-change" class="account-photo-choice account-photo-change">Change photo</button>
               <!-- A picked photo shows in the circle first; it is only saved on Save. -->
               <div id="account-photo-confirm" class="account-photo-confirm" hidden>
                 <button type="button" id="account-photo-cancel" class="account-photo-choice">Cancel</button>
@@ -139,14 +141,9 @@
               <span id="account-photo-error" class="account-photo-error" role="status"></span>
             </div>
             <div id="account-menu-views" class="account-menu-views">
-            <div id="account-menu-main" class="account-menu-view is-current">
-            <div class="account-menu-who">
-              <span id="settings-user-caption" class="account-menu-caption">Signed in as</span>
-              <span id="settings-user-email" class="account-menu-email"></span>
-            </div>
+            <div id="account-menu-main" class="account-menu-view">
             <p class="account-page-heading account-page-settings-heading" aria-hidden="true">Settings</p>
-            <div id="account-menu-settings" class="account-menu-group" role="group" aria-labelledby="account-menu-settings-heading">
-              <p id="account-menu-settings-heading" class="account-menu-heading">Settings</p>
+            <div id="account-menu-settings" class="account-menu-group" role="group" aria-label="Settings">
               <button id="account-rate-app" class="account-menu-item" type="button" hidden>
                 <svg class="account-menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>Rate LyricLike</button>
               <button id="account-feedback-btn" class="account-menu-item account-menu-feedback" type="button"
@@ -158,21 +155,9 @@
               <button id="account-shortcuts-btn" class="account-menu-item account-menu-shortcuts" type="button"
                       data-shortcuts-open aria-haspopup="dialog">
                 <svg class="account-menu-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6.5 10h1M10 10h1M13.5 10h1M17 10h.5M8 14h8"/></svg>Keyboard shortcuts</button>
-              <button id="notifications-page-btn" class="account-menu-item" type="button"
-                      aria-controls="account-menu-notifications">
-                <svg class="account-menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0"/></svg>Notifications<svg class="account-menu-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
-              <button id="account-page-btn" class="account-menu-item" type="button"
-                      aria-controls="account-menu-account">
-                <svg class="account-menu-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-3.9 3.6-7 8-7s8 3.1 8 7"/></svg>Account<svg class="account-menu-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
-              <button id="account-legal-btn" class="account-menu-item" type="button"
-                      aria-controls="account-menu-legal">
-                <svg class="account-menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM9 7h6M9 10.5h6M9 16.5c.8-1.4 1.6-1.4 2 0s1.3-1.4 2-.6.9.8 2 .4"/></svg>Legal<svg class="account-menu-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
             </div>
             </div>
-            <div id="account-menu-notifications" class="account-menu-view" inert>
-              <button id="notifications-page-back" class="account-menu-item account-menu-back" type="button"
-                      aria-label="Back to menu">
-                <svg class="account-menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Notifications</button>
+            <div id="account-menu-notifications" class="account-menu-view">
               <p class="account-page-heading">Notifications</p>
             <div class="account-menu-group">
               <button id="reminders-toggle-btn" class="account-menu-item" type="button"
@@ -181,10 +166,7 @@
               <p id="reminders-error" class="account-menu-note" role="status"></p>
             </div>
             </div>
-            <div id="account-menu-account" class="account-menu-view" inert>
-              <button id="account-page-back" class="account-menu-item account-menu-back" type="button"
-                      aria-label="Back to menu">
-                <svg class="account-menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Account</button>
+            <div id="account-menu-account" class="account-menu-view">
               <p class="account-page-heading account-page-account-heading">Account</p>
               <!-- Extension scripts add their account rows to the slot. -->
             <div class="account-menu-group">
@@ -203,16 +185,48 @@
                 <svg class="account-menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>Delete account</button>
             </div>
             </div>
-            <div id="account-menu-legal" class="account-menu-view" inert>
-              <button id="account-legal-back" class="account-menu-item account-menu-back" type="button"
-                      aria-label="Back to menu">
-                <svg class="account-menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Legal</button>
+            <div id="account-menu-legal" class="account-menu-view">
               <p class="account-page-heading">Legal</p>
               <div id="account-legal-slot" class="account-menu-group">
                 <a class="account-menu-item" href="/privacy/">
                   <svg class="account-menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/></svg>Privacy</a>
               </div>
             </div>
+            </div>
+            <!-- Off phones: the settings window. Each group names the rows it takes. -->
+            <div id="settings-window" class="settings-window" role="dialog" aria-modal="true"
+                 aria-labelledby="settings-title" tabindex="-1">
+              <div class="settings-side">
+                <h2 id="settings-title" class="settings-heading">Settings</h2>
+                <div class="settings-tabs" role="tablist" aria-orientation="vertical" aria-labelledby="settings-title">
+                  <button type="button" class="settings-tab" id="settings-tab-general" role="tab" aria-controls="settings-general"
+                          aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg>General</button>
+                  <button type="button" class="settings-tab" id="settings-tab-account" role="tab" aria-controls="settings-account"
+                          aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-3.9 3.6-7 8-7s8 3.1 8 7"/></svg>Account</button>
+                  <button type="button" class="settings-tab" id="settings-tab-help" role="tab" aria-controls="settings-help"
+                          aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14"/><line x1="12" y1="17.5" x2="12" y2="17.5"/></svg>Help &amp; legal</button>
+                </div>
+                <div class="settings-leave" data-settings-rows="settings-sign-out-btn"></div>
+              </div>
+              <div class="settings-panes">
+                <div class="settings-pane" id="settings-general" role="tabpanel" aria-labelledby="settings-tab-general">
+                  <h3 class="settings-heading">General</h3>
+                  <div class="settings-group" data-settings-rows="theme-toggle-btn reminders-toggle-btn reminders-error"></div>
+                  <div class="settings-group" data-settings-rows="account-shortcuts-btn"></div>
+                </div>
+                <div class="settings-pane" id="settings-account" role="tabpanel" aria-labelledby="settings-tab-account" hidden>
+                  <h3 class="settings-heading">Account</h3>
+                  <div class="settings-group" data-settings-rows="account-page-who"></div>
+                  <div class="settings-group" data-settings-rows="change-password-btn add-password-btn security-status account-menu-slot"></div>
+                  <div class="settings-group" data-settings-rows="settings-delete-account-btn"></div>
+                </div>
+                <div class="settings-pane" id="settings-help" role="tabpanel" aria-labelledby="settings-tab-help" hidden>
+                  <h3 class="settings-heading">Help &amp; legal</h3>
+                  <div class="settings-group" data-settings-rows="account-rate-app account-feedback-btn"></div>
+                  <div class="settings-group" data-settings-rows="account-legal-slot"></div>
+                </div>
+              </div>
+              <button type="button" id="settings-close" class="settings-close" aria-label="Close settings"><svg viewBox="0 0 24 24" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg></button>
             </div>
           </div>
         </span>
@@ -713,7 +727,7 @@
   <script type="module" src="panel-tabs.js" fetchpriority="low"></script>
   <script type="module" src="extensions.js" fetchpriority="low"></script>
   <script type="module" src="in-app-browser.js" fetchpriority="low"></script>
-  <script type="module" src="account-menu-views.js" fetchpriority="low"></script>
+  <script type="module" src="settings-window.js" fetchpriority="low"></script>
   <script type="module" src="song-reminders.js" fetchpriority="low"></script>
   <script type="module" src="account-photo.js" fetchpriority="low"></script>
   <script src="welcome-question.js" defer></script>

@@ -21,17 +21,16 @@ common mistakes live in `../SKILL.md`.
   foot with the initial and name. With the sidebar folded on a wide
   screen it moves to the bottom of the rail. Same id everywhere. (The
   phone start screen is switched off: `IS_ON` in `hub-gate.js`.)
-- On a desktop the menu opens on its main view: the photo circle, name and
-  email, then Settings with Send feedback (`#account-feedback-btn`), the
-  Light mode switch (`#theme-toggle-btn`), Keyboard shortcuts, Notifications,
-  Account and Legal. The last three each open their own view, and a view's
-  items can't be clicked until it is open:
-  - Notifications (`#notifications-page-btn`): the Song reminders switch.
-  - Account (`#account-page-btn`): Change password, Log out and Delete
-    account.
-  - Legal (`#account-legal-btn`): a Privacy link only.
+- On a wide screen it opens a settings window (`#settings-window`), on the
+  section used last. A section's rows can't be clicked until it is picked:
+  - General (`#settings-tab-general`), the first time: Light mode
+    (`#theme-toggle-btn`), Song reminders and Keyboard shortcuts.
+  - Account (`#settings-tab-account`): the photo, Change password and
+    Delete account.
+  - Help & legal (`#settings-tab-help`): Send feedback and Privacy.
+  - Log out is at the foot of the list, whatever section is open.
 - On a phone the same button opens a full-screen page with everything on it
-  at once. The three view buttons are hidden there, so skip those clicks
+  at once. It has no sections, so skip those clicks
   (`phone-account-page.md`).
 - "Rate LyricLike" shows only in the iPhone app, never on the web.
 

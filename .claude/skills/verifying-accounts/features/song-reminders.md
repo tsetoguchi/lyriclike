@@ -26,12 +26,12 @@ Preconditions:
 
 - Fresh seed, logged in as Pat.
 
-- **On.** Click `#account-settings-btn`, then `#notifications-page-btn`.
+- **On.** Click `#account-settings-btn`, then `#settings-tab-general`.
   `#reminders-toggle-btn` shows with `aria-checked="true"`, and `/api/me`
   has `reminders_on: true`.
 - **Off.** Click the switch. `PUT /api/me/reminders` answers 200,
   `aria-checked` is `"false"` and `/api/me` has `reminders_on: false`.
-  Load `/` again and reopen Notifications: still off.
+  Load `/` again and reopen General: still off.
 - **Back on.** Click it again. `aria-checked` and `reminders_on` are true.
 - **Bad request.** A `PUT /api/me/reminders` with `{"on":"x"}` gets 400.
 - **Failed save.** Make the save fail with `page.route('**/api/me/reminders', r =>
