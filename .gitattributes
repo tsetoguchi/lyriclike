@@ -1,3 +1,4 @@
 rhymes/** linguist-generated=true
+compare/** linguist-generated=true
 .githooks/* text eol=lf
 mobile/patches/*.patch text eol=lf

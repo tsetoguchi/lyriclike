@@ -2,6 +2,8 @@
 // their own — analytics.js is the only one they load — so all
 // they need from the site is the stylesheet and the fonts it points at.
 
+import { COMPARE_PAGES, comparePath } from '../compare/pages.mjs';
+
 export const SITE_ORIGIN = 'https://lyriclike.com';
 export const RHYMES_PATH = '/rhymes/';
 // The app's shared values come first; the page's own rules use them.
@@ -338,10 +340,7 @@ ${groups.map(renderInitialSection).join('\n')}`;
 // added to that file by hand and not here is dropped on the next build.
 const HAND_WRITTEN_PATHS = [
   '/guide/',
-  '/rhymezone-alternative/',
-  '/masterwriter-alternative/',
-  '/rhymebrain-alternative/',
-  '/rhymegenie-alternative/',
+  ...COMPARE_PAGES.map(comparePath),
   '/privacy/',
   '/delete-account/'
 ];
