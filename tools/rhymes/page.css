@@ -1039,87 +1039,161 @@ a.rhyme-word:focus-visible {
   }
 }
 
-/* ── Comparison pages (compare/) ── */
+/* ── Comparison pages (compare/) ──
+   Laid out as the guide is (.manual), with a verse, a list of steps and a
+   table on one set of columns: LyricLike's words start at the same edge in
+   the steps and in the table. Space does the parting; nothing is bold but
+   the headings. */
 
-/* Unlike .ledger, the rows never stack on a phone: a stacked row hides the
-   column heads, and "Yes" means nothing without knowing whose column it is. */
-.versus {
-  width: 100%;
-  border-collapse: collapse;
+.compare-page {
+  --compare-ours: 320px;
+  --compare-theirs: 572px;
+}
+
+.compare-page .specimen-verse {
+  --text-pledge: var(--text-title-3);
+}
+
+.compare-page .site-header-inner {
+  align-items: baseline;
+}
+
+.compare-page .manual .lede {
+  margin-bottom: 0;
+}
+
+.compare-page .specimen-count,
+.compare-page .specimen-letter,
+.compare-page .specimen figcaption,
+.compare-page .updated {
   font-size: var(--text-subhead);
-  line-height: 1.45;
 }
 
-.versus th,
-.versus td {
-  padding: var(--space-3) var(--space-3) var(--space-3) 0;
-  border-bottom: var(--hairline) solid var(--rule);
-  text-align: left;
-  vertical-align: top;
+.compare-page .updated {
+  padding-bottom: 0;
 }
 
-.versus thead th {
-  padding-top: 0;
-  color: var(--ink-faded);
-  font-size: var(--text-footnote);
-  font-weight: 400;
+/* The table's rows never stack on a phone: a stacked row hides the column
+   heads, and "Yes" means nothing without knowing whose column it is. */
+.versus {
+  table-layout: fixed;
 }
 
-.versus tbody th {
-  width: 44%;
-  font-weight: 700;
+/* The column heads sit as close under the heading as the steps' do. */
+.compare-page .manual section > .versus {
+  margin-top: 0;
 }
 
-.versus td {
-  color: var(--ink-faded);
+.compare-page .versus th {
+  line-height: 1.5;
 }
 
-.versus td.is-win {
-  color: var(--accent);
-  font-weight: 700;
+.compare-page .versus tbody th,
+.compare-page .versus thead td {
+  width: var(--compare-ours);
 }
 
-.versus tr > :last-child {
-  padding-right: 0;
+.compare-page .versus thead th:nth-child(2) {
+  width: calc(var(--compare-theirs) - var(--compare-ours));
 }
 
-.versus tbody tr:last-child > * {
-  border-bottom: none;
+.compare-page .versus td.is-win {
+  color: var(--ink);
 }
 
 .steps {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-6);
+  grid-template-columns: var(--compare-ours) 1fr;
 }
 
-.guide .steps h3 {
-  margin: 0 0 var(--space-2);
-}
-
-.guide .steps ol {
-  margin: 0;
-  padding-left: 1.2em;
-}
-
-.steps .is-one-step {
-  color: var(--accent);
-  font-weight: 700;
-}
-
-.also {
-  margin-top: var(--space-6);
+.compare-page .steps h3 {
+  margin-bottom: var(--space-2);
   color: var(--ink-faded);
-  font-size: var(--text-footnote);
+  font-weight: 400;
 }
 
-@media (max-width: 560px) {
-  .steps {
-    grid-template-columns: 1fr;
-    gap: var(--space-4);
+/* The numbers stand at the column's edge, the words at the shared indent. */
+.compare-page .steps ol {
+  list-style: none;
+  counter-reset: step;
+}
+
+.compare-page .steps li {
+  display: grid;
+  grid-template-columns: var(--guide-indent) 1fr;
+  counter-increment: step;
+}
+
+.compare-page .steps li::before {
+  content: counter(step);
+  color: var(--ink-faded);
+  font-variant-numeric: tabular-nums;
+}
+
+.compare-page .cta {
+  margin-bottom: var(--space-2);
+}
+
+.compare-page .cta p {
+  font-size: var(--text-body);
+}
+
+/* Space parts the footer and its links. */
+.compare-page .site-footer {
+  border-top: none;
+  font-size: var(--text-subhead);
+}
+
+.compare-page .site-footer p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+}
+
+.compare-page .site-footer p + p {
+  margin-top: var(--space-2);
+}
+
+/* A phone gets smaller headings, since these titles are whole sentences. */
+@media (max-width: 640px) {
+  .compare-page {
+    --compare-ours: 38%;
+    --compare-theirs: 72%;
   }
 
-  .versus {
-    font-size: var(--text-footnote);
+  .compare-page .specimen-verse {
+    --text-pledge: var(--text-subhead);
+  }
+
+  .compare-page h1 {
+    font-size: var(--text-guide-section);
+  }
+
+  .compare-page .manual h2 {
+    font-size: var(--text-title-2);
+  }
+
+  .compare-page .versus {
+    font-size: var(--text-subhead);
+  }
+
+  .compare-page .versus th,
+  .compare-page .versus td {
+    padding-right: var(--space-3);
+  }
+
+  .steps {
+    grid-template-columns: 1fr;
+    gap: var(--space-6);
+  }
+
+  .compare-page .site-footer a {
+    padding-block: var(--space-3);
+  }
+
+  .compare-page .site-footer p,
+  .compare-page .site-footer p + p {
+    row-gap: 0;
+    margin-top: 0;
   }
 }
