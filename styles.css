@@ -3923,7 +3923,7 @@ a.account-menu-item {
 
 /* Who is signed in: the big circle (tap it to pick a new photo), the name
    and the address. Phones show it on their page; the desktop popup shows it
-   at its top, in place of the small "Signed in as" lines. */
+   at its top. */
 .account-page-who {
   display: flex;
   flex-direction: column;

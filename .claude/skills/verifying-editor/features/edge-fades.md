@@ -52,7 +52,8 @@ wait 500ms.
 
 ## Gotchas
 
-- Setting `value` without firing `input` leaves the page height stale, so
-  the bottom edge reads wrong.
+- Setting `value` without firing `input` leaves the page height stale for a
+  moment, so the bottom edge reads wrong.
+- `scrollTop = 99999` lands in the blank room under the last line, not on it.
 - The fades ease in over the base duration. Read the classes, not a
   screenshot taken mid-ease.

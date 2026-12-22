@@ -39,6 +39,8 @@ Preconditions:
 
 ## Gotchas
 
+- With a layer off, its gutter loses the class `visible` but the old rows can
+  stay in the page. Read the class, not the rows.
 - Text set without an `input` event leaves the highlight layer stale, so
   the lyrics look blank. Type with the keyboard.
 - The gutter's `textContent` runs the rows together (`888`). Read the rows.

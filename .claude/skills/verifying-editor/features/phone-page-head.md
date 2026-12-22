@@ -1,16 +1,20 @@
 # Phone page head
 
-On a phone, the page title, Share and the page's buttons scroll away with
-the words, so a long lyric gets the whole screen. One Invite stays pinned
-in the top right corner the whole time.
+On a phone the page title scrolls away with the words, so a long lyric gets
+the whole screen. Share and Invite stay pinned in the top right corner the
+whole time, as icons in one glass pill.
 
 ## Sub-features
 
-- `head-scroll` the title and button row live inside the lyric's
-  scroller (`#page-head` is a child of `.lyrics-area`), so they scroll
-  away with the words. The button row sits above the title.
-- `head-invite-corner` keeps the corner Invite (`#invite-btn-panel`) on
-  screen at every scroll position.
+- `head-scroll` the title lives inside the lyric's scroller (`#page-head`
+  is a child of `.lyrics-area`), so it scrolls away with the words. Signed
+  in, it starts below the pill.
+- `head-pill` keeps Share (`#share-btn-phone`) and Invite
+  (`#invite-btn-panel`) on screen in `#corner-pill` at every scroll
+  position. Each is a 44×44 icon with no word showing. A page's own extra
+  buttons (`#page-actions-phone`) join the same pill.
+- `head-title-tap` a tap on the title puts the cursor where you tapped and
+  selects nothing. Enter moves to the words.
 - `head-invite-single` never shows the row's own Invite (`#invite-btn`) on
   phones.
 
@@ -26,7 +30,9 @@ Preconditions:
   Invite only shows signed in with limits on: `window.currentUser.page_limit`
   is a number. The seeded Ann gets 5 from `DEFAULT_PAGE_LIMIT` in
   `.dev.vars`, so copy `.dev.vars` into a new worktree first.
-- `page.setViewportSize({ width: 393, height: 852 })`, `innerWidth` is 393.
+- A 393×852 touch window (`running-lyriclike-locally`), `innerWidth` is 393.
+  `check-duplicates.js` runs on the main window, so set that one to 393×852
+  and signed in as Ann for the check.
 - A long page. Fill `#lyrics` with 60 lines and fire `input`:
   ```js
   const ta = document.getElementById('lyrics');
@@ -35,11 +41,15 @@ Preconditions:
   ```
 
 - **Top.** Run `check-duplicates.js`. `ok` is true. `#invite-btn` has
-  computed `display: none`; `#invite-btn-panel` shows.
+  computed `display: none`; `#invite-btn-panel` and `#share-btn-phone` show
+  inside `#corner-pill`, 12px from the top. The title's top is below the
+  pill's bottom.
 - **Small scroll.** `document.querySelector('.lyrics-area').scrollTop = 30`.
   Run the check again. `ok` is true.
-- **Long scroll.** Set `scrollTop = 1500`. The title and button row are
-  gone, `#invite-btn-panel` is still in the corner, and the check passes.
+- **Long scroll.** Set `scrollTop = 1500`. The title is gone, the pill has
+  not moved, and the check passes.
+- **Title tap.** Back at the top, tap the middle of `#lyrics-panel-title`:
+  it has focus and the selection is collapsed. Enter: focus is on `#lyrics`.
 - **Proof.** Screenshot each scroll position to
   `.playwright-mcp/phone-page-head/`, and keep each check result.
 
@@ -50,5 +60,7 @@ Preconditions:
   Screenshots looked fine; only measuring caught it.
 - After a long scroll the extra Invite is off screen, so the check passes
   even with the bug. The top and the small scroll are the ones that catch it.
-- The two Invites have different aria-labels ("Invite a friend" and none)
-  but both say "Invite". The check groups by visible text for this reason.
+- The corner Invite shows only an icon; its word is hidden. The check falls
+  back to that hidden word, so it still pairs it with a row Invite that says
+  "Invite". To prove the check works, force `#invite-btn` and its parents up
+  to `#page-head` to `display: flex`: it must fail.

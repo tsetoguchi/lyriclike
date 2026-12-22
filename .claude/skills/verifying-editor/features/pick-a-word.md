@@ -9,15 +9,18 @@ it, which they can sort and click to see what each one means.
 - `pick-rhymes` shows grouped rhyme chips. The groups, in order:
   Perfect, Almost perfect, Extra sound, Dropped sound, Same vowel, Ending
   only (`.rhyme-group-header .name`). Each chip is a
-  `button.rhyme-word`. A group shows 30, then "Show all N"
-  (`.show-more-btn`).
+  `button.rhyme-word`. A group shows 30, then a "+N more"
+  chip (`.show-more-btn`), where N is how many are still hidden.
 - `pick-sort` reorders chips: Closest, Popular, A–Z, Random.
 - `pick-meaning` opens a chip's meaning; the lyrics do not change.
 - `pick-close` (desktop) the ✕ on the rhymes panel closes it. A chip at
   the top centre of the lyrics shows the picked word and its perfect
   rhyme count, and reopens the panel.
-- `pick-empty` before any pick, the panel says "Click a word in your
-  lyrics / to see what rhymes with it".
+- `pick-search` the Search box at the top of the panel (`#rhyme-lookup`)
+  shows rhymes for any typed word, without touching the lyrics.
+- `pick-empty` before any pick, the panel says "Click a word to see its
+  rhymes" ("Tap a word in your lyrics / and its rhymes appear here" on a
+  touch screen).
 
 ## How to get to it (user POV)
 
@@ -37,11 +40,15 @@ Preconditions:
 - **Pick.** `pickWord(page, 'night')` (helper in `../SKILL.md`).
   `#selected-word` = `night`, `#selected-context` = the whole line.
 - **Chips.** Six groups, Perfect to Ending only. Perfect is open with 30
-  chips starting `right, might, quite, fight, light`, then "Show all 206".
+  chips starting `right, might, quite, fight, light`, then "+176 more".
+  Click that: all 206 show.
   "night" is amber (`#lyrics-highlight .highlight-word`).
 - **Sort.** Click `#rhyme-sort-btn`, then
   `#rhyme-sort-menu [data-order="alphabetical"]`. Chips start
   `airtight, albright, alight, alright`, and the menu closes.
+- **Search.** Fill `#rhyme-lookup` with `day` and wait 900ms:
+  `#selected-word` is `day`. `Escape` in the box clears it, `night` is back
+  and the panel stays open.
 - **Meaning.** Click a chip. `.def-popup` opens with a meaning, and the
   line still says "night". Close it by clicking outside it.
 - **Escape over a meaning.** Open a meaning with a mouse click and press

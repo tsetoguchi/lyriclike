@@ -7,6 +7,8 @@ sidebar opens that page's menu under the finger so one slide picks.
 
 ## Sub-features
 
+- All of this is for an upright phone. On its side there is no
+  lyrics/rhymes swipe, and only the left edge opens the sidebar.
 - `swipe-sidebar` a swipe right anywhere on the lyrics opens the sidebar.
 - `swipe-edge` a swipe right from the screen's left 20px opens the sidebar
   on the lyrics. On the rhymes it goes back to the lyrics instead.
@@ -20,14 +22,16 @@ sidebar opens that page's menu under the finger so one slide picks.
 - `hold-name` holding a bar switch for 350ms shows its name above it.
 - `hold-keep` letting go hides the name and leaves the switch as it was.
 - `tap-switch` a quick tap still flips the switch.
-- `page-hold` holding a page row in the sidebar for 500ms opens its menu
-  (`#page-menu`: Share, Rename, Delete, or Leave on a shared page).
+- `page-hold` holding a page row in the sidebar for 350ms opens its menu
+  (`#page-menu`: Share, Rename, Delete, or Leave on a shared page). Share
+  shows only when the person can share or the page is already shared.
 - `page-slide` the same finger slides onto an item (`.is-picking`) and
   lets go to run it. Letting go off the items leaves the menu open; a
-  move over 10px before 500ms cancels the hold.
+  move over 10px before 350ms cancels the hold.
 - `sheet-drag` a drag down on a word's meaning sheet (Rhymes, tap a chip)
   follows the finger; past a third of its height, or a flick, it closes,
-  otherwise it springs back (sheet-drag.js).
+  otherwise it springs back (sheet-drag.js). The Share and Invite sheets
+  close the same way.
 
 ## How to get to it (user POV)
 
@@ -40,10 +44,11 @@ sidebar opens that page's menu under the finger so one slide picks.
 
 Preconditions:
 
-- Phone width per `phone-layout.md`. Close the welcome tour first:
+- A touch window per `phone-layout.md`. The main window can draw so slowly
+  that swipes and springs stall. Close the welcome tour first:
   `page.keyboard.press('Escape')`, then `window.isCoachTourOpen()` is
   `false`.
-- The test browser can't send real touches, so build the events by hand. Both
+- Playwright can't swipe or hold, so build the events by hand. Both
   helpers go inside `browser_run_code_unsafe`:
 
 ```js
@@ -81,12 +86,13 @@ sidebar with `window.Sidebar.isOpen()`. Wait 600ms after each swipe.
 - **Swipe back.** Open the rhymes again (`#rhymes-chip`), `swipe(150, 330)`
   on `#rhymes-panel`. Back on the lyrics, sidebar shut.
 - **Blank tap.** Open the rhymes, find a point where
-  `document.elementFromPoint` returns `#rhyme-results` or `#rhymes-panel`,
-  and `page.mouse.click` it. Back on the lyrics.
+  `document.elementFromPoint` returns `#rhyme-results` or `#rhymes-panel`
+  (with 14px of blank around it, see `phone-layout.md`), and tap it with
+  `touchscreen.tap`. Back on the lyrics after a short fade.
 - **Peek.** On the lyrics, send a touch `pointerdown` to `#rhymes-chip`
   at its centre and wait 450ms: `show-rhymes`. Send `pointerup` to
   `window`, then `#rhymes-chip.click()` to stand in for the phone's click:
-  back on the lyrics.
+  back on the lyrics after a short fade (wait 700ms).
 - **Hold name.** Note `aria-pressed` on `#rhyme-scheme-toggle`.
   `press('pointerdown', cx, cy)` at its centre, wait 450ms. `#switch-name`
   is not `hidden`, reads "Rhyme Scheme", and its centre is over the
@@ -139,10 +145,10 @@ const dragSheet = (dy, ms) => page.evaluate(async ([dy, ms]) => {
       clientX: x, clientY: y, pointerId: 9, isPrimary: true }));
   }, [type, x, y]);
   ```
-  `pointerdown` at the row's centre, wait 650ms: `#page-menu-overlay` has
+  `pointerdown` at the row's centre, wait 450ms: `#page-menu-overlay` has
   `open` and shows Share, Rename, Delete. `pointermove` to the centre of
   `#page-menu [data-action=rename]`: it gains `.is-picking`; move to
-  Delete and the class moves with it. Back to Rename and `pointerup`
+  Delete (`[data-action=remove]`) and the class moves with it. Back to Rename and `pointerup`
   there: the menu closes and the "Rename page" box opens. Press
   `Escape`. It shuts the sidebar too, so click `#notebook-btn` again
   before the next hold.
@@ -170,13 +176,14 @@ const dragSheet = (dy, ms) => page.evaluate(async ([dy, ms]) => {
   `requestAnimationFrame` the flick comes out too slow and the sheet stays
   open.
 - Swipes do nothing while the welcome tour is open, and lyrics/rhymes
-  swipes do nothing while the sidebar is open. A swipe under 60px
-  doesn't switch.
+  swipes do nothing while the sidebar is open. A slow swipe switches only
+  past half the screen; a quick flick needs 40px. Opening the sidebar from
+  mid-screen needs at least 80px.
 - `Sidebar.hide()` slides for a while. A swipe sent 700ms later can do
   nothing; wait a full second.
-- The test browser can stop its animation clock for a few seconds. Then
-  springs and fades stall: a made-up swipe does nothing, or the peek takes
-  3s to drop back. For swipes, trust `tools/sidebar-swipe-check.mjs` and
+- The main test window can draw only a few frames a second. Then springs and
+  fades stall: a made-up swipe does nothing, or the peek takes 3s to drop
+  back. A new touch window doesn't have this. For how a swipe feels, trust `tools/sidebar-swipe-check.mjs` and
   `tools/tab-swipe-check.mjs`, which run in WebKit.
 - Real iPhone touch can differ: the long-press callout, scroll stealing the
   drag. Ask the user to check the hold and the mid-screen swipe on an

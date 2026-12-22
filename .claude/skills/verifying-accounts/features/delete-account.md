@@ -46,6 +46,8 @@ Preconditions:
 
 ## Gotchas
 
+- These steps are the desktop ones. On a phone it is a page of its own with
+  its own ids (`phone-account-page.md`).
 - Pat is only gone once the wipe runs. To check it, run
   `purgeDueAccounts` with a time past the date (test/support/account-purge.mjs),
   or set `users.delete_after` to the past and run the reminders Worker.

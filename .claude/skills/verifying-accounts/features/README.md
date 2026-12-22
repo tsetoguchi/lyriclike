@@ -13,14 +13,14 @@ common mistakes live in `../SKILL.md`.
   `localStorage.sidebar_open` set to `'1'`. Without `sidebar_open` a
   wide screen starts quiet with the sidebar folded, even after signing
   in, so "Create page" (`#new-lyric-btn`) sits off-screen and clicks
-  time out. `tour_seen` lets a phone show the signed-in start screen.
+  time out.
 
 ## The account menu
 
 - The account button, `#account-settings-btn`, is a row at the sidebar's
   foot with the initial and name. With the sidebar folded on a wide
-  screen it moves to the bottom of the rail, under the feedback envelope.
-  On the phone start screen it stays in the top bar. Same id everywhere.
+  screen it moves to the bottom of the rail. Same id everywhere. (The
+  phone start screen is switched off: `IS_ON` in `hub-gate.js`.)
 - On a wide screen it opens a settings window (`#settings-window`), on the
   section used last. A section's rows can't be clicked until it is picked:
   - General (`#settings-tab-general`), the first time: Light mode
@@ -29,7 +29,9 @@ common mistakes live in `../SKILL.md`.
     Delete account.
   - Help & legal (`#settings-tab-help`): Send feedback and Privacy.
   - Log out is at the foot of the list, whatever section is open.
-- On a phone it is one full page with every row on it, and no sections.
+- On a phone the same button opens a full-screen page with everything on it
+  at once. It has no sections, so skip those clicks
+  (`phone-account-page.md`).
 - "Rate LyricLike" shows only in the iPhone app, never on the web.
 
 ## Proof rules
@@ -55,6 +57,9 @@ common mistakes live in `../SKILL.md`.
   off and on from the account menu.
 - [Light mode](./light-mode.md): switch the page between light and dark
   from the account menu.
+- [Account photo](./account-photo.md): pick, save and remove a photo.
+- [Phone account page](./phone-account-page.md): the whole menu as one page
+  on a phone, with pages that slide over it.
 
 ## Not coverable locally
 

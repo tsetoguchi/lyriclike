@@ -23,8 +23,10 @@ async (page) => {
 
     // Visible text first: two copies can carry different aria-labels
     // ("Invite" and "Invite a friend") while a person sees the same word.
+    // Then the hidden word: on a phone one copy may show only its icon.
     function name_of(el) {
-      const label = el.innerText.trim() || el.getAttribute('aria-label') || '';
+      const label = el.innerText.trim() || el.textContent.trim()
+        || el.getAttribute('aria-label') || '';
       return label.replace(/\s+/g, ' ').trim();
     }
 

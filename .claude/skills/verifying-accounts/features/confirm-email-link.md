@@ -9,6 +9,7 @@ already used.
 - `confirm-open` shows "Almost done" from the link.
 - `confirm-wrong` refuses a password that isn't the sign-up one.
 - `confirm-submit` signs the person in.
+- `confirm-welcome` asks the new person "What brings you to LyricLike?" once.
 - `confirm-used` explains an already-used link, signed in or out.
 
 ## How to get to it (user POV)
@@ -29,6 +30,9 @@ Preconditions:
   the password you signed up with."
 - **Submit.** Enter `lyric-test-pass-42`. The box closes. `/api/me` is
   Sam.
+- **Welcome.** Within about 3 seconds a box opens: "What brings you to
+  LyricLike?" with four answers and Skip. Click `#dialog-cancel` (Skip). It
+  covers the page, so later clicks time out until it is closed.
 - **Used, signed in.** Stay signed in, open the same link again and
   submit. The form hides and `#auth-message` reads "That link was already
   used. You're signed in."

@@ -52,8 +52,8 @@ Preconditions:
   Close it before clicking anything under it.
 - At 393 the word is not selected and the pad is not focused, so no
   keyboard pops up. That is on purpose (`openOnLinkedWord` in
-  `storage.js`). The rhymes sit behind the Rhymes tab. Check selection at
-  1440 only.
+  `storage.js`). The rhymes sit behind the rhymes chip over the bottom
+  bar. Check selection at 1440 only.
 - The page and the editor name the groups differently. The page keeps
   Perfect, Family, Additive, Subtractive, Assonance and Consonance; the
   editor's panel says Perfect, Almost perfect, Extra sound, Dropped

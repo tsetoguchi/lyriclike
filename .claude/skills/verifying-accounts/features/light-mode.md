@@ -7,8 +7,9 @@ account menu. The choice is saved in the browser, not the account.
 
 - `follows-system` with no choice saved, the page follows the system's
   light or dark setting, and keeps following it.
-- `switch` the Light mode switch flips the page at once and saves the
-  choice, so it no longer follows the system.
+- `switch` the Light mode switch flips at once, the page fades to the new
+  theme (0.45s), and the choice is saved, so it no longer follows the
+  system.
 - `kept` the choice survives a reload.
 - `signed-out-dark` signed out, the page is always dark, whatever is
   saved.
@@ -24,6 +25,10 @@ Preconditions:
 
 - Logged in as Pat, `localStorage.theme` not set. The test browser reports
   a light system, so the page starts light.
+- Wait for the fade before reading: poll until `<html>` has no
+  `is-theme-fading` class. Right after the click only `on` has changed;
+  `theme` and `saved` follow, and `bar` comes last. In a slow window that
+  takes over 2 seconds.
 
 Read the state with:
 
@@ -45,8 +50,8 @@ const look = () => page.evaluate(() => ({
   "light"`.
 - **Kept.** Load `/` again: still light. With `saved: "light"`,
   `emulateMedia({ colorScheme: 'dark' })` leaves it light.
-- **Signed out.** Sign out (Account view, `#settings-sign-out-btn`): the
-  page turns dark at once, no reload. Load `/`: `theme` is still `dark`
+- **Signed out.** Log out (Account view, `#settings-sign-out-btn`, then
+  `#dialog-confirm`): the page turns dark, no reload. Load `/`: `theme` is still `dark`
   while `saved` is still `"light"`.
 - **Proof.** Screenshots of the open menu in both themes to
   `.playwright-mcp/light-mode/`.

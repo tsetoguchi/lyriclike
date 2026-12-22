@@ -8,7 +8,8 @@ reload. Signed-in writers get a draft too; this file checks signed out.
 - `draft-store` writes the page to `localStorage.swag_draft` (title,
   body and save state).
 - `draft-restore` puts it back on the next load. A draft with no words
-  and the default title is skipped, so the first-visit page comes back.
+  and the default title is skipped, but it still counts as a visit: the
+  page comes back blank with "Write your lyrics" and no example card.
 - Where the writer was on a saved page (scroll, tab, picked word) is a
   separate feature: `reopen-spot.md`.
 

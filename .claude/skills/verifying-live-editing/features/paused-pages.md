@@ -10,6 +10,7 @@ page but can't change it, and sharing is off.
 - `paused-save` refuses saves with `403 paused`.
 - `paused-share` turns sharing off for the account.
 - `paused-owner` leaves the owner's own page editable.
+- `paused-follow` the co-writer still sees the owner's saves, a little later.
 
 ## How to get to it (user POV)
 
@@ -30,9 +31,15 @@ Preconditions:
 - **Save refused.** As Bo, `PUT /api/lyrics/smoke-page` with
   `{ body, base_revision: <current> }` answers `403 {"error":"paused"}`.
   A wrong `base_revision` gets the same 403: the paused check runs first.
+  A rename (`PATCH` with `{ title }`) gets it too.
 - **Sharing off.** Bo's `/api/me` has `can_share: false`.
 - **Owner.** Ann opens Smoke: no notice, `#lyrics` editable. Her `PUT`
   with a wrong `base_revision` answers 409, not 403.
+- **Dismiss.** Take the proof screenshot first. Bo clicks the notice's ✕
+  (`#page-notice [aria-label="Dismiss"]`): it hides, and the page stays
+  read-only.
+- **Follow.** Ann types at the end. Bo's `#lyrics` shows it within about 10
+  seconds, with no reload, and stays read-only.
 - **Proof.** Screenshot Bo's window to
   `.playwright-mcp/paused-pages/notice.png`.
 

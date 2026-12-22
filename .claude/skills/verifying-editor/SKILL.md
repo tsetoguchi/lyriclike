@@ -63,7 +63,7 @@ Start signed out with `localStorage` and `sessionStorage` cleared.
    gutter's own `textContent` runs them together as `888`.
 4. **Pick "night".** Expect `#selected-word` = `night`,
    `#selected-context` = the whole line, the Perfect group open with 30
-   chips starting `right, might, quite, fight, light`, then "Show all 206",
+   chips starting `right, might, quite, fight, light`, then "+176 more" (206 in all),
    and "night" in amber
    (`#lyrics-highlight .highlight-word`).
 5. **Sort menu.** `#rhyme-sort-btn` opens Closest, Popular, A–Z, Random
@@ -84,20 +84,23 @@ Start signed out with `localStorage` and `sessionStorage` cleared.
 
 ## Run through (phone, 393×852)
 
-Set `localStorage.sample_seen = '1'` first, or the quiet first visit
-hides the chip and the bar.
+Use a touch window (`running-lyriclike-locally`). Set
+`localStorage.sample_seen = '1'` first, or the quiet first visit hides the
+chip and the bar.
 
 1. No tabs: `#mobile-tabs` is `display: none` and `#rhymes-panel` is
-   hidden. `#rhymes-chip` floats above the bar and reads "Rhymes".
+   hidden. `#rhymes-chip` floats above the bar and reads "Tap a word for
+   rhymes".
 2. `#bottom-nav` shows over the lyrics. Check it here: it slides off
    screen while the rhymes are open and once the lyric scrolls.
 3. Pick a word with `'touchend'`. The chip (`#rhymes-chip-word`) changes
    to that word, but the view stays on the lyrics. That is on purpose.
-4. Click `#rhymes-chip`. The rhymes open full screen with the first group
+4. Tap `#rhymes-chip`. The rhymes open full screen with the first group
    open and 30 chips. `#rhymes-close-btn` goes back.
 5. Swipes, the chip hold, the switch-name hold, the bar switches and the
-   edge fades each have a recipe in `features/`. The test browser can't send real touches;
-   `features/phone-gestures.md` has the helpers that fake one.
+   edge fades each have a recipe in `features/`. Playwright can tap but not
+   swipe; `features/phone-gestures.md` has the helpers that fake a swipe.
+6. Turn the phone on its side: `features/sideways-phone.md`.
 
 ## Doubled buttons
 
@@ -117,7 +120,7 @@ reporting. Put the ones that show the change in the PR.
 |---|---|
 | Lyrics vanish but the text is there | The highlight layer draws every letter. A new code path that sets `#lyrics` must fire `input` or call `renderHighlight()` |
 | Pick does nothing | Event fired before focus, or the word is under 2 letters |
-| Hover tint never shows | The test browser has no hover. Not a bug by itself |
+| Hover tint never shows | A touch window has no hover. Not a bug by itself |
 | Click hangs for 30s | A dialog (`.modal-overlay.open`) or a rhyme's meaning (`.def-overlay`) is covering the editor. Press `Escape` or click outside it |
 | No bar under the lyrics, no rhymes panel, sidebar folded on desktop | A first visit starts quiet until the writer pauses typing for 1.5s or leaves the pad. Set `localStorage.sample_seen = '1'` to skip it |
 | Toggles start in the wrong state | An earlier run left them in `sessionStorage`. Clear it too |
