@@ -52,6 +52,8 @@ struct GlassButtonSpec {
     let trailing: CGFloat
     let holdSeconds: TimeInterval?
     let holdSlop: CGFloat
+    // How long its icon shakes as a finger lands (Invite's gift), if it does.
+    let shakeSeconds: TimeInterval?
     let menu: [MenuItem]?
     let avatar: Avatar?
     // Its picture and words sit at the start, as the account's row does.
@@ -118,6 +120,7 @@ struct GlassButtonSpec {
             holdSeconds = nil
             holdSlop = 10
         }
+        shakeSeconds = number(json["shake"]).map { TimeInterval($0) }
         if let items = json["menu"] as? JSArray {
             menu = items.compactMap { value in
                 guard let item = value as? JSObject, let id = item["id"] as? String,
@@ -225,6 +228,14 @@ private let PRESS_LIGHT = UIColor {
         ? UIColor(white: 1, alpha: 0.15)
         : UIColor(red: 37 / 255, green: 42 / 255, blue: 52 / 255, alpha: 0.06)
 }
+
+// The gift's shake, the same swings as the page's (gift-shake in styles.css):
+// how far through it is, in percent, and how far the icon leans, in degrees.
+private let GIFT_SHAKE: [(at: Double, degrees: Double)] = [
+    (0, 0), (3.1, -18), (7.2, 16), (12.5, -17), (19.3, 15),
+    (28.3, -13), (39.8, 11), (54.9, -6), (74.5, 3), (100, 0),
+]
+private let SHAKE_KEY = "gift-shake"
 
 // Apple's copies of the page's floating buttons, over the whole page. A copy
 // is only ever faded out, never hidden or taken away, while the page still
@@ -410,9 +421,25 @@ final class GlassButton: UIButton {
 
     override var isHighlighted: Bool {
         didSet {
-            guard isHighlighted != oldValue, isPlain else { return }
+            guard isHighlighted != oldValue else { return }
+            if isHighlighted { shakeIcon() }
+            guard isPlain else { return }
             onPress?(isHighlighted)
         }
+    }
+
+    // On the icon's layer, so the press's grow and a new look leave it alone.
+    // A new press starts it over.
+    private func shakeIcon() {
+        guard let seconds = lastSpec?.shakeSeconds, seconds > 0, !UIAccessibility.isReduceMotionEnabled,
+              let icon = imageView?.layer else { return }
+        let shake = CAKeyframeAnimation(keyPath: "transform.rotation.z")
+        shake.values = GIFT_SHAKE.map { $0.degrees * .pi / 180 }
+        shake.keyTimes = GIFT_SHAKE.map { NSNumber(value: $0.at / 100) }
+        // The same curve as --ease-sway, for each swing.
+        shake.timingFunctions = Array(repeating: CAMediaTimingFunction(name: .easeInEaseOut), count: GIFT_SHAKE.count - 1)
+        shake.duration = seconds
+        icon.add(shake, forKey: SHAKE_KEY)
     }
 
     func showLight(_ on: Bool) {

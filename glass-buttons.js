@@ -29,6 +29,9 @@
   const ON = 'on';
   const AMBER_CLASS = 'amber-switches';
   const HOLD_MARK = 'data-native-glass-hold';
+  // On a button whose icon shakes as a finger lands (Invite's gift): the
+  // page's own shake plays on its invisible copy, so Apple plays it again.
+  const SHAKE_MARK = 'data-native-glass-shake';
   // Its value is the id of the page's menu that Apple's menu stands in for.
   const MENU_MARK = 'data-native-glass-menu';
   const MENU_ITEM_ROLES = new Set(['menuitem', 'menuitemradio', 'menuitemcheckbox']);
@@ -91,9 +94,11 @@
   const HEARTBEAT_MS = 1000;
   const FADE_TOKEN = '--duration-fast';
   const HOLD_TOKEN = '--duration-hold';
+  const SHAKE_TOKEN = '--duration-wobble';
   const SLOP_TOKEN = '--touch-slop';
   const FALLBACK_FADE_MS = 150;
   const FALLBACK_HOLD_MS = 350;
+  const FALLBACK_SHAKE_MS = 1400;
   const FALLBACK_SLOP_PX = 10;
   // Icons are drawn at the iPhone's three pixels to a point.
   const ICON_SCALE = 3;
@@ -554,6 +559,7 @@
         leading: round((Number.parseFloat(style.paddingLeft) || 0) + (Number.parseFloat(style.borderLeftWidth) || 0)),
         trailing: round((Number.parseFloat(style.paddingRight) || 0) + (Number.parseFloat(style.borderRightWidth) || 0)),
         holds: element.hasAttribute(HOLD_MARK),
+        shakes: element.hasAttribute(SHAKE_MARK),
         menu: readMenu(element, document),
         avatar: content.avatar ? {
           ...content.avatar,
@@ -682,6 +688,7 @@
           trailing: reading.trailing,
           hold: holdFor(reading),
         };
+        if (reading.shakes) spec.shake = readMs(window, SHAKE_TOKEN, FALLBACK_SHAKE_MS) / 1000;
         if (reading.avatar) spec.avatar = reading.avatar;
         if (reading.leads) spec.align = 'leading';
         if (reading.plate) spec.plate = true;
