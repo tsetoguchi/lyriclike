@@ -11,9 +11,8 @@ there, even ones with no page.
 
 ## How to get to it (user POV)
 
-- The box sits at the top of every word page, above the heading. On the
-  index `/rhymes/` and the 404 page it sits under the heading and its
-  first line.
+- The box sits under the heading and the first lines on every word page, on
+  the index `/rhymes/` and on the 404 page.
 
 ## Driving it with Playwright MCP
 
