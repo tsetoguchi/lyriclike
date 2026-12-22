@@ -9,8 +9,7 @@ on their lyrics.
 
 - `phone-start` lyrics only: rhymes hidden, the tab bar hidden, the chip
   and the bottom bar showing.
-- `phone-pick` puts the picked word and its perfect rhyme count on the
-  chip.
+- `phone-pick` puts the picked word on the chip: "Rhymes for night".
 - `phone-rhymes` opens the rhymes full screen from the chip.
 - `phone-back` the ✕, a tap on blank space in the rhymes, `Escape`, or a
   swipe right (`phone-gestures.md`) goes back to the lyrics.
@@ -28,23 +27,24 @@ on their lyrics.
 
 Preconditions:
 
-- `page.setViewportSize({ width: 393, height: 852 })`, then check
-  `innerWidth` is 393.
+- A 393×852 touch window (`running-lyriclike-locally`). Check `innerWidth`
+  is 393.
 - `localStorage.sample_seen = '1'` (and `tour_seen = '1'`) before the
   load. Without it a first visit starts quiet and the chip and bar stay
   hidden until a 1.5s typing pause (`sample-verse.md`).
 
 - **Start.** `#mobile-tabs` is `display: none`. `.main` has `show-lyrics`
-  and `#rhymes-panel` is `display: none`. `#rhymes-chip` shows, with
-  `#rhymes-chip-word` "Rhymes" and `#rhymes-chip-note` "Tap a word for
-  rhymes".
+  and `#rhymes-panel` is `display: none`. `#rhymes-chip` shows only
+  "Tap a word for rhymes" (`#rhymes-chip-note`).
 - **Nav.** `#bottom-nav` has opacity 1 and no `ducked` or `off-screen`
   class. Its children are `#bar-switches` (holding `#switch-name`,
   `#syllable-toggle`, `#rhyme-scheme-toggle` and `#internal-rhyme-toggle`)
   and `#bar-places` (holding `#notebook-btn` and `#create-btn`). Every
   `.nav-label` in the bar is 1×1px, for screen readers.
-- **Pick.** `pickWord(page, 'night', 'touchend')`. The chip reads `night`
-  and "206 perfect rhymes". The view stays on the lyrics, on purpose.
+- **Pick.** `pickWord(page, 'night', 'touchend')`. The chip reads
+  "Rhymes for night". "Rhymes for" is drawn by CSS, so `innerText` is only
+  `night`. `#rhymes-chip-note` holds "206 perfect rhymes" but is hidden on
+  phones. The view stays on the lyrics, on purpose.
   The hidden `#tab-rhyme-word` still holds the word.
 - **Open rhymes.** Blur the pad, then click `#rhymes-chip`. `.main` has
   `show-rhymes`, `#rhymes-panel` is `display: flex`, the first group shows
@@ -52,9 +52,9 @@ Preconditions:
   is on `#rhymes-close-btn`, with no ring after a tap: it doesn't match
   `:focus-visible`. Enter on the chip keeps the ring.
 - **Back.** Click `#rhymes-close-btn`: `show-lyrics` and the bar are back.
-  Open again and click a blank point of the list, where
+  Open again and tap a blank point of the list, where
   `document.elementFromPoint` returns `#rhyme-results` or
-  `#rhymes-panel`: back to the lyrics. `Escape` inside the rhymes does the
+  `#rhymes-panel`: back to the lyrics after a short fade (wait 900ms). `Escape` inside the rhymes does the
   same.
 - **Proof.** Screenshots to `.playwright-mcp/phone-layout/`.
 
@@ -62,12 +62,15 @@ Preconditions:
 
 - `innerWidth` sometimes reports the old width after a resize. Measure at
   the width you meant.
-- Phone layout is anything 768px wide or less.
+- Phone layout is anything 768px wide or less, or a touch screen on its side
+  up to 500px tall (`sideways-phone.md`).
 - A tap on a group header or a chip is not a blank tap. Search for a
-  blank point with `elementFromPoint` rather than guessing one.
+  blank point with `elementFromPoint` rather than guessing one, and make
+  sure 14px around it is blank too: Chrome moves a near miss onto the
+  closest chip. Folding the open group leaves plenty of room.
 - Signed in, a reload can reopen on the rhymes (`reopen-spot.md`).
   Clear `localStorage` before a run that expects the lyrics first.
-- The bar leaves while the rhymes are open and ducks once the lyric
+- Upright, the bar leaves while the rhymes are open and ducks once the lyric
   scrolls. A visibility check can still pass at opacity 0; read the class.
 - An iPhone tap doesn't focus the button tapped, so code that moves focus
   after a tap can draw the keyboard ring there. Chrome here focuses the

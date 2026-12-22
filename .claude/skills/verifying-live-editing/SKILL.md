@@ -51,6 +51,9 @@ app.
    fresh browser counts as a first visit and starts quiet, with the
    sidebar folded and the page list out of reach. `theme = 'dark'` keeps
    both windows dark (see `running-lyriclike-locally`).
+   Two new windows, one each for Ann and Bo, work better than the main one:
+   both start clean and run at full speed (`running-lyriclike-locally`).
+   Then skip the clearing notes below.
    Each `browser_run_code_unsafe` call starts fresh, so find Bo's page
    through the browser every time:
    ```js
@@ -96,7 +99,8 @@ leaves the old text. In this order:
 Follow the feature files in order. Each has the steps and what proves it:
 
 1. `features/co-editing.md`, with the switch on.
-2. `features/paused-pages.md`, with the switch off. `.dev.vars` sets
+2. `features/share-and-invite.md`, with the switch still on.
+3. `features/paused-pages.md`, with the switch off. `.dev.vars` sets
    `LIVE_EDITING=on`, so leaving the flag out does not turn it off. Stop
    only the site (node and workerd processes whose command line has
    `<port>`), leave the room running, and restart with

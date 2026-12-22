@@ -44,8 +44,10 @@ Preconditions:
 - **Ann types.** `#lyrics`, `Control+End`, type ` from Ann`. Poll Bo's
   `#lyrics` every 100ms; it shows the text within about a second.
 - **Bo types** a new line. Ann sees it, and `#presence-over` has a
-  `.presence-caret` whose `.presence-tag` reads "Bö 鈴.". The caret only
-  shows while Bo's editor has focus.
+  `.presence-caret` whose `.presence-tag` reads "Bö 鈴.". The name
+  shows for about 3 seconds (`is-tag-shown`), then fades; its text stays in
+  the page. The caret stays where Bo left it after Bo's editor loses focus,
+  and goes when Bo hides the tab or leaves.
 - **Saved.** The room writes to the database every 10s, so poll
   `GET /api/lyrics/smoke-page` every second for up to 15s. It returns the
   joined text, `role: "owner"` and `live: true` for Ann, and

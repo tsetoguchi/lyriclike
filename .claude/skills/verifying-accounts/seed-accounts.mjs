@@ -21,13 +21,14 @@ const HOUR_MS = 60 * 60 * 1000;
 
 const quote = value => `'${String(value).replace(/'/g, "''")}'`;
 
-// Tables whose user_id points at users. D1 enforces foreign keys, so these go
-// before the users rows. Once Sam confirms, Sam is a real user with a random
-// id and a session, so both test accounts are matched by email, not only Pat
-// by id.
+// Tables with a user_id. Most point at users, and D1 enforces foreign keys, so
+// these go before the users rows. The last two don't, but Pat's id never
+// changes, so a row left behind would carry over to the next run. Once Sam
+// confirms, Sam is a real user with a random id and a session, so both test
+// accounts are matched by email, not only Pat by id.
 const USER_TABLES = [
   'reset_tokens', 'sessions', 'identities', 'user_limits', 'invite_codes', 'apple_grants',
-  'app_tickets',
+  'app_tickets', 'reminder_opt_outs', 'welcome_answers',
 ];
 
 function clearTestAccounts() {
@@ -51,6 +52,9 @@ DELETE FROM rate_limits;
 INSERT INTO users (id, email, email_normalized, name, password_hash, password_updated_at, created_at)
   VALUES (${quote(USER.id)}, ${quote(USER.email)}, ${quote(USER.email)}, ${quote(USER.name)},
     ${quote(passwordHash)}, ${now}, ${now});
+-- Pat was already asked the welcome question, so its box never covers a test.
+-- Sam gets the real one after confirming.
+INSERT INTO welcome_answers (user_id, answer, answered_at) VALUES (${quote(USER.id)}, 'skipped', ${now});
 INSERT INTO pending_signups (token_hash, email, email_normalized, name, password_hash, expires_at, created_at)
   VALUES (${quote(await sha256Hex(CONFIRM_TOKEN))}, ${quote(PENDING_EMAIL)}, ${quote(PENDING_EMAIL)},
     'Sam', ${quote(passwordHash)}, ${later}, ${now});

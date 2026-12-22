@@ -9,13 +9,17 @@ message on a wrong password, and can sign out.
 - `login-wrong` shows the wrong-password message.
 - `login-right` closes the box and signs in.
 - `login-case` accepts the email in any capitals.
-- `login-out` signs out from the account menu.
+- `login-out` asks first, then logs out from the account menu. Cancel keeps
+  you signed in.
 
 ## How to get to it (user POV)
 
-- Click "Log in" in the top bar.
-- Sign out: the account row at the sidebar's foot (or the bottom of the
-  rail when the sidebar is folded), then Account, then "Log out".
+- Click "Log in" in the top bar. A phone has no top bar: Log in is at the
+  top right of the page (`#sign-in-btn-phone`) and at the foot of the
+  sidebar (`#sidebar-sign-in`).
+- Log out: the account row at the sidebar's foot (or the bottom of the
+  rail when the sidebar is folded), then Account, then "Log out", then
+  "Log out" again in the box that asks.
 
 ## Driving it with Playwright MCP
 
@@ -30,8 +34,12 @@ Preconditions:
   isn't right. Try again or reset it."
 - **Right.** Submit `lyric-test-pass-42`. The box closes. `/api/me`
   returns Pat.
-- **Sign out.** Click `#account-settings-btn`, then `#account-page-btn`,
-  then `#settings-sign-out-btn`. `/api/me` is 401 and the editor is empty.
+- **Log out, then Cancel.** Click `#account-settings-btn`, then
+  `#account-page-btn`, then `#settings-sign-out-btn`. A "Log out" box asks
+  "Are you sure you want to log out?" and `/api/me` is still 200. Click
+  `#dialog-cancel`: still signed in. The account menu has closed too.
+- **Log out.** Do it again and click `#dialog-confirm`. `/api/me` is 401
+  and the editor is empty.
 - **Mixed case.** Log in again as `PAT@Local.test`. `/api/me` returns Pat.
 - **Proof.** Screenshots of each box to
   `.playwright-mcp/password-log-in/`.

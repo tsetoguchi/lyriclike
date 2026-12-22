@@ -37,4 +37,6 @@ Preconditions:
 
 ## Gotchas
 
+- These steps are the desktop ones. On a phone the box is a page and there
+  is no "Password changed" box (`phone-account-page.md`).
 - This changes Pat's password. Rerun the seed before other features.
