@@ -1,15 +1,15 @@
 # LyricLike
 
-> LyricLike is a free web app for writing song lyrics. As you type, it counts the syllables in each line, labels the rhyme scheme (A, B, C), and marks internal rhymes. Click any word to find rhymes that match by sound, near rhymes included, not just words with the same spelling at the end. It works in the browser with no sign-up.
+> LyricLike is a free web app for writing song lyrics. As you type, it counts the syllables in each line, labels the rhyme scheme (A, B, C), and marks internal rhymes. Click any word to find rhymes that match by sound, near rhymes included. It works in the browser with no sign-up.
 
 LyricLike is made for songwriters, rappers and poets. Rhymes come from the CMU Pronouncing Dictionary, so they match how words sound. The rhyme list is grouped into six kinds, from closest to loosest (examples rhyme with "light"):
 
 - Perfect: same vowel, same ending (night)
-- Family: same vowel, an ending that sounds close, like t and d (ride)
-- Additive: same vowel, extra sounds on the end (lights)
-- Subtractive: same vowel, fewer sounds on the end (why)
-- Assonance: same vowel, a different ending (time)
-- Consonance: a different vowel, the same ending (not)
+- Almost perfect: same vowel, an ending that sounds close, like t and d (ride)
+- Extra sound: same vowel, extra sounds on the end (lights)
+- Dropped sound: same vowel, fewer sounds on the end (why)
+- Same vowel: same vowel, a different ending (time)
+- Ending only: a different vowel, the same ending (not)
 
 Common words come first. Names, rare words and crude words come last.
 
@@ -20,7 +20,7 @@ Lyrics are private. LyricLike never reads, sells or trains on them.
 ## Main pages
 
 - [LyricLike app](https://lyriclike.com/): the lyric editor with syllable counts, rhyme-scheme labels and the rhyme finder
-- [How it works](https://lyriclike.com/guide/): how to find and swap in rhymes, read the syllable counts and rhyme letters, save pages, and write with others
+- [How it works](https://lyriclike.com/guide/): how to find rhymes, read the syllable counts and rhyme letters, save pages, and write with others
 - [Rhyming dictionary](https://lyriclike.com/rhymes/): rhymes for 5,000 common words, from perfect rhymes to near rhymes, sorted by syllable count
 
 ## Comparisons
@@ -29,7 +29,7 @@ How LyricLike compares with other rhyme and lyric writing tools:
 
 - [LyricLike vs RhymeZone](https://lyriclike.com/rhymezone-alternative/): a lyric editor with rhymes built in, compared with a rhyming dictionary
 - [LyricLike vs MasterWriter](https://lyriclike.com/masterwriter-alternative/): a free lyric editor with no sign-up, compared with a licensed word reference
-- [LyricLike vs RhymeBrain](https://lyriclike.com/rhymebrain-alternative/): click a rhyme to put it in your line, with syllable counts and rhyme scheme marks
+- [LyricLike vs RhymeBrain](https://lyriclike.com/rhymebrain-alternative/): a lyric editor with rhymes, syllable counts and rhyme scheme marks, compared with a rhyme finder
 - [LyricLike vs Rhyme Genie](https://lyriclike.com/rhymegenie-alternative/): a free lyric editor in any browser, compared with a rhyme search app for Mac and iPhone
 
 ## Rhyme pages
@@ -49,4 +49,4 @@ Each word has its own page at https://lyriclike.com/rhymes/WORD/ (lowercase). So
 
 - [Privacy](https://lyriclike.com/privacy/): what LyricLike keeps, where, and for how long
 - [Delete your account](https://lyriclike.com/delete-account/): how to delete an account and its pages
-- [Source code](https://github.com/tsetoguchi/lyriclike): the open source app (MIT)
+- [Source code](https://github.com/tsetoguchi/lyriclike): the app's code, public to read, all rights reserved

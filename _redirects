@@ -10,6 +10,22 @@
 # Browsers ask for this on every page that names no icon, rhyme pages too.
 /favicon.ico  /assets/icons/icon-v3-192.png  301
 
+# The comparison pages. Their files sit together in compare/, but search engines
+# know them by these addresses, so serve each file there (200, not a redirect).
+/rhymezone-alternative/  /compare/rhymezone  200
+/masterwriter-alternative/  /compare/masterwriter  200
+/rhymebrain-alternative/  /compare/rhymebrain  200
+/rhymegenie-alternative/  /compare/rhymegenie  200
+# Without the last slash, and the file's own address: go to the one above.
+/rhymezone-alternative  /rhymezone-alternative/  301
+/compare/rhymezone  /rhymezone-alternative/  301
+/masterwriter-alternative  /masterwriter-alternative/  301
+/compare/masterwriter  /masterwriter-alternative/  301
+/rhymebrain-alternative  /rhymebrain-alternative/  301
+/compare/rhymebrain  /rhymebrain-alternative/  301
+/rhymegenie-alternative  /rhymegenie-alternative/  301
+/compare/rhymegenie  /rhymegenie-alternative/  301
+
 # Pages publishes the whole repo, and Pages has no ignore file. These are the
 # repo's own files, not the site's, so send anyone who asks for them home.
 # (_redirects can't return a 404; a 301 home is the closest.)

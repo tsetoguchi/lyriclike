@@ -42,5 +42,7 @@ Preconditions:
   "Rhyming dictionary".
 - A sitemap page that 404s on the live site usually means a `.gitignore`
   rule hides its folder. `test/site/sitemap-pages.test.mjs` catches it.
+- The `*-alternative/` pages have no folder of their own. `_redirects` serves
+  them from `compare/`, built by `tools/compare/build.mjs`.
 - Hand-written pages live in `HAND_WRITTEN_PATHS` in
   `tools/rhymes/render-html.mjs`. A new one changes the count here.

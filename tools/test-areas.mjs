@@ -46,6 +46,8 @@ const PATH_RULES = [
   ['tools/rhymes/', ['site']],
   ['rhymes/', ['site']],
   ['guide/', ['site']],
+  ['compare/', ['site']],
+  ['tools/compare/', ['site']],
   // Dev scripts and CI files no test loads: core is enough.
   ['tools/', ['core']],
   ['.github/', ['core']],

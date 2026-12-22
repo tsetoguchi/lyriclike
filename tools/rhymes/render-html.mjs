@@ -1,6 +1,8 @@
 // Turns page models into HTML. The pages are static and work with no script.
 // They load analytics.js, and the guide's toc.js to mark the topic being read.
 
+import { COMPARE_PAGES, comparePath } from '../compare/pages.mjs';
+
 export const SITE_ORIGIN = 'https://lyriclike.com';
 export const RHYMES_PATH = '/rhymes/';
 // The app's shared values come first; the page's own rules use them.
@@ -103,7 +105,7 @@ function renderSiteHeader() {
 
 function renderCallToAction() {
   return `<aside class="cta">
-<p>Writing a verse? LyricLike counts syllables and labels your rhyme scheme as you type. Free, no sign-up.</p>
+<p>LyricLike counts syllables and labels your rhyme scheme as you type. Free, no sign-up.</p>
 <a class="cta-button" href="/">Open the lyric editor</a>
 </aside>`;
 }
@@ -377,10 +379,7 @@ ${renderFeatured(featuredWords)}${groups.map(renderInitialSection).join('\n')}`;
 // added to that file by hand and not here is dropped on the next build.
 const HAND_WRITTEN_PATHS = [
   '/guide/',
-  '/rhymezone-alternative/',
-  '/masterwriter-alternative/',
-  '/rhymebrain-alternative/',
-  '/rhymegenie-alternative/',
+  ...COMPARE_PAGES.map(comparePath),
   '/privacy/',
   '/delete-account/'
 ];

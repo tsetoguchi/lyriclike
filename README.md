@@ -114,6 +114,19 @@ them last. The pages also leave out the words in
 `tools/rhymes/page-excluded-words.json`, which ad networks treat as sensitive.
 Those words don't get a page either, but the editor still lists them.
 
+## Comparison pages
+
+The "LyricLike vs ..." pages share one layout. The words are in
+`tools/compare/pages.mjs` and the layout is in `tools/compare/render.mjs`.
+Don't edit the files in `compare/` by hand. After a change, run:
+
+```
+node tools/compare/build.mjs
+```
+
+`_redirects` serves each file at its public address, like
+`/rhymezone-alternative/`.
+
 ## Word lists
 
 These are all at the repo root, and all plain JSON arrays:
