@@ -25,7 +25,7 @@
 <script src="/analytics.js"></script>
 <script src="/guide/toc.js" defer></script>
 </head>
-<body>
+<body class="has-toc">
 <header class="site-header"><div class="site-header-inner">
 <a class="wordmark" href="/">Lyric<span>Like</span></a>
 <a class="header-link" href="/">Open the editor</a>
@@ -53,6 +53,7 @@
 <p><span class="rule">Click or tap a word in your lyrics.</span> Its rhymes show in the panel on the right. On a phone, tap Rhymes for at the bottom, or swipe left on the page. Click or tap a rhyme to see what it means.</p>
 <p><span class="rule">A new line picks a word for you.</span> When you start a new line, the last word of the line before is picked.</p>
 <p><span class="rule">Close the panel when you want room.</span> On a computer, the X closes it. Click the word above your page to open it again.</p>
+<div class="shots">
 <figure class="shot">
 <img src="/guide/editor-desktop.webp" width="1440" height="900" loading="lazy" decoding="async" alt="The editor on a computer. The sidebar on the left has Create page, Rhyming dictionary, Guide, Take the tour and the Notebook. The sample verse is in the middle with syllable counts and rhyme letters, and the word light is picked. Rhymes for light fill the panel on the right, in six groups from Perfect to Ending only. Syllables, Rhyme Scheme and Internal Rhymes sit in a bar under the lyrics.">
 <figcaption>On a computer</figcaption>
@@ -61,6 +62,7 @@
 <img src="/guide/editor-phone.webp" width="390" height="844" loading="lazy" decoding="async" alt="The editor on a phone. Log in sits at the top right, above the title. The word light is picked, and a Rhymes for light button sits above the bottom bar. The sample verse has syllable counts on the left and rhyme letters on the right. The bottom bar has the Syllables, Rhyme Scheme and Internal Rhymes icons, then Notebook and Create.">
 <figcaption>On a phone</figcaption>
 </figure>
+</div>
 </section>
 
 <section id="the-six-kinds-of-rhyme">
@@ -69,12 +71,12 @@
 <table>
 <thead><tr><th scope="col">Kind</th><th scope="col">How it sounds</th><th scope="col">With <em>light</em></th></tr></thead>
 <tbody>
-<tr><th scope="row"><span class="kind-name"><span class="dot dot-perfect"></span>Perfect</span></th><td>Sounds the same from the vowel on.</td><td><span class="rhyme-word color-perfect" data-type="perfect" data-for="light">night</span></td></tr>
-<tr><th scope="row"><span class="kind-name"><span class="dot dot-family"></span>Almost perfect</span></th><td>Same vowel, and an ending that sounds close, like t and d.</td><td><span class="rhyme-word color-family" data-type="family" data-for="light">ride</span></td></tr>
-<tr><th scope="row"><span class="kind-name"><span class="dot dot-additive"></span>Extra sound</span></th><td>Same vowel, with extra sounds on the end.</td><td><span class="rhyme-word color-additive" data-type="additive" data-for="light">lights</span></td></tr>
-<tr><th scope="row"><span class="kind-name"><span class="dot dot-subtractive"></span>Dropped sound</span></th><td>Same vowel, with fewer sounds on the end.</td><td><span class="rhyme-word color-subtractive" data-type="subtractive" data-for="light">why</span></td></tr>
-<tr><th scope="row"><span class="kind-name"><span class="dot dot-assonance"></span>Same vowel</span></th><td>Same vowel, a different ending.</td><td><span class="rhyme-word color-assonance" data-type="assonance" data-for="light">time</span></td></tr>
-<tr><th scope="row"><span class="kind-name"><span class="dot dot-consonance"></span>Ending only</span></th><td>A different vowel, the same ending.</td><td><span class="rhyme-word color-consonance" data-type="consonance" data-for="light">not</span></td></tr>
+<tr><th scope="row">Perfect</th><td>Sounds the same from the vowel on.</td><td><span class="rhyme-word color-perfect" data-type="perfect" data-for="light">night</span></td></tr>
+<tr><th scope="row">Almost perfect</th><td>Same vowel, and an ending that sounds close, like t and d.</td><td><span class="rhyme-word color-family" data-type="family" data-for="light">ride</span></td></tr>
+<tr><th scope="row">Extra sound</th><td>Same vowel, with extra sounds on the end.</td><td><span class="rhyme-word color-additive" data-type="additive" data-for="light">lights</span></td></tr>
+<tr><th scope="row">Dropped sound</th><td>Same vowel, with fewer sounds on the end.</td><td><span class="rhyme-word color-subtractive" data-type="subtractive" data-for="light">why</span></td></tr>
+<tr><th scope="row">Same vowel</th><td>Same vowel, a different ending.</td><td><span class="rhyme-word color-assonance" data-type="assonance" data-for="light">time</span></td></tr>
+<tr><th scope="row">Ending only</th><td>A different vowel, the same ending.</td><td><span class="rhyme-word color-consonance" data-type="consonance" data-for="light">not</span></td></tr>
 </tbody>
 </table>
 </section>
