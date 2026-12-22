@@ -23,10 +23,11 @@
 
   function markCurrent() {
     const reached = topics.filter((topic) => topic.getBoundingClientRect().top <= READING_LINE).length;
-    const next = links[(isAtEnd() ? endIndex() : reached) - 1] ?? null;
+    // Above the first topic, the first is the one coming up.
+    const next = links[Math.max(isAtEnd() ? endIndex() : reached, 1) - 1];
     if (next === current) return;
     current?.removeAttribute('aria-current');
-    next?.setAttribute('aria-current', 'location');
+    next.setAttribute('aria-current', 'location');
     current = next;
   }
 

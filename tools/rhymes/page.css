@@ -814,7 +814,7 @@ a.rhyme-word:focus-visible {
 .manual td {
   padding: var(--space-2) var(--space-4) var(--space-2) 0;
   text-align: left;
-  vertical-align: top;
+  vertical-align: baseline;
   font-weight: 400;
 }
 
@@ -895,24 +895,38 @@ a.rhyme-word:focus-visible {
   text-underline-offset: 4px;
 }
 
-/* With room beside the text, the list stays in view in the left margin and
-   the topic being read (guide/toc.js) takes the full ink. */
-@media (min-width: 1240px) {
-  .manual {
-    position: relative;
+/* With room beside the text, the list and the text are one centred block, with
+   the wordmark over the list. The list is pinned where it starts, so it holds
+   still from the first pixel of scroll. The topic being read (guide/toc.js)
+   takes the full ink. */
+@media (min-width: 1080px) {
+  .has-toc {
+    --toc-column: calc(var(--guide-toc-width) + var(--space-16));
+    --block-width: calc(var(--toc-column) + var(--page-width));
+    --block-left: calc(50% - var(--block-width) / 2);
+  }
+
+  .has-toc .site-header-inner {
+    max-width: var(--block-width);
+  }
+
+  .has-toc .page,
+  .has-toc .site-footer {
+    margin-left: calc(var(--block-left) + var(--toc-column) - var(--gutter));
   }
 
   .manual .toc {
-    position: absolute;
-    inset-block: var(--space-10) 0;
-    right: 100%;
+    position: fixed;
+    /* The header's height, then the page's top padding. */
+    top: calc(var(--wordmark-height) + 2 * var(--space-2) + var(--space-8));
+    left: var(--block-left);
     width: var(--guide-toc-width);
     font-size: var(--text-subhead);
   }
 
-  .manual .toc-list {
-    position: sticky;
-    top: var(--space-10);
+  .manual .toc-title {
+    margin-bottom: var(--space-2);
+    font-weight: 600;
   }
 
   .manual .toc a {
@@ -920,11 +934,19 @@ a.rhyme-word:focus-visible {
     line-height: 1.4;
     color: var(--ink-faded);
     text-decoration: none;
+    transition: color var(--duration-fast) var(--ease-standard);
   }
 
   .manual .toc a:hover,
   .manual .toc a[aria-current] {
     color: var(--ink);
+  }
+}
+
+/* A picked topic glides into place. */
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.has-toc) {
+    scroll-behavior: smooth;
   }
 }
 
