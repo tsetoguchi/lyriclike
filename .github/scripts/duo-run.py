@@ -27,8 +27,9 @@ POSES = (
     ("folded", ()),
     ("unfolded", (("open", "--duration", "1"),)),
     ("portrait", (("rotate", "portrait"),)),
-    ("tent", (("close", "--duration", "1"), ("rotate", "landscape"),
-              ("hinge", "70", "--duration", "1"))),
+    # The app is upright only for now (Info.plist), so the tent stays upright
+    # too. With sideways back on, put ("rotate", "landscape") after "close".
+    ("tent", (("close", "--duration", "1"), ("hinge", "70", "--duration", "1"))),
 )
 
 
