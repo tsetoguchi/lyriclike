@@ -434,7 +434,10 @@
     container.innerHTML = '<div class="lyrics-list-skeleton skeleton-set skeleton-wait" role="status" aria-label="Loading your pages">' + rows + '</div>';
   }
 
+  // The page limit box can open this over the account menu, which on a phone
+  // would cover the pages.
   function open() {
+    if (window.closeAccountMenu) window.closeAccountMenu();
     Sidebar.show();
     load();
   }

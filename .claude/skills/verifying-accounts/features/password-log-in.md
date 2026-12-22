@@ -37,9 +37,9 @@ Preconditions:
 - **Log out, then Cancel.** Click `#account-settings-btn`, then
   `#account-page-btn`, then `#settings-sign-out-btn`. A "Log out" box asks
   "Are you sure you want to log out?" and `/api/me` is still 200. Click
-  `#dialog-cancel`: still signed in. The account menu has closed too.
-- **Log out.** Do it again and click `#dialog-confirm`. `/api/me` is 401
-  and the editor is empty.
+  `#dialog-cancel`: still signed in, and the account menu is still open.
+- **Log out.** Click `#settings-sign-out-btn` again, then
+  `#dialog-confirm`. `/api/me` is 401 and the editor is empty.
 - **Mixed case.** Log in again as `PAT@Local.test`. `/api/me` returns Pat.
 - **Proof.** Screenshots of each box to
   `.playwright-mcp/password-log-in/`.

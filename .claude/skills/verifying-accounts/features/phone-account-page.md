@@ -38,7 +38,7 @@ Preconditions:
 - **Feedback.** Click `#account-feedback-btn`: `#feedback-overlay` has
   `is-page open`. `#feedback-page-back` goes back.
 - **Log out, then Cancel.** `#settings-sign-out-btn` asks first.
-  `#dialog-cancel` keeps you signed in, and the account page closes too.
+  `#dialog-cancel` keeps you signed in, and the account page stays open.
 - **Proof.** Screenshots to `.playwright-mcp/phone-account-page/`.
 
 ## Gotchas
