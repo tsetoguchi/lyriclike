@@ -14,6 +14,8 @@ sidebar opens that page's menu under the finger so one slide picks.
   on the lyrics. On the rhymes it goes back to the lyrics instead.
 - `swipe-rhymes` a swipe left on the lyrics opens the rhymes, sidebar
   stays shut.
+- `hold-cursor` a finger held still on the lyrics for 350ms, then dragged
+  either way, moves the cursor: no rhymes, no sidebar.
 - `swipe-back` a swipe right on the rhymes goes back to the lyrics,
   sidebar stays shut.
 - `blank-tap` a tap on blank space in the rhymes goes back to the lyrics.

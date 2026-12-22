@@ -10,12 +10,23 @@
 
   // Movement before a drag picks a direction (tokens.css).
   const SLOP_TOKEN = '--touch-slop';
+  // A finger still inside the slop after this long is held, not swiping. The
+  // owner's meant swipes all left the slop within 180ms
+  // (test/fixtures/swipe-feel).
+  const HOLD_TOKEN = '--duration-hold';
 
   // Pure: whether a finger has moved far enough, either way, to tell a drag
   // from a tap.
   function isPastSlop(dx, dy) {
     const slop = readMotionNumber(SLOP_TOKEN);
     return Math.abs(dx) >= slop || Math.abs(dy) >= slop;
+  }
+
+  // Pure: whether a finger leaving the slop now had been held still first. On
+  // the lyrics that is the phone's own press and hold, which moves the
+  // cursor, so no swipe may take it.
+  function isAfterHold(startedAt, timeStamp) {
+    return timeStamp - startedAt >= readMotionNumber(HOLD_TOKEN);
   }
 
   // The finger's place along the axis ('x' or 'y') as it moves, kept for its
@@ -49,5 +60,5 @@
     document.addEventListener('touchcancel', cancel, { passive: true });
   }
 
-  root.Swipe = { isPastSlop, addSample, releaseSpeed, travelAt, listen };
+  root.Swipe = { isPastSlop, isAfterHold, addSample, releaseSpeed, travelAt, listen };
 })(window);
