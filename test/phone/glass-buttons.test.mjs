@@ -24,7 +24,7 @@ const DEFAULT_STYLE = {
   paddingLeft: '20px', paddingRight: '12px', borderLeftWidth: '0px', borderRightWidth: '0px',
   transitionProperty: 'all', transitionTimingFunction: 'ease', stroke: 'none',
 };
-const TOKENS = { '--duration-fast': '0.15s', '--duration-hold': '350ms', '--touch-slop': '10px' };
+const TOKENS = { '--duration-wobble': '1.4s', '--duration-fast': '0.15s', '--duration-hold': '350ms', '--touch-slop': '10px' };
 
 function classList(...names) {
   const set = new Set(names);
@@ -843,6 +843,39 @@ describe('a group of buttons (the corner pill)', () => {
     assert.ok(page.spec('share-btn-phone').image, 'its icon still goes');
     assert.equal(page.spec('rhymes-chip').plain, undefined);
     assert.equal(page.spec('rhymes-chip').plate, undefined);
+  });
+});
+
+describe('the gift shake on a press', () => {
+  const html = read('index.html');
+  const css = read('styles.css');
+  const buttons = read('mobile/plugins/glass-bar/ios/Sources/GlassBar/Buttons.swift');
+
+  it('sends the shake\'s length for a marked button, and nothing for the rest', async () => {
+    const page = withSvgCopies(makePage());
+    page.share.setAttribute('data-native-glass-shake', '');
+    await page.controller.start();
+    await page.settle();
+    assert.equal(page.spec('share-btn-phone').shake, 1.4);
+    assert.equal(page.spec('rhymes-chip').shake, undefined);
+  });
+
+  it('is marked on Invite', () => {
+    assert.match(html, /id="invite-btn-panel"[^>]*data-native-glass-shake/);
+  });
+
+  it('starts as the finger lands, and stays still with Reduce Motion on', () => {
+    assert.match(buttons, /if isHighlighted \{ shakeIcon\(\) \}/);
+    assert.match(buttons, /func shakeIcon\(\) \{\n\s*guard [^{]*!UIAccessibility\.isReduceMotionEnabled/);
+  });
+
+  it('swings the same in the app as on the page', () => {
+    const frames = /@keyframes gift-shake \{([\s\S]*?)\n\}/.exec(css)[1];
+    const page = [...frames.matchAll(/([\d.]+)% \{ transform: rotate\((-?\d+)deg\)/g)].map((m) => [Number(m[1]), Number(m[2])]);
+    const table = /let GIFT_SHAKE[^=]*= \[([\s\S]*?)\n\]/.exec(buttons)[1];
+    const app = [...table.matchAll(/\(([\d.]+), (-?\d+)\)/g)].map((m) => [Number(m[1]), Number(m[2])]);
+    assert.equal(page.length, 8);
+    assert.deepEqual(app, [[0, 0], ...page, [100, 0]]);
   });
 });
 
