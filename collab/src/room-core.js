@@ -667,9 +667,10 @@ export class RoomCore {
 
   // An update's byte length bounds the characters it can add, and a Yjs
   // update cannot be taken back once applied, so the cap is checked first.
+  // Only for updates that add something: a full page must still take deletes.
   async receiveUpdate(socket, update) {
     const length = this.doc.getText(TEXT_FIELD).length;
-    if (length + update.byteLength > MAX_BODY_LENGTH) {
+    if (this.hasNewInserts(update) && length + update.byteLength > MAX_BODY_LENGTH) {
       return this.closeSocket(socket, CLOSE.TOO_LARGE, 'The page would be too long');
     }
     const { socketId, userId } = attachmentOf(socket);
@@ -685,6 +686,16 @@ export class RoomCore {
       this.applyingFrom = null;
     }
     if (isUnreadable) await this.closeSocket(socket, CLOSE.BAD_MESSAGE, 'Unreadable update');
+  }
+
+  // Unreadable bytes count as inserts, so the size cap still applies to them.
+  hasNewInserts(update) {
+    try {
+      const known = Y.decodeStateVector(Y.encodeStateVector(this.doc));
+      return [...Y.parseUpdateMeta(update).to].some(([client, clock]) => (known.get(client) || 0) < clock);
+    } catch {
+      return true;
+    }
   }
 
   receivePresence(socket, update) {
