@@ -14,11 +14,11 @@ export const COMPARE_PAGES = [
     shareDescription: 'Rhymes one click away, syllables counted on every line and your rhyme scheme marked, all on the page you write on.',
     lede: 'RhymeZone makes you leave your song to find a rhyme. LyricLike puts the rhymes right next to your lyrics, counts every syllable and marks your rhyme scheme while you write. Free, no ads, no sign-up.',
     verse: {
-      heading: 'Made for writing songs',
-      text: "A rhyming dictionary gives you a list. A song needs more. LyricLike counts syllables on each line, labels your rhyme scheme and marks rhymes inside lines, right on the page you're writing.",
+      heading: 'Syllables and rhymes as you write',
+      text: 'LyricLike counts the syllables on each line, puts the same letter on lines that rhyme and colors the words that rhyme inside them.',
     },
     steps: {
-      heading: 'One click instead of six steps',
+      heading: 'Three steps instead of six',
       rival: [
         'Stop writing',
         'Open a new tab',
@@ -27,18 +27,21 @@ export const COMPARE_PAGES = [
         'Go back to your lyrics',
         'Find your place and type the rhyme',
       ],
-      ours: "Click the word. Click a rhyme. It's in your line.",
+      ours: [
+        'Click the word',
+        'Pick one from the list beside it',
+        'Type the rhyme',
+      ],
     },
     // Each row: what is compared, LyricLike, the rival.
     wins: [
       ['A page to write your lyrics on', 'Yes', 'No'],
       ['Rhymes for any word in your lyrics', 'One click', 'Search for it'],
-      ['Drop a rhyme into your line', 'One click, capitals kept', 'Copy and paste'],
-      ['See what a rhyme means', 'Rest the pointer on it', 'A separate search'],
+      ['See what a rhyme means', 'Click it', 'A separate search'],
       ['Syllables counted on every line', 'Yes, as you write', 'No'],
       ['Rhyme scheme marked', 'Yes', 'No'],
       ['Internal rhymes highlighted', 'Yes', 'No'],
-      ['Near rhymes', 'Six kinds, color coded', 'A separate search'],
+      ['Near rhymes', 'Five kinds, color coded', 'A separate search'],
       ['Your lyrics saved, on any device', 'Yes, free account', 'No'],
       ['Write with a friend live', 'Yes', 'No'],
       ['Ads', 'None', 'Yes'],
@@ -48,8 +51,8 @@ export const COMPARE_PAGES = [
     ],
     closing: [
       {
-        heading: 'Still want a thesaurus?',
-        text: 'RhymeZone is a fine word reference. Keep it for synonyms. Write the song in LyricLike.',
+        heading: 'What RhymeZone does better',
+        text: "RhymeZone has a thesaurus and other word tools, and LyricLike doesn't. Use it to find synonyms.",
       },
     ],
   },
@@ -62,7 +65,7 @@ export const COMPARE_PAGES = [
     lede: 'MasterWriter asks you to buy a license before you write a line. LyricLike opens in your browser for free, with no sign-up, and checks your syllables and rhyme scheme while you write.',
     verse: {
       heading: 'LyricLike checks your verse',
-      text: "A big dictionary helps when you know what you're looking for. LyricLike also tells you what you didn't think to look for: a line that runs two syllables long, a rhyme scheme that slipped, or a rhyme hiding inside a line. It's all on the page you're writing.",
+      text: 'LyricLike counts the syllables on each line, so you can see when one runs two syllables long. Lines that rhyme get the same letter, so you can see where the rhyme scheme breaks. Words that rhyme inside the lines get a color.',
     },
     steps: {
       heading: 'Start in one step instead of four',
@@ -72,16 +75,15 @@ export const COMPARE_PAGES = [
         'Log in',
         'Start writing',
       ],
-      ours: 'Open the page and write. No account needed.',
+      ours: ['Open the page and write. No account needed.'],
     },
     wins: [
       ['Start writing', 'Free, no sign-up', 'Buy a license first'],
       ['Rhymes for any word in your lyrics', 'One click', 'Search the dictionary'],
-      ['Drop a rhyme into your line', 'One click, capitals kept', 'Not listed'],
       ['Syllables counted on every line', 'Yes, as you write', 'Not listed'],
       ['Rhyme scheme marked', 'Yes', 'Not listed'],
       ['Internal rhymes highlighted', 'Yes', 'Not listed'],
-      ['Near rhymes', 'Six kinds, color coded', 'Three filters: perfect, close, wide'],
+      ['Near rhymes', 'Five kinds, color coded', 'Three filters: perfect, close, wide'],
       ['Write with a friend live', 'Yes', 'Not listed'],
       ['Use it on two devices at once', 'Yes', 'One at a time'],
     ],
@@ -91,12 +93,12 @@ export const COMPARE_PAGES = [
     hasNotListedNote: true,
     closing: [
       {
-        heading: 'Made for writing the song',
-        text: 'MasterWriter is a reference library first. LyricLike is a writing page first. The rhymes sit next to your lyrics, so you click a word, pick a rhyme, and keep going.',
+        heading: 'Rhymes next to your lyrics',
+        text: 'MasterWriter is a reference library. LyricLike is a page you write on. Click a word in your lyrics and its rhymes show beside them.',
       },
       {
-        heading: 'Where MasterWriter is deeper',
-        text: "If you want a thesaurus, a phrase book and a list of figures of speech in one place, MasterWriter has more of them. For writing the song itself, start with LyricLike. It's free to try.",
+        heading: 'What MasterWriter does better',
+        text: "MasterWriter has a thesaurus, a phrase book and a list of figures of speech in one place. LyricLike has none of these.",
       },
     ],
   },
@@ -104,31 +106,20 @@ export const COMPARE_PAGES = [
     slug: 'rhymebrain',
     rival: 'RhymeBrain',
     title: 'The RhymeBrain alternative built for writing lyrics',
-    description: 'LyricLike vs RhymeBrain: click a rhyme and it goes into your line, with syllables counted on every line and your rhyme scheme marked. Free.',
-    shareDescription: 'Click a rhyme and it goes into your line, with syllables counted and your rhyme scheme marked as you write.',
-    lede: 'RhymeBrain shows you rhymes. LyricLike puts them in your line with one click, counts every syllable and marks your rhyme scheme while you write. Free, no ads, no sign-up.',
+    description: 'LyricLike vs RhymeBrain: a lyric editor that shows rhymes next to your lyrics, counts syllables on every line and marks your rhyme scheme. Free.',
+    shareDescription: 'Rhymes next to your lyrics, with syllables counted and your rhyme scheme marked as you write.',
+    lede: 'RhymeBrain shows you rhymes. LyricLike shows them next to your lyrics, and it counts every syllable and marks your rhyme scheme while you write. Free, no ads, no sign-up.',
     verse: {
-      heading: 'Made for writing songs',
-      text: "A rhyme list gives you options. A song needs more. LyricLike counts syllables on each line, labels your rhyme scheme and marks rhymes inside lines, right on the page you're writing.",
-    },
-    steps: {
-      heading: 'Click instead of retype',
-      rival: [
-        'Put your cursor on the word',
-        'Find a rhyme in the list',
-        'Select the old word',
-        'Type the new one',
-      ],
-      ours: "Click the word. Click a rhyme. It's in your line.",
+      heading: 'Syllables and rhymes as you write',
+      text: 'LyricLike counts the syllables on each line, puts the same letter on lines that rhyme and colors the words that rhyme inside them.',
     },
     wins: [
       ['A page to write your lyrics on', 'With counts and marks built in', 'A plain text box'],
-      ['Drop a rhyme into your line', 'One click, capitals kept', 'Type it yourself'],
-      ['See what a rhyme means', 'Rest the pointer on it', 'Not listed'],
+      ['See what a rhyme means', 'Click it', 'Not listed'],
       ['Syllables counted on every line', 'Yes, as you write', 'No'],
       ['Rhyme scheme marked', 'Yes', 'No'],
       ['Internal rhymes highlighted', 'Yes', 'No'],
-      ['Near rhymes', 'Six kinds, color coded', 'One "almost rhyme" list'],
+      ['Near rhymes', 'Five kinds, color coded', 'One "almost rhyme" list'],
       ['Your lyrics saved, on any device', 'Yes, free account', 'No accounts'],
       ['Write with a friend live', 'Yes', 'No'],
     ],
@@ -138,8 +129,8 @@ export const COMPARE_PAGES = [
     hasNotListedNote: true,
     closing: [
       {
-        heading: 'Writing in another language?',
-        text: 'RhymeBrain covers French, Spanish, German and more. For songs in English, write them in LyricLike.',
+        heading: 'What RhymeBrain does better',
+        text: 'RhymeBrain covers French, Spanish, German and more. LyricLike only finds rhymes in English.',
       },
     ],
   },
@@ -152,7 +143,7 @@ export const COMPARE_PAGES = [
     lede: 'Rhyme Genie is an app for Mac, iPhone and iPad that finds rhymes. LyricLike is a page you write your lyrics on, in any browser, for free. It checks your syllables and rhyme scheme while you write.',
     verse: {
       heading: 'LyricLike checks your verse',
-      text: "A rhyme finder answers the question you ask it. LyricLike also tells you what you didn't think to ask: a line that runs two syllables long, a rhyme scheme that slipped, or a rhyme hiding inside a line. It's all on the page you're writing.",
+      text: 'LyricLike counts the syllables on each line, so you can see when one runs two syllables long. Lines that rhyme get the same letter, so you can see where the rhyme scheme breaks. Words that rhyme inside the lines get a color.',
     },
     steps: {
       heading: 'Start in one step',
@@ -162,12 +153,11 @@ export const COMPARE_PAGES = [
         'Search for a rhyme',
         'Take it back to your lyrics',
       ],
-      ours: 'Open the page and write. Any computer or phone, no account needed.',
+      ours: ['Open the page and write. Any computer or phone, no account needed.'],
     },
     wins: [
       ['Where it runs', 'Any browser, Windows included, plus an iPhone app', 'Mac, iPhone and iPad'],
       ['A page to write your lyrics on', 'With counts and marks built in', 'Not listed'],
-      ['Drop a rhyme into your line', 'One click, capitals kept', 'Not listed'],
       ['Syllables counted on every line', 'Yes, as you write', 'Not listed'],
       ['Rhyme scheme marked', 'Yes', 'Not listed'],
       ['Internal rhymes highlighted', 'Yes', 'Not listed'],
@@ -182,12 +172,12 @@ export const COMPARE_PAGES = [
     hasNotListedNote: true,
     closing: [
       {
-        heading: 'Made for writing the song',
-        text: 'Rhyme Genie is a rhyme search first. LyricLike is a writing page first. The rhymes sit next to your lyrics, so you click a word, pick a rhyme, and keep going.',
+        heading: 'Rhymes next to your lyrics',
+        text: 'In Rhyme Genie you search for a word. In LyricLike you click a word in your lyrics and its rhymes show beside them.',
       },
       {
-        heading: 'Where Rhyme Genie is deeper',
-        text: "Rhyme Genie sorts rhymes into 30 kinds, finds rhymes that span several syllables, and has a large thesaurus. If you want to dig through every possible rhyme on a Mac, it goes further. For writing the song itself, in any browser, start with LyricLike. It's free to try.",
+        heading: 'What Rhyme Genie does better',
+        text: "Rhyme Genie sorts rhymes into 30 kinds, finds rhymes that span several syllables, and has a large thesaurus. LyricLike sorts them into six kinds, and has no thesaurus or multi-syllable search.",
       },
     ],
   },

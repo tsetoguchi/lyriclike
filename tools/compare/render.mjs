@@ -25,6 +25,32 @@ function renderSection({ heading, text }) {
 `;
 }
 
+// One step needs no number.
+function renderStepList(steps) {
+  if (steps.length === 1) return `<p>${escapeText(steps[0])}</p>`;
+  return `<ol>
+${steps.map((step) => `<li>${escapeText(step)}</li>`).join('\n')}
+</ol>`;
+}
+
+function renderSteps({ rival, steps }) {
+  return `<section>
+<h2>${escapeText(steps.heading)}</h2>
+<div class="steps">
+<div>
+<h3>With ${rival}</h3>
+${renderStepList(steps.rival)}
+</div>
+<div>
+<h3>With LyricLike</h3>
+${renderStepList(steps.ours)}
+</div>
+</div>
+</section>
+
+`;
+}
+
 function renderNotListedNote({ rival }) {
   return `\n<p class="updated">"Not listed" means ${rival}'s own site doesn't mention it, as of November 2026.</p>`;
 }
@@ -87,27 +113,11 @@ export function renderComparePage(page) {
 <p class="specimen-line"><span class="specimen-count" aria-hidden="true">8</span><span class="specimen-text">The tea is cold, the <span class="mark mark-2 is-slant">sky</span> is <span class="mark mark-0">blue</span></span><span class="specimen-letter letter-a" aria-hidden="true">A</span></p>
 <p class="specimen-line"><span class="specimen-count" aria-hidden="true">8</span><span class="specimen-text">And still I listen for the <span class="mark mark-1 is-slant">door</span></span><span class="specimen-letter letter-b" aria-hidden="true">B</span></p>
 </div>
-<figcaption>Your verse in LyricLike: syllable counts, rhyme letters and internal rhymes marked as you write.</figcaption>
+<figcaption>Numbers count syllables, letters show the rhyme scheme and colors mark rhymes inside the lines.</figcaption>
 </figure>
 </section>
 
-<section>
-<h2>${escapeText(page.steps.heading)}</h2>
-<div class="steps">
-<div>
-<h3>With ${page.rival}</h3>
-<ol>
-${page.steps.rival.map((step) => `<li>${escapeText(step)}</li>`).join('\n')}
-</ol>
-</div>
-<div>
-<h3>With LyricLike</h3>
-<p>${escapeText(page.steps.ours)}</p>
-</div>
-</div>
-</section>
-
-<section>
+${page.steps ? renderSteps(page) : ''}<section>
 <h2>Side by side</h2>
 <table class="versus">
 <thead><tr><td></td><th scope="col">LyricLike</th><th scope="col">${page.rival}</th></tr></thead>
@@ -118,7 +128,7 @@ ${rows.join('\n')}
 </section>
 
 ${page.closing.map(renderSection).join('')}<aside class="cta">
-<p>Paste in a verse and see what it shows you. Free, no sign-up.</p>
+<p>Paste in a verse to see its syllables and rhymes. Free, no sign-up.</p>
 <a class="cta-button" href="/">Open the editor</a>
 </aside>
 

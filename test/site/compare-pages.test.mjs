@@ -51,6 +51,12 @@ describe('the comparison pages', () => {
       assert.ok(section.startsWith(`\n<h2>${page.verse.heading}</h2>`));
     });
 
+    // A click on a rhyme shows its meaning and leaves the lyrics alone.
+    it(`${path} doesn't say a click puts a rhyme in the line`, () => {
+      const html = readRepoFile(compareFile(page));
+      assert.doesNotMatch(html, /in(to)? your line|capitals kept|rest the pointer/i);
+    });
+
     it(`${path} parts its links with space, not dots`, () => {
       assert.ok(!readRepoFile(compareFile(page)).includes(' · '));
     });

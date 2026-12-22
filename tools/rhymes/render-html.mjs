@@ -100,7 +100,7 @@ function renderSiteHeader() {
 
 function renderCallToAction() {
   return `<aside class="cta">
-<p>Writing a verse? LyricLike counts syllables and labels your rhyme scheme as you type. Free, no sign-up.</p>
+<p>LyricLike counts syllables and labels your rhyme scheme as you type. Free, no sign-up.</p>
 <a class="cta-button" href="/">Open the lyric editor</a>
 </aside>`;
 }
