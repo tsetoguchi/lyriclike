@@ -140,14 +140,6 @@ a { color: var(--ink); }
   padding-block: var(--space-8);
 }
 
-.breadcrumb {
-  font-size: var(--text-footnote);
-  color: var(--ink-faded);
-  margin-bottom: var(--space-2);
-}
-
-.breadcrumb a { color: var(--ink-faded); }
-
 h1 {
   font-size: var(--text-title-1);
   line-height: 1.2;
@@ -158,46 +150,6 @@ h1 {
   font-size: var(--text-title-3);
   line-height: 1.45;
   margin-bottom: var(--space-2);
-}
-
-.fact {
-  color: var(--ink-faded);
-  margin-bottom: var(--space-6);
-}
-
-.ipa { white-space: nowrap; }
-
-/* The word's own meaning, read before the lists: one line per part of
-   speech, the part of speech tagged like a group header's count. */
-.meaning {
-  margin-bottom: var(--space-6);
-}
-
-.meaning h2 { margin-bottom: var(--space-2); }
-
-.meaning-base {
-  color: var(--ink-faded);
-  margin-bottom: var(--space-2);
-}
-
-.sense-list {
-  list-style: none;
-  display: grid;
-  gap: var(--space-2);
-}
-
-.pos {
-  font-size: var(--text-caption-1);
-  color: var(--ink-faded);
-  background: var(--ink-wash);
-  border-radius: var(--radius-pill);
-  padding: 2px var(--space-2);
-  margin-right: var(--space-1);
-  vertical-align: 1px;
-}
-
-.example {
-  color: var(--ink-faded);
 }
 
 /* The one call to act on the page, drawn as the app draws its own: a card
@@ -284,15 +236,6 @@ button.cta-button {
 
 .word-search-input::placeholder { color: var(--ink-faded); }
 
-/* Sections stack like the panel's groups: no cards, a line between each. */
-.rhyme-section,
-.related,
-.letter-section {
-  border-top: var(--hairline) solid var(--rule);
-  padding-block: var(--space-6);
-}
-
-/* Dot, name, then the count pushed to the far edge, as in a group header. */
 h2 {
   display: flex;
   align-items: center;
@@ -307,47 +250,6 @@ h3 {
   color: var(--ink-faded);
   margin-top: var(--space-4);
   margin-bottom: var(--space-2);
-}
-
-.dot {
-  width: var(--dot-size);
-  height: var(--dot-size);
-  border-radius: 50%;
-  flex-shrink: 0;
-}
-
-.dot-perfect { background: var(--rhyme-dot-perfect); }
-.dot-family { background: var(--rhyme-dot-family); }
-.dot-additive { background: var(--rhyme-dot-additive); }
-.dot-subtractive { background: var(--rhyme-dot-subtractive); }
-.dot-assonance { background: var(--rhyme-dot-assonance); }
-.dot-consonance { background: var(--rhyme-dot-consonance); }
-
-.count {
-  margin-left: auto;
-  font-size: var(--text-caption-1);
-  font-weight: 400;
-  color: var(--ink-faded);
-  background: var(--ink-wash);
-  border-radius: var(--radius-pill);
-  padding: var(--space-1) var(--space-2);
-}
-
-.type-desc,
-.more {
-  font-size: var(--text-footnote);
-  color: var(--ink-faded);
-}
-
-.type-desc { margin-top: var(--space-1); }
-.more { margin-top: var(--space-4); }
-
-.rhyme-list,
-.related-list {
-  list-style: none;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
 }
 
 /* The panel's chips: a faint wash, small corners, the type's colour. */
@@ -377,42 +279,6 @@ a.rhyme-word:focus-visible {
 .color-subtractive { color: var(--rhyme-subtractive); }
 .color-assonance { color: var(--rhyme-assonance); }
 .color-consonance { color: var(--rhyme-consonance); }
-
-.related h2,
-.letter-section h2 { margin-bottom: var(--space-3); }
-
-.related-list a {
-  display: inline-block;
-  font-size: var(--text-subhead);
-  padding: var(--space-1) var(--space-3);
-  background: var(--ink-wash);
-  border-radius: var(--radius-sm);
-  text-decoration: none;
-}
-
-.related-list a:hover { background: var(--ink-wash-strong); }
-
-.letter-jump {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
-  margin-bottom: var(--space-4);
-}
-
-/* Each letter is 24px wide and 32px tall to hit, at least the 24px a
-   pointer target needs; the gap shrinks so all 26 still fit on one row. */
-.letter-jump a {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: var(--space-6);
-  min-height: var(--space-8);
-  border-radius: var(--radius-sm);
-}
-
-.letter-jump a:hover {
-  background: var(--ink-wash-strong);
-}
 
 .site-footer {
   padding-block: var(--space-6) var(--space-10);
@@ -933,19 +799,19 @@ a.rhyme-word:focus-visible {
 
 /* On this page: a link down to each topic. Under the lede on a phone or a
    narrow window, where each link is a full tap high. */
-.manual .toc {
+.has-toc .toc {
   color: var(--ink-faded);
 }
 
-.manual .toc ul {
+.has-toc .toc ul {
   list-style: none;
 }
 
-.manual .toc li + li {
+.has-toc .toc li + li {
   margin-top: 0;
 }
 
-.manual .toc a {
+.has-toc .toc a {
   display: block;
   padding-block: var(--space-2);
   line-height: 28px;
@@ -979,7 +845,7 @@ a.rhyme-word:focus-visible {
     margin-left: calc(var(--block-left) + var(--toc-column) - var(--gutter));
   }
 
-  .manual .toc {
+  .has-toc .toc {
     position: fixed;
     /* The header's height, the page's top padding, then down to the title's
        baseline, which the list's own title shares. */
@@ -990,12 +856,12 @@ a.rhyme-word:focus-visible {
     font-size: var(--text-subhead);
   }
 
-  .manual .toc-title {
+  .has-toc .toc-title {
     margin-bottom: var(--space-2);
     font-weight: 600;
   }
 
-  .manual .toc a {
+  .has-toc .toc a {
     padding-block: var(--space-1);
     line-height: 1.4;
     color: var(--ink-faded);
@@ -1003,8 +869,8 @@ a.rhyme-word:focus-visible {
     transition: color var(--duration-fast) var(--ease-standard);
   }
 
-  .manual .toc a:hover,
-  .manual .toc a[aria-current] {
+  .has-toc .toc a:hover,
+  .has-toc .toc a[aria-current] {
     color: var(--ink);
   }
 }
@@ -1016,7 +882,7 @@ a.rhyme-word:focus-visible {
   }
 }
 
-.manual section[id] {
+.has-toc section[id] {
   scroll-margin-top: var(--space-4);
 }
 
@@ -1037,6 +903,186 @@ a.rhyme-word:focus-visible {
   .specimen-verse {
     --text-pledge: 14px;
   }
+}
+
+/* ── /rhymes/ and the word pages ──
+   The guide's layout: a pinned list of topics beside the text, large
+   headings, and space in place of lines and boxes. Every word sits on one
+   grid of six columns. The first column holds the syllable counts and the
+   parts of speech, so everything beside a label starts at one indent. */
+
+.rhymes {
+  --columns: 6;
+  --row: 28px;
+}
+
+.rhymes .breadcrumb {
+  margin-bottom: var(--space-2);
+  color: var(--ink-faded);
+  font-size: var(--text-subhead);
+  line-height: 1.4;
+}
+
+.rhymes .breadcrumb a { color: var(--ink-faded); }
+
+.rhymes h1 {
+  font-size: var(--text-guide-title);
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  margin-bottom: var(--space-6);
+  overflow-wrap: break-word;
+}
+
+.rhymes .fact { color: var(--ink-faded); }
+
+.rhymes .ipa { white-space: nowrap; }
+
+.rhymes .word-search {
+  margin-block: var(--space-6) 0;
+}
+
+.rhymes section {
+  padding-top: var(--space-16);
+}
+
+.rhymes h2 {
+  font-size: var(--text-guide-section);
+  line-height: 1.2;
+  letter-spacing: -0.005em;
+  margin-bottom: var(--space-2);
+}
+
+.rhymes .cta {
+  border: none;
+  margin-block: var(--space-8) 0;
+}
+
+/* A label in the first column, what it labels in the other five. */
+.rhymes .syllable-group,
+.rhymes .sense-list li {
+  display: grid;
+  grid-template-columns: 1fr calc(100% * (var(--columns) - 1) / var(--columns));
+  align-items: baseline;
+}
+
+.rhymes .syllable-group { margin-top: var(--space-4); }
+
+.rhymes h3,
+.rhymes .pos {
+  margin: 0;
+  color: var(--ink-faded);
+  font-size: var(--text-subhead);
+  line-height: var(--row);
+}
+
+.rhymes .sense-list { list-style: none; }
+
+.rhymes .meaning-base,
+.rhymes .example,
+.rhymes .type-desc,
+.rhymes .total {
+  color: var(--ink-faded);
+}
+
+.rhymes .type-desc,
+.rhymes .total {
+  font-size: var(--text-subhead);
+}
+
+.rhymes .total { margin-top: var(--space-4); }
+
+.rhymes .word-list {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  font-size: var(--text-subhead);
+  line-height: var(--row);
+}
+
+.rhymes .syllable-group .word-list {
+  grid-template-columns: repeat(calc(var(--columns) - 1), minmax(0, 1fr));
+}
+
+/* Every word looks the same at rest; an underline on only some of them read
+   as random. A word with a page of its own shows it on hover or focus. The
+   whole cell is the link, so a thumb has more to hit than the letters. */
+.rhymes .word-list a {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+.rhymes .word-list a:hover,
+.rhymes .word-list a:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* A to Z in the topic list, six letters to a row. */
+.letter-jump {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--tap-target), 1fr));
+}
+
+/* A full tap high on a phone. Beside the text, a pointer needs 24px. */
+.letter-jump a {
+  min-width: var(--space-6);
+  min-height: var(--space-8);
+}
+
+@media (min-width: 1080px) {
+  /* The list's title shares a line with the breadcrumb. */
+  .has-toc .toc:has(~ #more-words) {
+    top: calc(var(--wordmark-height) + 2 * var(--space-2) + var(--space-8));
+  }
+
+  .has-toc .toc .letter-jump {
+    grid-template-columns: repeat(6, 1fr);
+    margin-top: var(--space-2);
+  }
+}
+
+@media (max-width: 1079px) {
+  .rhymes .toc { margin-top: var(--space-8); }
+
+  .rhymes .toc ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  }
+}
+
+/* A phone fits three columns, and each label goes above its words. */
+@media (max-width: 720px) {
+  .rhymes {
+    --columns: 3;
+    --row: 32px;
+  }
+
+  .rhymes h1 {
+    font-size: var(--text-guide-section);
+    line-height: 1.2;
+    margin-bottom: var(--space-4);
+  }
+
+  .rhymes h2 { font-size: var(--text-title-2); }
+
+  .rhymes .syllable-group { display: block; }
+
+  .rhymes .syllable-group .word-list {
+    grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  }
+
+  /* A handful of words, like misunderstandings, are wider than a column. */
+  .rhymes .word-list li {
+    padding-right: var(--space-1);
+    hyphens: auto;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* The smallest phones fit two without a long word running into the next. */
+@media (max-width: 359px) {
+  .rhymes { --columns: 2; }
 }
 
 /* ── Comparison pages (compare/) ──

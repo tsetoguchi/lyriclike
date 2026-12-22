@@ -26,7 +26,7 @@ Preconditions:
   for Songwriters | LyricLike", h1 "Rhyming dictionary". The first h2 is
   "Rhymes people search for" with 92 links, then A to Z. The distinct
   `/rhymes/<word>/` links number 5,000, one per page folder.
-- **Letters.** Click `nav.letter-jump a[href="#letter-m"]`: the address ends
+- **Letters.** Click `.toc .letter-jump a[href="#letter-m"]`: the address ends
   in `#letter-m`.
 - **Sitemap.** `/sitemap.xml` answers 200 with 5,010 `<loc>`: 5,000 word
   pages, plus home, `/rhymes/`, `/guide/`, the four `*-alternative/`

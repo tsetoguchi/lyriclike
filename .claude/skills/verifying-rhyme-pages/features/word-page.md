@@ -30,8 +30,11 @@ Preconditions:
 - **Content.** h1 "Words that rhyme with night", pronunciation `/naɪt/`,
   "What night means", groups Perfect (206), Family, Additive, Subtractive,
   Assonance, Consonance.
-- **To editor.** Two "Write with these rhymes" links go to
-  `/?rhymes=night`. From a clean start (README), follow one at 1440: the
+- **Topic list.** Click each link under "On this page": it lands on the
+  heading of the same name and takes the full ink. From 1080px wide the list
+  stays put on scroll. Below that it sits under the search box.
+- **To editor.** One "Write with these rhymes" link goes to
+  `/?rhymes=night`. From a clean start (README), follow it at 1440: the
   editor has "night" on the page, selected 0 to 5, night's rhymes in the
   panel, and the address returns to `/`. The tour card opens too.
 - **Draft kept.** Type a line into the editor at `/`, then follow the link

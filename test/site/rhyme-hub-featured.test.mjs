@@ -15,7 +15,7 @@ describe('renderHubPage featured words', () => {
   it('links the featured words, in the order given, above the letter list', () => {
     const html = renderHubPage(PAGE_WORDS, ['twinkle', 'kids']);
     const featuredAt = html.indexOf(FEATURED_HEADING);
-    const lettersAt = html.indexOf('<nav class="letter-jump">');
+    const lettersAt = html.indexOf('<section id="letter-');
     assert.ok(featuredAt > 0 && featuredAt < lettersAt);
     const featured = html.slice(featuredAt, lettersAt);
     assert.match(featured, /href="\/rhymes\/twinkle\/".*href="\/rhymes\/kids\/"/s);
