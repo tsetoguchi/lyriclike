@@ -16,7 +16,7 @@ account menu. The choice is saved in the browser, not the account.
 ## How to get to it (user POV)
 
 - The account row at the sidebar's foot (or the bottom of the rail when
-  the sidebar is folded), then "Light mode" on the menu's main view.
+  the sidebar is folded), then "Light mode" under General.
 
 ## Driving it with Playwright MCP
 

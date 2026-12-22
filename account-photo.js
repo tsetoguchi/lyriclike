@@ -21,6 +21,8 @@ const confirmRow = document.getElementById('account-photo-confirm');
 const saveButton = document.getElementById('account-photo-save');
 const cancelButton = document.getElementById('account-photo-cancel');
 const removeButton = document.getElementById('account-photo-remove');
+// The settings window's own button; a phone taps the circle.
+const changeButton = document.getElementById('account-photo-change');
 
 let isSaving = false;
 // The shrunk photo waiting for Save, or null.
@@ -102,18 +104,24 @@ function showPreview(image) {
   confirmRow.hidden = false;
 }
 
-// Save and Cancel are about to hide. If one of them has focus, it goes to the
-// circle, so a keyboard or VoiceOver reader is not left on nothing.
-function keepFocus() {
-  if (confirmRow.contains(document.activeElement)) avatar.focus();
+// Save and Cancel are about to hide. If one of them has focus, it goes to
+// what picks a photo, so a keyboard or VoiceOver reader is not left on
+// nothing. The window's Change photo shows only once they are gone, and its
+// Save, turned off while saving, has already dropped focus to the body.
+function hideConfirm() {
+  const focused = document.activeElement;
+  window.drawAccountPageWho();
+  const isWindow = Boolean(changeButton) && changeButton.checkVisibility();
+  if (confirmRow.contains(focused) || (isWindow && focused === document.body)) {
+    (isWindow ? changeButton : avatar).focus();
+  }
 }
 
 // Back to the saved photo. drawAccountPageWho also hides Save and Cancel.
 function dropPreview() {
   pending = null;
   showError('');
-  keepFocus();
-  window.drawAccountPageWho();
+  hideConfirm();
 }
 
 async function usePickedFile() {
@@ -142,10 +150,9 @@ async function savePending() {
     if (window.currentUser !== user) return;
     pending = null;
     user.avatar_url = saved.avatar_url;
-    keepFocus();
     // Redraws the header and sidebar circle, then the page's copy of it.
     window.drawAccountInitial(user);
-    window.drawAccountPageWho();
+    hideConfirm();
     window.AppHaptics.success();
   } catch {
     // Save and Cancel stay, so another tap can try again.
@@ -182,9 +189,12 @@ if (avatar && picker && confirmRow) {
   cancelButton.addEventListener('click', () => {
     if (!isSaving) dropPreview();
   });
-  avatar.addEventListener('click', () => {
-    if (!isSaving) picker.click();
-  });
+  for (const button of [avatar, changeButton]) {
+    if (!button) continue;
+    button.addEventListener('click', () => {
+      if (!isSaving) picker.click();
+    });
+  }
   picker.addEventListener('change', usePickedFile);
   document.addEventListener('auth-checked', () => showError(''));
 }

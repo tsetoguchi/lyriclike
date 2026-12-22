@@ -96,7 +96,7 @@
 /feedback-box.js
   Cache-Control: no-cache
 
-/account-menu-views.js
+/settings-window.js
   Cache-Control: no-cache
 
 /page-menu.js

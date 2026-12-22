@@ -767,10 +767,10 @@ describe('the page and the app agree', () => {
 
   it('makes the phone account menu a whole page in the body, every group on it', () => {
     const auth = read('auth.js');
-    assert.match(auth, /const home = isMobileView\(\) \? document\.body : document\.getElementById\('user-info'\);/);
+    assert.match(auth, /^document\.body\.appendChild\(accountMenu\);/m);
     assert.match(css, /#account-menu \{\n\s*position: fixed;\n\s*inset: 0;/);
     assert.match(css, /#account-menu\[hidden\] \{\n\s*opacity: 1;\n\s*transform: translateY\(100%\);/);
-    assert.match(read('account-menu-views.js'), /each\.view\.inert = !showsAll && each !== page;/);
+    assert.match(read('settings-window.js'), /if \(isPhone\) moveRowsBack\(\);/);
   });
 
   it('hides a drawn page copy with filter, so its own fades stay readable', () => {

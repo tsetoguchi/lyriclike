@@ -24,7 +24,7 @@ Preconditions:
 
 - Fresh seed, logged in as Pat.
 
-- **On.** Click `#account-settings-btn`, then `#notifications-page-btn`.
+- **On.** Click `#account-settings-btn`, then `#settings-tab-general`.
   `#reminders-toggle-btn` shows with `aria-checked="true"`, and `/api/me`
   has `reminders_on: true`.
 - **Off.** Click the switch. `PUT /api/me/reminders` answers 200,

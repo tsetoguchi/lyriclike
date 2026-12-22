@@ -30,8 +30,8 @@ Preconditions:
   isn't right. Try again or reset it."
 - **Right.** Submit `lyric-test-pass-42`. The box closes. `/api/me`
   returns Pat.
-- **Sign out.** Click `#account-settings-btn`, then `#account-page-btn`,
-  then `#settings-sign-out-btn`. `/api/me` is 401 and the editor is empty.
+- **Sign out.** Click `#account-settings-btn`, then
+  `#settings-sign-out-btn` and confirm. `/api/me` is 401 and the editor is empty.
 - **Mixed case.** Log in again as `PAT@Local.test`. `/api/me` returns Pat.
 - **Proof.** Screenshots of each box to
   `.playwright-mcp/password-log-in/`.
