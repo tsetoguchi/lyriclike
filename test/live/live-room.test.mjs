@@ -11,7 +11,7 @@ import { awarenessProtocol, Y } from '../../collab/src/deps.js';
 import { decodePresence } from '../../collab/src/presence.js';
 import { CLOSE, encodeSyncStep1, encodeUpdate, PROTOCOL_VERSION } from '../../collab/src/protocol.js';
 import {
-  EMPTY_AFTER_MS, MAX_BACKOFF_MS, MAX_MESSAGE_BYTES, MAX_SOCKETS, MAX_SOCKETS_PER_USER, RATE_LIMIT,
+  EMPTY_AFTER_MS, MAX_BACKOFF_MS, MAX_BODY_LENGTH, MAX_MESSAGE_BYTES, MAX_SOCKETS, MAX_SOCKETS_PER_USER, RATE_LIMIT,
   RECHECK_MS, RoomCore, SNAPSHOT_MS, WRITE_BACK_MS,
 } from '../../collab/src/room-core.js';
 import liveCore from '../../live-core.js';
@@ -163,6 +163,31 @@ describe('relaying', () => {
     big.getText('body').insert(0, 'x'.repeat(500_000));
     await room.message(ann.socket, encodeUpdate(Y.encodeStateAsUpdate(big)));
     assert.equal(ann.socket.closed.code, CLOSE.TOO_LARGE);
+  });
+
+  async function fillPage() {
+    await exec('UPDATE lyrics SET body = ? WHERE id = ?', 'x'.repeat(MAX_BODY_LENGTH), PAGE);
+    return connect(ANN);
+  }
+
+  it('lets someone delete from a full page', async () => {
+    const ann = await fillPage();
+    assert.equal(ann.socket.closed, null);
+    ann.doc.getText('body').delete(0, 100);
+    await ann.sync();
+    assert.equal(ann.socket.closed, null);
+    await room.leave(ann.socket);
+    const again = await connect(ANN);
+    assert.equal(again.socket.closed, null);
+    assert.equal(again.text.length, MAX_BODY_LENGTH - 100);
+  });
+
+  it('refuses typing into a full page with 4002', async () => {
+    const ann = await fillPage();
+    ann.type(0, 'y');
+    await ann.sync();
+    assert.equal(ann.socket.closed.code, CLOSE.TOO_LARGE);
+    assert.equal((await connect(ANN)).text.length, MAX_BODY_LENGTH);
   });
 
   it('closes a socket that sends an unreadable update with 4009', async () => {
