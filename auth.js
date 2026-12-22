@@ -277,9 +277,10 @@ function toggleAccountMenu() {
 }
 
 // A click anywhere else closes the menu, as the sort menu does.
-// A page opened from the account page (account-subpage.js) is part of it.
+// A page opened from the account page (account-subpage.js) is part of it, and
+// so is a question asked over it (dialog.js): Cancel goes back to the menu.
 function closeAccountMenuOnOutsideClick(event) {
-  if (!isAccountMenuOpen() || event.target.closest('.account-menu, #account-menu, .is-page')) return;
+  if (!isAccountMenuOpen() || event.target.closest('.account-menu, #account-menu, .is-page, #dialog-overlay')) return;
   closeAccountMenu();
 }
 
