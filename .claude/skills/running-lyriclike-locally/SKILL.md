@@ -69,11 +69,37 @@ Email and password sign-up need extra bindings. See `verifying-accounts`.
 
 - Return `innerWidth` from every measuring script. It sometimes reports 393
   after a 1440 resize. Trust only numbers taken at the width you meant.
-- The browser reports no hover and no fine pointer. Hover features never fire
-  from mouse moves. Call the page's hover code directly, and check the media
-  query gate on its own.
+- The main window can report a mouse or a touch screen, depending on how the
+  browser was started. Check `matchMedia('(pointer: coarse)').matches` before
+  you trust any "Tap" or "Click" wording. For touch, open a touch window
+  (below).
+- The main window can sit hidden and draw only a few frames a second. Then
+  fades, springs and made-up swipes stall or read half done. A new window runs
+  at full speed. Open one for anything that moves.
 - One console error is normal on every load: `401` for `/api/me` when
   signed out. Anything else is worth a look.
+
+## A touch window
+
+Phone checks need a real touch screen, and a sideways phone layout shows only
+on one. Open a second window with its own cookies and storage. It starts
+clean, so nothing from an earlier run leaks in:
+
+```js
+const ctx = await page.context().browser().newContext({
+  viewport: { width: 393, height: 852 }, hasTouch: true, isMobile: true });
+// Signed in as Ann: add her sid cookie to ctx here.
+const phone = await ctx.newPage();
+await phone.goto('http://localhost:8788/privacy/');
+await phone.evaluate(() => Object.assign(localStorage,
+  { tour_seen: '1', sample_seen: '1', theme: 'dark' }));
+await phone.goto('http://localhost:8788/');
+// ... phone.tap(), phone.touchscreen.tap(x, y) ...
+await ctx.close();
+```
+
+Leave out `hasTouch` and `isMobile` for a fast desktop window. For a sideways
+phone, `phone.setViewportSize({ width: 852, height: 393 })`.
 
 ## Check for doubled buttons
 
@@ -103,6 +129,8 @@ Run it for every change to layout, CSS or which buttons show:
 
 Rules:
 
+- It reads the word a person sees, then a hidden word, then the
+  `aria-label`. So an icon-only Invite still matches one that says "Invite".
 - When a change hides one copy of a button and shows another, prove the
   hidden one is hidden: its `getComputedStyle(el).display` is `none`.
   "The new one shows" is not proof.

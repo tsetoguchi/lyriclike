@@ -16,9 +16,11 @@ mistakes live in `../SKILL.md`.
   `localStorage.sample_seen = '1'` to skip it when a recipe needs the
   bar at once.
 - Desktop 1440×900 unless the file says phone.
-- The test browser reports a touch screen (`pointer: coarse`, `hover:
-  none`) even at 1440, so it gets the touch wording ("Tap a word…") and a
-  first visit does not focus `#lyrics` by itself.
+- Wording and focus follow the pointer. With a mouse it says "Click a word…"
+  and a first visit focuses `#lyrics` by itself. On a touch screen it says
+  "Tap a word…" and focuses nothing. The main test window can be either, so
+  check `matchMedia('(pointer: coarse)').matches`. Phone files want the touch
+  window from `running-lyriclike-locally`.
 - Signed in, the test browser comes up in light mode. Every colour in
   these files is the dark theme, so set `localStorage.theme = 'dark'`
   before a signed-in load (`running-lyriclike-locally`).
@@ -39,15 +41,17 @@ mistakes live in `../SKILL.md`.
 - [Draft saving](./draft-saving.md): signed-out text survives a reload.
 - [Phone layout](./phone-layout.md): lyrics full screen at 393px, a
   rhymes chip that opens the rhymes full screen.
-- [Phone page head](./phone-page-head.md): title and buttons scroll away,
-  one Invite stays in the corner.
+- [Sideways phone](./sideways-phone.md): lyrics and rhymes side by side on a
+  phone turned on its side, with an edge to drag.
+- [Phone page head](./phone-page-head.md): the title scrolls away; Share and
+  Invite stay in one pill in the corner.
 - [Phone gestures](./phone-gestures.md): swipes to the sidebar and between
   lyrics and rhymes, tap blank rhymes to go back, hold the chip to peek,
   hold a bar switch to see its name, hold a sidebar page to pick from its
   menu.
 - [Bar switches](./bar-switches.md): three icon switches in the phone's
-  bottom bar, a solid chip behind the on ones; word switches with a chip behind the on
-  ones in the desktop bar under the lyrics.
+  bottom bar, a soft grey pill behind the on ones; word switches with a chip
+  behind the on ones in the desktop bar under the lyrics.
 - [Edge fades](./edge-fades.md): top and bottom of the lyrics fade while
   there is more past them.
 - [Tap targets](./tap-targets.md): unseen 44px strips on small sidebar

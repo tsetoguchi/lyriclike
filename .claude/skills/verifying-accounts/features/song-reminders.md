@@ -14,7 +14,9 @@ choice is saved to the account.
 ## How to get to it (user POV)
 
 - The account row at the sidebar's foot (or the bottom of the rail when
-  the sidebar is folded), then Notifications, then "Song reminders".
+  the sidebar is folded), then Notifications, then "Song reminders". On a
+  phone the switch is already on the account page, with no Notifications
+  click.
 - The turn-off link in either email also turns it off. That needs a real
   email, so it isn't driven here.
 

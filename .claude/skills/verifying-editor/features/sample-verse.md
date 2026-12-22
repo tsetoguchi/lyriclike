@@ -24,6 +24,8 @@ back once the writer pauses.
   a word…" on a touch screen) instead
   when the tour has been seen and no word has been picked in the sample
   yet (`sample_hint_seen` unset).
+- `tour-replay` "Take the tour" in the sidebar (`#tutorial-btn`) plays the
+  tour again, even once seen.
 - `sample-tag` signed out, the notebook lists the open example as
   "Nobody Home" with an "Example" tag.
 - `quiet-start` `body` has `quiet-start quiet-bar quiet-rail`. Typing
@@ -48,8 +50,7 @@ Preconditions:
   first line", `#start-example` is not hidden, `#blank-greeting-hint` is
   not shown, and `window.isCoachTourOpen()` is `false`. On a desktop
   with a mouse `document.activeElement.id === 'lyrics'`, so typing needs
-  no click. The test browser reports a touch screen, so there it is not
-  focused: click `#lyrics` first. `#rhymes-panel` and `#lyric-bar` are
+  no click. In a touch window it is not focused: tap `#lyrics` first. `#rhymes-panel` and `#lyric-bar` are
   not shown (quiet start).
 - **Write.** Type one letter. `#start-example` is hidden about 200ms
   later, and stays hidden if the page is wiped. Right after typing,
@@ -60,10 +61,12 @@ Preconditions:
   "Syllables and rhymes" with 3 steps, and `#sample-clear` stays hidden.
   `localStorage.swag_draft` is still null until an edit. The notebook row
   reads "Nobody Home" with `.lyrics-list-owner` "Example".
+- **Replay.** Press `Escape`, open the sidebar with `#rail-open-btn` and
+  click `#tutorial-btn`. The tour is back on "Step 1 of 3".
 - **Pointer.** Fresh again, set `localStorage.tour_seen = '1'`, reload,
   click `#start-example-btn`. `#sample-pointer` has `.is-shown` and
   reads "Click a word to see its rhymes" ("Tap a word to see its rhymes"
-  in the test browser, which reports a touch screen).
+  on a touch screen).
 - **Proof.** Screenshot to `.playwright-mcp/sample-verse/first-visit.png`.
 
 ## Gotchas
@@ -75,5 +78,7 @@ Preconditions:
 - The tour has a 4th step, "Your turn", aimed at `#sample-clear`. That
   button is still in the page but never shown, so the step is skipped.
 - Arriving with `?rhymes=<word>` gets the word tour and no example card.
-- Coming back without having written shows the card again.
+- Coming back without having typed anything shows the card again. Typing and
+  then wiping the page does not: an empty draft is kept, and the page says
+  "Write your lyrics" with no card.
 - "Create page" while signed out opens the sign-up box, not a blank page.

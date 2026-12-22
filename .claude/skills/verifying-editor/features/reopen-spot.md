@@ -45,6 +45,8 @@ Preconditions:
 
 ## Gotchas
 
+- Opening another page from the sidebar starts it at the top. Only coming
+  back to the site brings the old scroll back.
 - Leaving writes the spot again, so removing `reopen_spot` and then
   navigating brings it straight back. Start from a new browser context
   to test without one.

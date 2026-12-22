@@ -5,25 +5,27 @@ On a phone the bottom bar has two groups: a capsule of three switches
 alone) and two place icons (`#bar-places`: Notebook and Create). Every
 name is for screen readers only; holding a switch shows its name above
 it (`switch-name-hold.js`, see `phone-gestures.md`). A switch shows its
-state twice: off is a grey icon with hollow dots and no chip; on is a
-solid chip behind the icon (amber with dark ink in dark mode, slate with
-paper ink in light mode) and filled dots.
+state twice: off is a grey icon with hollow dots and no pill; on is a
+brighter icon with filled dots on a soft grey pill. (Amber on switches are
+turned off: `AMBER_ON` in `switch-look.js`.)
 
 On a desktop (above 768px), the same switches (Syllables, Rhyme Scheme,
 Internal Rhymes) sit in the bar under the lyrics (`#lyric-bar`), a rounded
-bar as wide as the lyrics (720px at most). An on switch has a lighter chip
+bar as wide as the lyrics (720px at most), or just as wide as the switches
+when it holds no other button. An on switch has a lighter chip
 behind it and light text; an off one has no chip and grey text. The bar
-shows words only: the icons are hidden there. It also holds Share and the
-page's own buttons (`#page-actions`) on the right, signed in or out. Invite stays
-in the lyrics' top corner. Text is 14px (`--bar-text`). Signed in, there
-is no header on desktop; signed out, the header keeps only the wordmark,
-Log in and Sign up.
+shows words only: the icons are hidden there, unless the bar is 500px wide
+or less, when icons take over. It also holds Share and the
+page's own buttons (`#page-actions`) on the right; Share shows only signed
+in. Invite stays in the lyrics' top corner. Text is 13px (`--bar-text`).
+Signed in, the desktop header holds only an unseen heading for screen
+readers; signed out, it keeps the wordmark, Log in and Sign up.
 
 ## Sub-features
 
-- `switch-off` an off switch has hollow grey dots and no chip.
+- `switch-off` an off switch has hollow grey dots and no pill.
 - `switch-on` an on switch has filled dots in `--bar-switch-on-ink` on a
-  `--bar-switch-on-fill` chip.
+  `--bar-switch-on-fill` pill. The pill is the button's `::before`.
 - `switch-icons` the three switches are 52×44, icons only; their
   `.nav-label`s are 1×1px.
 - `places-plain` Create's icon is always near-white (`--ink`). Notebook's
@@ -31,7 +33,7 @@ Log in and Sign up.
 - `desktop-chips` in the bar an on switch has the chip fill
   (`--bar-chip`, `rgb(44, 52, 65)`) and an off one none.
 - `desktop-bar` the bar sits under the scrolling words, never over them,
-  centred in the lyrics panel. Share and `#page-actions` move into
+  starting where the words start. Share and `#page-actions` move into
   `#lyric-bar-actions` on desktop and back to the title row at phone
   width. `#invite-btn-panel` never moves.
 
@@ -59,27 +61,29 @@ const look = id => page.evaluate(id => {
   // Create and Notebook icons have no circle, so guard it.
   const circle = icon.querySelector('circle');
   const dot = circle ? getComputedStyle(circle) : {};
+  const pill = getComputedStyle(b, '::before');
   return { on: b.classList.contains('active'), fill: dot.fill, stroke: dot.stroke,
-    icon: getComputedStyle(icon).color, bg: getComputedStyle(b).backgroundColor,
+    icon: getComputedStyle(icon).color, pill: pill.backgroundColor, pillOpacity: pill.opacity,
     width: b.getBoundingClientRect().width };
 }, id);
 ```
 
-Dark ink on amber is `rgb(20, 25, 34)` on `rgb(233, 180, 95)`; grey is
-`rgb(139, 150, 166)`.
+In dark mode on is `rgb(226, 231, 239)` and off is `rgb(179, 189, 202)`.
 
 - **On.** With `sessionStorage` cleared, Syllables and Rhyme Scheme are
-  on. `look('syllable-toggle')` has `fill` dark ink, `stroke` `none`,
-  `icon` dark ink, `bg` amber, `width` 52.
+  on. `look('syllable-toggle')` has `fill` and `icon`
+  `rgb(226, 231, 239)`, `stroke` `none`, `pill`
+  `rgba(255, 255, 255, 0.12)`, `pillOpacity` `1`, `width` 52.
 - **Off.** `look('internal-rhyme-toggle')` has `fill` `none`, `stroke`
-  grey, `icon` grey, `bg` `rgba(0, 0, 0, 0)`.
+  and `icon` `rgb(179, 189, 202)`, and `pillOpacity` `0`.
 - **Flip.** `page.click('#internal-rhyme-toggle')`: it reads on, and the
   word boxes appear on the lyrics.
 - **Light.** Signed in with `localStorage.theme = 'light'`: an on switch's
-  `bg` is `oklch(0.27 0.02 255)`.
+  `icon` is `oklch(0.27 0.02 255)` and its `pill`
+  `oklch(0.27 0.02 255 / 0.1)`.
 - **Places.** `#create-btn`'s `icon` is near-white, `rgb(226, 231, 239)`.
   `#notebook-btn`'s is the same; click it: the sidebar opens and its
-  `icon` turns grey. `window.Sidebar.hide()`: near-white again.
+  `icon` turns `rgb(139, 150, 166)`. `window.Sidebar.hide()`: near-white again.
 - **Proof.** A screenshot of the bar (`clip` the bottom 92px) with one
   switch on and one off, to `.playwright-mcp/bar-switches/`.
 
@@ -119,13 +123,14 @@ const bar = () => page.evaluate(() => {
 - **Signed in** as Ann (see `running-lyriclike-locally`), with
   `localStorage.theme = 'dark'` set first. Without it the page comes up
   light and an on chip's fill is `oklch(0.995 0.003 85)`. `header` is
-  `none`, and `actions` is `share-btn, page-actions`. `#invite-btn-panel`
+  `flex` but shows nothing, and `actions` is `share-btn, page-actions`. `#invite-btn-panel`
   is in the lyrics' top-right corner. Signed out, `header` is `flex` and
   holds Log in and Sign up, and `actions` is still `share-btn,
-  page-actions`.
+  page-actions`, both hidden.
 - **Phone and back.** Resize to 393: `#lyric-bar` is `display: none`, the
   switches are in `#bar-switches`, `#share-btn` is
-  back in `.panel-header`. Resize to 1440: all back in the bar.
+  back in `.panel-header`, hidden: the phone's Share is `#share-btn-phone`
+  in the corner pill (`phone-page-head.md`). Resize to 1440: all back in the bar.
 - **Proof.** Screenshots of the bar (`clip` the bottom 90px) signed in and
   out at 1440 and 1000, to `.playwright-mcp/bar-switches/`.
 
@@ -133,7 +138,7 @@ const bar = () => page.evaluate(() => {
 
 - The phone bar and the desktop bar share the buttons but not the rules:
   the phone colours above hold only at phone width, and the desktop ones
-  only above 768px. `app.js` (`placeControlsForViewport`) moves them.
+  only above 768px (a phone on its side keeps the phone bar). `app.js` (`placeControlsForViewport`) moves them.
 - A switch you just clicked is still under the pointer. Under the pointer
   an off switch is white, not grey, so move the pointer away before you
   read it.

@@ -7,7 +7,8 @@ find every page through the sitemap.
 
 - `index-featured` lists the most searched words first, under "Rhymes
   people search for".
-- `index-list` links every word page from `/rhymes/`, A to Z.
+- `index-list` links every word page from `/rhymes/`, A to Z, with a row of
+  letters that jump down the page.
 - `sitemap-all` lists every word page plus the site's other pages.
 
 ## How to get to it (user POV)
@@ -25,6 +26,8 @@ Preconditions:
   for Songwriters | LyricLike", h1 "Rhyming dictionary". The first h2 is
   "Rhymes people search for" with 92 links, then A to Z. The distinct
   `/rhymes/<word>/` links number 5,000, one per page folder.
+- **Letters.** Click `nav.letter-jump a[href="#letter-m"]`: the address ends
+  in `#letter-m`.
 - **Sitemap.** `/sitemap.xml` answers 200 with 5,010 `<loc>`: 5,000 word
   pages, plus home, `/rhymes/`, `/guide/`, the four `*-alternative/`
   comparison pages, `/privacy/`, `/delete-account/`, and one page with no

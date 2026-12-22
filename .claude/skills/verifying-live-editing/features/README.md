@@ -25,5 +25,7 @@ reset steps and common mistakes live in `../SKILL.md`.
 
 - [Co-editing](./co-editing.md): open a shared page, see each other,
   type and see it live, saved later.
+- [Share and invite](./share-and-invite.md): add and remove people on a
+  page, see who is on it, leave it, and copy an invite link.
 - [Paused pages](./paused-pages.md): with the switch off, shared pages are
   read-only.

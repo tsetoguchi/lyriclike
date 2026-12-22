@@ -4,21 +4,22 @@ On a phone, or any touch screen, small controls get an unseen strip that
 gives them a tap target's height (`--tap-target`, 44px) without moving
 anything. Any window 768px wide or less gets them too, mouse or not.
 On a wider desktop window with a mouse the sidebar strips are off; the
-✕ marks keep theirs at every width.
+✕ marks can still be hit at 44px at every width.
 
 ## Sub-features
 
 - `notebook-heading` the "Notebook" group heading in the sidebar (20px
   tall) takes a tap 20px above or below its middle.
 - `foot-links` each link in the sidebar's foot (`#sidebar-foot-slot`,
-  16px tall) takes a tap 20px above or below its middle and 11px either
-  side, short of the dot between two links.
-- `close-marks` the small ✕ on the welcome tour card and on panels such
-  as Log in already had this (`::after` on `.modal-close`).
+  17px tall) takes a tap 20px above or below its middle and 11px either
+  side. The links sit 12px apart with nothing between them.
+- `close-marks` the ✕ on panels such as Log in (`.modal-close`) is a real
+  44×44 circle on phones. On a desktop it is 28×28 with a 44px strip
+  (`::after`).
 - `slot-rows` rows an extension adds to the sidebar (`#sidebar-slot
   .sidebar-item`) get a full-width 44px strip.
-- `show-all` "Show all N" under a rhyme group (`.show-more-btn`, 42px
-  tall, in the rhymes panel) gets a 44px strip.
+- `show-more` the "+N more" chip under a rhyme group (`.show-more-btn`, in
+  the rhymes panel) gets a 44px strip.
 - `neighbours` every other control in the sidebar still takes a tap at
   its own middle.
 
@@ -37,7 +38,7 @@ Preconditions:
   the sidebar to slide in.
 - Signed out, the foot slot holds only Privacy. An extension can add more,
   so stand some in: set `#sidebar-foot-slot`'s HTML to three short links
-  joined by ` · `.
+  with nothing between them.
 
 Test a control with `document.elementFromPoint`: a tap lands when the
 element it returns is the control or inside it.
@@ -62,15 +63,19 @@ const tapZone = sel => page.evaluate(sel => [...document.querySelectorAll(sel)]
   `<button class="sidebar-item">Test item</button>`. Its `::after` height
   is `44px` and `tapZone('#sidebar-slot .sidebar-item')` misses nothing.
   Empty the slot after.
-- **Show all.** Pick a word, open the rhymes with `#rhymes-chip`, scroll
+- **More.** Pick a word, open the rhymes with `#rhymes-chip`, scroll
   the button into view. `.show-more-btn`'s
   `::after` height is `44px` and `tapZone('.show-more-btn')` misses
   nothing.
+- **Close marks.** Open Log in. At 393 the `.modal-close` box is 44×44 and
+  its `::after` content is `none`. At 1440 with a mouse the box is 28×28 and
+  the `::after` is 44px tall.
 - **Neighbours.** Every other `button` and `a[href]` in the sidebar with a
   box, outside `.account-menu-popover`, still gets its own middle back
   from `elementFromPoint`.
 - Run it at 393 and 360, signed out and signed in as Ann. Signed in, the
-  foot links are hidden (`#sidebar-foot-slot` is `display: none`), so
+  foot links are hidden (their parent `.sidebar-links` is
+  `display: none`), so
   only the Notebook and neighbours checks apply there.
 - **Desktop.** At 1440 with no touch,
   `getComputedStyle(document.querySelector('.list-group-toggle'), '::after').content`
@@ -78,8 +83,9 @@ const tapZone = sel => page.evaluate(sel => [...document.querySelectorAll(sel)]
 
 ## Gotchas
 
-- Measuring a control's box isn't enough. The ✕ marks are 28px boxes with
-  a 44px `::after`, so a box check calls them too small when they aren't.
+- Measuring a control's box isn't enough. On a desktop the ✕ marks are 28px
+  boxes with a 44px `::after`, so a box check calls them too small when they
+  aren't.
 - The closed account menu's rows have boxes but can't be tapped. Leave
   `.account-menu-popover` out of the neighbours check, or it fails on main
   too.
