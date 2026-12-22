@@ -163,7 +163,7 @@
     drag = {
       wasOpen: offset > -width / 2, isCaught, isCatchPending,
       isFromEdge: touch.clientX <= readMotionNumber(EDGE_TOKEN),
-      startX: touch.clientX, startY: touch.clientY,
+      startedAt: event.timeStamp, startX: touch.clientX, startY: touch.clientY,
       startOffset: offset, anchorX: 0, isDragging: false, samples: [],
     };
   }
@@ -175,6 +175,13 @@
   function isSidewaysDrag(dx, dy, isCaught) {
     if (!window.Swipe.isPastSlop(dx, dy)) return null;
     return Math.abs(dx) > Math.abs(dy) * (isCaught ? 1 : readMotionNumber(SIDEWAYS_TOKEN));
+  }
+
+  // Off the edge strip a shut sidebar opens only from the lyrics, and a
+  // finger held still there first is moving the cursor.
+  function isMovingCursor(event) {
+    if (drag.isCaught || drag.wasOpen || drag.isFromEdge) return false;
+    return window.Swipe.isAfterHold(drag.startedAt, event.timeStamp);
   }
 
   function beginDrag(anchorX) {
@@ -197,7 +204,7 @@
       if (isSideways === null) return;
       // A shut sidebar only opens rightward; a drag left is tab-swipe.js's.
       // One caught in motion goes either way, and dropped it settles.
-      if (!isSideways || (!drag.isCaught && !drag.wasOpen && dx < 0)) {
+      if (!isSideways || (!drag.isCaught && !drag.wasOpen && dx < 0) || isMovingCursor(event)) {
         const dropped = drag;
         drag = null;
         if (dropped.isCaught && !dropped.isCatchPending) {

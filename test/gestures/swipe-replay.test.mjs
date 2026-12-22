@@ -71,6 +71,27 @@ describe('each number does what tokens.css says', () => {
     assert.equal(endsOn(back, { '--swipe-sideways': 1.5 }), 'version');
   });
 
+  it('--duration-hold: a finger held still on the lyrics first is moving the cursor', () => {
+    // Held still, then 200px across in 200ms, either way.
+    const heldThen = (dx, holdMs, x = 215) => {
+      const recording = touch({ start: 'lyrics', x, dx, ms: 200 });
+      for (const at of [...recording.moves, recording.end]) at.t += holdMs;
+      return recording;
+    };
+    for (const [dx, opens] of [[-200, 'rhymes'], [200, 'sidebar']]) {
+      assert.equal(endsOn(heldThen(dx, 100)), opens);
+      assert.equal(endsOn(heldThen(dx, 500)), 'lyrics');
+      assert.equal(replay(heldThen(dx, 500)).isTaken, false, 'the phone keeps the touch');
+      assert.equal(endsOn(heldThen(dx, 500), { '--duration-hold': 1000 }), opens);
+    }
+    // The edge strip is always the sidebar's.
+    assert.equal(endsOn(heldThen(250, 500, 5)), 'sidebar');
+    // The rhymes hold no cursor, so a rested finger still swipes back.
+    const back = heldThen(250, 500, 100);
+    back.start = 'rhymes';
+    assert.equal(endsOn(back), 'lyrics');
+  });
+
   it('--swipe-throw-travel: a fast let-go short of it is no throw', () => {
     // 60px in 50ms: thrown, but a seventh of the width.
     const flick = touch({ start: 'lyrics', x: 360, dx: -60, ms: 50 });

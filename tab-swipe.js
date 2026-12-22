@@ -30,7 +30,7 @@
 
   const mainEl = document.querySelector('.main');
   // The finger's side (the slop, its speed) is swipe.js's.
-  const { isPastSlop } = window.Swipe;
+  const { isPastSlop, isAfterHold } = window.Swipe;
 
   // The touch, if any.
   let drag = null;
@@ -166,7 +166,7 @@
     const tab = currentTab();
     drag = {
       tab, isCaught, startX: touch.clientX, startY: touch.clientY, anchorX: 0, startLeft: left,
-      isDragging: false, samples: [],
+      startedAt: event.timeStamp, isDragging: false, samples: [],
     };
   }
 
@@ -187,6 +187,11 @@
     settle(tabAfterRelease({ leftAt: left, velocity: 0, width: scene.width }), 0);
   }
 
+  // A finger held still on the lyrics first is moving the cursor.
+  function isMovingCursor(event) {
+    return !drag.isCaught && drag.tab === LYRICS_TAB && isAfterHold(drag.startedAt, event.timeStamp);
+  }
+
   function onTouchMove(event) {
     if (!drag) return;
     const touch = event.touches[0];
@@ -198,7 +203,7 @@
         ? (isPastSlop(dx, dy) ? Math.abs(dx) > Math.abs(dy) : null)
         : isTabDrag({ tab: drag.tab, dx, dy });
       if (isMine === null) return;
-      if (!isMine) {
+      if (!isMine || isMovingCursor(event)) {
         const dropped = drag;
         drag = null;
         if (dropped.isCaught) settleHeld();
