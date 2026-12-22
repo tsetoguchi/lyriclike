@@ -70,3 +70,17 @@ describe('NotebookList.load before storage.js has run', () => {
     assert.match(page.els['lyrics-list-items'].innerHTML, new RegExp(LOCAL_TITLE));
   });
 });
+
+// "Delete a page" in the page limit box opens the notebook, and on a phone the
+// account page can be open over it when the box appears.
+describe('NotebookList.open', () => {
+  it('closes the account menu, which would cover the pages', () => {
+    const page = loadNotebookList({ readyState: 'interactive' });
+    const calls = [];
+    page.window.OpenPage = { shownTitle: LOCAL_TITLE, isSampleShowing: () => false };
+    page.window.closeAccountMenu = () => calls.push('menu closed');
+    page.window.Sidebar = { show: () => calls.push('sidebar shown') };
+    page.window.NotebookList.open();
+    assert.deepEqual(calls, ['menu closed', 'sidebar shown']);
+  });
+});
