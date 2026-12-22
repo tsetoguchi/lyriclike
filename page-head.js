@@ -67,7 +67,9 @@
     moveHead();
   }
 
-  new ResizeObserver(fitToLayout).observe(headEl);
+  // The border box, so padding counts: the room for the corner pill is padding,
+  // and it comes and goes without the head's content changing size.
+  new ResizeObserver(fitToLayout).observe(headEl, { box: 'border-box' });
   // The preview hides the editor while it is open.
   new MutationObserver(fitToLayout).observe(editorEl, { attributeFilter: ['hidden'] });
   if (previewEl) previewEl.addEventListener('scroll', scheduleMove, { passive: true });
