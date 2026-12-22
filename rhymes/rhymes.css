@@ -833,8 +833,13 @@ a.rhyme-word:focus-visible {
 
 .manual .kind-name {
   display: inline-flex;
-  align-items: center;
+  align-items: baseline;
   gap: var(--space-2);
+}
+
+/* Kept out of the baseline, so the name lines up with the rest of its row. */
+.manual .kind-name .dot {
+  align-self: center;
 }
 
 /* The sample verse, set apart by its fill alone. */
