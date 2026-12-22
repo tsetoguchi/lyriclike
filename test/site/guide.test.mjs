@@ -84,6 +84,18 @@ describe('the guide names what the app names', () => {
   });
 });
 
+describe('the "On this page" list', () => {
+  const TOC_LINK = /<li><a href="#([\w-]+)">([^<]+)<\/a><\/li>/g;
+  const TOPIC = /<section id="([\w-]+)">\s*<h2>([^<]+)<\/h2>/g;
+
+  it('has every topic, in order, under the name its heading has', () => {
+    const links = matchAll(TOC_LINK, guideHtml).map(([, id, name]) => [id, name]);
+    const topics = matchAll(TOPIC, guideHtml).map(([, id, name]) => [id, name]);
+    assert.ok(topics.length >= 5, 'found the topics');
+    assert.deepEqual(links, topics);
+  });
+});
+
 describe('the guide examples are real rhymes', () => {
   it('lists each example under the kind it claims', () => {
     const chips = matchAll(EXAMPLE_CHIP, guideHtml);
