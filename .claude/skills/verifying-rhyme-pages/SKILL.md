@@ -32,10 +32,12 @@ app.
    - h1 "Words that rhyme with night", then the pronunciation `/naɪt/`,
      "What night means", and groups Perfect (206), Family, Additive,
      Subtractive, Assonance, Consonance, each split by syllable count
-   - two "Write with these rhymes" links to `/?rhymes=night`. Following
-     one opens the editor with "night" on the page, picked and selected,
+   - one "Write with these rhymes" link to `/?rhymes=night`. Following
+     it opens the editor with "night" on the page, picked and selected,
      and night's rhymes showing (a returning draft is kept as it was), and
      the address goes back to `/`
+   - an "On this page" list naming every heading, word for word. From 1080px
+     wide it is pinned beside the text and must not move as you scroll
 2. **Missing word.** `/rhymes/zzqqx/` answers a real 404 with title "Page
    not found | LyricLike", not the app.
 3. **Index.** `/rhymes/` answers 200, title "Rhyming Dictionary for

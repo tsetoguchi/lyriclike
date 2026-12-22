@@ -1,6 +1,5 @@
-// Turns page models into HTML. The pages are static and carry no script of
-// their own — analytics.js is the only one they load — so all
-// they need from the site is the stylesheet and the fonts it points at.
+// Turns page models into HTML. The pages are static and work with no script.
+// They load analytics.js, and the guide's toc.js to mark the topic being read.
 
 export const SITE_ORIGIN = 'https://lyriclike.com';
 export const RHYMES_PATH = '/rhymes/';
@@ -8,6 +7,7 @@ export const RHYMES_PATH = '/rhymes/';
 const TOKENS_PATH = '/tokens.css';
 const STYLESHEET_PATH = '/rhymes/rhymes.css';
 const ANALYTICS_PATH = '/analytics.js';
+const TOC_SCRIPT_PATH = '/guide/toc.js';
 const SITE_NAME = 'LyricLike';
 // The editor reads this query parameter as the word to open on (storage.js).
 const EDITOR_WORD_PARAM = 'rhymes';
@@ -21,6 +21,10 @@ const ORDINALS = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seven
 const MAX_DESCRIPTION_LENGTH = 160;
 const MAX_DESCRIPTION_EXAMPLES = 4;
 const FEATURED_HEADING = 'Rhymes people search for';
+const FEATURED_ID = 'searched-for';
+const RELATED_HEADING = 'More words to rhyme';
+const RELATED_ID = 'more-words';
+const MEANING_ID = 'meaning';
 // The editor takes one word of letters and apostrophes (storage.js) and
 // trims it, so spaces around the word are let through here too.
 const SEARCH_WORD_PATTERN = "\\s*[A-Za-z][A-Za-z']*\\s*";
@@ -85,14 +89,15 @@ function renderHead({ title, description, path, structuredData }) {
 <script src="/theme-boot.js"></script>
 <link rel="stylesheet" href="${TOKENS_PATH}">
 <link rel="stylesheet" href="${STYLESHEET_PATH}">
-<script src="${ANALYTICS_PATH}"></script>${structuredData ? renderStructuredData(structuredData) : ''}
+<script src="${ANALYTICS_PATH}"></script>
+<script src="${TOC_SCRIPT_PATH}" defer></script>${structuredData ? renderStructuredData(structuredData) : ''}
 </head>`;
 }
 
 function renderSiteHeader() {
   return `<header class="site-header"><div class="site-header-inner">
 <a class="wordmark" href="/">Lyric<span>Like</span></a>
-<a class="header-link" href="${RHYMES_PATH}">Rhyming dictionary</a>
+<a class="header-link" href="/">Open the editor</a>
 </div></header>`;
 }
 
@@ -130,16 +135,15 @@ function renderFooter({ withMeanings }) {
     ? '\nMeanings from <a href="https://wordnet.princeton.edu/">WordNet</a>, © Princeton University.'
     : '';
   return `<footer class="site-footer">
-<p>Pronunciations from the <a href="https://github.com/cmusphinx/cmudict">CMU Pronouncing Dictionary</a>.${meanings}
-<a href="${RHYMES_PATH}">All rhyme pages</a> · <a href="/">LyricLike</a></p>
+<p>Pronunciations from the <a href="https://github.com/cmusphinx/cmudict">CMU Pronouncing Dictionary</a>.${meanings}</p>
 </footer>`;
 }
 
 function renderDocument(head, main, { withMeanings = false } = {}) {
   return `${renderHead(head)}
-<body>
+<body class="has-toc">
 ${renderSiteHeader()}
-<main class="page">
+<main class="page rhymes">
 ${main}
 </main>
 ${renderFooter({ withMeanings })}
@@ -148,32 +152,56 @@ ${renderFooter({ withMeanings })}
 `;
 }
 
+// The list of topics, named exactly as their headings are. It sits beside the
+// text in a wide window and under the intro in a narrow one.
+function renderToc(topics, extra = '') {
+  const links = topics.map(({ id, heading }) => `<li><a href="#${id}">${escapeHtml(heading)}</a></li>`);
+  return `<nav class="toc" aria-labelledby="toc-title">
+<p class="toc-title" id="toc-title">On this page</p>
+<ul>${links.join('')}</ul>${extra}
+</nav>`;
+}
+
+function renderWordLinks(words) {
+  const links = words.map((word) => `<li><a href="${rhymePagePath(word)}">${escapeHtml(word)}</a></li>`);
+  return `<ul class="word-list">${links.join('')}</ul>`;
+}
+
 // ── Rhyme page ──
 
-function renderWordItem({ word }, typeKey, pageWords) {
+function renderWordItem({ word }, pageWords) {
   const label = escapeHtml(word);
-  const classes = `rhyme-word color-${typeKey}`;
-  if (!pageWords.has(word)) return `<li class="${classes}">${label}</li>`;
-  return `<li><a class="${classes}" href="${rhymePagePath(word)}">${label}</a></li>`;
+  if (!pageWords.has(word)) return `<li>${label}</li>`;
+  return `<li><a href="${rhymePagePath(word)}">${label}</a></li>`;
 }
 
 function renderSyllableGroup(group, typeKey, pageWords) {
   const label = group.syllables === 1 ? '1 syllable' : `${group.syllables} syllables`;
-  const items = group.words.map((entry) => renderWordItem(entry, typeKey, pageWords)).join('');
-  return `<h3>${label}</h3>
-<ul class="rhyme-list">${items}</ul>`;
+  const items = group.words.map((entry) => renderWordItem(entry, pageWords)).join('');
+  return `<div class="syllable-group">
+<h3>${label}</h3>
+<ul class="word-list color-${typeKey}">${items}</ul>
+</div>`;
+}
+
+// One word on its own needs no count.
+function renderSectionTotal({ total, shownCount }, word) {
+  if (total === 1) return '';
+  if (total <= shownCount) return `\n<p class="total">${total.toLocaleString('en-US')} in all.</p>`;
+  return `\n<p class="total">Showing ${shownCount} of ${total.toLocaleString('en-US')}. <a href="${editorLinkFor(word)}">See them all in the editor</a>.</p>`;
+}
+
+function sectionTopic(section) {
+  return { id: `${section.key}-rhymes`, heading: `${section.name} rhymes` };
 }
 
 function renderSection(section, pageWords, word) {
+  const { id, heading } = sectionTopic(section);
   const groups = section.groups.map((group) => renderSyllableGroup(group, section.key, pageWords));
-  const note = section.total > section.shownCount
-    ? `<p class="more">Showing ${section.shownCount} of ${section.total.toLocaleString('en-US')}. <a href="${editorLinkFor(word)}">See them all in the editor</a>.</p>`
-    : '';
-  return `<section class="rhyme-section">
-<h2><span class="dot dot-${section.key}"></span>${section.name} rhymes<span class="count">${section.total.toLocaleString('en-US')}</span></h2>
+  return `<section id="${id}">
+<h2>${heading}</h2>
 <p class="type-desc">${escapeHtml(section.desc)}</p>
-${groups.join('\n')}
-${note}
+${groups.join('\n')}${renderSectionTotal(section, word)}
 </section>`;
 }
 
@@ -200,7 +228,11 @@ function renderSyllableFact(model) {
 
 function renderSense({ pos, definition, example }) {
   const shown = example ? ` <q class="example">${escapeHtml(example)}</q>` : '';
-  return `<li><span class="pos">${pos}</span> ${escapeHtml(definition)}.${shown}</li>`;
+  return `<li><span class="pos">${pos}</span> <span>${escapeHtml(definition)}.${shown}</span></li>`;
+}
+
+function meaningHeading(word) {
+  return `What ${word} means`;
 }
 
 function renderMeaning(model) {
@@ -209,18 +241,25 @@ function renderMeaning(model) {
   const form = meaning.base
     ? `\n<p class="meaning-base">${quoted(capitalize(word))} is a form of ${quoted(meaning.base)}.</p>`
     : '';
-  return `<section class="meaning">
-<h2>What ${escapeHtml(word)} means</h2>${form}
+  return `<section id="${MEANING_ID}">
+<h2>${escapeHtml(meaningHeading(word))}</h2>${form}
 <ul class="sense-list">${meaning.senses.map(renderSense).join('')}</ul>
 </section>`;
 }
 
 function renderRelated(related) {
-  const links = related.map((word) => `<li><a href="${rhymePagePath(word)}">${escapeHtml(word)}</a></li>`);
-  return `<section class="related">
-<h2>More words people look up rhymes for</h2>
-<ul class="related-list">${links.join('')}</ul>
+  return `<section id="${RELATED_ID}">
+<h2>${RELATED_HEADING}</h2>
+${renderWordLinks(related)}
 </section>`;
+}
+
+function rhymePageTopics(model) {
+  return [
+    ...(model.meaning ? [{ id: MEANING_ID, heading: meaningHeading(model.word) }] : []),
+    ...model.sections.map(sectionTopic),
+    { id: RELATED_ID, heading: RELATED_HEADING }
+  ];
 }
 
 // Counts the words the page lists, not every match: "7,005 words" reads as a
@@ -271,15 +310,15 @@ export function renderRhymePage(model, pageWords) {
     path: rhymePagePath(model.word),
     structuredData: rhymeBreadcrumb(model.word)
   };
-  const main = `${renderWordSearch()}
-<nav class="breadcrumb"><a href="${RHYMES_PATH}">Rhyming dictionary</a> › ${escapeHtml(model.word)}</nav>
+  const main = `<nav class="breadcrumb"><a href="${RHYMES_PATH}">Rhyming dictionary</a> › ${escapeHtml(model.word)}</nav>
 <h1>Words that rhyme with ${escapeHtml(model.word)}</h1>
 <p class="answer">${renderSummarySentence(model)}</p>
 <p class="fact">${renderSyllableFact(model)}</p>
+${renderWordSearch()}
+${renderToc(rhymePageTopics(model))}
 ${renderMeaning(model)}
 ${renderWordCallToAction(model.word)}
 ${model.sections.map((section) => renderSection(section, pageWords, model.word)).join('\n')}
-${renderWordCallToAction(model.word)}
 ${renderRelated(model.related)}`;
   return renderDocument(head, main, { withMeanings: Boolean(model.meaning) });
 }
@@ -297,20 +336,18 @@ function groupByInitial(words) {
 }
 
 function renderInitialSection([initial, words]) {
-  const links = words.map((word) => `<li><a href="${rhymePagePath(word)}">${escapeHtml(word)}</a></li>`);
-  return `<section class="letter-section" id="letter-${initial}">
+  return `<section id="letter-${initial}">
 <h2>${initial.toUpperCase()}</h2>
-<ul class="related-list">${links.join('')}</ul>
+${renderWordLinks(words)}
 </section>`;
 }
 
 // These words go first so a crawler meets them before the 5,000-word list.
 function renderFeatured(featuredWords) {
   if (featuredWords.length === 0) return '';
-  const links = featuredWords.map((word) => `<li><a href="${rhymePagePath(word)}">${escapeHtml(word)}</a></li>`);
-  return `<section class="related">
+  return `<section id="${FEATURED_ID}">
 <h2>${FEATURED_HEADING}</h2>
-<ul class="related-list">${links.join('')}</ul>
+${renderWordLinks(featuredWords)}
 </section>
 `;
 }
@@ -318,6 +355,8 @@ function renderFeatured(featuredWords) {
 export function renderHubPage(pageWordList, featuredWords = []) {
   const groups = groupByInitial(pageWordList);
   const jumpLinks = groups.map(([initial]) => `<a href="#letter-${initial}">${initial.toUpperCase()}</a>`);
+  const topics = featuredWords.length > 0 ? [{ id: FEATURED_ID, heading: FEATURED_HEADING }] : [];
+  const letters = `\n<div class="letter-jump">${jumpLinks.join(' ')}</div>`;
   const head = {
     title: `Rhyming Dictionary for Songwriters | ${SITE_NAME}`,
     description: `Rhymes for ${pageWordList.length.toLocaleString('en-US')} common words and the ones people look up most, from perfect rhymes to near rhymes, sorted by syllable count.`,
@@ -326,9 +365,9 @@ export function renderHubPage(pageWordList, featuredWords = []) {
   const main = `<h1>Rhyming dictionary</h1>
 <p class="answer">Rhymes for common words and the ones people look up most, matched by sound rather than spelling: perfect rhymes, near rhymes and slant rhymes, with syllable counts.</p>
 ${renderWordSearch()}
+${renderToc(topics, letters)}
 ${renderCallToAction()}
-${renderFeatured(featuredWords)}<nav class="letter-jump">${jumpLinks.join(' ')}</nav>
-${groups.map(renderInitialSection).join('\n')}`;
+${renderFeatured(featuredWords)}${groups.map(renderInitialSection).join('\n')}`;
   return renderDocument(head, main);
 }
 
