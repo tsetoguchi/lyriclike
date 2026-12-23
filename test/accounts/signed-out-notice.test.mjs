@@ -1,5 +1,5 @@
 // A sign-in that ran out while the writer was away hides their notebook. The
-// page says so, with a way back in, only on a device that was signed in.
+// page says so, only on a device that was signed in.
 //
 //   node --test "test/accounts/*.test.mjs"
 
@@ -23,7 +23,7 @@ function fakeElement() {
 
 // Loads auth.js on a device that was, or was not, signed in last time.
 async function loadAuth({ wasSignedIn, fetch, readyState = 'complete' }) {
-  const seen = { notices: [], events: [], opened: [], remembered: wasSignedIn };
+  const seen = { notices: [], events: [], remembered: wasSignedIn };
   const listeners = {};
   const document = {
     readyState,
@@ -40,7 +40,7 @@ async function loadAuth({ wasSignedIn, fetch, readyState = 'complete' }) {
     matchMedia: () => ({ matches: false, addEventListener() {} }),
     Event: class {},
     NotebookList: { load() {}, refreshPageCount() {} },
-    PageNotice: { show: (text, actions) => seen.notices.push({ text, actions }), hide() {} },
+    PageNotice: { show: (text, actions = []) => seen.notices.push({ text, actions }), hide() {} },
     setSignedInProperty() {},
     trackEvent: (name) => seen.events.push(name),
     trackEventOnce() {},
@@ -52,7 +52,6 @@ async function loadAuth({ wasSignedIn, fetch, readyState = 'complete' }) {
   loadMobileView(context);
   vm.runInNewContext(SOURCE, context);
   await settle();
-  context.openSignIn = (entry) => seen.opened.push(entry);
   return { seen, listeners };
 }
 
@@ -62,14 +61,12 @@ const serverError = async () => ({ ok: false, status: 500, json: async () => ({}
 const offline = async () => { throw new Error('offline'); };
 
 describe('the notice after a sign-in runs out', () => {
-  it('tells a returning writer and offers Log in', async () => {
+  it('tells a returning writer, with no second Log in button', async () => {
     const { seen } = await loadAuth({ wasSignedIn: true, fetch: signedOut });
 
     assert.equal(seen.notices.length, 1);
     assert.match(seen.notices[0].text, /You were logged out/);
-    assert.equal(seen.notices[0].actions[0].label, 'Log in');
-    seen.notices[0].actions[0].onClick();
-    assert.deepEqual(seen.opened, ['logged_out_notice']);
+    assert.equal(seen.notices[0].actions.length, 0);
     assert.deepEqual(seen.events, ['logged_out_notice_shown']);
   });
 

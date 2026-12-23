@@ -75,15 +75,13 @@ function noteCounted() {
 let isLoggedOutNoticeUp = false;
 
 // A sign-in that ran out leaves the notebook looking empty, so the page says
-// why. Logging out on purpose forgets the account first, so it never leads
-// here.
+// why. It has no button of its own: the page's Log in is on screen already.
+// Logging out on purpose forgets the account first, so it never leads here.
 function showLoggedOutNotice() {
   if (window.currentUser) return;
   isLoggedOutNoticeUp = true;
   trackEvent('logged_out_notice_shown');
-  PageNotice.show(LOGGED_OUT_MESSAGE, [
-    { label: 'Log in', onClick: () => openSignIn('logged_out_notice') },
-  ]);
+  PageNotice.show(LOGGED_OUT_MESSAGE);
 }
 
 function hideLoggedOutNotice() {
