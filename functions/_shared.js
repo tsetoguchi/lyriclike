@@ -2,7 +2,8 @@ const LOCAL_HOSTNAME = 'localhost';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const SESSION_LIFETIME_MS = 30 * DAY_MS;
-const SESSION_REFRESH_WITHIN_MS = 5 * DAY_MS;
+// At most one renewal a day, so page loads do not each write to the database.
+const SESSION_RENEW_AFTER_MS = DAY_MS;
 const SESSION_MAX_AGE_MS = 90 * DAY_MS;
 
 export const SESSION_COOKIE_MAX_AGE = SESSION_LIFETIME_MS / 1000;
@@ -220,13 +221,14 @@ export async function createSession(env, userId) {
   return token;
 }
 
-// A session that is close to running out is pushed out to 30 days from now,
-// but never past 90 days after it was created. Returns the new cookie Max-Age
+// A visit pushes the session out to 30 days from now, once a day at most, so
+// it ends 30 days after the last visit (the privacy page says so), but never
+// past 90 days after it was created. Returns the new cookie Max-Age
 // in seconds, or null when nothing changed. The browser cookie has to be
 // re-sent with it: extending only the database row leaves the cookie to expire
 // on the old date.
 async function extendSession(env, sessionId, session, now) {
-  if (session.expires_at - now >= SESSION_REFRESH_WITHIN_MS) return null;
+  if (session.expires_at - now > SESSION_LIFETIME_MS - SESSION_RENEW_AFTER_MS) return null;
 
   const expiresAt = Math.min(now + SESSION_LIFETIME_MS, session.created_at + SESSION_MAX_AGE_MS);
   if (expiresAt <= session.expires_at) return null;
@@ -238,7 +240,7 @@ async function extendSession(env, sessionId, session, now) {
 }
 
 // Returns { user, cookieMaxAge } for a live session, or null. With `refresh`,
-// a session near its end is extended and cookieMaxAge says how long the
+// a session not renewed in the last day is extended and cookieMaxAge says how long the
 // cookie should now live; otherwise cookieMaxAge is null.
 export async function getSession(request, env, { refresh = false } = {}) {
   const token = sessionTokenFrom(request);

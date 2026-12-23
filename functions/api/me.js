@@ -48,8 +48,8 @@ async function runCleanup(statements) {
 }
 
 export async function onRequestGet({ request, env, waitUntil }) {
-  // The page calls this on every load, so it is where a session that is close
-  // to running out gets its cookie renewed.
+  // The page calls this on every load, so it is where a visit renews the
+  // session and its cookie.
   const { user, cookieMaxAge, response } = await requireUser(request, env, { refresh: true });
   if (response) return signedOut(env);
 
