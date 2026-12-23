@@ -570,13 +570,13 @@
   --apple-text: #000000;
 
   /* Type */
-  /* Montserrat is the wordmark's face alone. The lyrics, and the syllable
-     and rhyme letter columns lined up with them, set in Figtree, which is
-     round and friendly to look at. Every button, label and panel around them
-     uses the system's sans, which reads cleaner at small sizes. */
+  /* Montserrat is the wordmark's face alone. Everything else, lyrics and
+     controls alike, sets in Figtree. The iPhone app's native buttons carry
+     their own copy (mobile/plugins/glass-bar), since the page measures the
+     room their words get. */
   --font-display: 'Montserrat', 'Futura', 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif;
   --font-editor: 'Figtree', -apple-system, 'SF Pro Text', 'Helvetica Neue', 'Segoe UI', system-ui, sans-serif;
-  --font-ui: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-ui: 'Figtree', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 }
 
 /* The glass springs themselves, where the browser can read linear(). Each

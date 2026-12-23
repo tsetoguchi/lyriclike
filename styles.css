@@ -6,32 +6,16 @@
    These numbers stay numbers. */
 @font-face {
   font-family: 'Figtree';
-  src: url('fonts/Figtree-Regular.woff2') format('woff2');
-  font-weight: 400;
+  src: url('fonts/Figtree-Variable.woff2') format('woff2');
+  font-weight: 300 900;
   font-style: normal;
   font-display: swap;
 }
 
 @font-face {
   font-family: 'Figtree';
-  src: url('fonts/Figtree-Italic.woff2') format('woff2');
-  font-weight: 400;
-  font-style: italic;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'Figtree';
-  src: url('fonts/Figtree-Bold.woff2') format('woff2');
-  font-weight: 700;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'Figtree';
-  src: url('fonts/Figtree-BoldItalic.woff2') format('woff2');
-  font-weight: 700;
+  src: url('fonts/Figtree-VariableItalic.woff2') format('woff2');
+  font-weight: 300 900;
   font-style: italic;
   font-display: swap;
 }

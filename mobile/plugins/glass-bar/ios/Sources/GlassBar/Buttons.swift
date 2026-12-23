@@ -497,7 +497,7 @@ final class GlassButton: UIButton {
         var title = AttributedString()
         for (index, part) in spec.parts.enumerated() {
             var run = AttributedString(index == 0 ? part.text : " " + part.text)
-            run.font = UIFont.systemFont(ofSize: part.size, weight: part.weight)
+            run.font = AppFont.font(ofSize: part.size, weight: part.weight)
             run.foregroundColor = clear ? UIColor.clear : part.color
             title += run
         }
@@ -652,7 +652,7 @@ enum AvatarPictures {
                     x: (size.width - drawn.width) / 2, y: (size.height - drawn.height) / 2,
                     width: drawn.width, height: drawn.height))
             } else if !avatar.letter.isEmpty {
-                let font = UIFont.systemFont(ofSize: avatar.size * 0.36, weight: .medium)
+                let font = AppFont.font(ofSize: avatar.size * 0.36, weight: .medium)
                 let words = NSAttributedString(string: avatar.letter, attributes: [.font: font, .foregroundColor: avatar.ink])
                 let fit = words.size()
                 words.draw(at: CGPoint(x: (size.width - fit.width) / 2, y: (size.height - fit.height) / 2))
