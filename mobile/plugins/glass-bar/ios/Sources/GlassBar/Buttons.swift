@@ -469,7 +469,14 @@ final class GlassButton: UIButton {
     private func makeConfiguration(_ spec: GlassButtonSpec, image: UIImage?) -> UIButton.Configuration {
         var config: UIButton.Configuration = spec.plain ? .plain() : spec.tint != nil ? .prominentGlass() : .glass()
         config.cornerStyle = .capsule
-        config.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: spec.leading, bottom: 0, trailing: spec.trailing)
+        // Words can set a point or so wider here than the page measured them,
+        // and UIKit cuts a word short rather than let it touch the inset. A
+        // little room off the insets keeps it whole: off both ends of centred
+        // words, so they stay put, and off the far end alone of leading ones.
+        let slack: CGFloat = 3
+        config.contentInsets = NSDirectionalEdgeInsets(
+            top: 0, leading: spec.leads ? spec.leading : max(0, spec.leading - slack),
+            bottom: 0, trailing: max(0, spec.trailing - slack))
         config.image = image
         config.imagePlacement = spec.imageTrails ? .trailing : .leading
         config.imagePadding = spec.gap
