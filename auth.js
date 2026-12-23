@@ -19,6 +19,8 @@ const ACCOUNT_OPEN_WAIT_MS = 600;
 const APPLE_RELAY_DOMAIN = '@privaterelay.appleid.com';
 // The sidebar's name for a hidden Apple address whose name was not shared.
 const ACCOUNT_NAME_FALLBACK = 'Account';
+const SIGNED_OUT_STATUS = 401;
+const LOGGED_OUT_MESSAGE = 'You were logged out. Log in to get back to your songs.';
 
 const accountButton = document.getElementById('account-settings-btn');
 const accountMenu = document.getElementById('account-menu');
@@ -70,6 +72,36 @@ function noteCounted() {
   lastCheckedAt = Date.now();
 }
 
+let isLoggedOutNoticeUp = false;
+
+// A sign-in that ran out leaves the notebook looking empty, so the page says
+// why. Logging out on purpose forgets the account first, so it never leads
+// here.
+function showLoggedOutNotice() {
+  if (window.currentUser) return;
+  isLoggedOutNoticeUp = true;
+  trackEvent('logged_out_notice_shown');
+  PageNotice.show(LOGGED_OUT_MESSAGE, [
+    { label: 'Log in', onClick: () => openSignIn('logged_out_notice') },
+  ]);
+}
+
+function hideLoggedOutNotice() {
+  if (!isLoggedOutNoticeUp) return;
+  isLoggedOutNoticeUp = false;
+  PageNotice.hide();
+}
+
+// The answer can beat storage.js, which clears any notice as it puts the
+// first page on screen.
+function whenPageIsUp(callback) {
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', callback, { once: true });
+  } else {
+    callback();
+  }
+}
+
 async function initAuth() {
   try {
     const res = await fetch('/api/me');
@@ -78,10 +110,13 @@ async function initAuth() {
       const user = await res.json();
       showUser(user);
     } else {
+      const hasRunOut = res.status === SIGNED_OUT_STATUS
+        && Boolean(window.wasSignedIn && window.wasSignedIn());
       // Only a real answer forgets the account: offline, the splash
       // (splash.js) still shows next time.
       if (window.rememberSignedIn) window.rememberSignedIn(false);
       showSignIn(await res.json().catch(() => null));
+      if (hasRunOut) whenPageIsUp(showLoggedOutNotice);
     }
   } catch {
     showSignIn();
@@ -139,6 +174,7 @@ function showSignInButtons(show) {
 
 function showUser(user) {
   window.currentUser = user;
+  hideLoggedOutNotice();
   if (window.rememberSignedIn) window.rememberSignedIn(true);
   window.setSignedInProperty(true);
   trackEventOnce(FIRST_SIGN_IN_KEY, 'first_sign_in');

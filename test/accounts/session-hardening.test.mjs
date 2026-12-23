@@ -131,13 +131,22 @@ describe('sliding expiry', () => {
     assert.match(response.headers.get('Set-Cookie'), /^sid=nearly-over;/);
   });
 
-  it('leaves a session with plenty of time alone and sends no cookie', async () => {
-    const expiresAt = Date.now() + 20 * DAY_MS;
-    await addSessionRow('plenty', { expiresAt });
-    const response = await callMe('plenty');
+  // A visit in the middle of the 30 days counts as the last visit too.
+  it('extends a session with weeks left, so 30 days run from the last visit', async () => {
+    await addSessionRow('midway', { expiresAt: Date.now() + 20 * DAY_MS });
+    const response = await callMe('midway');
+
+    assert.ok((await readSessionRow('midway')).expires_at > Date.now() + 29 * DAY_MS);
+    assert.ok(Math.abs(maxAgeOf(response) - 30 * DAY_SECONDS) < SLACK_SECONDS);
+  });
+
+  it('leaves a session renewed within the last day alone and sends no cookie', async () => {
+    const expiresAt = Date.now() + 29.5 * DAY_MS;
+    await addSessionRow('fresh', { expiresAt });
+    const response = await callMe('fresh');
 
     assert.equal(response.headers.get('Set-Cookie'), null);
-    assert.equal((await readSessionRow('plenty')).expires_at, expiresAt);
+    assert.equal((await readSessionRow('fresh')).expires_at, expiresAt);
   });
 
   it('never runs past 90 days after the session was created', async () => {

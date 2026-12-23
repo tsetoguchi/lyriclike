@@ -105,6 +105,7 @@
   }
 
   root.rememberSignedIn = rememberSignedIn;
+  root.wasSignedIn = wasSignedIn;
   const expectsAccount = wasSignedIn();
   if (expectsAccount || isAppLaunch()) startSplash(expectsAccount);
 })(this);
