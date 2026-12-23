@@ -61,12 +61,12 @@ describe('the type scale', () => {
 
   it('lets the lyrics grow to twice the default', () => {
     assert.match(TOKENS, /--reading-unit:\s*min\(calc\(1rem \/ 17\), 2px\);/);
-    assert.match(TOKENS, /--editor-font-size:\s*calc\(17 \* var\(--reading-unit\)\);/);
+    assert.match(TOKENS, /--editor-font-size:\s*calc\(17\.5 \* var\(--reading-unit\)\);/);
     assert.match(TOKENS, /--line-pitch:\s*calc\(28 \* var\(--reading-unit\)\);/);
   });
 
   it('scales the phone lyrics the same way', () => {
-    assert.match(CSS, /--editor-font-size:\s*calc\(16 \* var\(--reading-unit\)\);/);
+    assert.match(CSS, /--editor-font-size:\s*calc\(16\.5 \* var\(--reading-unit\)\);/);
     assert.match(CSS, /--line-pitch:\s*calc\(26 \* var\(--reading-unit\)\);/);
   });
 

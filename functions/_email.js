@@ -45,8 +45,8 @@ const INK = '#e2e7ef';
 const FADED_INK = '#8b96a6';
 const PAGE_BACKGROUND = '#0a0d13';
 
-// The app's own type: iA Writer Quattro throughout, bold for headings, with
-// the same fallbacks as --font-editor (minus system-ui, which mail clients do
+// The emails' type: iA Writer Quattro throughout, bold for headings, with the
+// same fallbacks as --font-editor in tokens.css (minus system-ui, which mail clients do
 // not know). Clients that load web fonts
 // (Apple Mail, iOS Mail, Thunderbird) fetch the self-hosted files below; Gmail
 // and Outlook ignore @font-face and use the fallbacks.

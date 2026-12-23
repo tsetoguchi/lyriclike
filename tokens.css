@@ -376,7 +376,7 @@
   /* Editor metrics: an integer pitch keeps the gutters' rows whole, since
      each is a multiple of it.
      Everything that renders or measures lyric lines MUST share these. */
-  --editor-font-size: calc(17 * var(--reading-unit));
+  --editor-font-size: calc(17.5 * var(--reading-unit));
   --line-pitch: calc(28 * var(--reading-unit));
   --editor-pad: 20px;
   /* How far up from the editor's bottom edge lines fade out when more of the
@@ -571,11 +571,11 @@
 
   /* Type */
   /* Montserrat is the wordmark's face alone. The lyrics, and the syllable
-     and rhyme letter columns lined up with them, set in iA Writer, so the
-     page reads like a notebook. Every button, label and panel around them
+     and rhyme letter columns lined up with them, set in Figtree, which is
+     round and friendly to look at. Every button, label and panel around them
      uses the system's sans, which reads cleaner at small sizes. */
   --font-display: 'Montserrat', 'Futura', 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif;
-  --font-editor: 'iA Writer Quattro', -apple-system, 'SF Pro Text', 'Helvetica Neue', 'Segoe UI', system-ui, sans-serif;
+  --font-editor: 'Figtree', -apple-system, 'SF Pro Text', 'Helvetica Neue', 'Segoe UI', system-ui, sans-serif;
   --font-ui: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 }
 

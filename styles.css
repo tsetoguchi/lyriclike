@@ -5,32 +5,32 @@
    weight, and the browser is free to draw regular text in the bold file.
    These numbers stay numbers. */
 @font-face {
-  font-family: 'iA Writer Quattro';
-  src: url('fonts/iAWriterQuattroS-Regular.woff2') format('woff2');
+  font-family: 'Figtree';
+  src: url('fonts/Figtree-Regular.woff2') format('woff2');
   font-weight: 400;
   font-style: normal;
   font-display: swap;
 }
 
 @font-face {
-  font-family: 'iA Writer Quattro';
-  src: url('fonts/iAWriterQuattroS-Italic.woff2') format('woff2');
+  font-family: 'Figtree';
+  src: url('fonts/Figtree-Italic.woff2') format('woff2');
   font-weight: 400;
   font-style: italic;
   font-display: swap;
 }
 
 @font-face {
-  font-family: 'iA Writer Quattro';
-  src: url('fonts/iAWriterQuattroS-Bold.woff2') format('woff2');
+  font-family: 'Figtree';
+  src: url('fonts/Figtree-Bold.woff2') format('woff2');
   font-weight: 700;
   font-style: normal;
   font-display: swap;
 }
 
 @font-face {
-  font-family: 'iA Writer Quattro';
-  src: url('fonts/iAWriterQuattroS-BoldItalic.woff2') format('woff2');
+  font-family: 'Figtree';
+  src: url('fonts/Figtree-BoldItalic.woff2') format('woff2');
   font-weight: 700;
   font-style: italic;
   font-display: swap;
@@ -2732,7 +2732,7 @@ header .nav-icon circle {
   color: var(--accent);
 }
 
-/* Drawn, not typed: iA Writer Quattro's check reads as a square-root sign. */
+/* Drawn, not typed: a font's own check can read as a square-root sign. */
 .rhyme-sort-option[aria-checked="true"]::after {
   content: "";
   width: var(--check-size);
@@ -7572,15 +7572,15 @@ body.signed-in .sidebar-links {
      16px is the floor, not a preference: iOS Safari zooms the page when a
      text field it focuses is set below it, and the editor is a text field.
      It also sits in the same band as the apps this is read beside — iOS body
-     text is 17pt, Spotify's titles about 16, X's body 15 — and the editor
-     face is wider per character than any of them, so it reads a size larger
-     than it measures.
+     text is 17pt, Spotify's titles about 16, X's body 15. The
+     half pixel over the floor is for Figtree, whose small letters are short
+     for their size.
 
-     The pitch comes down with it. Holding 31px under a 16px face would leave
+     The pitch comes down with it. Holding 31px under a 16.5px face would leave
      nearly two lines of air per line; 26px keeps the page open without the
      lyrics drifting apart. */
   :root {
-    --editor-font-size: calc(16 * var(--reading-unit));
+    --editor-font-size: calc(16.5 * var(--reading-unit));
     --line-pitch: calc(26 * var(--reading-unit));
     --editor-pad: 16px;
   }
