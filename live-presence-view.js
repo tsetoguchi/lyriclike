@@ -1,5 +1,5 @@
 // Draws presence (plans/live-co-editing.md §5.4): co-writers' carets and
-// selections over the editor, and who is here as initials, in the title
+// selections over the editor, and who is here by name, in the title
 // row on desktop and on the sharing line on phones, which hide the title
 // row. The carets sit in two layers beside #lyrics-highlight, laid out like
 // it, because that layer is rebuilt on every keystroke.
@@ -11,12 +11,13 @@
   const TAG_SHOW_MS = 3000;
   // How close, in CSS pixels, a pointer or tap must come to a caret.
   const HIT_SLOP_PX = 8;
-  const MAX_CHIPS = 4;
+  // Names are wide: two fit beside a title and on a phone's sharing line.
+  const MAX_NAMES = 2;
   const HERE_NOTE = 'here now';
   const NO_PAINTER = Object.freeze({ show() {} });
 
-  function chipModel(people) {
-    return { shown: people.slice(0, MAX_CHIPS), extra: Math.max(0, people.length - MAX_CHIPS) };
+  function namesModel(people) {
+    return { shown: people.slice(0, MAX_NAMES), extra: Math.max(0, people.length - MAX_NAMES) };
   }
 
   function peopleLabel(people) {
@@ -104,13 +105,13 @@
     return tint;
   }
 
-  function chipEl(text, colour, title) {
-    const chip = document.createElement('span');
-    chip.className = 'presence-chip';
-    chip.textContent = text;
-    if (colour) chip.style.setProperty('--who', colour);
-    if (title) chip.title = title;
-    return chip;
+  function nameEl({ shortName, name, colour }) {
+    const element = document.createElement('span');
+    element.className = 'presence-name';
+    element.textContent = shortName;
+    element.title = name;
+    element.style.setProperty('--who', colour);
+    return element;
   }
 
   function noteEl(text) {
@@ -120,10 +121,10 @@
     return note;
   }
 
-  function fillChips(host, people, note) {
-    const { shown, extra } = chipModel(people);
-    const parts = shown.map(entry => chipEl(entry.initials, entry.colour, entry.name));
-    if (extra) parts.push(chipEl(`+${extra}`, null, ''));
+  function fillNames(host, people, note) {
+    const { shown, extra } = namesModel(people);
+    const parts = shown.map(nameEl);
+    if (extra) parts.push(noteEl(`+${extra}`));
     if (note) parts.push(noteEl(note));
     host.replaceChildren(...parts);
     host.setAttribute('aria-label', peopleLabel(people));
@@ -230,8 +231,8 @@
       this.panel.toggleAttribute('data-people', isAnyoneHere);
       this.header.hidden = !isAnyoneHere;
       this.phoneLine.hidden = !isAnyoneHere;
-      fillChips(this.header, people);
-      fillChips(this.phoneLine, people, HERE_NOTE);
+      fillNames(this.header, people);
+      fillNames(this.phoneLine, people, HERE_NOTE);
     }
   }
 
@@ -252,7 +253,7 @@
     return new PresencePainter(elements);
   }
 
-  const LivePresenceView = { TAG_SHOW_MS, MAX_CHIPS, chipModel, peopleLabel, createPainter };
+  const LivePresenceView = { TAG_SHOW_MS, MAX_NAMES, namesModel, peopleLabel, createPainter };
 
   if (typeof module === 'object' && module.exports) {
     module.exports = LivePresenceView;

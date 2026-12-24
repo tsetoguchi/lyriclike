@@ -628,11 +628,13 @@ header .nav-icon circle {
   display: none;
 }
 
-/* Who is here: initials in each person's colour, overlapping a little.
+/* Who is here: each person's name after a dot in their colour.
    It opens the same people list as Share. */
 .presence-people {
   display: inline-flex;
   align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
   padding: 0;
   background: none;
   border: none;
@@ -644,35 +646,47 @@ header .nav-icon circle {
   display: none;
 }
 
-.presence-chip {
+.presence-name {
   /* Small and quiet, so who is here never competes with the title. */
-  --chip-size: 20px;
-  --chip-text: 9.5px;
-  display: inline-grid;
-  place-items: center;
-  /* A circle for one letter, a pill when two wide letters need the room. */
-  min-width: var(--chip-size);
-  height: var(--chip-size);
-  padding-inline: calc(var(--space-1) * 0.75);
-  margin-left: calc(var(--space-1) * -1);
-  /* A thin ring in the header's own colour keeps overlapping circles apart. */
-  border: 1.5px solid var(--paper-card);
-  border-radius: var(--radius-pill);
-  background: var(--who, var(--ink-faded));
-  color: var(--on-accent);
-  font-family: var(--font-display);
-  font-size: var(--chip-text);
-  font-weight: var(--weight-bold);
-  letter-spacing: 0.04em;
-  line-height: 1;
+  /* Their caret's colour, softened toward the ink. */
+  --who-dot: color-mix(in srgb, var(--who) 70%, var(--ink));
+  min-width: 0;
+  max-width: 12em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-ui);
+  font-size: var(--text-caption-1);
+  font-weight: var(--weight-regular);
+  color: var(--ink-faded);
 }
 
-.presence-chip:first-child {
-  margin-left: 0;
+.presence-name::before {
+  content: '';
+  display: inline-block;
+  width: calc(var(--dot-size) * 3 / 4);
+  height: calc(var(--dot-size) * 3 / 4);
+  margin-right: var(--space-1);
+  border-radius: 50%;
+  background: var(--who-dot);
+  /* Level with the middle of the capitals. */
+  vertical-align: 0.1em;
+}
+
+/* The pale colours suit the dark card; on light paper the dot is deeper. */
+:root[data-theme="light"] .presence-name {
+  --who-dot: color-mix(in srgb, var(--who) 60%, black);
+}
+
+/* The same hue at one depth, truer than mixing in black. */
+@supports (color: hsl(from red h 50% 34%)) {
+  :root[data-theme="light"] .presence-name {
+    --who-dot: hsl(from var(--who) h 50% 34%);
+  }
 }
 
 .presence-note {
-  margin-left: var(--space-2);
+  flex-shrink: 0;
   font-family: var(--font-ui);
   font-size: var(--text-caption-1);
   font-weight: var(--weight-regular);
@@ -684,7 +698,7 @@ header .nav-icon circle {
   display: none;
 }
 
-/* While anyone else is here, the initials say more than "Shared with 3 people". */
+/* While anyone else is here, their names say more than "Shared with 3 people". */
 .lyrics-panel[data-people] .page-sharing {
   display: none;
 }
@@ -7241,8 +7255,8 @@ body.signed-in .sidebar-links {
     margin-top: 0;
   }
 
-  /* Who is here, the sharing line and Share share one row, above the title
-     so the page's buttons show first. */
+  /* Who is here, the sharing line and Share share one row. It sits above the
+     title so the page's buttons show first, or under it as a byline (below). */
   .page-meta {
     order: -1;
     display: flex;
@@ -7267,6 +7281,18 @@ body.signed-in .sidebar-links {
   .page-head:has(> .page-meta > :not([hidden], .invite-btn-phone)) .panel-header {
     padding-top: 0;
     padding-bottom: var(--space-2);
+  }
+
+  /* Who is here, or who the page is shared with, reads as a byline under
+     the title, so the title stays put as people come and go. */
+  .page-head:has(> .page-meta > :is(.page-presence, .page-sharing):not([hidden])) .panel-header {
+    padding-top: var(--space-3);
+    padding-bottom: 0;
+  }
+
+  .page-meta:has(> :is(.page-presence, .page-sharing):not([hidden])) {
+    order: 0;
+    padding-top: var(--space-1);
   }
 
   .page-meta:has(> :not([hidden], .invite-btn-phone)) + .page-notice {

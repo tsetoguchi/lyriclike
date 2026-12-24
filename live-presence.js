@@ -40,17 +40,6 @@
     return Array.from(word)[0] || '';
   }
 
-  // "Ann Lee" is AL. A person with no name shows as their email, whose
-  // part before the @ gives the letters.
-  function initialsOf(name) {
-    const text = String(name || '').trim();
-    const isEmail = text.includes('@') && !/\s/.test(text);
-    const words = (isEmail ? text.split('@')[0] : text).split(WORD_BREAKS).filter(Boolean);
-    if (!words.length) return NO_NAME_INITIAL;
-    const picked = words.length === 1 ? words : [words[0], words[words.length - 1]];
-    return picked.map(firstLetter).join('').toLocaleUpperCase();
-  }
-
   // "Tao Setoguchi" is "Tao S.": the first name and the last name's first
   // letter. A single name, and an email (someone with no name), stay whole.
   function shortNameOf(name) {
@@ -75,7 +64,7 @@
     const name = String(user.name);
     return {
       key: personKey(user), name, shortName: shortNameOf(name),
-      initials: initialsOf(name), colour: screenColour(user.colour),
+      colour: screenColour(user.colour),
     };
   }
 
@@ -267,7 +256,7 @@
 
   const LivePresence = {
     SEND_EVERY_MS, EMPTY_VIEW,
-    colourFor, screenColour, initialsOf, shortNameOf, peopleHere, caretsIn, encodeCursor, PresenceChannel,
+    colourFor, screenColour, shortNameOf, peopleHere, caretsIn, encodeCursor, PresenceChannel,
   };
 
   if (typeof module === 'object' && module.exports) {

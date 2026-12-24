@@ -1,4 +1,4 @@
-// Presence in the browser, without a room: colours, initials, who is here
+// Presence in the browser, without a room: colours, names, who is here
 // and where carets are (live-presence.js), and the channel that sends this
 // tab's caret. Sessions against the room are in live-presence-session.
 //
@@ -15,7 +15,7 @@ import { createFakeClock } from '../support/fake-clock.mjs';
 import { awarenessProtocol, Y } from '../support/live-deps.mjs';
 
 const {
-  EMPTY_VIEW, PresenceChannel, caretsIn, colourFor, encodeCursor, initialsOf, peopleHere, screenColour,
+  EMPTY_VIEW, PresenceChannel, caretsIn, colourFor, encodeCursor, peopleHere, screenColour,
   shortNameOf,
 } = livePresence;
 
@@ -65,36 +65,12 @@ describe('shortNameOf', () => {
   });
 });
 
-describe('initialsOf', () => {
-  it('takes the first and last word of a name', () => {
-    assert.equal(initialsOf('Ann Lee'), 'AL');
-    assert.equal(initialsOf('Mary Ann van Dyke'), 'MD');
-    assert.equal(initialsOf('ann'), 'A');
-  });
-
-  it('uses the part before the @ when the name is an email', () => {
-    assert.equal(initialsOf('ann.lee@example.com'), 'AL');
-    assert.equal(initialsOf('bo@example.com'), 'B');
-  });
-
-  it('keeps whole letters: accents, CJK and emoji', () => {
-    assert.equal(initialsOf('émile zola'), 'ÉZ');
-    assert.equal(initialsOf('Bö 鈴木'), 'B鈴');
-    assert.equal(initialsOf('😀 Smile'), '😀S');
-  });
-
-  it('gives a question mark for an empty name', () => {
-    assert.equal(initialsOf(''), '?');
-    assert.equal(initialsOf('@example.com'), '?');
-  });
-});
-
 describe('peopleHere', () => {
   it('lists each other person once however many tabs, in name order', () => {
     const states = new Map([[1, { user: BO }], [2, { user: BO }], [3, { user: AL }], [4, null], [5, { cursor: null }]]);
     const people = peopleHere(states, 99, ME);
     assert.deepEqual(people.map(person => person.name), ['Al', 'Bo']);
-    assert.equal(people[1].initials, 'B');
+    assert.equal(people[1].shortName, 'Bo');
     assert.equal(people[1].colour, 'hsl(20 70% 68%)');
   });
 
@@ -300,13 +276,13 @@ describe('PresenceChannel', () => {
   });
 });
 
-describe('the initials row', () => {
+describe('the names row', () => {
   const people = ['Al', 'Bo', 'Cy', 'Di', 'Ed', 'Flo'].map(name => ({ name }));
 
-  it('shows four people and counts the rest', () => {
-    const { shown, extra } = presenceView.chipModel(people);
-    assert.deepEqual(shown.map(entry => entry.name), ['Al', 'Bo', 'Cy', 'Di']);
-    assert.equal(extra, 2);
+  it('shows two people and counts the rest', () => {
+    const { shown, extra } = presenceView.namesModel(people);
+    assert.deepEqual(shown.map(entry => entry.name), ['Al', 'Bo']);
+    assert.equal(extra, 4);
   });
 
   it('names everyone for screen readers', () => {
