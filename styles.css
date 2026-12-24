@@ -648,7 +648,8 @@ header .nav-icon circle {
 
 .presence-name {
   /* Small and quiet, so who is here never competes with the title. */
-  --who-dot: var(--who);
+  /* Their caret's colour, softened toward the ink. */
+  --who-dot: color-mix(in srgb, var(--who) 70%, var(--ink));
   min-width: 0;
   max-width: 12em;
   overflow: hidden;
@@ -663,12 +664,13 @@ header .nav-icon circle {
 .presence-name::before {
   content: '';
   display: inline-block;
-  width: var(--dot-size);
-  height: var(--dot-size);
+  width: calc(var(--dot-size) * 3 / 4);
+  height: calc(var(--dot-size) * 3 / 4);
   margin-right: var(--space-1);
   border-radius: 50%;
   background: var(--who-dot);
-  vertical-align: middle;
+  /* Level with the middle of the capitals. */
+  vertical-align: 0.1em;
 }
 
 /* The pale colours suit the dark card; on light paper the dot is deeper. */
@@ -676,10 +678,10 @@ header .nav-icon circle {
   --who-dot: color-mix(in srgb, var(--who) 60%, black);
 }
 
-/* The same hue at one depth, richer than mixing in black. */
-@supports (color: oklch(from red 55% 0.17 h)) {
+/* The same hue at one depth, truer than mixing in black. */
+@supports (color: hsl(from red h 50% 34%)) {
   :root[data-theme="light"] .presence-name {
-    --who-dot: oklch(from var(--who) 55% 0.17 h);
+    --who-dot: hsl(from var(--who) h 50% 34%);
   }
 }
 
