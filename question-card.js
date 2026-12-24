@@ -1,10 +1,10 @@
 // One friendly question from Tao, asked once per person, ever (question_due
 // from /api/me: 'drafts' or 'replace', picked by the server). A small card with
 // a text box, Send, and an X. Send emails the answer through /api/feedback;
-// /api/question only marks it asked. It opens after a save worked this visit,
-// once the writer has left the lyrics, so it never lands on their words. A
-// close that couldn't reach the server is kept on this device and sent again,
-// so the card never comes back.
+// /api/question only counts it shown and marks it asked. It opens after a save
+// worked this visit, once the writer has left the lyrics, so it never lands on
+// their words. A close that couldn't reach the server is kept on this device
+// and sent again, so the card never comes back.
 (function askOneQuestion(root) {
   'use strict';
 
@@ -12,7 +12,7 @@
     drafts: 'When you rework a song, do you ever wish you could go back to an earlier draft?',
     replace: 'If LyricLike went away tomorrow, what would you use instead?',
   });
-  const STATUS = Object.freeze({ CLOSED: 'closed', ANSWERED: 'answered' });
+  const STATUS = Object.freeze({ SHOWN: 'shown', CLOSED: 'closed', ANSWERED: 'answered' });
   // A status the server hasn't heard yet, with whose it is and which question
   // was shown: { userId, status, question }. Kept across visits.
   const PENDING_KEY = 'question_status_pending';
@@ -69,16 +69,25 @@
     }
   }
 
+  function postStatus(status, question) {
+    return root.fetch('/api/question', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status, question }),
+    });
+  }
+
+  // Only a count, so one that can't get through is dropped.
+  function countShown(question) {
+    postStatus(STATUS.SHOWN, question).catch(() => {});
+  }
+
   // The question shown goes with it, so the record matches what was asked.
   // Kept on the device until the server has it, then forgotten.
   async function sendStatus(pending) {
     writePending(pending);
     try {
-      const response = await root.fetch('/api/question', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status: pending.status, question: pending.question }),
-      });
+      const response = await postStatus(pending.status, pending.question);
       if (response.ok) writePending(null);
     } catch {
       // Offline: sent again on the next sign-in check.
@@ -132,6 +141,7 @@
     const overlay = byId('question-overlay');
     overlay.hidden = false;
     overlay.classList.add(OPEN_CLASS);
+    countShown(question);
     root.setTimeout(() => byId('question-input').focus(), FOCUS_DELAY_MS);
   }
 
