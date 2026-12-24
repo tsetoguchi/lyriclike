@@ -21,7 +21,7 @@ Lyrics are private. LyricLike never reads, sells or trains on them.
 
 - [LyricLike app](https://lyriclike.com/): the lyric editor with syllable counts, rhyme-scheme labels and the rhyme finder
 - [How it works](https://lyriclike.com/guide/): how to find rhymes, read the syllable counts and rhyme letters, save pages, and write with others
-- [Rhyming dictionary](https://lyriclike.com/rhymes/): rhymes for 5,000 common words, from perfect rhymes to near rhymes, sorted by syllable count
+- [Rhyming dictionary](https://lyriclike.com/rhymes/): perfect and near rhymes for 5,000 words, sorted by syllable count
 
 ## Comparisons
 
