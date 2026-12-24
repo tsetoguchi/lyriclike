@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
 
-import { readAccess, readPage, writePage } from '../../collab/src/d1-page.js';
+import { readAccess, readPage, readPeopleInOrder, writePage } from '../../collab/src/d1-page.js';
 import { createFakeD1 } from '../support/fake-d1.mjs';
 
 const PAGE = 'page-1';
@@ -34,6 +34,17 @@ describe('readPage', () => {
     assert.deepEqual(await readPage(db, PAGE),
       { body: 'hello', title: 'Song', revision: 3, updated_at: 1, user_id: 'ann' });
     assert.equal(await readPage(db, 'missing'), null);
+  });
+});
+
+describe('readPeopleInOrder', () => {
+  it('lists the owner, then people as they were added, with an account or not', async () => {
+    for (const [email, at] of [['zed@example.com', 2], ['al@example.com', 3]]) {
+      await exec('INSERT INTO lyric_shares (lyric_id, email_normalized, email, had_account, emailed, ' +
+        'created_at) VALUES (?, ?, ?, 0, 0, ?)', PAGE, email, email, at);
+    }
+    assert.deepEqual(await readPeopleInOrder(db, PAGE),
+      ['ann@example.com', 'bo@example.com', 'zed@example.com', 'al@example.com']);
   });
 });
 

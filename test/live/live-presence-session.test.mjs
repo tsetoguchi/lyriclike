@@ -182,7 +182,7 @@ describe('carets', () => {
     await settle(ann, bo);
     const [caret] = lastView(ann).carets;
     assert.deepEqual([caret.name, caret.start, caret.end, caret.head], ['Bo', 3, 3, 3]);
-    assert.equal(caret.colour, livePresence.screenColour(BO.colour));
+    assert.equal(caret.slot, 1);
   });
 
   it('keeps the caret on the same letter while I type above it', async () => {

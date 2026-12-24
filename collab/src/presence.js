@@ -1,11 +1,13 @@
 // Presence rides on y-protocols awareness updates: a count, then for each
-// client its id, a clock and its state as JSON. The room rewrites the name
-// and colour in every state, so nobody can appear as someone else.
+// client its id, a clock and its state as JSON. The room rewrites the name,
+// colour and slot in every state, so nobody can appear as someone else.
 import * as decoding from 'lib0/decoding';
 import * as encoding from 'lib0/encoding';
 
 const HUE_COUNT = 360;
 const HASH_MULTIPLIER = 31;
+// As many as the site's tokens.css has writer colours.
+export const SLOT_COUNT = 8;
 
 export function decodePresence(update) {
   const decoder = decoding.createDecoder(update);
@@ -31,10 +33,10 @@ function encodeEntries(entries) {
   return encoding.toUint8Array(encoder);
 }
 
-export function stampPresence(update, { name, colour }) {
+export function stampPresence(update, { name, colour, slot }) {
   const entries = decodePresence(update).map(entry => ({
     ...entry,
-    state: entry.state === null ? null : { ...entry.state, user: { name, colour } },
+    state: entry.state === null ? null : { ...entry.state, user: { name, colour, slot } },
   }));
   return {
     update: encodeEntries(entries),
@@ -48,7 +50,20 @@ export function leavePresence(clients) {
   return encodeEntries(clients.map(({ clientID, clock }) => ({ clientID, clock: clock + 1, state: null })));
 }
 
-// From the user id, so a person keeps one colour on every screen and visit.
+// Which of the page's colours a person gets: their place in the order people
+// joined the page, so two people never share one until the colours run out.
+// Someone here already keeps theirs, even if a person before them has since
+// been taken off the page; the newcomer takes the first one free.
+export function pickSlot({ place, own, taken }) {
+  if (Number.isInteger(own)) return own;
+  const wanted = place < 0 ? 0 : place % SLOT_COUNT;
+  if (!taken.has(wanted)) return wanted;
+  for (let slot = 0; slot < SLOT_COUNT; slot += 1) if (!taken.has(slot)) return slot;
+  return wanted;
+}
+
+// From the user id. Tabs know their own person by it, and apps from before
+// slots draw it.
 export function colourFor(userId) {
   let hash = 0;
   for (const char of String(userId)) hash = (hash * HASH_MULTIPLIER + char.charCodeAt(0)) >>> 0;

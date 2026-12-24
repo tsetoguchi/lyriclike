@@ -7,9 +7,9 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { awarenessProtocol, Y } from '../../collab/src/deps.js';
-import { colourFor, decodePresence, leavePresence, stampPresence } from '../../collab/src/presence.js';
+import { colourFor, decodePresence, leavePresence, pickSlot, stampPresence } from '../../collab/src/presence.js';
 
-const ANN = { name: 'Ann', colour: 'hsl(10 65% 42%)' };
+const ANN = { name: 'Ann', colour: 'hsl(10 65% 42%)', slot: 2 };
 
 function awarenessWith(state) {
   const awareness = new awarenessProtocol.Awareness(new Y.Doc());
@@ -52,6 +52,27 @@ describe('leavePresence', () => {
     assert.equal(mine.getStates().has(theirs.clientID), false);
     theirs.destroy();
     mine.destroy();
+  });
+});
+
+describe('pickSlot', () => {
+  it('follows the order people joined the page', () => {
+    assert.equal(pickSlot({ place: 0, taken: new Set() }), 0);
+    assert.equal(pickSlot({ place: 5, taken: new Set([0, 1]) }), 5);
+    assert.equal(pickSlot({ place: 9, taken: new Set() }), 1);
+  });
+
+  it('never gives a colour someone else here has while one is free', () => {
+    assert.equal(pickSlot({ place: 2, taken: new Set([0, 2]) }), 1);
+    assert.equal(pickSlot({ place: -1, taken: new Set([0, 1, 2, 3, 4, 5, 6]) }), 7);
+  });
+
+  it('shares one only when all eight are taken', () => {
+    assert.equal(pickSlot({ place: 8, taken: new Set([0, 1, 2, 3, 4, 5, 6, 7]) }), 0);
+  });
+
+  it("keeps a person's colour across their tabs", () => {
+    assert.equal(pickSlot({ place: 1, own: 4, taken: new Set([4]) }), 4);
   });
 });
 

@@ -4,9 +4,9 @@
 // Everything it touches comes in through `host`, so it runs under node --test
 // with fakes; page-room.js plugs it into a Durable Object.
 import liveCore from '../../live-core.js';
-import { readAccess, readPage, writePage } from './d1-page.js';
+import { readAccess, readPage, readPeopleInOrder, writePage } from './d1-page.js';
 import { Y } from './deps.js';
-import { leavePresence, stampPresence } from './presence.js';
+import { leavePresence, pickSlot, stampPresence } from './presence.js';
 import {
   CLOSE, encodeHello, encodePersisted, encodePresence, encodeSyncStep1, encodeSyncStep2,
   encodeUpdate, isProtocolAccepted, readIncoming,
@@ -154,11 +154,27 @@ export class RoomCore {
     } catch (err) {
       return this.refuseAfterFailedLoad(socket, err);
     }
+    await this.giveSlot(socket, identity);
     if (this.isGone) return closeQuietly(socket, CLOSE.PAGE_DELETED, 'This page was deleted');
     this.greet(socket, epoch);
     this.markOccupied();
     this.host.log('join', { userId: identity.userId });
     await this.recordLiveSession(identity.userId);
+  }
+
+  // A colour is not worth refusing someone over: when the order can't be
+  // read, they get the first one free.
+  async giveSlot(socket, { userId, email }) {
+    let place = -1;
+    try {
+      place = (await readPeopleInOrder(this.host.db, await this.host.lyricId())).indexOf(email);
+    } catch (err) {
+      this.host.log('slot_failed', { message: String(err) });
+    }
+    const here = this.openSockets().map(attachmentOf).filter(other => Number.isInteger(other.slot));
+    const own = here.find(other => other.userId === userId);
+    const taken = new Set(here.map(other => other.slot));
+    updateAttachment(socket, { slot: pickSlot({ place, own: own && own.slot, taken }) });
   }
 
   // The person who joins second is the one logged, so a page opened by its

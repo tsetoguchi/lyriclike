@@ -527,6 +527,17 @@
   --rhyme-dot-assonance: #f58fc0;
   --rhyme-dot-consonance: #a99bf7;
 
+  /* The people on a page, in the order they joined it: a dot by each name,
+     and their cursor in the words. One depth, eight hues. */
+  --writer-0: oklch(77% 0.095 258);
+  --writer-1: oklch(77% 0.095 10);
+  --writer-2: oklch(77% 0.095 160);
+  --writer-3: oklch(77% 0.095 305);
+  --writer-4: oklch(77% 0.095 65);
+  --writer-5: oklch(77% 0.095 205);
+  --writer-6: oklch(77% 0.095 110);
+  --writer-7: oklch(77% 0.095 338);
+
   /* Rhyme-scheme letter cycle (consumed by SCHEME_COLORS in app.js).
      Re-inked for the dark margin: the six category hues first, so a
      scheme letter and its category dot read as the same ink. */
@@ -737,6 +748,16 @@
   --scheme-7: oklch(52% 0.17 25);
   --scheme-8: oklch(52% 0.12 230);
   --scheme-9: oklch(52% 0.16 318);
+
+  /* The same people, deep enough for paper. */
+  --writer-0: oklch(46% 0.115 258);
+  --writer-1: oklch(46% 0.115 10);
+  --writer-2: oklch(46% 0.115 160);
+  --writer-3: oklch(46% 0.115 305);
+  --writer-4: oklch(46% 0.115 65);
+  --writer-5: oklch(46% 0.115 205);
+  --writer-6: oklch(46% 0.115 110);
+  --writer-7: oklch(46% 0.115 338);
 
   /* Washes. Deeper hues tint more per percent, so less of each goes in. */
   --mark-wash-rest: 22%;
