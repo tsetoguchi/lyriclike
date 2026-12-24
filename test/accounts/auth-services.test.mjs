@@ -4,6 +4,7 @@
 //   node --test "test/*.test.mjs"
 
 import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, it } from 'node:test';
 
 import * as login from '../../functions/api/auth/login.js';
@@ -293,6 +294,19 @@ describe('email', () => {
     assert.match(subject, /Add a password/);
     assert.doesNotMatch(subject + text.replace(/#reset_token=\w+/, ''), /reset/i);
     assert.match(text, /#reset_token=c{64}/);
+  });
+
+  it("is set in the app's own font, from files that exist", async () => {
+    const root = new URL('../../', import.meta.url);
+    const [, font] = readFileSync(new URL('tokens.css', root), 'utf8').match(/--font-ui: ('[^']+')/);
+    await sendConfirmSignupEmail(context(), { to: 'a@example.com', token: 'b'.repeat(64) });
+    const [{ html }] = services.mail;
+
+    const families = [...html.matchAll(/font-family:('[^']+')/g)].map(([, family]) => family);
+    assert.deepEqual([...new Set(families)], [font]);
+    const files = [...html.matchAll(/url\('https:\/\/lyriclike\.com\/([^']+)'\)/g)].map(([, file]) => file);
+    assert.equal(files.length, 2);
+    for (const file of files) assert.ok(existsSync(new URL(file, root)), file);
   });
 
   it('escapes what it puts into HTML', async () => {
