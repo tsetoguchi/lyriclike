@@ -121,8 +121,8 @@ Xcode:
   dark interface, since the site is dark only.
 - iPhone only (`TARGETED_DEVICE_FAMILY = 1`), iOS 15 and up.
 - `App.entitlements`: the Sign in with Apple capability.
-- A plain `#0a0d13` launch screen, and the 1024 px App Store icon (the 512 px
-  site icon with every pixel doubled, and no transparency, which the App Store
+- A plain `#0a0d13` launch screen, and the 1024 px App Store icon (the site
+  icon's mark drawn at that size, and no transparency, which the App Store
   rejects).
 
 To build: run the workflow without "upload" to check the app compiles (no
