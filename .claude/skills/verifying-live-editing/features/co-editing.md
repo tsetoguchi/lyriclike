@@ -7,7 +7,7 @@ a little later.
 ## Sub-features
 
 - `live-open` lists the page for both people and opens it.
-- `live-presence` shows who is here now, as initials chips.
+- `live-presence` shows who is here now, by name.
 - `live-typing` shows each person's typing to the other.
 - `live-caret` shows the other person's coloured caret.
 - `live-persist` saves the joined text to the database.
@@ -30,16 +30,16 @@ Preconditions:
   Smoke in `#lyrics-list-items`.
   Both editors read `hello`.
 - **Wait for the room.** Before anyone types, poll until both windows'
-  `#presence-header` has a chip. On a cold room this takes up to a
+  `#presence-header` has a name. On a cold room this takes up to a
   minute: the first sockets fail and the retries back off. Typing before
   then still syncs later, but the timing checks below fail.
-- **Presence.** On desktop the chips are in `#presence-header`: Ann sees
-  one chip "B鈴" (title "Bö 鈴木"), Bo sees "A". The "Here now: Bö 鈴木"
-  and "Here now: Ann" labels are not in the chip text: they are the
-  aria-label of `#presence-header` itself, which is the button (the chips
+- **Presence.** On desktop the names are in `#presence-header`: Ann sees
+  one name "Bö 鈴." (title "Bö 鈴木"), Bo sees "Ann". The "Here now: Bö 鈴木"
+  and "Here now: Ann" labels are not in the name text: they are the
+  aria-label of `#presence-header` itself, which is the button (the names
   inside it are spans). `#page-presence` adds a "here now" note,
   but only on phones (768px wide or less). On desktop it is hidden and
-  its text runs together ("B鈴here now").
+  its text runs together ("Bö 鈴.here now").
   `#share-btn` reads "Share" for Ann and "People" for Bo.
 - **Ann types.** `#lyrics`, `Control+End`, type ` from Ann`. Poll Bo's
   `#lyrics` every 100ms; it shows the text within about a second.

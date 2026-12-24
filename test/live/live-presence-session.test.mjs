@@ -121,7 +121,7 @@ describe('who is here', () => {
     assert.deepEqual(namesHere(ann), ['Bo']);
     assert.deepEqual(namesHere(bo), ['Ann Lee']);
     assert.deepEqual(namesHere(boAgain), ['Ann Lee']);
-    assert.equal(lastView(bo).people[0].initials, 'AL');
+    assert.equal(lastView(bo).people[0].shortName, 'Ann L.');
   });
 
   it('shows people before they click into the page, with no caret yet', async () => {

@@ -628,11 +628,13 @@ header .nav-icon circle {
   display: none;
 }
 
-/* Who is here: initials in each person's colour, overlapping a little.
+/* Who is here: each person's name after a dot in their colour.
    It opens the same people list as Share. */
 .presence-people {
   display: inline-flex;
   align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
   padding: 0;
   background: none;
   border: none;
@@ -644,35 +646,38 @@ header .nav-icon circle {
   display: none;
 }
 
-.presence-chip {
+.presence-name {
   /* Small and quiet, so who is here never competes with the title. */
-  --chip-size: 20px;
-  --chip-text: 9.5px;
-  display: inline-grid;
-  place-items: center;
-  /* A circle for one letter, a pill when two wide letters need the room. */
-  min-width: var(--chip-size);
-  height: var(--chip-size);
-  padding-inline: calc(var(--space-1) * 0.75);
-  margin-left: calc(var(--space-1) * -1);
-  /* A thin ring in the header's own colour keeps overlapping circles apart. */
-  border: 1.5px solid var(--paper-card);
-  border-radius: var(--radius-pill);
-  background: var(--who, var(--ink-faded));
-  color: var(--on-accent);
-  font-family: var(--font-display);
-  font-size: var(--chip-text);
-  font-weight: var(--weight-bold);
-  letter-spacing: 0.04em;
-  line-height: 1;
+  --who-dot: var(--who);
+  min-width: 0;
+  max-width: 12em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-ui);
+  font-size: var(--text-caption-1);
+  font-weight: var(--weight-regular);
+  color: var(--ink-faded);
 }
 
-.presence-chip:first-child {
-  margin-left: 0;
+.presence-name::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: var(--who-dot);
+  vertical-align: middle;
+}
+
+/* The pale colours suit the dark card; on light paper the dot is deeper. */
+:root[data-theme="light"] .presence-name {
+  --who-dot: color-mix(in srgb, var(--who) 60%, black);
 }
 
 .presence-note {
-  margin-left: var(--space-2);
+  flex-shrink: 0;
   font-family: var(--font-ui);
   font-size: var(--text-caption-1);
   font-weight: var(--weight-regular);
@@ -684,7 +689,7 @@ header .nav-icon circle {
   display: none;
 }
 
-/* While anyone else is here, the initials say more than "Shared with 3 people". */
+/* While anyone else is here, their names say more than "Shared with 3 people". */
 .lyrics-panel[data-people] .page-sharing {
   display: none;
 }
