@@ -17,7 +17,7 @@ const EDITOR_WORD_PARAM = 'rhymes';
 const PREVIEW_IMAGE_URL = `${SITE_ORIGIN}/assets/lyriclike.png`;
 const PREVIEW_IMAGE_WIDTH = 1200;
 const PREVIEW_IMAGE_HEIGHT = 630;
-const PREVIEW_IMAGE_ALT = 'LyricLike logo';
+const PREVIEW_IMAGE_ALT = 'Rhymes for the word door in LyricLike, with the closest ones first';
 const ORDINALS = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth'];
 // Bing flags meta descriptions longer than this; Google truncates near it.
 const MAX_DESCRIPTION_LENGTH = 160;
