@@ -13,26 +13,27 @@
   const SEND_EVERY_MS = 300;
   const HUE_COUNT = 360;
   const HASH_MULTIPLIER = 31;
-  // The room's colours suit light paper; the card is dark, so the same hue
-  // is drawn lighter.
-  const SCREEN_SATURATION = '70%';
-  const SCREEN_LIGHTNESS = '68%';
+  // As many as styles.css has writer colours.
+  const SLOT_COUNT = 8;
   const HUE_PATTERN = /^hsl\((\d+)\s/;
   const WORD_BREAKS = /[\s._-]+/;
   const NO_NAME_INITIAL = '?';
   const EMPTY_VIEW = Object.freeze({ people: Object.freeze([]), carets: Object.freeze([]) });
 
   // The room's colourFor (collab/src/presence.js), so a tab knows its own
-  // colour and can leave its own other tabs out. A test keeps them equal.
+  // mark and can leave its own other tabs out. A test keeps them equal.
   function colourFor(userId) {
     let hash = 0;
     for (const char of String(userId)) hash = (hash * HASH_MULTIPLIER + char.charCodeAt(0)) >>> 0;
     return `hsl(${hash % HUE_COUNT} 65% 42%)`;
   }
 
-  function screenColour(colour) {
-    const match = HUE_PATTERN.exec(String(colour));
-    return match ? `hsl(${match[1]} ${SCREEN_SATURATION} ${SCREEN_LIGHTNESS})` : String(colour);
+  // The room gives everyone on the page their own slot. A room from before
+  // slots sends only the colour, whose hue picks one.
+  function slotOf(user) {
+    if (Number.isInteger(user.slot) && user.slot >= 0 && user.slot < SLOT_COUNT) return user.slot;
+    const match = HUE_PATTERN.exec(String(user.colour));
+    return match ? Math.floor(Number(match[1]) * SLOT_COUNT / HUE_COUNT) % SLOT_COUNT : 0;
   }
 
   // Array.from splits by code point, so an emoji or a CJK letter stays whole.
@@ -64,7 +65,7 @@
     const name = String(user.name);
     return {
       key: personKey(user), name, shortName: shortNameOf(name),
-      colour: screenColour(user.colour),
+      slot: slotOf(user),
     };
   }
 
@@ -256,7 +257,7 @@
 
   const LivePresence = {
     SEND_EVERY_MS, EMPTY_VIEW,
-    colourFor, screenColour, shortNameOf, peopleHere, caretsIn, encodeCursor, PresenceChannel,
+    colourFor, slotOf, shortNameOf, peopleHere, caretsIn, encodeCursor, PresenceChannel,
   };
 
   if (typeof module === 'object' && module.exports) {

@@ -15,8 +15,8 @@ import { createFakeClock } from '../support/fake-clock.mjs';
 import { awarenessProtocol, Y } from '../support/live-deps.mjs';
 
 const {
-  EMPTY_VIEW, PresenceChannel, caretsIn, colourFor, encodeCursor, peopleHere, screenColour,
-  shortNameOf,
+  EMPTY_VIEW, PresenceChannel, caretsIn, colourFor, encodeCursor, peopleHere, shortNameOf,
+  slotOf,
 } = livePresence;
 
 const BO = { name: 'Bo', colour: 'hsl(20 65% 42%)' };
@@ -40,9 +40,11 @@ describe('colours', () => {
     }
   });
 
-  it('draws the room colour lighter for the dark card', () => {
-    assert.equal(screenColour('hsl(200 65% 42%)'), 'hsl(200 70% 68%)');
-    assert.equal(screenColour('red'), 'red');
+  it("takes the slot the room gave, or one from an older room's colour", () => {
+    assert.equal(slotOf({ slot: 3, colour: 'hsl(20 65% 42%)' }), 3);
+    assert.equal(slotOf({ colour: 'hsl(200 65% 42%)' }), 4);
+    assert.equal(slotOf({ slot: 99, colour: 'hsl(359 65% 42%)' }), 7);
+    assert.equal(slotOf({ colour: 'red' }), 0);
   });
 });
 
@@ -71,7 +73,7 @@ describe('peopleHere', () => {
     const people = peopleHere(states, 99, ME);
     assert.deepEqual(people.map(person => person.name), ['Al', 'Bo']);
     assert.equal(people[1].shortName, 'Bo');
-    assert.equal(people[1].colour, 'hsl(20 70% 68%)');
+    assert.equal(people[1].slot, 0);
   });
 
   it('leaves out this tab and my other tabs', () => {

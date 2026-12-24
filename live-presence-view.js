@@ -88,29 +88,29 @@
     }
   }
 
-  // The person's colour rides in a custom property; styles.css owns the rest.
-  function placed(className, rect, colour) {
+  // data-writer picks the person's colour; styles.css owns the rest.
+  function placed(className, rect, slot) {
     const element = document.createElement('div');
     element.className = className;
-    element.style.setProperty('--who', colour);
+    element.dataset.writer = slot;
     element.style.left = `${rect.left}px`;
     element.style.top = `${rect.top}px`;
     element.style.height = `${rect.height}px`;
     return element;
   }
 
-  function tintEl(rect, colour) {
-    const tint = placed('presence-selection', rect, colour);
+  function tintEl(rect, slot) {
+    const tint = placed('presence-selection', rect, slot);
     tint.style.width = `${rect.width}px`;
     return tint;
   }
 
-  function nameEl({ shortName, name, colour }) {
+  function nameEl({ shortName, name, slot }) {
     const element = document.createElement('span');
     element.className = 'presence-name';
     element.textContent = shortName;
     element.title = name;
-    element.style.setProperty('--who', colour);
+    element.dataset.writer = slot;
     return element;
   }
 
@@ -206,7 +206,7 @@
       const bars = [];
       for (const caret of this.view.carets) {
         const end = Math.min(caret.end, length);
-        for (const rect of measure.rangeRects(Math.min(caret.start, end), end)) tints.push(tintEl(rect, caret.colour));
+        for (const rect of measure.rangeRects(Math.min(caret.start, end), end)) tints.push(tintEl(rect, caret.slot));
         const at = measure.caretRect(Math.min(caret.head, length));
         if (at) bars.push(this.caretEl(caret, at));
       }
@@ -215,7 +215,7 @@
     }
 
     caretEl(caret, rect) {
-      const bar = placed('presence-caret', rect, caret.colour);
+      const bar = placed('presence-caret', rect, caret.slot);
       bar.dataset.client = String(caret.clientID);
       bar.classList.toggle('is-tag-shown', this.tagTimers.has(caret.clientID));
       const tag = document.createElement('span');

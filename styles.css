@@ -648,8 +648,6 @@ header .nav-icon circle {
 
 .presence-name {
   /* Small and quiet, so who is here never competes with the title. */
-  /* Their caret's colour, softened toward the ink. */
-  --who-dot: color-mix(in srgb, var(--who) 70%, var(--ink));
   min-width: 0;
   max-width: 12em;
   overflow: hidden;
@@ -668,22 +666,20 @@ header .nav-icon circle {
   height: calc(var(--dot-size) * 3 / 4);
   margin-right: var(--space-1);
   border-radius: 50%;
-  background: var(--who-dot);
+  background: var(--who);
   /* Level with the middle of the capitals. */
   vertical-align: 0.1em;
 }
 
-/* The pale colours suit the dark card; on light paper the dot is deeper. */
-:root[data-theme="light"] .presence-name {
-  --who-dot: color-mix(in srgb, var(--who) 60%, black);
-}
-
-/* The same hue at one depth, truer than mixing in black. */
-@supports (color: hsl(from red h 50% 34%)) {
-  :root[data-theme="light"] .presence-name {
-    --who-dot: hsl(from var(--who) h 50% 34%);
-  }
-}
+/* A person's place on the page picks their colour (collab/src/presence.js). */
+[data-writer="0"] { --who: var(--writer-0); }
+[data-writer="1"] { --who: var(--writer-1); }
+[data-writer="2"] { --who: var(--writer-2); }
+[data-writer="3"] { --who: var(--writer-3); }
+[data-writer="4"] { --who: var(--writer-4); }
+[data-writer="5"] { --who: var(--writer-5); }
+[data-writer="6"] { --who: var(--writer-6); }
+[data-writer="7"] { --who: var(--writer-7); }
 
 .presence-note {
   flex-shrink: 0;
@@ -1954,6 +1950,10 @@ header .nav-icon circle {
   opacity: 0;
   transform: translateY(2px);
   transition: opacity var(--duration-slow) var(--ease-enter), transform var(--duration-slow) var(--ease-enter);
+}
+
+:root[data-theme="light"] .presence-tag {
+  color: var(--paper-card);
 }
 
 .presence-caret.is-tag-shown .presence-tag {

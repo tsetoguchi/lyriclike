@@ -212,14 +212,14 @@ describe('presence', () => {
     return update;
   }
 
-  it("relays presence stamped with the sender's own name and colour", async () => {
+  it("relays presence stamped with the sender's own name, colour and slot", async () => {
     const ann = await connect(ANN);
     const bo = await connect(BO);
     ann.sendPresence(presenceOf('Mallory'));
     await ann.sync();
     await bo.sync();
     const [entry] = decodePresence(bo.presence.at(-1));
-    assert.deepEqual(entry.state.user, { name: 'Ann', colour: ANN.colour });
+    assert.deepEqual(entry.state.user, { name: 'Ann', colour: ANN.colour, slot: 0 });
     assert.equal(entry.state.cursor, 4);
   });
 
@@ -229,6 +229,33 @@ describe('presence', () => {
     await ann.sync();
     const bo = await connect(BO);
     assert.equal(decodePresence(bo.presence[0])[0].state.user.name, 'Ann');
+  });
+
+  it('gives people different colours, even after someone was taken off the page', async () => {
+    const share = (email, at) => exec('INSERT INTO lyric_shares (lyric_id, email_normalized, email, had_account, ' +
+      'emailed, created_at) VALUES (?, ?, ?, 1, 0, ?)', PAGE, email, email, at);
+    const person = name => ({ userId: name, email: `${name}@example.com`, name, colour: ANN.colour });
+    const slotOf = client => client.socket.attachment.slot;
+    await share('cy@example.com', 2);
+    const [ann, cy] = [await connect(ANN), await connect(person('cy'))];
+    assert.deepEqual([slotOf(ann), slotOf(cy)], [0, 2]);
+    await exec("DELETE FROM lyric_shares WHERE email_normalized = 'bo@example.com'");
+    await share('dee@example.com', 3);
+    const dee = await connect(person('dee'));
+    assert.equal(slotOf(dee), 1);
+    assert.equal(slotOf(await connect(person('cy'))), 2);
+  });
+
+  it('still lets someone in when their colour cannot be read', async () => {
+    const prepare = db.prepare.bind(db);
+    db.prepare = sql => {
+      if (sql.includes('is_guest')) throw new Error('D1 down');
+      return prepare(sql);
+    };
+    const ann = await connect(ANN);
+    assert.equal(ann.socket.closed, null);
+    assert.equal(ann.text, 'hello');
+    assert.equal(ann.socket.attachment.slot, 0);
   });
 });
 

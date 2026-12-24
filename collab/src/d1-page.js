@@ -47,6 +47,18 @@ export async function readAccess(db, lyricId, sessionIds, now) {
   return { validSessions, allowedEmails };
 }
 
+// Everyone on the page in the order they joined it, the owner first. The
+// order decides who gets which colour.
+export async function readPeopleInOrder(db, lyricId) {
+  const { results } = await db.prepare(`
+    SELECT users.email_normalized AS email, 0 AS is_guest, 0 AS joined_at
+    FROM lyrics JOIN users ON users.id = lyrics.user_id WHERE lyrics.id = ?
+    UNION ALL SELECT email_normalized, 1, created_at FROM lyric_shares WHERE lyric_id = ?
+    ORDER BY is_guest, joined_at, email
+  `).bind(lyricId, lyricId).all();
+  return results.map(row => row.email);
+}
+
 // One row in the same logs table the Pages site writes to, so the growth
 // numbers all come from one place. No ip: the room never sees one.
 export async function writeEvent(db, userId, event, now) {
