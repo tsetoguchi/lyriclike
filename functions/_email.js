@@ -52,14 +52,15 @@ const PAGE_BACKGROUND = '#0a0d13';
 // and Outlook ignore @font-face and use the fallbacks.
 const FONT_BODY = "'iA Writer Quattro', -apple-system, 'SF Pro Text', 'Helvetica Neue', 'Segoe UI', Arial, sans-serif";
 
-// The app's wordmark on a plate of the app's own dark, 375x140 drawn at
-// about 2.6x. Gmail's dark mode darkens the email but leaves pictures alone,
-// so a logo with see-through ground vanishes on one theme or the other; on
-// its own plate it reads on both. Gmail's image proxy keeps a picture under
-// its URL for good, so bump the version whenever the file changes or old
-// inboxes keep the old logo.
-const LOGO_PATH = 'assets/wordmark-email.png?v=1';
-const LOGO_WIDTH = 144;
+// The app's wordmark, as the public pages' header sets it (Montserrat Bold,
+// 22px), on a plate of the app's own dark. The file is drawn at 3x. Gmail's
+// dark mode darkens the email but leaves pictures alone, so a logo with
+// see-through ground vanishes on one theme or the other; on its own plate it
+// reads on both. Gmail's image proxy keeps a picture under its URL for good,
+// so bump the version whenever the file changes or old inboxes keep the old
+// logo.
+const LOGO_PATH = 'assets/wordmark-email.png?v=2';
+const LOGO_WIDTH = 131;
 const LOGO_HEIGHT = 54;
 // The plate's side padding as shown, pulled back so the lettering lines up
 // with the text below.
