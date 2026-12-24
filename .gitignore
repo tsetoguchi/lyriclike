@@ -50,6 +50,9 @@ instructions.txt
 # Internal planning docs (new ones stay local; already-tracked files here are unaffected)
 /plans/
 
+# The brand document (index.html, a PDF and the script that builds them)
+/brand/
+
 
 # Dependencies (collab/ pins its own; run npm ci --prefix collab)
 node_modules/

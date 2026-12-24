@@ -63,6 +63,9 @@ function parse(str) {
   }
   m = str.match(/^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*(?:,\s*([\d.]+))?\s*\)$/);
   if (m) return { rgb: [m[1], m[2], m[3]].map((v) => v / 255), a: m[4] === undefined ? 1 : +m[4] };
+  // The newer spelling, with spaces and a slash: rgb(255 255 255 / 0.12).
+  m = str.match(/^rgb\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*(?:\/\s*([\d.]+))?\s*\)$/);
+  if (m) return { rgb: [m[1], m[2], m[3]].map((v) => v / 255), a: m[4] === undefined ? 1 : +m[4] };
   m = str.match(/^oklch\(\s*([\d.]+)%\s+([\d.]+)\s+([\d.]+)\s*(?:\/\s*([\d.]+))?\s*\)$/);
   if (m) return { rgb: oklchToSrgb(m[1] / 100, +m[2], +m[3]), a: m[4] === undefined ? 1 : +m[4] };
   throw new Error(`can't read color ${str}`);
@@ -162,8 +165,9 @@ add('faded ink on faded wash', ['--ink-faded'], ['--desk', wash('--ink-faded', '
 add('focus ring (amber) on page', ['--accent'], ['--desk'], UI);
 add('focus ring (amber) on panel', ['--accent'], ['--panel-card'], UI);
 add('switch-on rim', ['--desk', '--accent-border'], ['--desk'], UI);
-add('phone bar switch, on chip vs page', ['--bar-switch-on-fill'], ['--desk'], UI);
-add('phone bar switch, icon on its chip', ['--bar-switch-on-ink'], ['--bar-switch-on-fill'], UI);
+// The chip is see-through, so it is judged lying on the glass it sits in.
+add('phone bar switch, on chip vs page', ['--desk', '--glass-tint', '--bar-switch-on-fill'], ['--desk'], UI);
+add('phone bar switch, icon on its chip', ['--bar-switch-on-ink'], ['--desk', '--glass-tint', '--bar-switch-on-fill'], UI);
 add('phone bar switch, icon when off', ['--ink-faded'], ['--desk'], UI);
 add('scrollbar thumb', ['--desk', '--scrollbar-thumb'], ['--desk'], UI);
 
