@@ -10,8 +10,8 @@ export const COMPARE_PAGES = [
     slug: 'rhymezone',
     rival: 'RhymeZone',
     title: 'The RhymeZone alternative built for writing lyrics',
-    description: 'LyricLike vs RhymeZone: write your lyrics with rhymes one click away, syllables counted on every line and your rhyme scheme marked. Free, no ads.',
-    shareDescription: 'Rhymes one click away, syllables counted on every line and your rhyme scheme marked, all on the page you write on.',
+    description: 'LyricLike vs RhymeZone: a lyric editor that counts syllables on every line and marks your rhyme scheme. Click a word to see its rhymes. Free, no ads.',
+    shareDescription: 'LyricLike counts syllables on every line and marks your rhyme scheme as you write. Click a word to see its rhymes.',
     lede: 'RhymeZone makes you leave your song to find a rhyme. LyricLike puts the rhymes right next to your lyrics, counts every syllable and marks your rhyme scheme while you write. Free, no ads, no sign-up.',
     verse: {
       heading: 'Syllables and rhymes as you write',
@@ -60,8 +60,8 @@ export const COMPARE_PAGES = [
     slug: 'masterwriter',
     rival: 'MasterWriter',
     title: 'A free MasterWriter alternative for writing lyrics',
-    description: 'LyricLike vs MasterWriter: a free lyric editor with no sign-up that counts syllables, marks your rhyme scheme and puts rhymes one click away.',
-    shareDescription: 'Free, no sign-up, and it checks your syllables and rhyme scheme as you write.',
+    description: 'LyricLike vs MasterWriter: a lyric editor that counts syllables and marks your rhyme scheme. Click a word to see its rhymes. Free, no sign-up.',
+    shareDescription: 'LyricLike counts syllables and marks your rhyme scheme as you write. Free, no sign-up.',
     lede: 'MasterWriter asks you to buy a license before you write a line. LyricLike opens in your browser for free, with no sign-up, and checks your syllables and rhyme scheme while you write.',
     verse: {
       heading: 'LyricLike checks your verse',
@@ -107,7 +107,7 @@ export const COMPARE_PAGES = [
     rival: 'RhymeBrain',
     title: 'The RhymeBrain alternative built for writing lyrics',
     description: 'LyricLike vs RhymeBrain: a lyric editor that shows rhymes next to your lyrics, counts syllables on every line and marks your rhyme scheme. Free.',
-    shareDescription: 'Rhymes next to your lyrics, with syllables counted and your rhyme scheme marked as you write.',
+    shareDescription: 'LyricLike shows rhymes next to your lyrics. It counts syllables and marks your rhyme scheme as you write.',
     lede: 'RhymeBrain shows you rhymes. LyricLike shows them next to your lyrics, and it counts every syllable and marks your rhyme scheme while you write. Free, no ads, no sign-up.',
     verse: {
       heading: 'Syllables and rhymes as you write',
@@ -138,8 +138,8 @@ export const COMPARE_PAGES = [
     slug: 'rhymegenie',
     rival: 'Rhyme Genie',
     title: 'A Rhyme Genie alternative that runs in your browser',
-    description: 'LyricLike vs Rhyme Genie: a free lyric editor in any browser that counts syllables, marks your rhyme scheme and puts rhymes one click away.',
-    shareDescription: 'Free, no download, and it checks your syllables and rhyme scheme as you write.',
+    description: 'LyricLike vs Rhyme Genie: a free lyric editor in any browser that counts syllables and marks your rhyme scheme. Click a word to see its rhymes.',
+    shareDescription: 'LyricLike counts syllables and marks your rhyme scheme as you write. Free, no download.',
     lede: 'Rhyme Genie is an app for Mac, iPhone and iPad that finds rhymes. LyricLike is a page you write your lyrics on, in any browser, for free. It checks your syllables and rhyme scheme while you write.',
     verse: {
       heading: 'LyricLike checks your verse',

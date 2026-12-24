@@ -361,7 +361,7 @@ export function renderHubPage(pageWordList, featuredWords = []) {
   const letters = `\n<div class="letter-jump">${jumpLinks.join(' ')}</div>`;
   const head = {
     title: `Rhyming Dictionary for Songwriters | ${SITE_NAME}`,
-    description: `Rhymes for ${pageWordList.length.toLocaleString('en-US')} common words and the ones people look up most, from perfect rhymes to near rhymes, sorted by syllable count.`,
+    description: `Perfect and near rhymes for ${pageWordList.length.toLocaleString('en-US')} words, sorted by syllable count.`,
     path: RHYMES_PATH
   };
   const main = `<h1>Rhyming dictionary</h1>
