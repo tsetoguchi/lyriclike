@@ -1,7 +1,9 @@
-// Takes the guide's screenshots from the running site, so they can be retaken
-// whenever the editor changes. Each shot opens the example verse on a fresh,
+// Takes the guide's computer screenshot from the running site, so it can be
+// retaken whenever the editor changes. It opens the example verse on a fresh,
 // signed-out visit (always dark), picks "light" (the word the guide's rhyme
 // examples use, and one with all six kinds) and saves a 2x WebP under guide/.
+// The phone's (guide/editor-phone.webp) is the real app in Apple's iPhone
+// simulator, which a browser can't stand in for, so it isn't taken here.
 //
 //   node tools/guide-shots.mjs [--url https://lyriclike.com] [--check]
 //
@@ -17,8 +19,7 @@ import { basename, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const SHOTS = [
-  { file: 'guide/editor-desktop.webp', width: 1440, height: 900 },
-  { file: 'guide/editor-phone.webp', width: 390, height: 844 }
+  { file: 'guide/editor-desktop.webp', width: 1440, height: 900 }
 ];
 const PICKED_WORD = 'light';
 const SCALE = 2;
