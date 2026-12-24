@@ -126,6 +126,8 @@ const DRAFTS_QUESTION_SAVES = 50;
 export const QUESTIONS = Object.freeze(['drafts', 'replace']);
 // How the card was put away. Emailed rows are written by hand, never by the page.
 export const QUESTION_STATUSES = Object.freeze(['closed', 'answered']);
+// Sent as the card opens. Only counted: the question stays due.
+export const QUESTION_SHOWN = 'shown';
 
 // Which question this writer gets: going back to an earlier draft for someone
 // who has written a lot, otherwise what they'd use instead.

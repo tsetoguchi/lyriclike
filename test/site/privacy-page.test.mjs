@@ -60,7 +60,7 @@ describe('privacy page', () => {
   });
 
   it('says an answer to the one-time question is emailed, not kept', () => {
-    assert.match(html, /We keep only whether you were asked and whether you answered/);
+    assert.match(html, /We keep only whether you were asked, when and how many times the app showed it, and whether you answered/);
     assert.match(html, /emailed to Tao/);
   });
 
@@ -109,7 +109,7 @@ describe('privacy page', () => {
   });
 
   it('is dated the day it last changed', () => {
-    assert.match(html, /Last updated December 14, 2026/);
+    assert.match(html, /Last updated December 24, 2026/);
   });
 
   it('gives an email to ask about your data', () => {

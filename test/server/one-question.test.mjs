@@ -1,6 +1,6 @@
 // The one-time question from Tao: asked once per person, ever, after the
 // first week, by email or by a small card in the app. Only whether it was
-// asked is kept; an answer is emailed through /api/feedback.
+// shown and asked is kept; an answer is emailed through /api/feedback.
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -123,6 +123,23 @@ describe('POST /api/question', () => {
     assert.deepEqual(rows, [{ status: 'closed' }]);
   });
 
+  it('counts each time the card is shown, and still asks', async () => {
+    await makeAccountOld(30);
+    await postStatus({ status: 'shown', question: 'replace' });
+    await postStatus({ status: 'shown', question: 'drafts' });
+
+    const rows = await query(env, 'SELECT user_id, question, views FROM question_views');
+    assert.deepEqual(rows, [{ user_id: userId, question: 'drafts', views: 2 }]);
+    assert.deepEqual(await query(env, 'SELECT * FROM question_answers'), []);
+    assert.equal(await due(), 'replace');
+  });
+
+  it('counts no view for a close or an answer', async () => {
+    await postStatus({ status: 'closed' });
+    await postStatus({ status: 'answered' });
+    assert.deepEqual(await query(env, 'SELECT * FROM question_views'), []);
+  });
+
   it('refuses any other status, emailed included', async () => {
     for (const status of ['emailed', '', 'skipped', 3, null]) {
       assert.equal((await postStatus({ status })).status, 400, String(status));
@@ -135,6 +152,9 @@ describe('POST /api/question', () => {
     assert.equal(response.status, 401);
   });
 });
+
+// What the page sends as the card opens.
+const SHOWN = { url: '/api/question', body: { status: 'shown', question: 'drafts' } };
 
 // Just enough of the page for question-card.js.
 class FakeElement {
@@ -320,6 +340,35 @@ describe('the card on the page', () => {
     }
   });
 
+  it('counts itself shown once as it opens, and never while it waits', () => {
+    const page = loadPage();
+    page.setPopupOpen(true);
+    page.fire('save-worked');
+    page.runTimers();
+    assert.deepEqual(page.sent, []);
+
+    page.setPopupOpen(false);
+    page.fire('save-worked');
+    page.runTimers();
+    page.fire('save-worked');
+    page.runTimers();
+    assert.deepEqual(page.sent, [SHOWN]);
+  });
+
+  it('opens and still sends a close when the count fails', async () => {
+    let isOffline = true;
+    const page = loadPage({ failFetch: () => isOffline });
+    page.fire('save-worked');
+    page.runTimers();
+    await page.settle();
+    assert.equal(page.isOpen(), true);
+
+    isOffline = false;
+    page.el('question-close').fire('click');
+    await page.settle();
+    assert.deepEqual(page.sent, [{ url: '/api/question', body: { status: 'closed', question: 'drafts' } }]);
+  });
+
   it('marks it closed when the X is tapped, and never opens again', async () => {
     const page = loadPage();
     page.fire('save-worked');
@@ -330,7 +379,7 @@ describe('the card on the page', () => {
     page.fire('save-worked');
     page.runTimers();
 
-    assert.deepEqual(page.sent, [{ url: '/api/question', body: { status: 'closed', question: 'drafts' } }]);
+    assert.deepEqual(page.sent, [SHOWN, { url: '/api/question', body: { status: 'closed', question: 'drafts' } }]);
     assert.equal(page.isOpen(), false);
     assert.equal(page.context.currentUser.question_due, null);
   });
@@ -362,7 +411,7 @@ describe('the card on the page', () => {
     page.fire('save-worked');
     page.runTimers();
 
-    assert.deepEqual(page.sent, []);
+    assert.deepEqual(page.sent, [SHOWN]);
     assert.equal(storage.question_status_pending, undefined);
     assert.equal(page.isOpen(), true);
   });
@@ -377,6 +426,7 @@ describe('the card on the page', () => {
     await page.settle();
 
     assert.deepEqual(page.sent, [
+      SHOWN,
       { url: '/api/feedback', body: { message: `[Question: drafts] ${DRAFTS_TEXT}\n\nAll the time.` } },
       { url: '/api/question', body: { status: 'answered', question: 'drafts' } },
     ]);
@@ -391,7 +441,7 @@ describe('the card on the page', () => {
     page.el('question-input').value = '   ';
     page.el('question-input').fire('input');
     await page.el('question-form').fire('submit');
-    assert.deepEqual(page.sent, []);
+    assert.deepEqual(page.sent, [SHOWN]);
   });
 
   it('keeps the card and says so when the email fails, marking nothing', async () => {
@@ -402,7 +452,7 @@ describe('the card on the page', () => {
     page.el('question-input').fire('input');
     await page.el('question-form').fire('submit');
 
-    assert.deepEqual(page.sent, []);
+    assert.deepEqual(page.sent, [SHOWN]);
     assert.equal(page.el('question-error').textContent, "Couldn't send it. Try again in a moment.");
     assert.equal(page.isOpen(), true);
     assert.equal(page.el('question-sent').hidden, true);
@@ -419,6 +469,6 @@ describe('the card on the page', () => {
     page.el('question-close').fire('click');
     await page.settle();
 
-    assert.deepEqual(page.sent.map(({ url }) => url), ['/api/feedback', '/api/question']);
+    assert.deepEqual(page.sent.map(({ url }) => url), ['/api/question', '/api/feedback', '/api/question']);
   });
 });

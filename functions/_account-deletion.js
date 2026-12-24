@@ -97,6 +97,7 @@ function accountRows(userId) {
     ['activity_days', 'user_id = ?', userId],
     ['welcome_answers', 'user_id = ?', userId],
     ['question_answers', 'user_id = ?', userId],
+    ['question_views', 'user_id = ?', userId],
     ['identities', 'user_id = ?', userId],
     ['apple_grants', 'user_id = ?', userId],
     ['app_tickets', 'user_id = ?', userId],
