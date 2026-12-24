@@ -663,9 +663,9 @@ header .nav-icon circle {
 .presence-name::before {
   content: '';
   display: inline-block;
-  width: 6px;
-  height: 6px;
-  margin-right: 5px;
+  width: var(--dot-size);
+  height: var(--dot-size);
+  margin-right: var(--space-1);
   border-radius: 50%;
   background: var(--who-dot);
   vertical-align: middle;
@@ -674,6 +674,13 @@ header .nav-icon circle {
 /* The pale colours suit the dark card; on light paper the dot is deeper. */
 :root[data-theme="light"] .presence-name {
   --who-dot: color-mix(in srgb, var(--who) 60%, black);
+}
+
+/* The same hue at one depth, richer than mixing in black. */
+@supports (color: oklch(from red 55% 0.17 h)) {
+  :root[data-theme="light"] .presence-name {
+    --who-dot: oklch(from var(--who) 55% 0.17 h);
+  }
 }
 
 .presence-note {
