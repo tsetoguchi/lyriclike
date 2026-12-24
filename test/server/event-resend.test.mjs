@@ -22,10 +22,10 @@ async function exec(sql, ...params) {
   await env.lyricalmiracle_db.prepare(sql).bind(...params).run();
 }
 
-async function park(id, { attempts = 1, nextAttemptAt = NOW, createdAt = 1 } = {}) {
-  const body = JSON.stringify({ id, type: 'page.deleted', data: { page_id: id } });
+async function park(id, { attempts = 1, nextAttemptAt = NOW, createdAt = 1, pageId = id } = {}) {
+  const body = JSON.stringify({ id, type: 'page.deleted', data: { page_id: pageId } });
   await exec('INSERT INTO event_outbox (id, page_id, body, attempts, next_attempt_at, created_at) ' +
-    'VALUES (?, ?, ?, ?, ?, ?)', id, id, body, attempts, nextAttemptAt, createdAt);
+    'VALUES (?, ?, ?, ?, ?, ?)', id, pageId, body, attempts, nextAttemptAt, createdAt);
 }
 
 function rows() {
@@ -98,6 +98,44 @@ describe('sendParkedEvents', () => {
     };
     await sweep();
     assert.equal(calls.length, 3);
+  });
+
+  const sentIds = () => calls.map(call => JSON.parse(call.body).id);
+
+  it('sends one page\'s rows one at a time, oldest first', async () => {
+    await park('second', { pageId: 'p', createdAt: 2 });
+    await park('first', { pageId: 'p', createdAt: 1 });
+    await park('third', { pageId: 'p', createdAt: 2 });
+    let inFlight = 0;
+    let most = 0;
+    answer = async () => {
+      inFlight += 1;
+      most = Math.max(most, inFlight);
+      await new Promise(resolve => setTimeout(resolve, 5));
+      inFlight -= 1;
+      return new Response(null, { status: 200 });
+    };
+    await sweep();
+    assert.deepEqual(sentIds(), ['first', 'second', 'third']);
+    assert.equal(most, 1);
+  });
+
+  it('after a miss, the page\'s later rows wait and other pages go on', async () => {
+    await park('p1', { pageId: 'p', createdAt: 1 });
+    await park('p2', { pageId: 'p', createdAt: 2 });
+    await park('q1', { pageId: 'q', createdAt: 3 });
+    answer = async () => new Response(null, { status: 500 });
+    await sweep();
+    assert.deepEqual(sentIds().sort(), ['p1', 'q1']);
+    assert.equal((await rows()).length, 3);
+  });
+
+  it('a row waits while an older one of its page is not due', async () => {
+    await park('older', { pageId: 'p', createdAt: 1, nextAttemptAt: NOW + 1 });
+    await park('newer', { pageId: 'p', createdAt: 2 });
+    await park('other', { pageId: 'q', createdAt: 3 });
+    await sweep();
+    assert.deepEqual(sentIds(), ['other']);
   });
 
   it('two sweeps at once send each row once', async () => {
