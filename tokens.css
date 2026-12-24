@@ -249,10 +249,8 @@
   /* The signed-in splash covers all of it while the page gets ready. */
   --z-splash: 200;
 
-  /* Tracking, tightest to widest; the last is the wordmark's alone. */
+  /* Tracking; the second is the wordmark's alone. */
   --tracking-tight: 0.02em;
-  --tracking-normal: 0.05em;
-  --tracking-wide: 0.08em;
   --tracking-wordmark: 0.14em;
 
   /* The logo on the splash and the start screen, drawn the same size so one
@@ -311,7 +309,6 @@
 
   /* Marks that show what is selected, and the ring that shows what has
      keyboard focus. */
-  --marker-width: 3px;
   --tab-indicator-width: 2px;
   --focus-ring-offset: 2px;
 
@@ -570,7 +567,6 @@
   --shadow-popup: 0 8px 32px rgba(0, 0, 0, 0.60);
   --sheet-handle: rgba(226, 231, 239, 0.28);
   --scrollbar-thumb: rgba(226, 231, 239, 0.46);
-  --scrollbar-thumb-rest: rgba(226, 231, 239, 0.10);
   --scrollbar-thumb-hover: rgba(226, 231, 239, 0.64);
   /* Google's dark sign-in button, as their branding rules give it. */
   --google-fill: #131314;
@@ -769,7 +765,6 @@
   --scrim-light: oklch(25% 0.02 255 / 0.24);
   --sheet-handle: oklch(27% 0.02 255 / 0.22);
   --scrollbar-thumb: oklch(27% 0.02 255 / 0.5);
-  --scrollbar-thumb-rest: oklch(27% 0.02 255 / 0.1);
   --scrollbar-thumb-hover: oklch(27% 0.02 255 / 0.66);
 
   /* Google's light sign-in button and Apple's black one, as their

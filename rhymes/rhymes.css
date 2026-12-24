@@ -734,8 +734,7 @@ a.rhyme-word:focus-visible {
   }
 }
 
-/* The sample verse, set apart by its fill alone. Its counts sit as far in from
-   the left as its letters do from the right. */
+/* The sample verse, set apart by its fill alone. */
 .manual .specimen {
   margin-bottom: 0;
 }
@@ -744,12 +743,12 @@ a.rhyme-word:focus-visible {
   border: none;
 }
 
+/* A row is one run of text, so the letter follows the line's last word, as in
+   the editor, and stays with it when the line wraps. */
 .manual section .specimen-line {
-  grid-template-columns: calc(var(--guide-indent) - var(--space-4)) 1fr auto;
-  column-gap: 0;
-  align-items: baseline;
+  display: block;
   margin-top: 0;
-  padding-left: var(--space-4);
+  padding-left: var(--guide-indent);
   line-height: 1.7;
 }
 
@@ -758,10 +757,18 @@ a.rhyme-word:focus-visible {
   line-height: 1;
 }
 
+/* Hung in the row's left padding, clear of the words. */
 .manual .specimen-count {
+  display: inline-block;
+  width: calc(var(--guide-indent) - var(--space-4));
+  margin-left: calc(var(--space-4) - var(--guide-indent));
   border-right: none;
   padding-right: 0;
   text-align: left;
+}
+
+.manual .specimen-letter {
+  margin-left: var(--space-4);
 }
 
 /* The three highlights, one to a row: the button's icon, its name, what it
@@ -1109,9 +1116,7 @@ a.rhyme-word:focus-visible {
 }
 
 .compare-page .specimen-count,
-.compare-page .specimen-letter,
-.compare-page .specimen figcaption,
-.compare-page .updated {
+.compare-page .specimen-letter {
   font-size: var(--text-subhead);
 }
 
@@ -1187,7 +1192,6 @@ a.rhyme-word:focus-visible {
 /* Space parts the footer and its links. */
 .compare-page .site-footer {
   border-top: none;
-  font-size: var(--text-subhead);
 }
 
 .compare-page .site-footer p {

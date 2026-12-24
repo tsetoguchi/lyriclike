@@ -286,6 +286,14 @@ describe('email', () => {
     assert.match(html, new RegExp(`href="https://lyriclike.com/#signup_token=b{64}"`));
   });
 
+  it('draws the amber button with no edge, as the app does', async () => {
+    await sendConfirmSignupEmail(context(), { to: 'a@example.com', token: 'b'.repeat(64) });
+    const [{ html }] = services.mail;
+    const [button] = html.match(/<a [^>]*border-radius:999px[^>]*>/);
+
+    assert.doesNotMatch(button, /border:/);
+  });
+
   it('asks an account with no password to add one, not to reset it', async () => {
     await sendSetPasswordEmail(context(), { to: 'a@example.com', token: 'c'.repeat(64) });
     const [{ subject, text }] = services.mail;

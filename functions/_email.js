@@ -38,7 +38,7 @@ const POOL_FULL_MESSAGE = Object.freeze({
 });
 
 // The app's own colors (tokens.css): the desk, its ink and pencil, and the
-// amber accent with the tint it lays behind the app's outlined buttons.
+// amber accent with the tint it lays behind an amber button.
 const AMBER = '#e9b45f';
 const AMBER_TINT = '#201e1b';
 const INK = '#e2e7ef';
@@ -97,7 +97,7 @@ function fontFaceRules(env) {
 // inboxes (Gmail turned the amber button brown); one that is dark already is
 // left close to as sent, and color-scheme says so to the clients that ask.
 // The page color sits on a full-width table too, since Gmail drops <body>
-// styles. One button, the app's outlined amber pill. An optional footer link
+// styles. One button, the app's amber pill, with no edge. An optional footer link
 // (the invite's stop link) goes in both parts.
 // An optional preheader is the inbox's preview line. It is hidden in the
 // email, and the run of zero-width characters after it stops inboxes from
@@ -131,7 +131,7 @@ ${preheaderHtml(preheader)}<table role="presentation" width="100%" cellpadding="
 <p style="margin:0 0 20px -${LOGO_PLATE_INSET}px;"><a href="${escapeHtml(baseUrl(env))}/" style="text-decoration:none;"><img src="${escapeHtml(baseUrl(env))}/${LOGO_PATH}" alt="LyricLike" width="${LOGO_WIDTH}" height="${LOGO_HEIGHT}" style="display:block;border:0;width:${LOGO_WIDTH}px;height:${LOGO_HEIGHT}px;font-family:${FONT_BODY};font-weight:700;font-size:20px;color:${INK};"></a></p>
 <h1 style="font-family:${FONT_BODY};font-weight:700;font-size:20px;line-height:1.3;margin:0 0 16px;color:${INK};">${escapeHtml(heading)}</h1>
 ${paragraphs.map(p => `<p style="font-size:15px;line-height:1.5;margin:0 0 12px;color:${INK};">${escapeHtml(p)}</p>`).join('\n')}
-<p style="margin:24px 0;"><a href="${escapeHtml(button.url)}" style="display:inline-block;padding:12px 24px;background:${AMBER_TINT};border:1px solid ${AMBER};color:${AMBER};text-decoration:none;border-radius:999px;font-family:${FONT_BODY};font-weight:700;font-size:15px;">${escapeHtml(button.label)}</a></p>
+<p style="margin:24px 0;"><a href="${escapeHtml(button.url)}" style="display:inline-block;padding:12px 24px;background:${AMBER_TINT};color:${AMBER};text-decoration:none;border-radius:999px;font-family:${FONT_BODY};font-weight:700;font-size:15px;">${escapeHtml(button.label)}</a></p>
 <p style="font-family:${FONT_BODY};font-style:italic;font-size:13px;line-height:1.5;color:${FADED_INK};margin:0;">${footerHtml}</p>
 </div></td></tr></table></body></html>`;
   return { text, html };

@@ -143,6 +143,13 @@ describe('solid glass (Reduce Transparency, Increase Contrast)', () => {
     // After the light theme, so its glass doesn't win on a light page.
     assert.ok(tokens.indexOf(':root.reduce-transparency') > lightStart);
   });
+
+  // A blur written out by hand would stay on when the setting asks for none.
+  it('every blur in the app comes from a glass token', () => {
+    const blurs = [...styles.matchAll(/backdrop-filter:\s*([^;]+);/g)].map(([, value]) => value);
+    assert.ok(blurs.length > 0);
+    for (const blur of blurs) assert.match(blur, /^(var\(--glass-[a-z-]*blur[a-z-]*\)|none( !important)?)$/);
+  });
 });
 
 describe('glass buttons', () => {
