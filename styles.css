@@ -7255,8 +7255,8 @@ body.signed-in .sidebar-links {
     margin-top: 0;
   }
 
-  /* Who is here, the sharing line and Share share one row, above the title
-     so the page's buttons show first. */
+  /* Who is here, the sharing line and Share share one row. It sits above the
+     title so the page's buttons show first, or under it as a byline (below). */
   .page-meta {
     order: -1;
     display: flex;
@@ -7281,6 +7281,18 @@ body.signed-in .sidebar-links {
   .page-head:has(> .page-meta > :not([hidden], .invite-btn-phone)) .panel-header {
     padding-top: 0;
     padding-bottom: var(--space-2);
+  }
+
+  /* Who is here, or who the page is shared with, reads as a byline under
+     the title, so the title stays put as people come and go. */
+  .page-head:has(> .page-meta > :is(.page-presence, .page-sharing):not([hidden])) .panel-header {
+    padding-top: var(--space-3);
+    padding-bottom: 0;
+  }
+
+  .page-meta:has(> :is(.page-presence, .page-sharing):not([hidden])) {
+    order: 0;
+    padding-top: var(--space-1);
   }
 
   .page-meta:has(> :not([hidden], .invite-btn-phone)) + .page-notice {
