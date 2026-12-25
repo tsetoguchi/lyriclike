@@ -52,6 +52,9 @@ struct GlassButtonSpec {
     let trailing: CGFloat
     let holdSeconds: TimeInterval?
     let holdSlop: CGFloat
+    // A flick down that puts it away, if it takes one: how far the finger has
+    // to go, and how much further the button drops as it leaves.
+    let flick: (travel: CGFloat, drop: CGFloat)?
     // How long its icon shakes as a finger lands (Invite's gift), if it does.
     let shakeSeconds: TimeInterval?
     let menu: [MenuItem]?
@@ -119,6 +122,11 @@ struct GlassButtonSpec {
         } else {
             holdSeconds = nil
             holdSlop = 10
+        }
+        if let flick = json["flick"] as? JSObject, let travel = number(flick["travel"]), travel > 0 {
+            self.flick = (travel: travel, drop: number(flick["drop"]) ?? 0)
+        } else {
+            flick = nil
         }
         shakeSeconds = number(json["shake"]).map { TimeInterval($0) }
         if let items = json["menu"] as? JSArray {
@@ -229,6 +237,15 @@ private let PRESS_LIGHT = UIColor {
         : UIColor(red: 37 / 255, green: 42 / 255, blue: 52 / 255, alpha: 0.06)
 }
 
+// A flick down, as the page's own button plays it (rhymes-button.js): how
+// clear it still is once far enough gone, --duration-base to leave or return,
+// and how much more down than across the finger must go (--swipe-sideways).
+private let FLICK_FADED: CGFloat = 0.4
+private let FLICK_DURATION: TimeInterval = 0.2
+private let FLICK_DOWNWARD: CGFloat = 1.5
+// The page takes a flicked button away. If it hasn't by now, it comes back.
+private let FLICK_ANSWER_WAIT: TimeInterval = 0.5
+
 // The gift's shake, the same swings as the page's (gift-shake in styles.css):
 // how far through it is, in percent, and how far the icon leans, in degrees.
 private let GIFT_SHAKE: [(at: Double, degrees: Double)] = [
@@ -247,6 +264,7 @@ private let SHAKE_KEY = "gift-shake"
 final class GlassButtonLayer {
     var onTap: ((String) -> Void)?
     var onHold: ((String, String) -> Void)?
+    var onFlick: ((String) -> Void)?
     private let container = GlassButtonsView()
     private var buttons: [String: GlassButton] = [:]
     private var images: [String: UIImage] = [:]
@@ -300,6 +318,7 @@ final class GlassButtonLayer {
         // A pick in its menu clicks the page's own choice, by the choice's id.
         button.onPick = { [weak self] choice in self?.onTap?(choice) }
         button.onHold = { [weak self] phase in self?.onHold?(id, phase) }
+        button.onFlick = { [weak self] in self?.onFlick?(id) }
         button.onPress = { [weak self, weak button] pressed in
             guard let self, let button else { return }
             self.press(button, pressed)
@@ -338,6 +357,7 @@ final class GlassButton: UIButton {
     let pageId: String
     var onTap: (() -> Void)?
     var onHold: ((String) -> Void)?
+    var onFlick: (() -> Void)?
     var onPick: ((String) -> Void)?
     // A finger on or off a button of a group's glass (see press in the layer).
     var onPress: ((Bool) -> Void)?
@@ -348,6 +368,9 @@ final class GlassButton: UIButton {
     private var mover: UIViewPropertyAnimator?
     private var holdRecognizer: UILongPressGestureRecognizer?
     private var isHolding = false
+    private var flickRecognizer: UIPanGestureRecognizer?
+    // From the finger's first move down until the button is back or gone.
+    private var isFlicking = false
     // Amber glass blends its words into the glass, so dark words come out
     // faded. On amber the words are drawn here instead, in a plain label over
     // the glass, solid as the page gives them; Apple's own title stays clear
@@ -384,8 +407,10 @@ final class GlassButton: UIButton {
         isUserInteractionEnabled = !spec.plate
         applyLook(spec, image: image)
         place(spec)
-        fadeTo(spec.alpha, over: spec.fade)
+        // Mid-flick its clearness is the finger's.
+        if !isFlicking { fadeTo(spec.alpha, over: spec.fade) }
         followHold(spec)
+        followFlick(spec)
     }
 
     // The button's face: words, icon or the account's circle, glass and menu.
@@ -592,6 +617,72 @@ final class GlassButton: UIButton {
             onHold?("end")
         default:
             break
+        }
+    }
+
+    // A pan that starts clearly downward. It cancels the button's own touch,
+    // so it is never a tap; a hold that has begun keeps the finger.
+    private func followFlick(_ spec: GlassButtonSpec) {
+        if spec.flick == nil {
+            if let recognizer = flickRecognizer { removeGestureRecognizer(recognizer) }
+            flickRecognizer = nil
+        } else if flickRecognizer == nil {
+            let recognizer = UIPanGestureRecognizer(target: self, action: #selector(flicked(_:)))
+            recognizer.maximumNumberOfTouches = 1
+            addGestureRecognizer(recognizer)
+            flickRecognizer = recognizer
+        }
+    }
+
+    override func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
+        guard let pan = flickRecognizer, recognizer === pan else {
+            return super.gestureRecognizerShouldBegin(recognizer)
+        }
+        let speed = pan.velocity(in: superview)
+        return !isHolding && !isFlicking && speed.y > abs(speed.x) * FLICK_DOWNWARD
+    }
+
+    @objc private func flicked(_ recognizer: UIPanGestureRecognizer) {
+        guard let flick = lastSpec?.flick else {
+            endFlick()
+            return
+        }
+        let down = max(0, recognizer.translation(in: superview).y)
+        switch recognizer.state {
+        case .began, .changed:
+            isFlicking = true
+            transform = CGAffineTransform(translationX: 0, y: down)
+            alpha = 1 - min(1, down / flick.travel) * (1 - FLICK_FADED)
+        case .ended where down >= flick.travel:
+            leave(from: down, drop: flick.drop)
+        case .ended, .cancelled, .failed:
+            endFlick()
+        default:
+            break
+        }
+    }
+
+    private func leave(from down: CGFloat, drop: CGFloat) {
+        let still = UIAccessibility.isReduceMotionEnabled
+        UIView.animate(withDuration: FLICK_DURATION, delay: 0, options: [.curveEaseIn]) {
+            self.alpha = 0
+            if !still { self.transform = CGAffineTransform(translationX: 0, y: down + drop) }
+        } completion: { [weak self] _ in
+            self?.onFlick?()
+            DispatchQueue.main.asyncAfter(deadline: .now() + FLICK_ANSWER_WAIT) {
+                guard let self, self.superview != nil else { return }
+                self.endFlick()
+            }
+        }
+    }
+
+    private func endFlick() {
+        guard isFlicking else { return }
+        isFlicking = false
+        let shown = lastSpec?.alpha ?? 1
+        UIView.animate(withDuration: FLICK_DURATION, delay: 0, options: [.curveEaseOut, .allowUserInteraction]) {
+            self.transform = .identity
+            self.alpha = shown
         }
     }
 }

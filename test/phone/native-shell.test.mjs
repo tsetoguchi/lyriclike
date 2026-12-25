@@ -858,7 +858,7 @@ describe('makeGlassButtons', () => {
     assert.equal(shell.makeGlassButtons(undefined, 'ios'), null);
   });
 
-  it('passes calls, taps and holds through', async () => {
+  it('passes calls, taps, holds and flicks through', async () => {
     const plugin = fakePlugin();
     const buttons = shell.makeGlassButtons(plugin, 'ios');
     assert.equal(await buttons.available(), true);
@@ -870,9 +870,11 @@ describe('makeGlassButtons', () => {
     const heard = [];
     buttons.onTap((id) => heard.push(['tap', id]));
     buttons.onHold((id, phase) => heard.push(['hold', id, phase]));
+    buttons.onFlick((id) => heard.push(['flick', id]));
     await new Promise((resolve) => setImmediate(resolve));
     plugin.fire('glassButtonTap', { id: 'share-btn-phone' });
     plugin.fire('glassButtonHold', { id: 'rhymes-chip', phase: 'start' });
-    assert.deepEqual(heard, [['tap', 'share-btn-phone'], ['hold', 'rhymes-chip', 'start']]);
+    plugin.fire('glassButtonFlick', { id: 'rhymes-chip' });
+    assert.deepEqual(heard, [['tap', 'share-btn-phone'], ['hold', 'rhymes-chip', 'start'], ['flick', 'rhymes-chip']]);
   });
 });

@@ -6,6 +6,7 @@ import WebKit
 private let TAP_EVENT = "glassBarTap"
 private let BUTTON_TAP_EVENT = "glassButtonTap"
 private let BUTTON_HOLD_EVENT = "glassButtonHold"
+private let BUTTON_FLICK_EVENT = "glassButtonFlick"
 // Apple's toolbar melts its items away when they are removed; the bar is
 // hidden once that has played.
 private let HIDE_AFTER_MELT: TimeInterval = 0.4
@@ -200,6 +201,9 @@ public class GlassBar: CAPPlugin, CAPBridgedPlugin {
         }
         layer.onHold = { [weak self] id, phase in
             self?.notifyListeners(BUTTON_HOLD_EVENT, data: ["id": id, "phase": phase])
+        }
+        layer.onFlick = { [weak self] id in
+            self?.notifyListeners(BUTTON_FLICK_EVENT, data: ["id": id])
         }
         buttonLayer = layer
         return layer

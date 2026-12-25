@@ -106,6 +106,7 @@ function loadPage({ stored = null, storageThrows = false, phone = false, motion 
   const tracked = [];
   const document = new FakeElement('document');
   document.getElementById = (id) => byId[id] || null;
+  document.dispatchEvent = (event) => document.dispatch(event.type);
   document.querySelector = (selector) => (selector === '.main' ? main : null);
   const localStorage = {
     getItem(key) {
@@ -121,6 +122,7 @@ function loadPage({ stored = null, storageThrows = false, phone = false, motion 
     document,
     localStorage,
     trackEvent: (name, params) => tracked.push({ name, ...params }),
+    Event: class { constructor(type) { this.type = type; } },
   };
   const switched = [];
   const felt = [];

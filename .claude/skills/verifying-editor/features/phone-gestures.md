@@ -21,6 +21,12 @@ sidebar opens that page's menu under the finger so one slide picks.
 - `blank-tap` a tap on blank space in the rhymes goes back to the lyrics.
 - `chip-peek` holding `#rhymes-chip` for 350ms shows the rhymes; lifting
   the finger goes back, and the click after it is eaten.
+- `chip-flick` a drag down on `#rhymes-chip` of 40px or more hides it
+  (`rhymes-button-hidden` on `<html>`), and `#rhymes-button-note` with Undo
+  stands where it was for 8 seconds. Shorter, it springs back and is no tap.
+  Signed in it stays hidden (`rhymes_button_hidden` in localStorage) until
+  Undo or the account page's Rhymes button switch; signed out it is back on
+  the next load. Hidden, the chip is still there for VoiceOver.
 - `hold-name` holding a bar switch for 350ms shows its name above it.
 - `hold-keep` letting go hides the name and leaves the switch as it was.
 - `tap-switch` a quick tap still flips the switch.

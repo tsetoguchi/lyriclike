@@ -29,6 +29,8 @@
   const ON = 'on';
   const AMBER_CLASS = 'amber-switches';
   const HOLD_MARK = 'data-native-glass-hold';
+  // On a button a flick down puts away (the rhymes chip, rhymes-button.js).
+  const FLICK_MARK = 'data-native-glass-flick';
   // On a button whose icon shakes as a finger lands (Invite's gift): the
   // page's own shake plays on its invisible copy, so Apple plays it again.
   const SHAKE_MARK = 'data-native-glass-shake';
@@ -49,6 +51,7 @@
   // On <html> while Apple's copies stand in.
   const NATIVE_CLASS = 'glass-buttons-native';
   const HOLD_EVENT = 'native-glass-hold';
+  const FLICK_EVENT = 'native-glass-flick';
   const HOLD_END = 'end';
   const LIGHT_THEME = 'light';
   // The tour dims the page, lights the chip and lets it be tapped, so while
@@ -96,10 +99,14 @@
   const HOLD_TOKEN = '--duration-hold';
   const SHAKE_TOKEN = '--duration-wobble';
   const SLOP_TOKEN = '--touch-slop';
+  const TRAVEL_TOKEN = '--swipe-throw-travel';
+  const DROP_TOKEN = '--dismiss-drop';
   const FALLBACK_FADE_MS = 150;
   const FALLBACK_HOLD_MS = 350;
   const FALLBACK_SHAKE_MS = 1400;
   const FALLBACK_SLOP_PX = 10;
+  const FALLBACK_TRAVEL_PX = 40;
+  const FALLBACK_DROP_PX = 24;
   // Icons are drawn at the iPhone's three pixels to a point.
   const ICON_SCALE = 3;
   const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -559,6 +566,7 @@
         leading: round((Number.parseFloat(style.paddingLeft) || 0) + (Number.parseFloat(style.borderLeftWidth) || 0)),
         trailing: round((Number.parseFloat(style.paddingRight) || 0) + (Number.parseFloat(style.borderRightWidth) || 0)),
         holds: element.hasAttribute(HOLD_MARK),
+        flicks: element.hasAttribute(FLICK_MARK),
         shakes: element.hasAttribute(SHAKE_MARK),
         menu: readMenu(element, document),
         avatar: content.avatar ? {
@@ -688,6 +696,12 @@
           trailing: reading.trailing,
           hold: holdFor(reading),
         };
+        if (reading.flicks) {
+          spec.flick = {
+            travel: readNumber(window, TRAVEL_TOKEN, FALLBACK_TRAVEL_PX),
+            drop: readNumber(window, DROP_TOKEN, FALLBACK_DROP_PX),
+          };
+        }
         if (reading.shakes) spec.shake = readMs(window, SHAKE_TOKEN, FALLBACK_SHAKE_MS) / 1000;
         if (reading.avatar) spec.avatar = reading.avatar;
         if (reading.leads) spec.align = 'leading';
@@ -885,6 +899,11 @@
       if (element) element.dispatchEvent(new window.CustomEvent(HOLD_EVENT, { detail: { phase } }));
     }
 
+    function flickButton(id) {
+      const state = stateOf(id);
+      if (state) state.element.dispatchEvent(new window.CustomEvent(FLICK_EVENT, { detail: null }));
+    }
+
     function start() {
       if (running) return chain;
       running = true;
@@ -892,6 +911,7 @@
         listening = true;
         glassButtons.onTap(clickButton);
         glassButtons.onHold(holdButton);
+        glassButtons.onFlick(flickButton);
       }
       watch();
       refresh();

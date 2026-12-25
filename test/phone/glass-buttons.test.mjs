@@ -188,6 +188,7 @@ function makePage() {
     clear: async () => { cleared += 1; },
     onTap: (handler) => { handlers.tap = handler; },
     onHold: (handler) => { handlers.hold = handler; },
+    onFlick: (handler) => { handlers.flick = handler; },
   };
   const controller = GlassButtons.createController({
     document, window, glassButtons,
@@ -614,6 +615,18 @@ describe('taps and holds from Apple', () => {
       [[GlassButtons.HOLD_EVENT, 'start'], [GlassButtons.HOLD_EVENT, 'end']]);
   });
 
+  it('tells Apple how far a flick down has to go, and passes one on', async () => {
+    const page = withSvgCopies(makePage());
+    page.chip.setAttribute('data-native-glass-flick', '');
+    await page.controller.start();
+    await page.settle();
+    assert.deepEqual(page.spec('rhymes-chip').flick, { travel: 40, drop: 24 });
+    assert.equal(page.spec('share-btn-phone').flick, undefined);
+    page.handlers.flick('rhymes-chip');
+    page.handlers.flick('not-a-button');
+    assert.deepEqual(page.chip.events.map((event) => event.type), ['native-glass-flick']);
+  });
+
   it('still ends a hold on the chip when the tour opens under the finger', async () => {
     const page = withSvgCopies(makePage());
     await page.controller.start();
@@ -791,6 +804,9 @@ describe('the page and the app agree', () => {
     assert.match(swift, /self\?\.clearButtonLayer\(\)/);
     assert.match(swift, /"glassButtonTap"/);
     assert.match(swift, /"glassButtonHold"/);
+    assert.match(swift, /"glassButtonFlick"/);
+    assert.match(html, /id="rhymes-chip"[^>]*data-native-glass-flick/);
+    assert.match(buttons, /UIPanGestureRecognizer/);
   });
 
   it('draws Apple\'s glass, keeps copies out of VoiceOver and only ever fades them', () => {

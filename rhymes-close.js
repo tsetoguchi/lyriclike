@@ -21,6 +21,8 @@
   const EMPTY_CLASS = 'is-empty';
   // app.js sends it for every word the panel shows, with its perfect count.
   const WORD_SHOWN_EVENT = 'rhymes-word-shown';
+  // Sent as the desktop panel closes or comes back (rhymes-button.js).
+  const TOGGLED_EVENT = 'rhymes-panel-toggled';
   const OPEN_EVENT = 'rhymes_panel_open';
   const CLOSE_EVENT = 'rhymes_panel_close';
 
@@ -77,6 +79,7 @@
     main.classList.toggle(CLOSED_CLASS, !open);
     if (!open) main.classList.remove(OPENING_CLASS);
     remember(open);
+    document.dispatchEvent(new Event(TOGGLED_EVENT));
   }
 
   // The X disappears once pressed, so focus goes back to the words.

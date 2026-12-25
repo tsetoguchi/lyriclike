@@ -32,6 +32,12 @@ describe('the settings window', () => {
     }
   });
 
+  it('has the rhymes button\'s line right under its card, in words that fit the screen', () => {
+    assert.match(settingsWindow, /reminders-error rhymes-button-toggle-btn"><\/div>\s*<div class="settings-footer" data-settings-rows="rhymes-button-hint">/);
+    assert.match(css, /\n\.hint-phone \{\n  display: none;/);
+    assert.match(css, /\n  \.hint-desktop \{\n    display: none;/);
+  });
+
   it('pairs each section with its panel, and opens on one', () => {
     const tabs = [...settingsWindow.matchAll(/id="([^"]+)" role="tab" aria-controls="([^"]+)"/g)];
     assert.equal(tabs.length, 3);

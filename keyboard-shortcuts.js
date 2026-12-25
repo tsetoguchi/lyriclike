@@ -115,6 +115,9 @@
   label('rhyme-lookup', 'k');
   label('shortcuts-open', '/');
   label('account-shortcuts-btn', '/');
+  // The Rhymes button switch says this key in words.
+  const rhymesKey = doc.getElementById('rhymes-button-key');
+  if (rhymesKey && isMac) rhymesKey.textContent = 'Command';
 
   root.KeyboardShortcuts = { handleKey, MOD_LABEL };
 })(this);
