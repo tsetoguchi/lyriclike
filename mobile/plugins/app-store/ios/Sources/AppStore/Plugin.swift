@@ -1,3 +1,4 @@
+import AdServices
 import Capacitor
 import Foundation
 import StoreKit
@@ -22,6 +23,7 @@ private let ERROR_UNKNOWN_ITEM = "unknown-item"
 private let ERROR_NO_WINDOW = "no-window"
 private let ERROR_STORE = "store-error"
 private let ERROR_CANNOT_OPEN = "cannot-open"
+private let ERROR_NO_AD_TOKEN = "no-ad-token"
 
 private let REVIEW_URL_FORMAT = "https://apps.apple.com/app/id%@?action=write-review"
 
@@ -50,6 +52,7 @@ public class AppStore: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "finish", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "requestReview", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "writeReview", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "adToken", returnType: CAPPluginReturnPromise),
     ]
 
     // True while a purchase sheet is open. Read and written on the main actor.
@@ -180,6 +183,23 @@ extension AppStore {
                 call.resolve()
             } else {
                 call.reject("The App Store could not be opened.", ERROR_CANNOT_OPEN)
+            }
+        }
+    }
+}
+
+// MARK: - Ads
+
+extension AppStore {
+    // A token the server trades with Apple for whether this download came
+    // from one of our App Store ads. It can wait on the network, so it is
+    // made off the main thread. It needs no permission from the person.
+    @objc func adToken(_ call: CAPPluginCall) {
+        Task.detached {
+            do {
+                call.resolve(["token": try AAAttribution.attributionToken()])
+            } catch {
+                call.reject(error.localizedDescription, ERROR_NO_AD_TOKEN, error)
             }
         }
     }
