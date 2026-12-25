@@ -31,9 +31,17 @@ function makeTarget(id) {
     removeAttribute: name => attributes.delete(name),
     getAttribute: name => attributes.get(name) ?? null,
     addEventListener: (type, run, capture = false) => listeners.push({ type, run, capture }),
-    animate(frames) {
+    // Ends on the next tick, unless cancelled first.
+    animate(frames, timing) {
       this.played.push(frames);
-      return { finished: Promise.resolve() };
+      this.timing = timing;
+      let cancel = null;
+      const finished = new Promise((resolve, reject) => {
+        cancel = () => reject(new Error('cancelled'));
+        setImmediate(resolve);
+      });
+      finished.catch(() => {});
+      return { finished, cancel };
     },
     // Whether the event got through to whatever else listens for it.
     fire(type, event = {}) {
@@ -44,6 +52,8 @@ function makeTarget(id) {
     },
   };
 }
+
+const settle = () => new Promise(resolve => { setImmediate(() => setImmediate(resolve)); });
 
 function loadPage({ user = { id: 'ann' }, saved = null, isPhone = true, isReduced = false, isPeeking = false, isPanelOpen = true } = {}) {
   const ids = ['rhymes-chip', 'rhymes-button-note', 'rhymes-button-undo', 'rhymes-button-toggle-btn'];
@@ -89,7 +99,7 @@ function loadPage({ user = { id: 'ann' }, saved = null, isPhone = true, isReduce
       chip.fire('pointerdown', finger(0, 0));
       for (const part of [0.5, 1]) window.fire('pointermove', finger(across * part, down * part));
       window.fire(end, finger(across, down));
-      await new Promise(resolve => { setImmediate(resolve); });
+      await settle();
     },
   };
 }
@@ -111,6 +121,7 @@ describe('a flick down on the rhymes button', () => {
     await page.drag(0, 60);
     page.undo.fire('click');
     assert.equal(page.isHidden(), false);
+    await settle();
     assert.equal(page.note.hidden, true);
     assert.equal(page.store.has(KEY), false);
     assert.equal(page.chip.getAttribute('data-native-glass'), '');
@@ -120,8 +131,40 @@ describe('a flick down on the rhymes button', () => {
     const page = loadPage();
     await page.drag(0, 60);
     page.timers.at(-1)();
+    await settle();
     assert.equal(page.note.hidden, true);
     assert.equal(page.isHidden(), true);
+  });
+
+  it('fades the note out over the step the glass buttons fade over', async () => {
+    const page = loadPage();
+    await page.drag(0, 60);
+    page.timers.at(-1)();
+    assert.equal(page.note.hidden, false, 'still there while it fades');
+    assert.equal(page.note.inert, true, 'and out of reach');
+    assert.equal(page.note.played.at(-1).at(-1).opacity, 0);
+    assert.equal(page.note.timing.duration, motionGlobals.readMotionMs('--duration-fast'));
+    await settle();
+    assert.equal(page.note.hidden, true);
+    assert.equal(page.note.inert, false);
+  });
+
+  it('keeps the note when it is asked for again mid-fade', async () => {
+    const page = loadPage();
+    await page.drag(0, 60);
+    page.timers.at(-1)();
+    page.chip.fire('native-glass-flick');
+    await settle();
+    assert.equal(page.note.hidden, false);
+    assert.equal(page.note.inert, false);
+  });
+
+  it('takes the note away at once with Reduce Motion on', async () => {
+    const page = loadPage({ isReduced: true });
+    await page.drag(0, 60);
+    page.timers.at(-1)();
+    assert.equal(page.note.hidden, true);
+    assert.equal(page.note.played.length, 0);
   });
 
   it('springs back when let go early or taken by the system, and is no tap', async () => {
@@ -185,7 +228,7 @@ describe('the Rhymes button switch', () => {
 });
 
 describe('on a computer', () => {
-  it('says so each time the panel closes with the button off, and Undo opens the panel', () => {
+  it('says so each time the panel closes with the button off, and Undo opens the panel', async () => {
     const page = loadPage({ isPhone: false, saved: '1' });
     assert.equal(page.note.hidden, true, 'nothing to say while the panel is open');
     for (let round = 0; round < 2; round += 1) {
@@ -193,18 +236,20 @@ describe('on a computer', () => {
       assert.equal(page.note.hidden, false);
       page.undo.fire('click');
       assert.equal(page.window.RhymesPanel.isOpen(), true);
+      await settle();
       assert.equal(page.note.hidden, true);
     }
     assert.equal(page.isHidden(), true, 'the switch stays off');
   });
 
-  it('says nothing with the button on, or once the panel is back', () => {
+  it('says nothing with the button on, or once the panel is back', async () => {
     const page = loadPage({ isPhone: false });
     page.window.RhymesPanel.close();
     assert.equal(page.note.hidden, true);
     page.toggle.fire('click');
     assert.equal(page.note.hidden, false, 'switched off with the panel already closed');
     page.window.RhymesPanel.open();
+    await settle();
     assert.equal(page.note.hidden, true);
   });
 });
