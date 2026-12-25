@@ -360,6 +360,7 @@
       onTransaction: callback => listenForTransactions(plugin, callback),
       requestReview: () => plugin.requestReview(),
       writeReview: appId => plugin.writeReview({ appId }),
+      adToken: () => plugin.adToken(),
     };
   }
 

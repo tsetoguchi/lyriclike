@@ -718,6 +718,13 @@ describe('the shell a page is given', () => {
     );
   });
 
+  it('passes the ad token call to the plugin', async () => {
+    const store = fakeAppStore();
+    store.adToken = async () => ({ token: 'from-phone' });
+    const { page } = runIosWithStore(store);
+    assert.equal((await page.NativeShell.appStore.adToken()).token, 'from-phone');
+  });
+
   it('forwards the transaction event, and its unsubscribe removes the listener', async () => {
     const store = fakeAppStore();
     const { page } = runIosWithStore(store);
