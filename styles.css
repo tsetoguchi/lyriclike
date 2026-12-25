@@ -2403,11 +2403,11 @@ header .nav-icon circle {
   }
 }
 
-/* The chip drifts in from where the panel went. */
 @keyframes rhymes-button-note-arrive {
   from { opacity: 0; }
 }
 
+/* The chip drifts in from where the panel went. */
 @keyframes rhymes-chip-arrive {
   from {
     opacity: 0;
