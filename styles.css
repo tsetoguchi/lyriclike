@@ -8099,7 +8099,10 @@ body.signed-in .sidebar-links {
 .splash-credit {
   position: absolute;
   left: 50%;
-  bottom: calc(38px + env(safe-area-inset-bottom));
+  /* A set height that clears the home bar on its own. The iPhone app draws
+     this before iOS says how tall the home bar is, so placing it by the
+     safe area made it jump up. */
+  bottom: calc(var(--space-16) + var(--space-2));
   transform: translateX(-50%);
   text-align: center;
 }
