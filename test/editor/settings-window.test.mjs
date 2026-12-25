@@ -36,7 +36,7 @@ describe('the settings window', () => {
   it('leaves out only the rhymes button\'s switch, which no computer has a use for', () => {
     const phoneOnly = [...phonePage.matchAll(/<button id="([^"]+)" class="account-menu-item account-menu-phone-only"/g)];
     assert.deepEqual(phoneOnly.map((m) => m[1]), ['rhymes-button-toggle-btn']);
-    assert.match(css, /\n\.account-menu-item\.account-menu-phone-only \{\n  display: none;\n\}/);
+    assert.match(css, /\n\.account-menu-item\.account-menu-phone-only,\n\.account-menu-footer \{\n  display: none;\n\}/);
   });
 
   it('pairs each section with its panel, and opens on one', () => {

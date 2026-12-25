@@ -3795,18 +3795,9 @@ body:not(.signed-in) .invite-btn {
 }
 
 /* The rhymes button's switch: only a phone has the button. */
-.account-menu-item.account-menu-phone-only {
+.account-menu-item.account-menu-phone-only,
+.account-menu-footer {
   display: none;
-}
-
-.account-menu-words {
-  display: flex;
-  flex-direction: column;
-}
-
-.account-menu-hint {
-  color: var(--ink-faded);
-  font-size: var(--text-footnote);
 }
 
 .rhymes-button-note {
@@ -4509,7 +4500,15 @@ button.account-page-avatar:active {
 
   #account-menu .account-menu-phone-only {
     display: flex;
-    padding-block: var(--space-2);
+  }
+
+  /* What a card's last row means, right under the card, as iOS does it. */
+  #account-menu .account-menu-footer {
+    display: block;
+    order: 2;
+    margin: calc(var(--space-2) - var(--space-6)) var(--space-4) 0;
+    color: var(--ink-faded);
+    font-size: var(--text-footnote);
   }
 
   #account-menu .account-menu-note,
