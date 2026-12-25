@@ -25,11 +25,18 @@ describe('the settings window', () => {
 
   it('takes every row the phone page has', () => {
     const rows = [...phonePage.matchAll(/<button[^>]*class="account-menu-item[^>]*>/g)]
+      .filter((m) => !m[0].includes('account-menu-phone-only'))
       .map((m) => m[0].match(/\bid="([^"]+)"/)[1]);
     assert.ok(rows.length >= 9, String(rows.length));
     for (const id of [...rows, 'account-page-who', 'account-menu-slot', 'account-legal-slot']) {
       assert.ok(taken.includes(id), `${id} would vanish off phones`);
     }
+  });
+
+  it('leaves out only the rhymes button\'s switch, which no computer has a use for', () => {
+    const phoneOnly = [...phonePage.matchAll(/<button id="([^"]+)" class="account-menu-item account-menu-phone-only"/g)];
+    assert.deepEqual(phoneOnly.map((m) => m[1]), ['rhymes-button-toggle-btn']);
+    assert.match(css, /\n\.account-menu-item\.account-menu-phone-only \{\n  display: none;\n\}/);
   });
 
   it('pairs each section with its panel, and opens on one', () => {

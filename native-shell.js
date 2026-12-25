@@ -58,10 +58,11 @@
   // A tap on the GlassBar plugin's bar, with the id of the button tapped.
   const GLASS_BAR_TAP_EVENT = 'glassBarTap';
   const GLASS_BAR_PLATFORM = 'ios';
-  // A tap or a held press on one of Apple's copies of the page's floating
+  // A tap, a held press or a flick down on one of Apple's copies of the page's floating
   // buttons (glass-buttons.js), with the id of the button.
   const GLASS_BUTTON_TAP_EVENT = 'glassButtonTap';
   const GLASS_BUTTON_HOLD_EVENT = 'glassButtonHold';
+  const GLASS_BUTTON_FLICK_EVENT = 'glassButtonFlick';
 
   function isSameSite(url, pageUrl) {
     return url.protocol === pageUrl.protocol && url.host === pageUrl.host;
@@ -403,6 +404,7 @@
       clear: () => plugin.clearButtons().then(() => {}),
       onTap: (handler) => listen(GLASS_BUTTON_TAP_EVENT, (event) => handler(event && event.id)),
       onHold: (handler) => listen(GLASS_BUTTON_HOLD_EVENT, (event) => handler(event && event.id, event && event.phase)),
+      onFlick: (handler) => listen(GLASS_BUTTON_FLICK_EVENT, (event) => handler(event && event.id)),
     };
   }
 

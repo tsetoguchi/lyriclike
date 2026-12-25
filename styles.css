@@ -2372,6 +2372,10 @@ header .nav-icon circle {
 }
 
 /* The chip drifts in from where the panel went. */
+@keyframes rhymes-button-note-arrive {
+  from { opacity: 0; }
+}
+
 @keyframes rhymes-chip-arrive {
   from {
     opacity: 0;
@@ -3790,6 +3794,25 @@ body:not(.signed-in) .invite-btn {
   }
 }
 
+/* The rhymes button's switch: only a phone has the button. */
+.account-menu-item.account-menu-phone-only {
+  display: none;
+}
+
+.account-menu-words {
+  display: flex;
+  flex-direction: column;
+}
+
+.account-menu-hint {
+  color: var(--ink-faded);
+  font-size: var(--text-footnote);
+}
+
+.rhymes-button-note {
+  display: none;
+}
+
 a.account-menu-item {
   text-decoration: none;
 }
@@ -4482,6 +4505,11 @@ button.account-page-avatar:active {
     background: var(--paper-card);
     font-size: var(--text-body);
     text-decoration: none;
+  }
+
+  #account-menu .account-menu-phone-only {
+    display: flex;
+    padding-block: var(--space-2);
   }
 
   #account-menu .account-menu-note,
@@ -8384,6 +8412,7 @@ body.signed-in .sidebar-links {
      except while a swipe shows the page under the panel (preview-swipe.js).
      The :is() weighs one class either way, so the two rules after this one,
      which move the chip, still win over it. */
+  body:not(.quiet-start) .main.show-lyrics:is(:not(.has-side-panel), .is-side-panel-swiping):not(.is-previewing) .rhymes-button-note:not([hidden]),
   body:not(.quiet-start) .main.show-lyrics:is(:not(.has-side-panel), .is-side-panel-swiping):not(.is-previewing) .rhymes-chip {
     position: absolute;
     left: 50%;
@@ -8419,16 +8448,50 @@ body.signed-in .sidebar-links {
        long-press callout and text selection mustn't come up under it. */
     -webkit-touch-callout: none;
     user-select: none;
+    /* A flick down hides it (rhymes-button.js), so the browser must not
+       take that move for a scroll. */
+    touch-action: none;
+  }
+
+  /* Put away, the chip is out of sight but still there for VoiceOver, which
+     can't swipe to the rhymes. The tour points at it, so there it shows. */
+  html.rhymes-button-hidden body:not(.quiet-start):not(:has(.coach-tour.is-open)) .main.show-lyrics:not(.is-previewing):is(:not(.has-side-panel), .is-side-panel-swiping) .rhymes-chip:not(:focus-visible) {
+    width: 1px;
+    height: 1px;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    pointer-events: none;
+  }
+
+  .rhymes-button-note {
+    cursor: default;
+    animation: rhymes-button-note-arrive var(--duration-base) var(--ease-enter);
+  }
+
+  .rhymes-button-undo {
+    min-height: var(--tap-target);
+    padding: 0 var(--space-2);
+    background: none;
+    border: 0;
+    color: var(--chip-word);
+    font: inherit;
+    font-weight: var(--weight-semibold);
+    cursor: pointer;
   }
 
   /* When a scroll sends the bar away, the chip drops only part of the way,
      to where the thumb still reaches it (tokens.css says why there). */
+  body:not(.quiet-start):has(.bottom-nav.ducked, .bottom-nav.off-screen) .main.show-lyrics .rhymes-button-note:not([hidden]),
   body:not(.quiet-start):has(.bottom-nav.ducked, .bottom-nav.off-screen) .main.show-lyrics .rhymes-chip {
     translate: -50% calc(var(--space-3) - var(--chip-rest-low));
   }
 
   /* Under the keyboard it sits just over the keys, already in reach, rather
      than over the line being typed. Last, so it wins over a scroll. */
+  body:not(.quiet-start):has(.bottom-nav.keyboard-up) .main.show-lyrics .rhymes-button-note:not([hidden]),
   body:not(.quiet-start):has(.bottom-nav.keyboard-up) .main.show-lyrics .rhymes-chip {
     translate: -50% 0;
   }
