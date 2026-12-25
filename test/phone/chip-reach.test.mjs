@@ -51,3 +51,15 @@ describe('the phone rhymes chip with the bar away', () => {
     assert.doesNotMatch(CSS, /\.bottom-nav\.keyboard-up, \.bottom-nav\.ducked/);
   });
 });
+
+describe('the "Rhymes hidden" note standing in for the chip', () => {
+  // The two share one transition, timed from the press values. A value that is
+  // never set drops the whole transition, and the note then jumps.
+  it('has the press values that transition is timed from', () => {
+    const rules = [...CSS.matchAll(/([^{}]+)\{\s*--duration-press-now: var\(--duration-glass-reshape\);/g)];
+    const selectors = rules.map(rule => rule[1].split(',').map(one => one.trim()))
+      .find(list => list.includes('.rhymes-chip'));
+    assert.ok(selectors, 'no rule sets the press values on the chip');
+    assert.ok(selectors.includes('.rhymes-button-note'));
+  });
+});
