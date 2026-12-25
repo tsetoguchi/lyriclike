@@ -2342,7 +2342,7 @@ header .nav-icon circle {
     font-family: var(--font-ui);
     font-size: var(--text-footnote);
     white-space: nowrap;
-    animation: rhymes-button-note-arrive var(--duration-base) var(--ease-enter);
+    animation: rhymes-button-note-arrive var(--duration-fast) var(--ease-standard);
   }
 
   .rhymes-chip-text {
@@ -8531,7 +8531,7 @@ body.signed-in .sidebar-links {
   .rhymes-button-note {
     cursor: default;
     color: var(--ink-faded);
-    animation: rhymes-button-note-arrive var(--duration-base) var(--ease-enter);
+    animation: rhymes-button-note-arrive var(--duration-fast) var(--ease-standard);
   }
 
   /* When a scroll sends the bar away, the chip drops only part of the way,

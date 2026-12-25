@@ -33,6 +33,7 @@
   if (!chip || !note || !undoBtn || !switchBtn) return;
 
   let noteTimer = 0;
+  let noteFade = null;
 
   function isHidden() {
     return html.classList.contains(HIDDEN_CLASS);
@@ -71,12 +72,38 @@
     if (typeof root.trackEvent === 'function') root.trackEvent(hidden ? HIDE_EVENT : SHOW_EVENT, { via });
   }
 
+  // Fades over the step Apple's glass buttons fade over (glass-buttons.js),
+  // out of reach as it goes. With Reduce Motion on, it goes at once.
   function closeNote() {
     root.clearTimeout(noteTimer);
-    note.hidden = true;
+    if (note.hidden || noteFade) return;
+    if (root.isMotionReduced()) {
+      note.hidden = true;
+      return;
+    }
+    note.inert = true;
+    const fade = note.animate([{ opacity: 1 }, { opacity: 0 }], {
+      duration: root.readMotionMs('--duration-fast'),
+      easing: root.readMotionEase('--ease-standard'),
+      fill: 'forwards',
+    });
+    noteFade = fade;
+    fade.finished.then(() => {
+      note.hidden = true;
+      stopNoteFade();
+    }, () => {});
   }
 
+  function stopNoteFade() {
+    if (!noteFade) return;
+    noteFade.cancel();
+    noteFade = null;
+    note.inert = false;
+  }
+
+  // Asked for again mid-fade, it stays.
   function showNote() {
+    stopNoteFade();
     note.hidden = false;
     root.clearTimeout(noteTimer);
     noteTimer = root.setTimeout(closeNote, NOTE_MS);
