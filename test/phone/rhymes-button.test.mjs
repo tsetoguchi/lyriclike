@@ -45,7 +45,7 @@ function makeTarget(id) {
   };
 }
 
-function loadPage({ user = { id: 'ann' }, saved = null, isPhone = true, isReduced = false, isPeeking = false } = {}) {
+function loadPage({ user = { id: 'ann' }, saved = null, isPhone = true, isReduced = false, isPeeking = false, isPanelOpen = true } = {}) {
   const ids = ['rhymes-chip', 'rhymes-button-note', 'rhymes-button-undo', 'rhymes-button-toggle-btn'];
   const byId = Object.fromEntries(ids.map(id => [id, makeTarget(id)]));
   byId['rhymes-chip'].setAttribute('data-native-glass', '');
@@ -73,6 +73,11 @@ function loadPage({ user = { id: 'ann' }, saved = null, isPhone = true, isReduce
     querySelector: () => (isPeeking ? null : {}),
   });
   window.document = document;
+  window.RhymesPanel = {
+    isOpen: () => isPanelOpen,
+    open: () => { isPanelOpen = true; document.fire('rhymes-panel-toggled'); },
+    close: () => { isPanelOpen = false; document.fire('rhymes-panel-toggled'); },
+  };
   vm.runInNewContext(SOURCE, { window, document });
   const chip = byId['rhymes-chip'];
   const finger = (x, y) => ({ pointerId: 1, pointerType: 'touch', clientX: x, clientY: y, timeStamp: 100 });
@@ -176,6 +181,31 @@ describe('the Rhymes button switch', () => {
     page.toggle.fire('click');
     assert.equal(page.isHidden(), false);
     assert.equal(page.store.has(KEY), false);
+  });
+});
+
+describe('on a computer', () => {
+  it('says so each time the panel closes with the button off, and Undo opens the panel', () => {
+    const page = loadPage({ isPhone: false, saved: '1' });
+    assert.equal(page.note.hidden, true, 'nothing to say while the panel is open');
+    for (let round = 0; round < 2; round += 1) {
+      page.window.RhymesPanel.close();
+      assert.equal(page.note.hidden, false);
+      page.undo.fire('click');
+      assert.equal(page.window.RhymesPanel.isOpen(), true);
+      assert.equal(page.note.hidden, true);
+    }
+    assert.equal(page.isHidden(), true, 'the switch stays off');
+  });
+
+  it('says nothing with the button on, or once the panel is back', () => {
+    const page = loadPage({ isPhone: false });
+    page.window.RhymesPanel.close();
+    assert.equal(page.note.hidden, true);
+    page.toggle.fire('click');
+    assert.equal(page.note.hidden, false, 'switched off with the panel already closed');
+    page.window.RhymesPanel.open();
+    assert.equal(page.note.hidden, true);
   });
 });
 

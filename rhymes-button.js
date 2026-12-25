@@ -1,6 +1,8 @@
-// Hiding the phone's rhymes button (#rhymes-chip). A flick down on it puts it
-// away, with an Undo where it was, and the account page's "Rhymes button"
-// switch does the same and is the way back. A swipe left on the lyrics still
+// Hiding the rhymes button (#rhymes-chip). On a phone a flick down on it puts
+// it away, with an Undo where it was, and the account page's "Rhymes button"
+// switch does the same and is the way back. On a computer the button only
+// shows while the rhymes panel is closed. Switched off there, closing the
+// panel says "Rhymes hidden" once, and its Undo opens the panel again. A swipe left on the lyrics still
 // opens the rhymes. Kept per device while signed in; signed out there is no
 // account page to bring it back from, so it returns with the next page load.
 //
@@ -74,16 +76,32 @@
     note.hidden = true;
   }
 
-  function hideByFlick() {
-    setHidden(true, 'flick');
-    root.AppHaptics.tap();
+  function showNote() {
     note.hidden = false;
     root.clearTimeout(noteTimer);
     noteTimer = root.setTimeout(closeNote, NOTE_MS);
   }
 
-  function undo() {
+  function hideByFlick() {
+    setHidden(true, 'flick');
+    root.AppHaptics.tap();
+    showNote();
+  }
+
+  // On a computer: the panel closed with no button to say where it went.
+  function followPanel() {
+    if (root.isMobileView()) return;
+    if (isHidden() && !root.RhymesPanel.isOpen()) showNote();
+    else closeNote();
+  }
+
+  // It takes back what was just done: the flick, or closing the panel.
+  function undo(event) {
     closeNote();
+    if (!root.isMobileView()) {
+      root.RhymesPanel.open(event);
+      return;
+    }
     setHidden(false, 'undo');
     root.AppHaptics.tap();
   }
@@ -92,6 +110,7 @@
     closeNote();
     setHidden(!isHidden(), 'switch');
     root.AppHaptics.tap();
+    followPanel();
   }
 
   // Signed out, the switch can't be reached, so a saved choice is dropped. A
@@ -200,6 +219,7 @@
   undoBtn.addEventListener('click', undo);
   switchBtn.addEventListener('pointerdown', () => root.AppHaptics.prepareTap());
   switchBtn.addEventListener('click', toggleSwitch);
+  document.addEventListener('rhymes-panel-toggled', followPanel);
   document.addEventListener('auth-checked', followSignIn);
   if (readSaved()) paint(true);
 })(window);
