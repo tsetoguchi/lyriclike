@@ -8739,8 +8739,11 @@ body.signed-in .sidebar-links {
    two, which swap when the finger lands. A bar pill swells under a
    pressed button. An extension's own glass buttons (the versions screens)
    take the same look from data-glass-press: "icon" for a circle, "word"
-   for glass with words. Each must be positioned, for its light. */
+   for glass with words. Each must be positioned, for its light. The note
+   that stands in for the chip isn't pressed, but shares its transition,
+   which needs both set or the note jumps instead of sliding. */
 .rhymes-chip,
+.rhymes-button-note,
 .bar-switches,
 .bar-switches > .toggle-btn,
 .bar-places,
