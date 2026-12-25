@@ -140,6 +140,18 @@ describe('a flick down on the rhymes button', () => {
     }
   });
 
+  it('ignores a second finger on it mid-flick, so it is never left halfway', async () => {
+    const page = loadPage();
+    const at = (pointerId, y) => ({ pointerId, pointerType: 'touch', clientX: 0, clientY: y, timeStamp: 100 });
+    page.chip.fire('pointerdown', at(1, 0));
+    page.window.fire('pointermove', at(1, 30));
+    assert.equal(page.chip.fire('pointerdown', at(2, 0)), false, 'nor does it start the hold that peeks');
+    page.window.fire('pointerup', at(2, 0));
+    page.window.fire('pointerup', at(1, 30));
+    assert.equal(page.chip.style.transform, '');
+    assert.equal(page.isHidden(), false);
+  });
+
   it('hides at once with Reduce Motion on', async () => {
     const page = loadPage({ isReduced: true });
     await page.drag(0, 60);
@@ -182,6 +194,24 @@ describe('the kept choice', () => {
     page.document.fire('auth-checked');
     assert.equal(page.isHidden(), false);
     assert.equal(page.store.has(KEY), false);
+  });
+
+  it('stays hidden when the answer is signed out just after the flick', async () => {
+    const page = loadPage({ user: undefined });
+    await page.drag(0, 60);
+    page.window.currentUser = null;
+    page.document.fire('auth-checked');
+    assert.equal(page.isHidden(), true);
+    assert.equal(page.note.hidden, false);
+    assert.equal(page.store.has(KEY), false);
+  });
+
+  it('is kept once a person who hid it signed out signs in', async () => {
+    const page = loadPage({ user: null });
+    await page.drag(0, 60);
+    page.window.currentUser = { id: 'ann' };
+    page.document.fire('auth-checked');
+    assert.equal(page.store.get(KEY), '1');
   });
 
   it('is not kept from a flick while signed out, and stays hidden until the next load', async () => {

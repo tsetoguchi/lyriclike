@@ -94,11 +94,17 @@
     root.AppHaptics.tap();
   }
 
-  // Signed out, the switch can't be reached, so a saved choice is dropped.
+  // Signed out, the switch can't be reached, so a saved choice is dropped. A
+  // flick made just before that answer still stands, its Undo showing. Hidden
+  // while signed out, then signed in: the choice is kept from here on.
   function followSignIn() {
+    if (root.currentUser) {
+      if (isHidden()) save(true);
+      return;
+    }
     if (root.currentUser !== null || !readSaved()) return;
     save(false);
-    paint(false);
+    if (note.hidden) paint(false);
   }
 
   // ── The flick, where the page draws the button itself ──
@@ -127,7 +133,12 @@
     chip.style.opacity = '';
   }
 
+  // Capture, so a second finger mid-flick never starts the hold that peeks.
   function onPointerDown(event) {
+    if (drag && drag.isMoving) {
+      event.stopImmediatePropagation();
+      return;
+    }
     drag = null;
     if (event.pointerType !== 'touch' || !root.isMobileView() || isHidden()) return;
     drag = { id: event.pointerId, x: event.clientX, y: event.clientY, isMoving: false, by: 0 };
@@ -180,7 +191,7 @@
     event.stopImmediatePropagation();
   }
 
-  chip.addEventListener('pointerdown', onPointerDown);
+  chip.addEventListener('pointerdown', onPointerDown, true);
   chip.addEventListener('click', onClick, true);
   chip.addEventListener(NATIVE_FLICK_EVENT, hideByFlick);
   root.addEventListener('pointermove', onPointerMove);
