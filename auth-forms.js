@@ -179,9 +179,10 @@
   // ── Server ──
 
   // Answered once per page. A failure reads as "passwords off", which still
-  // leaves Google working, and is asked again the next time. Apple stays on unless the server says it is off:
-  // where the iOS app offers Google it must offer Apple too (App Review 4.8).
-  // The website offers Apple only once the server says it is set up there.
+  // leaves Google working, and is asked again the next time. Apple stays on
+  // unless the server says it is off: where the iOS app offers Google it must
+  // offer Apple too (App Review 4.8). The website offers Apple only once the
+  // server says it is set up there.
   function loadMethods() {
     if (methodsPromise) return methodsPromise;
     methodsPromise = fetch(METHODS_URL)
