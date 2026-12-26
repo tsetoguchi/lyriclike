@@ -23,6 +23,8 @@ function makeTarget(id) {
     style: {},
     hidden: true,
     played: [],
+    focused: [],
+    focus(options) { this.focused.push(options); },
     classList: {
       contains: name => classes.has(name),
       toggle: (name, on) => (on ? classes.add(name) : classes.delete(name)),
@@ -228,18 +230,41 @@ describe('the Rhymes button switch', () => {
 });
 
 describe('on a computer', () => {
-  it('says so each time the panel closes with the button off, and Undo opens the panel', async () => {
+  it('says so each time the panel closes with the button off', async () => {
     const page = loadPage({ isPhone: false, saved: '1' });
     assert.equal(page.note.hidden, true, 'nothing to say while the panel is open');
     for (let round = 0; round < 2; round += 1) {
       page.window.RhymesPanel.close();
       assert.equal(page.note.hidden, false);
-      page.undo.fire('click');
-      assert.equal(page.window.RhymesPanel.isOpen(), true);
+      page.window.RhymesPanel.open();
       await settle();
       assert.equal(page.note.hidden, true);
     }
     assert.equal(page.isHidden(), true, 'the switch stays off');
+  });
+
+  it('turns the button back on with Undo, and leaves the panel closed', async () => {
+    const page = loadPage({ isPhone: false, saved: '1' });
+    page.window.RhymesPanel.close();
+    page.undo.fire('click', { detail: 1 });
+    assert.equal(page.isHidden(), false);
+    assert.equal(page.store.has(KEY), false, 'and it is kept');
+    assert.equal(page.toggle.getAttribute('aria-checked'), 'true');
+    assert.equal(page.window.RhymesPanel.isOpen(), false);
+    assert.deepEqual(page.tracked, [['rhymes_button_show', 'undo']]);
+    await settle();
+    assert.equal(page.note.hidden, true);
+  });
+
+  it('moves the keyboard from Undo to the button, with a ring only for a key press', () => {
+    for (const [detail, focusVisible] of [[0, undefined], [1, false]]) {
+      const page = loadPage({ isPhone: false, saved: '1' });
+      page.window.RhymesPanel.close();
+      page.undo.fire('click', { detail });
+      assert.equal(page.chip.focused.length, 1);
+      assert.equal(page.chip.focused[0].preventScroll, true);
+      assert.equal(page.chip.focused[0].focusVisible, focusVisible);
+    }
   });
 
   it('says nothing with the button on, or once the panel is back', async () => {
