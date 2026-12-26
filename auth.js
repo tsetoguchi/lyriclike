@@ -336,6 +336,11 @@ function withInvite(url) {
   return invite ? `${url}?invite=${invite}` : url;
 }
 
+function leaveForSignIn(url) {
+  if (window.noteSignInStarted) window.noteSignInStarted();
+  window.location.href = withInvite(url);
+}
+
 // Signing in with Google is also how an account is made: the first visit
 // creates it.
 function startSignIn() {
@@ -345,7 +350,7 @@ function startSignIn() {
     window.NativeShell.startGoogleSignIn({ invite: pendingInvite() });
     return;
   }
-  window.location.href = withInvite(GOOGLE_SIGN_IN_URL);
+  leaveForSignIn(GOOGLE_SIGN_IN_URL);
 }
 
 // Sign in with Apple. The iOS app shows the system sheet; the website goes to
@@ -356,7 +361,7 @@ function startAppleSignIn() {
     window.NativeShell.startAppleSignIn({ invite: pendingInvite() });
     return;
   }
-  window.location.href = withInvite(APPLE_SIGN_IN_URL);
+  leaveForSignIn(APPLE_SIGN_IN_URL);
 }
 
 // The modal (auth-forms.js) offers Google and, when it is switched on, email
