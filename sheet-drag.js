@@ -241,7 +241,8 @@
     if (before === after || !panel.animate || isMotionReduced()) return;
     panel.animate(
       [{ transform: `translateY(${before - after}px)` }, { transform: 'none' }],
-      { duration: readMotionMs(RISE_TOKEN), easing: readMotionEase('--ease-pop') },
+      // Added to any slide still playing, such as the sheet opening.
+      { duration: readMotionMs(RISE_TOKEN), easing: readMotionEase('--ease-pop'), composite: 'add' },
     );
   }
 
@@ -290,5 +291,5 @@
     window.visualViewport.addEventListener('resize', () => requestAnimationFrame(lowerAfterTyping));
   }
 
-  window.SheetDrag = { isClosedAfterRelease, isPastShare };
+  window.SheetDrag = { isClosedAfterRelease, isPastShare, slideTop };
 })();

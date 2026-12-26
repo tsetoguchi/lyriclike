@@ -12,6 +12,10 @@
   const TURNSTILE_SCRIPT_URL = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
   const TURNSTILE_WAIT_MS = 60000;
   const FOCUS_DELAY_MS = 50;
+  // How long a tap on Log in waits for a late answer about what to offer.
+  const METHODS_WAIT_MS = 150;
+  const LATE_FADE_TOKEN = '--duration-fast';
+  const LATE_FADE_EASE_TOKEN = '--ease-standard';
   // The overlay's fade out in styles.css, waited out before it is hidden.
   const CLOSE_FADE_TOKEN = '--duration-base';
   const MIN_PASSWORD_LENGTH = 8;
@@ -174,10 +178,11 @@
 
   // ── Server ──
 
-  // Asked once per page. A failure reads as "passwords off", which still
-  // leaves Google working. Apple stays on unless the server says it is off:
-  // where the iOS app offers Google it must offer Apple too (App Review 4.8).
-  // The website offers Apple only once the server says it is set up there.
+  // Answered once per page. A failure reads as "passwords off", which still
+  // leaves Google working, and is asked again the next time. Apple stays on
+  // unless the server says it is off: where the iOS app offers Google it must
+  // offer Apple too (App Review 4.8). The website offers Apple only once the
+  // server says it is set up there.
   function loadMethods() {
     if (methodsPromise) return methodsPromise;
     methodsPromise = fetch(METHODS_URL)
@@ -190,9 +195,15 @@
           appleWeb: Boolean(body && body.appleWeb === true),
           turnstileSiteKey: body && typeof body.turnstileSiteKey === 'string' ? body.turnstileSiteKey : null,
         };
+        if (!body) methodsPromise = null;
         return methods;
       });
     return methodsPromise;
+  }
+
+  // Asked before the tap on Log in, so the panel opens on it.
+  function loadMethodsForVisitor() {
+    if (window.currentUser === null) loadMethods();
   }
 
   // Resolves with { status, data }. A network failure is status 0, never a throw.
@@ -854,12 +865,45 @@
     if (target) target.focus();
   }
 
+  // What the late answer adds fades in, over the step the buttons share, as
+  // the panel glides to its new height.
+  function addLateMethods(message) {
+    const parts = ['auth-apple', 'auth-divider', 'auth-form'].map(id => document.getElementById(id));
+    const missing = parts.filter(part => part.hidden);
+    window.SheetDrag.slideTop(document.getElementById('auth-panel'), () => showView(VIEW.START, message));
+    if (window.isMotionReduced()) return;
+    missing.filter(part => !part.hidden).forEach(part => {
+      part.animate([{ opacity: 0 }, { opacity: 1 }], {
+        duration: readMotionMs(LATE_FADE_TOKEN),
+        easing: readMotionEase(LATE_FADE_EASE_TOKEN),
+      });
+    });
+  }
+
+  // The first step opens without a late answer, offering what always works,
+  // and is drawn again with the rest once the answer is in. A view from an
+  // emailed link is nothing without its password box, so it waits.
+  async function waitForMethods(view, message) {
+    const answered = loadMethods();
+    if (view !== VIEW.START) {
+      await answered;
+      return;
+    }
+    let isLate = false;
+    const wait = new Promise(done => setTimeout(() => { isLate = true; done(); }, METHODS_WAIT_MS));
+    answered.then(() => {
+      if (isLate && overlay.classList.contains('open') && currentView === view) addLateMethods(message);
+    });
+    await Promise.race([answered, wait]);
+  }
+
   async function openAuthModal(options) {
     const settings = options || {};
+    const view = VIEWS[settings.view] ? settings.view : VIEW.START;
     returnFocusTo = document.activeElement;
-    await loadMethods();
+    await waitForMethods(view, settings.message);
     if (settings.email) emailInput.value = settings.email;
-    showView(VIEWS[settings.view] ? settings.view : VIEW.START, settings.message);
+    showView(view, settings.message);
     overlay.hidden = false;
     overlay.classList.add('open');
     // Focus once the panel is on its way in. Not on a phone: there it opens
@@ -947,6 +991,9 @@
   window.openAuthModal = openAuthModal;
   window.closeAuthModal = closeAuthModal;
   window.loadAuthMethods = loadMethods;
+
+  document.addEventListener('auth-checked', loadMethodsForVisitor);
+  loadMethodsForVisitor();
 
   // An emailed link opens its view straight away. Nothing is sent until the
   // person enters their password, so a mail scanner fetching the link does
