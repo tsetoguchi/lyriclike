@@ -21,6 +21,8 @@
   // Counted from when the page was requested.
   const MIN_SHOW_MS = 600;
   const MAX_SHOW_MS = 3000;
+  // The song gets longer: without it the page reads as if it were gone.
+  const MAX_SONG_WAIT_MS = 9000;
   // The fade's length in styles.css.
   const FADE_TOKEN = '--duration-slow';
 
@@ -97,6 +99,25 @@
     await Promise.all([notebookOpened, rhymesSettled(), extensionsSettled(), fontsReady()]);
   }
 
+  // Words kept on this device show at once; the example is not the writer's.
+  function hasWritersWords() {
+    const lyrics = document.getElementById('lyrics');
+    if (!lyrics || lyrics.value === '') return false;
+    return !(typeof root.isSampleShowing === 'function' && root.isSampleShowing());
+  }
+
+  async function whenSongArrived(authChecked, notebookOpened) {
+    await authChecked;
+    if (root.currentUser) await notebookOpened;
+  }
+
+  // The rhymes and the rest may land after the logo lifts, but not the song.
+  async function whenWaitedEnough(expectsAccount, songArrived) {
+    await waitUntil(MAX_SHOW_MS);
+    if (!expectsAccount || hasWritersWords()) return;
+    await Promise.race([songArrived.then(nextPaint), waitUntil(MAX_SONG_WAIT_MS)]);
+  }
+
   // A signed-out page needs no answer from the server, which is a phone
   // network away in the app: the sample is drawn once every script has run.
   async function whenGuestPageReady(scriptsReady) {
@@ -123,7 +144,7 @@
       ? whenAccountPageReady(authChecked, notebookOpened, scriptsReady)
       : whenGuestPageReady(scriptsReady);
     Promise.all([ready, waitUntil(MIN_SHOW_MS)]).then(nextPaint).then(reveal, reveal);
-    waitUntil(MAX_SHOW_MS).then(reveal);
+    whenWaitedEnough(expectsAccount, whenSongArrived(authChecked, notebookOpened)).then(reveal);
   }
 
   root.rememberSignedIn = rememberSignedIn;

@@ -221,9 +221,12 @@ describe('splash.js', () => {
     const document = {
       ...fakeEventTarget(),
       documentElement: { classList: fakeClassList() },
+      getElementById: () => null,
     };
     let liftedCount = 0;
-    document.addEventListener('splash-lifted', () => { liftedCount += 1; });
+    const lifted = new Promise(done => {
+      document.addEventListener('splash-lifted', () => { liftedCount += 1; done(); });
+    });
     const window = {
       document,
       Event: FakeEvent,
@@ -233,6 +236,7 @@ describe('splash.js', () => {
       performance: { now: () => 10_000 },
     };
     vm.runInNewContext(SPLASH_SOURCE, Object.assign(window, motionGlobals));
+    await lifted;
     await new Promise(done => setTimeout(done, 20));
     assert.equal(liftedCount, 1);
   });
