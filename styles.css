@@ -6564,6 +6564,27 @@ body.sidebar-open #sidebar-scrim {
   font-weight: var(--weight-regular);
 }
 
+#save-indicator.is-problem {
+  color: var(--danger-text);
+}
+
+.save-retry {
+  margin-left: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-pill);
+  color: var(--ink);
+  font: inherit;
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+  transition: background var(--duration-fast) var(--ease-standard);
+}
+
+.save-retry:hover {
+  background: var(--ink-wash);
+}
+
 /* The word the rhymes tab is currently holding, written beside its name the
    way a note is written in the margin. */
 .tab-word {
