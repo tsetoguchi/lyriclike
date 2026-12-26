@@ -18,25 +18,21 @@ import queue
 import subprocess
 import sys
 import threading
+import time
 from pathlib import Path
 
 RUNNER_ADDRESS = ("127.0.0.1", 8724)
 ANSWER_TIMEOUT_SECONDS = 60
 STEP_TIMEOUT_SECONDS = 120
-# The apps are upright only for now (Info.plist), so the probe skips these.
-SIDEWAYS_IS_ON = False
-SIDEWAYS_SHOTS = (
-    "sideways", "sideways-rhymes", "upright-again", "sideways-again",
-    "sideways-sidebar", "sideways-tour",
-)
+SCREENS = ("with-line", "without-line")
+WEB_PAGES = {"web-door": "/rhymes/door/", "web-river": "/rhymes/river/"}
+WEB_PORT = 8725
+SITE_START_SECONDS = 2
+WEB_LOAD_SECONDS = 12
+PREFERRED_PHONES = ("iPhone 17",)
 EXPECTED_SHOTS = (
-    "native-dark", "native-switch-on", "native-light", "sidebar-open",
-    "popup-open", "buttons-signed-in", "buttons-check", "scrolled",
-    "rhymes-screen", "rhymes-check", "rhymes-light",
-    "tour-open", "tour-check",
-    "account-pill", "account-pill-check", "account-page", "account-page-check",
-    "account-page-light", "account-closed",
-) + (SIDEWAYS_SHOTS if SIDEWAYS_IS_ON else ())
+    *(f"{screen}-{theme}" for theme in ("dark", "light") for screen in SCREENS),
+)
 
 
 class ProbeStep:
@@ -95,7 +91,9 @@ def pick_device():
             if kind.get("productFamily") == "iPhone" and "Duo" not in kind.get("name", "")
         ]
         if phones:
-            return phones[-1], runtime
+            named = {kind["name"]: kind for kind in phones}
+            wanted = [named[name] for name in PREFERRED_PHONES if name in named]
+            return (wanted or phones[-1:])[0], runtime
         print(f"Skipping {runtime['identifier']}: it supports no iPhone")
     sys.exit("No iOS runtime supports an iPhone")
 
@@ -108,6 +106,7 @@ def start_simulator(app, bundle_id, log_path):
     simctl("bootstatus", udid, "-b")
     # The app follows the phone's theme until one is picked; the run starts dark.
     simctl("ui", udid, "appearance", "dark")
+    simctl("status_bar", udid, "override", "--time", "9:41", "--batteryState", "charged", "--batteryLevel", "100")
     simctl("install", udid, str(app))
     simctl("launch", "--terminate-running-process", f"--stdout={log_path}", f"--stderr={log_path}",
            udid, bundle_id)
@@ -129,6 +128,8 @@ def follow_probe(udid, steps, shots_dir, log_lines):
                 simctl("io", udid, "screenshot", str(path))
                 shots.append(step.text)
                 print(f"  shot {path.name}")
+            elif step.kind == "LOOK":
+                simctl("ui", udid, "appearance", step.text)
             elif step.kind == "LOG":
                 log_lines.append(step.text)
                 print(f"  {step.text}")
@@ -136,6 +137,25 @@ def follow_probe(udid, steps, shots_dir, log_lines):
                 return shots
         finally:
             step.answer()
+
+
+def shoot_web_pages(udid, shots_dir):
+    """The public pages in the simulator's own Safari, from this copy of the repo."""
+    site = subprocess.Popen([sys.executable, "-m", "http.server", str(WEB_PORT), "--bind", "127.0.0.1"],
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        time.sleep(SITE_START_SECONDS)
+        # Safari's first page of all is its own welcome, so one load goes unused.
+        simctl("openurl", udid, f"http://127.0.0.1:{WEB_PORT}/rhymes/")
+        time.sleep(WEB_LOAD_SECONDS)
+        for name, path in WEB_PAGES.items():
+            simctl("openurl", udid, f"http://127.0.0.1:{WEB_PORT}{path}")
+            time.sleep(WEB_LOAD_SECONDS)
+            simctl("io", udid, "screenshot", str(shots_dir / f"{name}.png"))
+            print(f"  shot {name}.png")
+    finally:
+        site.terminate()
+    return list(WEB_PAGES)
 
 
 def write_report(shots, log_lines, path):

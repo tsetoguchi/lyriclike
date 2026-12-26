@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: ios-glass-bar-screens
+  group: ios-margin-line-screens
   cancel-in-progress: false
 
 permissions:
@@ -48,7 +48,10 @@ jobs:
           npm run copy
           cp "$GITHUB_WORKSPACE/.github/scripts/glass-bar-probe.js" www/glass-bar-probe.js
           sed -i '' 's#</body>#<script src="glass-bar-probe.js"></script></body>#' www/index.html
+          cp "$GITHUB_WORKSPACE/.github/scripts/screens-mock.js" www/screens-mock.js
+          sed -i '' 's#<script src="theme-boot.js"></script>#<script src="screens-mock.js"></script><script src="theme-boot.js"></script>#' www/index.html
           grep -q 'glass-bar-probe.js' www/index.html
+          grep -q 'screens-mock.js' www/index.html
           npx cap sync ios
 
       # The runner's simulator has no window to turn, so this build can turn
