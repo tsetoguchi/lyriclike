@@ -1698,8 +1698,7 @@ header .nav-icon circle {
 
 /* An unnamed page shows its placeholder in full ink, since pencil made the
    title look switched off. It is drawn by CSS, so it is never part of the
-   title's text and can never be saved as the name. Hidden while typing, or
-   the caret would sit after it. */
+   title's text and can never be saved as the name. */
 #lyrics-panel-title:empty:not(:focus)::before {
   content: attr(data-placeholder);
 }
@@ -1707,6 +1706,22 @@ header .nav-icon circle {
 #lyrics-panel-title:focus {
   background: var(--ink-wash);
   box-shadow: 0 0 0 1px var(--rule);
+}
+
+/* With the cursor in it the placeholder turns quiet, as in any text field,
+   and stands in for the box, which with no words was a small grey square.
+   It takes no room, or the caret would sit after it. */
+#lyrics-panel-title:empty:focus {
+  background: none;
+  box-shadow: none;
+}
+
+#lyrics-panel-title:empty:focus::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  color: var(--ink-faded);
+  pointer-events: none;
 }
 
 .lyrics-wrapper {
