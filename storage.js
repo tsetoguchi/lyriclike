@@ -67,7 +67,12 @@ const SIGN_OUT_HEADING = 'Log out';
 const OFFLINE_HEADING = "You're offline";
 const OFFLINE_MESSAGE = 'Connect to the internet and try again.';
 const OFFLINE_SAVE_STATUS = 'Offline';
-const SAVE_FAILED_STATUS = 'Save failed';
+const SAVE_FAILED_STATUS = 'Not saved.';
+const RETRY_SAVE_LABEL = 'Try again';
+const SAVE_PROBLEM_CLASS = 'is-problem';
+// How long "Saved" stays before it clears itself.
+const SAVED_NOTE_MS = 3000;
+let savedNoteTimer = null;
 const UNSAVED_SIGN_OUT_MESSAGE =
   "Your newest words on this page aren't saved yet, most likely because you're offline. "
   + "If you log out now, they're lost.";
@@ -685,12 +690,12 @@ async function renameCurrentPage() {
       return;
     }
     if (!res.ok) {
-      setSaveIndicator('Save failed');
+      showSaveProblem(renameCurrentPage);
       return;
     }
     showSaved();
   } catch {
-    setSaveIndicator('Save failed');
+    showSaveProblem(renameCurrentPage);
   }
 }
 
@@ -736,7 +741,7 @@ let saveWaitingForOnline = null;
 // not a failure yet: it goes out again once the device is back online.
 function showSaveFailure(pageId, force) {
   if (!isOffline()) {
-    setSaveIndicator(SAVE_FAILED_STATUS);
+    showSaveProblem(saveNow);
     return;
   }
   setSaveIndicator(OFFLINE_SAVE_STATUS);
@@ -889,7 +894,7 @@ async function sendSave(force) {
     if (pageId === currentLyricId) holdAtPageLimit(pageId, refusal && refusal.limit);
     return;
   }
-  setSaveIndicator('Save failed');
+  showSaveProblem(saveNow);
 }
 
 async function isPausedAnswer(res) {
@@ -913,7 +918,7 @@ function savedAs(body, revision) {
 
 function showSaved() {
   setSaveIndicator('Saved');
-  setTimeout(() => setSaveIndicator(''), 3000);
+  savedNoteTimer = setTimeout(() => setSaveIndicator(''), SAVED_NOTE_MS);
   NotebookList.refreshIfBehind();
 }
 
@@ -981,7 +986,8 @@ async function keepMineAsCopy() {
   if (!pendingConflict) return true;
   setSaveIndicator('Saving...');
   if (!await createCopy(currentTitle, document.getElementById('lyrics').value)) {
-    setSaveIndicator('Save failed');
+    // No button here: the conflict bar still holds the two choices.
+    showSaveProblem();
     return false;
   }
   setSaveIndicator('');
@@ -1141,7 +1147,41 @@ function clearPageNotice() {
 }
 
 function setSaveIndicator(text) {
-  document.getElementById('save-indicator').textContent = text;
+  // A "Saved" still counting down must not wipe what is said after it.
+  clearTimeout(savedNoteTimer);
+  const indicator = document.getElementById('save-indicator');
+  indicator.classList.remove(SAVE_PROBLEM_CLASS);
+  indicator.textContent = text;
+}
+
+function saveNow() {
+  return performSave({ force: true });
+}
+
+// Words that did not reach the server must not read like words that did, so
+// this stands out from the quiet statuses. `retry` sends what failed again.
+function showSaveProblem(retry = null) {
+  setSaveIndicator('');
+  const indicator = document.getElementById('save-indicator');
+  const message = document.createElement('span');
+  message.setAttribute('role', 'alert');
+  message.textContent = SAVE_FAILED_STATUS;
+  indicator.classList.add(SAVE_PROBLEM_CLASS);
+  indicator.append(message);
+  if (retry) indicator.append(saveRetryButton(retry));
+}
+
+// The button goes as the new try starts, so the cursor returns to the words.
+function saveRetryButton(retry) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'save-retry';
+  button.textContent = RETRY_SAVE_LABEL;
+  button.addEventListener('click', () => {
+    document.getElementById('lyrics').focus({ preventScroll: true });
+    retry();
+  });
+  return button;
 }
 
 // The default name is stored as a real title, but on screen it is left blank
