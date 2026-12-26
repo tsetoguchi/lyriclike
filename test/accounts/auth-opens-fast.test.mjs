@@ -36,6 +36,7 @@ function loadModal({ currentUser, isMotionReduced = false } = {}) {
   const listeners = {};
   const requests = [];
   const timers = [];
+  const glides = [];
   const byId = id => {
     if (!elements.has(id)) elements.set(id, fakeElement());
     return elements.get(id);
@@ -59,12 +60,13 @@ function loadModal({ currentUser, isMotionReduced = false } = {}) {
     isMotionReduced: () => isMotionReduced,
     NativeShell: { platform: 'web', isNative: false },
     startSignIn() {}, startAppleSignIn() {}, showUser() {},
+    SheetDrag: { slideTop: (panel, change) => { glides.push(panel); change(); } },
     trackEvent() {}, addEventListener() {},
   };
   page.window = page;
   vm.runInNewContext(SOURCE, page);
   return {
-    page, requests,
+    page, requests, glides,
     isOpen: () => byId('auth-overlay').classList.contains('open'),
     isShown: id => !byId(id).hidden,
     fades: id => byId(id).fades,
@@ -125,6 +127,14 @@ describe('opening Log in', () => {
         [{ from: 0, duration: 150, easing: '--ease-standard' }]);
     }
     assert.equal(modal.fades('auth-google').length, 0, 'it was there already');
+  });
+
+  it('glides the panel to its new height', async () => {
+    const modal = await openLate();
+    assert.equal(modal.glides.length, 1);
+    // Added to the slide the panel may still be opening with.
+    const drag = readFileSync(new URL('../../sheet-drag.js', import.meta.url), 'utf8');
+    assert.match(drag.slice(drag.indexOf('function slideTop')), /composite: 'add'/);
   });
 
   it('shows it at once with Reduce Motion on', async () => {

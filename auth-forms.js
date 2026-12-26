@@ -864,11 +864,12 @@
     if (target) target.focus();
   }
 
-  // What the late answer adds fades in, over the step the buttons share.
+  // What the late answer adds fades in, over the step the buttons share, as
+  // the panel glides to its new height.
   function addLateMethods(message) {
     const parts = ['auth-apple', 'auth-divider', 'auth-form'].map(id => document.getElementById(id));
     const missing = parts.filter(part => part.hidden);
-    showView(VIEW.START, message);
+    window.SheetDrag.slideTop(document.getElementById('auth-panel'), () => showView(VIEW.START, message));
     if (window.isMotionReduced()) return;
     missing.filter(part => !part.hidden).forEach(part => {
       part.animate([{ opacity: 0 }, { opacity: 1 }], {
