@@ -461,6 +461,8 @@ async function createLyric() {
 
   if (!await flushSave()) return releaseHeldTitle();
   startBlankPage(DEFAULT_TITLE);
+  // The word picked on the last page isn't on this one.
+  window.resetRhymesPanel();
   isTitleHeld = false;
   saveDraft();
   Sidebar.close();
@@ -481,6 +483,7 @@ async function openEmptyUntitledPage() {
     holdTitleForNewPage();
     return false;
   }
+  window.resetRhymesPanel();
   titleEl.focus();
   return true;
 }
@@ -1266,6 +1269,13 @@ titleEl.addEventListener('keydown', e => {
   // without reaching for the mouse.
   if (e.key === 'Enter') { e.preventDefault(); document.getElementById('lyrics').focus(); }
 });
+// Erased to nothing, some browsers leave a line break in it, which would keep
+// the placeholder away.
+function emptyErasedTitle() {
+  if (titleEl.textContent === '') titleEl.replaceChildren();
+}
+
+titleEl.addEventListener('input', emptyErasedTitle);
 titleEl.addEventListener('blur', () => {
   if (isTitleHeld) return;
   const newTitle = titleEl.textContent.trim() || DEFAULT_TITLE;
