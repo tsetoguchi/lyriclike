@@ -50,9 +50,9 @@ describe('a visitor\'s first screen on a phone', () => {
   it('keeps Log in unseen until a tap on it can work', () => {
     const { button } = runBoot();
     assert.ok(button.classList.contains('is-early'));
-    const auth = read('auth.js');
-    const isBound = auth.indexOf("button.addEventListener('click', () => openSignIn(button.dataset.signIn))");
-    assert.ok(isBound > 0 && auth.indexOf('\nshowEarlySignIn();') > isBound);
+    // Any sooner the panel's script isn't there, and the page is too busy to
+    // draw the fade.
+    assert.match(read('auth.js'), /^whenPageIsUp\(showEarlySignIn\);$/m);
   });
 
   it('fades Log in, over the step every floating button fades over', () => {

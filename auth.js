@@ -387,7 +387,9 @@ function showEarlySignIn() {
   document.getElementById('sign-in-btn-phone').classList.remove('is-early');
 }
 
-showEarlySignIn();
+// Not before every script has run: the tap needs auth-forms.js, and a page
+// still loading is too busy to draw the fade.
+whenPageIsUp(showEarlySignIn);
 
 // An explicit sign-out or a deleted account leaves nothing of the account on
 // screen. An expired session does not come through here, so writing that
