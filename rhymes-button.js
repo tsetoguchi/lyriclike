@@ -2,9 +2,10 @@
 // it away, with an Undo where it was, and the account page's "Rhymes button"
 // switch does the same and is the way back. On a computer the button only
 // shows while the rhymes panel is closed. Switched off there, closing the
-// panel says "Rhymes hidden" once, and its Undo opens the panel again. A swipe left on the lyrics still
-// opens the rhymes. Kept per device while signed in; signed out there is no
-// account page to bring it back from, so it returns with the next page load.
+// panel says "Rhymes hidden" once. Undo turns the button back on, on both. A
+// swipe left on the lyrics still opens the rhymes. Kept per device while
+// signed in; signed out there is no account page to bring it back from, so it
+// returns with the next page load.
 //
 // Hidden, it is only out of sight: VoiceOver, which can't make the swipe,
 // still finds it (styles.css). In the iOS app Apple draws the button and has
@@ -122,15 +123,16 @@
     else closeNote();
   }
 
-  // It takes back what was just done: the flick, or closing the panel.
+  // On a computer Undo goes with the keyboard on it, so the keyboard moves to
+  // the button that takes its place. A click (detail 1+) gets no ring.
   function undo(event) {
     closeNote();
-    if (!root.isMobileView()) {
-      root.RhymesPanel.open(event);
-      return;
-    }
     setHidden(false, 'undo');
     root.AppHaptics.tap();
+    if (root.isMobileView()) return;
+    const focusOptions = { preventScroll: true };
+    if (event.detail > 0) focusOptions.focusVisible = false;
+    chip.focus(focusOptions);
   }
 
   function toggleSwitch() {
