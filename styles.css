@@ -3551,6 +3551,10 @@ body:not(.signed-in) .invite-btn {
   display: none;
 }
 
+.save-pill {
+  display: none;
+}
+
 @media (min-width: 769px) and (min-height: 501px), (min-width: 769px) and (pointer: fine), (min-width: 769px) and (pointer: none) {
   .invite-btn-phone {
     display: none;
@@ -3644,6 +3648,81 @@ body:not(.signed-in) .invite-btn {
     transition: scale var(--duration-press-now) var(--ease-press-now);
   }
 
+  /* A failed save takes the pill's place until it works (save-pill.js). The
+     two fade across each other, over the step every floating button fades
+     over. */
+  .save-pill {
+    position: absolute;
+    top: var(--space-3);
+    right: var(--space-5);
+    z-index: var(--z-bar);
+    display: block;
+  }
+
+  .save-pill .save-pill-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-1);
+    box-sizing: border-box;
+    height: var(--tap-target);
+    padding: 0 var(--space-4);
+    border: var(--hairline) solid var(--glass-line);
+    border-radius: var(--radius-pill);
+    background: var(--glass-sheen), var(--glass-tint-text);
+    -webkit-backdrop-filter: var(--glass-blur-text);
+    backdrop-filter: var(--glass-blur-text);
+    box-shadow: var(--glass-depth);
+    color: var(--ink);
+    font-family: var(--font-ui);
+    font-size: var(--text-subhead);
+    font-weight: var(--weight-semibold);
+    white-space: nowrap;
+    opacity: 0;
+    visibility: hidden;
+    transition: scale var(--duration-press-now) var(--ease-press-now),
+      opacity var(--duration-fast) var(--ease-standard),
+      visibility var(--duration-fast);
+  }
+
+  .save-pill.is-up .save-pill-btn {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  .save-pill:not(.is-up) .save-pill-btn {
+    pointer-events: none;
+  }
+
+  .save-pill-problem {
+    color: var(--danger-text);
+    font-weight: var(--weight-regular);
+  }
+
+  .save-pill ~ .corner-pill {
+    transition: scale var(--duration-press-now) var(--ease-press-now),
+      opacity var(--duration-fast) var(--ease-standard),
+      visibility var(--duration-fast);
+  }
+
+  .save-pill.is-up ~ .corner-pill {
+    opacity: 0;
+    visibility: hidden;
+  }
+
+  /* Apple fades its copies of these itself (glass-buttons.js). */
+  html.glass-buttons-native .save-pill .save-pill-btn,
+  html.glass-buttons-native .save-pill ~ .corner-pill {
+    transition: none;
+  }
+
+  /* Unseen from the start, or the page's copy would flash at full strength
+     before Apple's begins its fade. */
+  html.glass-buttons-native .save-pill .save-pill-btn {
+    filter: opacity(0);
+  }
+
   .corner-pill .page-actions-phone:not([hidden]) {
     display: contents;
   }
@@ -3683,8 +3762,8 @@ body:not(.signed-in) .invite-btn {
 
   /* A version's screen has its own top bar (back, the date, Done), so the
      page's buttons step away rather than sit under Done. */
-  .main.is-previewing .corner-pill,
-  .main.has-side-panel .corner-pill {
+  .main.is-previewing :is(.corner-pill, .save-pill),
+  .main.has-side-panel :is(.corner-pill, .save-pill) {
     display: none;
   }
 }
@@ -7909,6 +7988,7 @@ body.signed-in .sidebar-links {
   .rhymes-chip::after,
   .rhymes-close-btn::after,
   .corner-pill::after,
+  .save-pill-btn::after,
   .page-meta .toggle-btn:not(.sign-in-btn-phone)::after {
     content: "";
     position: absolute;

@@ -57,6 +57,8 @@ struct GlassButtonSpec {
     let flick: (travel: CGFloat, drop: CGFloat)?
     // How long its icon shakes as a finger lands (Invite's gift), if it does.
     let shakeSeconds: TimeInterval?
+    // How long new words take to fade in (the failed save), if they do.
+    let wordFadeSeconds: TimeInterval?
     let menu: [MenuItem]?
     let avatar: Avatar?
     // Its picture and words sit at the start, as the account's row does.
@@ -129,6 +131,7 @@ struct GlassButtonSpec {
             flick = nil
         }
         shakeSeconds = number(json["shake"]).map { TimeInterval($0) }
+        wordFadeSeconds = number(json["wordFade"]).map { TimeInterval($0) }
         if let items = json["menu"] as? JSArray {
             menu = items.compactMap { value in
                 guard let item = value as? JSObject, let id = item["id"] as? String,
@@ -253,6 +256,7 @@ private let GIFT_SHAKE: [(at: Double, degrees: Double)] = [
     (28.3, -13), (39.8, 11), (54.9, -6), (74.5, 3), (100, 0),
 ]
 private let SHAKE_KEY = "gift-shake"
+private let WORD_FADE_KEY = "word-fade"
 
 // Apple's copies of the page's floating buttons, over the whole page. A copy
 // is only ever faded out, never hidden or taken away, while the page still
@@ -424,6 +428,7 @@ final class GlassButton: UIButton {
         }
         if key != lookKey {
             lookKey = key
+            fadeWords(spec)
             configuration = makeConfiguration(spec, image: picture)
             contentHorizontalAlignment = spec.leads ? .leading : .center
             tintColor = spec.tint
@@ -451,6 +456,18 @@ final class GlassButton: UIButton {
             guard isPlain else { return }
             onPress?(isHighlighted)
         }
+    }
+
+    // On the words' layer, so the glass itself stays as it is. Added before
+    // the words change: Core Animation fades from what the layer showed.
+    private func fadeWords(_ spec: GlassButtonSpec) {
+        guard let seconds = spec.wordFadeSeconds, seconds > 0, alpha > 0,
+              !UIAccessibility.isReduceMotionEnabled, let words = titleLabel?.layer else { return }
+        let fade = CATransition()
+        fade.type = .fade
+        fade.duration = seconds
+        fade.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+        words.add(fade, forKey: WORD_FADE_KEY)
     }
 
     // On the icon's layer, so the press's grow and a new look leave it alone.

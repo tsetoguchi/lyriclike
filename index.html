@@ -263,6 +263,9 @@
       <!-- Where the button was or would be, once it is hidden (rhymes-button.js). -->
       <div role="status"><div id="rhymes-button-note" class="rhymes-button-note" hidden>Rhymes hidden<button type="button"
            id="rhymes-button-undo" class="rhymes-button-undo">Undo</button></div></div>
+      <!-- A failed save on a phone, in the corner pill's place (save-pill.js). -->
+      <div class="save-pill" id="save-pill" role="status"><button type="button" id="save-pill-btn" class="save-pill-btn"
+           data-glass-press="word" data-native-glass data-native-glass-word-fade></button></div>
       <!-- The corner's buttons: on a phone one glass pill of icons (Share, the
            page's own buttons, Invite), as iOS groups a bar's buttons. -->
       <div class="corner-pill" id="corner-pill" data-native-glass-group>
@@ -725,6 +728,7 @@
   <script src="status-bar-tap.js"></script>
   <script src="notebook-list.js"></script>
   <script src="review-prompt.js"></script>
+  <script src="save-pill.js"></script>
   <script src="storage.js"></script>
   <script src="reopen-spot.js"></script>
   <script src="quiet-start.js"></script>
