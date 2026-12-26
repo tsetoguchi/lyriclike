@@ -18,7 +18,6 @@
   const MARK_CLASSES = { added: 'is-added', removed: 'is-removed' };
   const EMPTY_CLASS = 'empty-line';
   const BLANK_MARK = '·';
-  const NO_RHYME_MARK = '–';
 
   // What the last show() was given, or null while the preview is closed.
   let shown = null;
@@ -71,12 +70,12 @@
     return buildCell('preview-count', mark.syllables > 0 ? String(mark.syllables) : '');
   }
 
-  // As the scheme gutter draws them: the letter in its colour, or a dash in
-  // pencil for a line that rhymes with nothing.
+  // As the scheme gutter draws them: the letter in its colour, or nothing for
+  // a line with no word to rhyme, such as [Intro].
   function buildLetter(line, mark) {
     if (!mark || mark.letter === null) return buildCell('preview-letter', '');
     if (line.text.trim() === '') return buildBlankMark('preview-letter');
-    const letter = buildCell('preview-letter', mark.letter || NO_RHYME_MARK);
+    const letter = buildCell('preview-letter', mark.letter);
     if (mark.color) letter.style.color = mark.color;
     return letter;
   }

@@ -65,8 +65,8 @@ describe('the type scale', () => {
     assert.match(TOKENS, /--line-pitch:\s*calc\(28 \* var\(--reading-unit\)\);/);
   });
 
-  it('scales the phone lyrics the same way', () => {
-    assert.match(CSS, /--editor-font-size:\s*calc\(16 \* var\(--reading-unit\)\);/);
+  it('keeps the phone lyrics at the same size, on a tighter pitch', () => {
+    assert.doesNotMatch(CSS, /--editor-font-size:/);
     assert.match(CSS, /--line-pitch:\s*calc\(26 \* var\(--reading-unit\)\);/);
   });
 

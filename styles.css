@@ -7799,21 +7799,11 @@ body.signed-in .sidebar-links {
     transition: opacity var(--duration-slow) var(--ease-standard);
   }
 
-  /* Editor metrics shrink together: one token change keeps the text,
-     overlay, and gutters in lockstep.
-
-     16px is the floor, not a preference: iOS Safari zooms the page when a
-     text field it focuses is set below it, and the editor is a text field.
-     It also sits in the same band as the apps this is read beside — iOS body
-     text is 17pt, Spotify's titles about 16, X's body 15 — and the editor
-     face is wider per character than any of them, so it reads a size larger
-     than it measures.
-
-     The pitch comes down with it. Holding 31px under a 16px face would leave
-     nearly two lines of air per line; 26px keeps the page open without the
-     lyrics drifting apart. */
+  /* The lyrics keep the 17px of tokens.css, the size Apple's Notes uses,
+     and grow with the text size set in iPhone Settings. Never go below 16px:
+     iOS Safari zooms the page when a text field it focuses is smaller.
+     Only the pitch is tighter than on a computer; 26px is Notes' own. */
   :root {
-    --editor-font-size: calc(16 * var(--reading-unit));
     --line-pitch: calc(26 * var(--reading-unit));
     --editor-pad: 16px;
   }

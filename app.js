@@ -1777,10 +1777,11 @@ function updateRhymeSchemeGutter(allLines, lineCount, heights, textWidth) {
     if (allLines[i].trim() === '') {
       parts.push('<div class="scheme-line empty-line" style="height:' + lineHeight + 'px">&middot;</div>');
     } else {
+      // A line with no word to rhyme, such as [Intro], keeps an empty row.
       // The gutter starts past the text column; pull the letter back to
       // just after this line's last word.
       const pullBack = Math.max(0, textWidth - cachedLineEnds[i]);
-      parts.push('<div class="scheme-line" style="height:' + lineHeight + 'px;transform:translateX(-' + pullBack + 'px);color:' + (labelColors[i] || 'var(--ink-faded)') + '">' + (labels[i] || '&ndash;') + '</div>');
+      parts.push('<div class="scheme-line" style="height:' + lineHeight + 'px;transform:translateX(-' + pullBack + 'px);color:' + labelColors[i] + '">' + labels[i] + '</div>');
     }
   }
   drawGutterRows(rhymeSchemeGutterEl, parts);
@@ -1789,7 +1790,7 @@ function updateRhymeSchemeGutter(allLines, lineCount, heights, textWidth) {
 // The marks the editor would give these lines, for the read-only preview
 // (page-preview.js). A null letter means the margin draws nothing: it is
 // hidden, or the dictionary has not landed, as updateRhymeSchemeGutter() does.
-// An empty letter is a line that rhymes with nothing.
+// An empty letter is a line with no word to rhyme, such as [Intro].
 function previewMarks(lines) {
   const hasLetters = rhymeSchemeVisible && rhymeIndex !== null;
   const { labels, labelColors } = schemeLabelsFor(lines, hasLetters ? lines.length : 0);
