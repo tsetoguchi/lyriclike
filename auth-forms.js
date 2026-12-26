@@ -14,6 +14,8 @@
   const FOCUS_DELAY_MS = 50;
   // How long a tap on Log in waits for a late answer about what to offer.
   const METHODS_WAIT_MS = 150;
+  const LATE_FADE_TOKEN = '--duration-fast';
+  const LATE_FADE_EASE_TOKEN = '--ease-standard';
   // The overlay's fade out in styles.css, waited out before it is hidden.
   const CLOSE_FADE_TOKEN = '--duration-base';
   const MIN_PASSWORD_LENGTH = 8;
@@ -862,6 +864,20 @@
     if (target) target.focus();
   }
 
+  // What the late answer adds fades in, over the step the buttons share.
+  function addLateMethods(message) {
+    const parts = ['auth-apple', 'auth-divider', 'auth-form'].map(id => document.getElementById(id));
+    const missing = parts.filter(part => part.hidden);
+    showView(VIEW.START, message);
+    if (window.isMotionReduced()) return;
+    missing.filter(part => !part.hidden).forEach(part => {
+      part.animate([{ opacity: 0 }, { opacity: 1 }], {
+        duration: readMotionMs(LATE_FADE_TOKEN),
+        easing: readMotionEase(LATE_FADE_EASE_TOKEN),
+      });
+    });
+  }
+
   // The first step opens without a late answer, offering what always works,
   // and is drawn again with the rest once the answer is in. A view from an
   // emailed link is nothing without its password box, so it waits.
@@ -874,7 +890,7 @@
     let isLate = false;
     const wait = new Promise(done => setTimeout(() => { isLate = true; done(); }, METHODS_WAIT_MS));
     answered.then(() => {
-      if (isLate && overlay.classList.contains('open') && currentView === view) showView(view, message);
+      if (isLate && overlay.classList.contains('open') && currentView === view) addLateMethods(message);
     });
     await Promise.race([answered, wait]);
   }

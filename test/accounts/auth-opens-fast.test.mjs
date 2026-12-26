@@ -24,12 +24,14 @@ function fakeElement() {
     },
     addEventListener() {}, setAttribute() {}, removeAttribute() {}, appendChild() {}, focus() {},
     contains: () => false, querySelectorAll: () => [],
+    fades: [],
+    animate(frames, timing) { this.fades.push({ from: frames[0].opacity, ...timing }); },
   };
 }
 
 // The modal on a phone's web page. `requests` holds each question still
 // unanswered; runTimers lets every wait run out.
-function loadModal({ currentUser } = {}) {
+function loadModal({ currentUser, isMotionReduced = false } = {}) {
   const elements = new Map();
   const listeners = {};
   const requests = [];
@@ -52,7 +54,9 @@ function loadModal({ currentUser } = {}) {
     setTimeout: fn => timers.push(fn),
     clearTimeout() {},
     isMobileView: () => true,
-    readMotionMs: () => 0,
+    readMotionMs: token => (token === '--duration-fast' ? 150 : 0),
+    readMotionEase: token => token,
+    isMotionReduced: () => isMotionReduced,
     NativeShell: { platform: 'web', isNative: false },
     startSignIn() {}, startAppleSignIn() {}, showUser() {},
     trackEvent() {}, addEventListener() {},
@@ -63,6 +67,7 @@ function loadModal({ currentUser } = {}) {
     page, requests,
     isOpen: () => byId('auth-overlay').classList.contains('open'),
     isShown: id => !byId(id).hidden,
+    fades: id => byId(id).fades,
     checkSignIn(user) {
       page.currentUser = user;
       (listeners['auth-checked'] || []).forEach(fn => fn());
@@ -101,6 +106,31 @@ describe('opening Log in', () => {
     modal.requests[0].answer(ANSWER);
     await settle();
     assert.equal(modal.isShown('auth-form'), true);
+  });
+
+  async function openLate(options) {
+    const modal = loadModal({ currentUser: null, ...options });
+    modal.page.openAuthModal();
+    modal.runTimers();
+    await settle();
+    modal.requests[0].answer(ANSWER);
+    await settle();
+    return modal;
+  }
+
+  it('fades in what came late, over the shared step', async () => {
+    const modal = await openLate();
+    for (const id of ['auth-form', 'auth-divider']) {
+      assert.deepEqual(modal.fades(id).map(fade => ({ ...fade })),
+        [{ from: 0, duration: 150, easing: '--ease-standard' }]);
+    }
+    assert.equal(modal.fades('auth-google').length, 0, 'it was there already');
+  });
+
+  it('shows it at once with Reduce Motion on', async () => {
+    const modal = await openLate({ isMotionReduced: true });
+    assert.equal(modal.isShown('auth-form'), true);
+    assert.equal(modal.fades('auth-form').length, 0);
   });
 
   it('leaves a closed panel closed when the late answer comes', async () => {
