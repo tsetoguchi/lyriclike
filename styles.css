@@ -1563,9 +1563,9 @@ header .nav-icon circle {
   }
 }
 
-/* The annotation margin is only ruled off when there is something to write in
-   it. Closed it takes no width at all, so the lyrics start at the paper's
-   edge; opening widens it and the margin line arrives with it. */
+/* The syllable counts' margin. Closed it takes no width at all, so the lyrics
+   start at the paper's edge. No line beside it: the gap and the counts'
+   smaller, faded ink already set them apart from the lyrics. */
 .syllable-gutter {
   display: flex;
   flex-direction: column;
@@ -1573,13 +1573,8 @@ header .nav-icon circle {
   width: var(--sheet-syllables);
   min-width: 0;
   flex-shrink: 0;
-  border-right: 0 solid var(--rule);
   overflow: hidden;
   user-select: none;
-}
-
-.syllable-gutter.visible {
-  border-right-width: var(--hairline);
 }
 
 /* Holds the rows as one block so the gutter's height is theirs. Nothing
@@ -2623,10 +2618,6 @@ header .nav-icon circle {
   text-align: center;
   color: var(--ink-faded);
   user-select: none;
-}
-
-.lyrics-panel:has(.syllable-gutter.visible) .preview-count {
-  border-right: var(--hairline) solid var(--rule);
 }
 
 .preview-text {
