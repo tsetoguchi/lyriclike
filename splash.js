@@ -72,7 +72,10 @@
   async function whenAccountPageReady(authChecked, notebookOpened, scriptsReady) {
     await Promise.all([authChecked, scriptsReady]);
     if (!root.currentUser) return;
-    await Promise.all([notebookOpened, rhymesSettled(), extensionsSettled(), fontsReady()]);
+    // Opening the notebook picks the word the writer left off on
+    // (reopen-spot.js), so only after it is it known which rhymes to wait for.
+    await notebookOpened;
+    await Promise.all([rhymesSettled(), extensionsSettled(), fontsReady()]);
   }
 
   // A signed-out page needs no answer from the server, which is a phone

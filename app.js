@@ -30,6 +30,13 @@ const SCROLL_THROTTLE_MS = 16;
 // scrolling never wait on them; the clock is read every batch of words.
 const INDEX_SLICE_MS = 8;
 const INDEX_BATCH_WORDS = 250;
+// Under the splash (splash.js) there is nothing to type in or scroll, so the
+// slices run longer and the logo lifts sooner.
+const INDEX_SPLASH_SLICE_MS = 50;
+const SPLASH_CLASS = 'is-splashing';
+// The most the splash waits for the index. A slow computer needs far longer,
+// and there the lyrics should show first and the rhymes fill in after.
+const INDEX_WAIT_MS = 600;
 const RHYME_DATA_ERROR_MESSAGE = 'Failed to load dictionary';
 const RHYME_SORT_STORAGE_KEY = 'rhymeSort';
 const DEFAULT_RHYME_SORT = 'closest';
@@ -209,10 +216,18 @@ function ensureRhymeData() {
   return rhymeDataPromise;
 }
 
-// Settles once the rhymes are drawn or have failed, or at once when nothing
-// has asked for them. The splash (splash.js) waits on it.
-function rhymeDataSettled() {
-  return rhymeDataPromise || Promise.resolve();
+// Resolves once the last slice is indexed and the picked word's rhymes drawn.
+let markRhymesIndexed = null;
+const rhymesIndexed = new Promise(resolve => { markRhymesIndexed = resolve; });
+
+// Settles once the rhymes are drawn, have failed or are taking too long, or at
+// once when nothing has asked for them. The splash (splash.js) waits on it. Only a picked word
+// needs the index; the gutters are drawn from the dictionary alone.
+async function rhymeDataSettled() {
+  await rhymeDataPromise;
+  if (!rhymeIndex || !shownRhymeWord()) return;
+  const waitedLongEnough = new Promise(resolve => { setTimeout(resolve, INDEX_WAIT_MS); });
+  await Promise.race([rhymesIndexed, waitedLongEnough]);
 }
 
 function onRhymeDataReady() {
@@ -244,14 +259,20 @@ async function loadDictionary() {
 // The gutters read pronunciations, which are there from the start. Rhymes wait
 // for the last slice, which then draws whatever word is picked.
 function indexRhymesInSlices() {
-  const deadline = performance.now() + INDEX_SLICE_MS;
+  const deadline = performance.now() + indexSliceMs();
   while (performance.now() < deadline) {
     if (RhymeCore.indexMoreWords(rhymeIndex, INDEX_BATCH_WORDS)) {
       refreshCurrentResults();
+      markRhymesIndexed();
       return;
     }
   }
   setTimeout(indexRhymesInSlices, 0);
+}
+
+function indexSliceMs() {
+  const isSplashing = document.documentElement.classList.contains(SPLASH_CLASS);
+  return isSplashing ? INDEX_SPLASH_SLICE_MS : INDEX_SLICE_MS;
 }
 
 // A search before then would finish the index in one go and freeze the page,
