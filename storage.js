@@ -1157,6 +1157,7 @@ function setSaveIndicator(text) {
   const indicator = document.getElementById('save-indicator');
   indicator.classList.remove(SAVE_PROBLEM_CLASS);
   indicator.textContent = text;
+  SavePill.follow(text);
 }
 
 function saveNow() {
@@ -1173,7 +1174,9 @@ function showSaveProblem(retry = null) {
   message.textContent = SAVE_FAILED_STATUS;
   indicator.classList.add(SAVE_PROBLEM_CLASS);
   indicator.append(message);
-  if (retry) indicator.append(saveRetryButton(retry));
+  if (!retry) return;
+  indicator.append(saveRetryButton(retry));
+  SavePill.show(retry);
 }
 
 // The button goes as the new try starts, so the cursor returns to the words.

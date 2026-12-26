@@ -52,6 +52,7 @@ function loadIndicator(names = [], globals = {}) {
     setTimeout: (fn) => { const id = timers.size + 1; timers.set(id, fn); return id; },
     clearTimeout: id => timers.delete(id),
     NotebookList: { refreshIfBehind() {} },
+    SavePill: { show() {}, follow() {} },
     ...globals,
   };
   const constants = ['SAVE_FAILED_STATUS', 'RETRY_SAVE_LABEL', 'SAVE_PROBLEM_CLASS', 'SAVED_NOTE_MS', 'savedNoteTimer'];

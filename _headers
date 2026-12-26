@@ -153,6 +153,9 @@
 /storage.js
   Cache-Control: no-cache
 
+/save-pill.js
+  Cache-Control: no-cache
+
 /save-nudge.js
   Cache-Control: no-cache
 
