@@ -8513,6 +8513,23 @@ body.signed-in .sidebar-links {
   display: none;
 }
 
+/* The page's own Log in fades in over the step every floating button fades
+   over. Until then its room is kept (page-head-boot.js). */
+.page-meta .sign-in-btn-phone:not([hidden]) {
+  transition: scale var(--duration-press-now) var(--ease-press-now),
+    opacity var(--duration-fast) var(--ease-standard);
+}
+
+.page-meta .sign-in-btn-phone.is-early:not([hidden]) {
+  opacity: 0;
+  visibility: hidden;
+}
+
+/* Apple fades its copy itself (glass-buttons.js). */
+html.glass-buttons-native .page-meta .sign-in-btn-phone:not([hidden]) {
+  transition: none;
+}
+
 @media (max-width: 768px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
   /* Off the start screen nothing is left for a header: signed in it was
      already gone, and signed out its Log in moved down to the page. */

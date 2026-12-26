@@ -111,6 +111,9 @@
 /syllable-gutter-boot.js
   Cache-Control: no-cache
 
+/page-head-boot.js
+  Cache-Control: no-cache
+
 /sidebar.js
   Cache-Control: no-cache
 
