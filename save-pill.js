@@ -9,6 +9,8 @@
 
   const UP_CLASS = 'is-up';
   const PROBLEM_TEXT_CLASS = 'save-pill-problem';
+  // On <html> while Apple draws the buttons.
+  const NATIVE_CLASS = 'glass-buttons-native';
   const FAILED_WORDS = 'Not saved.';
   const RETRY_WORDS = 'Try again';
   // The statuses, as storage.js writes them, that leave the pill up.
@@ -29,17 +31,33 @@
     return span;
   }
 
+  // New words on a button already up fade in, over the step the buttons
+  // share. In the app Apple fades its own (glass-buttons.js).
+  function fadeWords(spans) {
+    if (!isUp() || root.isMotionReduced()) return;
+    if (document.documentElement.classList.contains(NATIVE_CLASS)) return;
+    spans.forEach(span => span.animate([{ opacity: 0 }, { opacity: 1 }], {
+      duration: root.readMotionMs('--duration-fast'),
+      easing: root.readMotionEase('--ease-standard'),
+    }));
+  }
+
+  function say(...spans) {
+    button.replaceChildren(...spans);
+    fadeWords(spans);
+  }
+
   // The glass keeps its width as its words change, so it doesn't snap
   // narrower and back.
   function sayStatus(status) {
     button.style.minWidth = `${button.offsetWidth}px`;
-    button.replaceChildren(words(status));
+    say(words(status));
   }
 
   function show(sendAgain) {
     retry = sendAgain;
     button.style.minWidth = '';
-    button.replaceChildren(words(FAILED_WORDS, PROBLEM_TEXT_CLASS), words(RETRY_WORDS));
+    say(words(FAILED_WORDS, PROBLEM_TEXT_CLASS), words(RETRY_WORDS));
     pill.classList.add(UP_CLASS);
   }
 

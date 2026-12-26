@@ -1152,12 +1152,16 @@ function clearPageNotice() {
 }
 
 function setSaveIndicator(text) {
+  drawSaveStatus(text);
+  SavePill.follow(text);
+}
+
+function drawSaveStatus(text) {
   // A "Saved" still counting down must not wipe what is said after it.
   clearTimeout(savedNoteTimer);
   const indicator = document.getElementById('save-indicator');
   indicator.classList.remove(SAVE_PROBLEM_CLASS);
   indicator.textContent = text;
-  SavePill.follow(text);
 }
 
 function saveNow() {
@@ -1167,16 +1171,16 @@ function saveNow() {
 // Words that did not reach the server must not read like words that did, so
 // this stands out from the quiet statuses. `retry` sends what failed again.
 function showSaveProblem(retry = null) {
-  setSaveIndicator('');
+  drawSaveStatus('');
   const indicator = document.getElementById('save-indicator');
   const message = document.createElement('span');
   message.setAttribute('role', 'alert');
   message.textContent = SAVE_FAILED_STATUS;
   indicator.classList.add(SAVE_PROBLEM_CLASS);
   indicator.append(message);
-  if (!retry) return;
-  indicator.append(saveRetryButton(retry));
-  SavePill.show(retry);
+  if (retry) indicator.append(saveRetryButton(retry));
+  if (retry) SavePill.show(retry);
+  else SavePill.follow('');
 }
 
 // The button goes as the new try starts, so the cursor returns to the words.

@@ -34,6 +34,8 @@
   // On a button whose icon shakes as a finger lands (Invite's gift): the
   // page's own shake plays on its invisible copy, so Apple plays it again.
   const SHAKE_MARK = 'data-native-glass-shake';
+  // On a button whose new words fade in (the failed save).
+  const WORD_FADE_MARK = 'data-native-glass-word-fade';
   // Its value is the id of the page's menu that Apple's menu stands in for.
   const MENU_MARK = 'data-native-glass-menu';
   const MENU_ITEM_ROLES = new Set(['menuitem', 'menuitemradio', 'menuitemcheckbox']);
@@ -568,6 +570,7 @@
         holds: element.hasAttribute(HOLD_MARK),
         flicks: element.hasAttribute(FLICK_MARK),
         shakes: element.hasAttribute(SHAKE_MARK),
+        fadesWords: element.hasAttribute(WORD_FADE_MARK),
         menu: readMenu(element, document),
         avatar: content.avatar ? {
           ...content.avatar,
@@ -703,6 +706,7 @@
           };
         }
         if (reading.shakes) spec.shake = readMs(window, SHAKE_TOKEN, FALLBACK_SHAKE_MS) / 1000;
+        if (reading.fadesWords) spec.wordFade = fadeSeconds();
         if (reading.avatar) spec.avatar = reading.avatar;
         if (reading.leads) spec.align = 'leading';
         if (reading.plate) spec.plate = true;

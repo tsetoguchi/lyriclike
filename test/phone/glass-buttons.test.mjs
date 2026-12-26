@@ -862,6 +862,28 @@ describe('a group of buttons (the corner pill)', () => {
   });
 });
 
+describe('words that change on a marked button', () => {
+  const buttons = read('mobile/plugins/glass-bar/ios/Sources/GlassBar/Buttons.swift');
+
+  it('sends the fade\'s length for a marked button, and nothing for the rest', async () => {
+    const page = withSvgCopies(makePage());
+    page.share.setAttribute('data-native-glass-word-fade', '');
+    await page.controller.start();
+    await page.settle();
+    assert.equal(page.spec('share-btn-phone').wordFade, 0.15);
+    assert.equal(page.spec('rhymes-chip').wordFade, undefined);
+  });
+
+  it('is marked on the failed save button', () => {
+    assert.match(read('index.html'), /id="save-pill-btn"[^>]*data-native-glass-word-fade/);
+  });
+
+  it('fades Apple\'s words, and swaps them at once with Reduce Motion on', () => {
+    assert.match(buttons, /func fadeWords\([^)]*\) \{\n\s*guard [^{]*!UIAccessibility\.isReduceMotionEnabled/);
+    assert.match(buttons, /fade\.type = \.fade/);
+  });
+});
+
 describe('the gift shake on a press', () => {
   const html = read('index.html');
   const css = read('styles.css');

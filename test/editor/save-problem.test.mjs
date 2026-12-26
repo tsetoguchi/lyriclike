@@ -56,7 +56,7 @@ function loadIndicator(names = [], globals = {}) {
     ...globals,
   };
   const constants = ['SAVE_FAILED_STATUS', 'RETRY_SAVE_LABEL', 'SAVE_PROBLEM_CLASS', 'SAVED_NOTE_MS', 'savedNoteTimer'];
-  const functions = ['setSaveIndicator', 'showSaveProblem', 'saveRetryButton', 'showSaved', ...names];
+  const functions = ['setSaveIndicator', 'drawSaveStatus', 'showSaveProblem', 'saveRetryButton', 'showSaved', ...names];
   vm.runInNewContext([...constants.map(topLevel), ...functions.map(functionSource)].join('\n'), context);
   const button = () => indicator.children.find(child => child.tag === 'button');
   const runTimers = () => { for (const [id, fn] of [...timers]) { timers.delete(id); fn(); } };

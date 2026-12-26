@@ -38,12 +38,14 @@ function fakeElement() {
     append(...nodes) { this.children.push(...nodes); },
     replaceChildren(...nodes) { this.children = nodes; },
     setAttribute() {}, focus() {},
+    fades: [],
+    animate(frames, timing) { this.fades.push({ from: frames[0].opacity, ...timing }); },
     addEventListener(type, fn) { this.listeners[type] = fn; },
   };
 }
 
 // storage.js's own status functions, with the real pill beside them.
-function loadPill() {
+function loadPill({ isNative = false, isMotionReduced = false } = {}) {
   const elements = new Map();
   const taps = [];
   const byId = id => {
@@ -51,14 +53,18 @@ function loadPill() {
     return elements.get(id);
   };
   const page = {
-    document: { getElementById: byId, createElement: fakeElement },
+    document: {
+      getElementById: byId, createElement: fakeElement,
+      documentElement: { classList: { contains: name => isNative && name === 'glass-buttons-native' } },
+    },
+    readMotionMs: () => 150, readMotionEase: token => token, isMotionReduced: () => isMotionReduced,
     AppHaptics: { tap: () => taps.push('tap') },
     clearTimeout() {}, setTimeout: () => 0,
   };
   page.window = page;
   vm.runInNewContext(read('save-pill.js'), page);
   const constants = ['SAVE_FAILED_STATUS', 'RETRY_SAVE_LABEL', 'SAVE_PROBLEM_CLASS', 'savedNoteTimer'];
-  const functions = ['setSaveIndicator', 'showSaveProblem', 'saveRetryButton'];
+  const functions = ['setSaveIndicator', 'drawSaveStatus', 'showSaveProblem', 'saveRetryButton'];
   vm.runInNewContext([...constants.map(topLevel), ...functions.map(functionSource)].join('\n'), page);
   const button = byId('save-pill-btn');
   return {
@@ -106,6 +112,28 @@ describe('a failed save on a phone', () => {
     assert.equal(pill.button.style.minWidth, '171px');
     pill.page.showSaveProblem(() => {});
     assert.equal(pill.button.style.minWidth, '');
+  });
+
+  const wordFades = pill => pill.button.children.flatMap(child => child.fades.map(fade => ({ ...fade })));
+
+  it('fades its new words in, over the shared step', () => {
+    const pill = loadPill();
+    pill.page.showSaveProblem(() => {});
+    assert.deepEqual(wordFades(pill), [], 'the whole button is fading in already');
+    pill.page.setSaveIndicator('Saving...');
+    assert.deepEqual(wordFades(pill), [{ from: 0, duration: 150, easing: '--ease-standard' }]);
+    pill.page.showSaveProblem(() => {});
+    assert.equal(wordFades(pill).length, 2);
+  });
+
+  // glass-buttons.js reads a see-through word as no word.
+  it('leaves that fade to Apple in the app, and plays none with Reduce Motion on', () => {
+    for (const options of [{ isNative: true }, { isMotionReduced: true }]) {
+      const pill = loadPill(options);
+      pill.page.showSaveProblem(() => {});
+      pill.page.setSaveIndicator('Saving...');
+      assert.deepEqual(wordFades(pill), []);
+    }
   });
 
   it('stays while the writer types on', () => {
