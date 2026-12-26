@@ -1605,6 +1605,10 @@ function resizeEditorToContent() {
   // lands here just as a tapped word starts gliding to the middle.
   const scrollTop = lyricsAreaEl.scrollTop;
 
+  // While the page itself scrolls, keep it tall through the measuring, or a
+  // scroll in flight stops dead.
+  const holder = textareaEl.parentElement;
+  if (pageScrolls()) holder.style.minHeight = holder.offsetHeight + 'px';
   textareaEl.style.height = 'auto';
   const contentHeight = textareaEl.scrollHeight;
   const realHeight = Math.max(contentHeight, editorFloor());
@@ -1612,6 +1616,7 @@ function resizeEditorToContent() {
   writingEnd = textareaEl.parentElement.offsetTop + contentHeight;
   textareaEl.style.height =
     realHeight + lyricsAreaEl.clientHeight * EDITOR_OVERSCROLL_PAGES + 'px';
+  holder.style.minHeight = '';
 
   if (lyricsAreaEl.scrollTop !== scrollTop) lyricsAreaEl.scrollTop = scrollTop;
   updateEditorFade();
@@ -2613,12 +2618,18 @@ function setAppHeight(appContent, height) {
   window.dispatchEvent(new Event(APP_FITTED_EVENT));
 }
 
+function pageScrolls() {
+  return Boolean(window.PageScroll && window.PageScroll.isOn());
+}
+
 function fitAppToVisualViewport() {
   const appContent = document.getElementById('app-content');
   if (!appContent) return;
   // A window widened past the mobile breakpoint would otherwise keep the
   // narrow height it was last fitted to, and leave the desk showing below.
-  if (!isMobileView()) {
+  // So would a page that scrolls as a whole (page-scroll.js), and sending
+  // it back to its top would undo the writer's scroll.
+  if (!isMobileView() || pageScrolls()) {
     setAppHeight(appContent, '');
     return;
   }
@@ -2670,8 +2681,13 @@ function hideBottomNavUnderKeyboard() {
 // Only a resize changes how much room the writing has. Scrolling the visual
 // viewport does not, so it re-fits without disturbing where the writer is.
 function handleViewportResize() {
+  const wasKeyboardUp = bottomNavEl.classList.contains('keyboard-up');
   hideBottomNavUnderKeyboard();
   fitAppToVisualViewport();
+  // Safari's address bar shrinking is a resize too. Bringing the caret back
+  // on screen then would fight the scroll that shrank it.
+  const isBrowserBar = pageScrolls() && !wasKeyboardUp && !bottomNavEl.classList.contains('keyboard-up');
+  if (isBrowserBar) return;
   requestAnimationFrame(isKeyboardRisingAfterTap() ? centerTappedLineNow : revealCaretLine);
 }
 

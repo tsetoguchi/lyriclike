@@ -15,6 +15,9 @@ on their lyrics.
   swipe right (`phone-gestures.md`) goes back to the lyrics.
 - `phone-peek` holding the chip shows the rhymes until the finger lifts
   (`phone-gestures.md`).
+- `phone-page-scroll` in a browser the page itself scrolls
+  (`html.page-scrolls`), so Safari shrinks its address bar. Not in the apps,
+  not sideways, and not while the rhymes show or a field has focus.
 - `phone-nav` shows the bottom bar on the lyrics: a capsule with the
   Syllables, Rhyme Scheme and Internal Rhymes icons, and Notebook and
   Create as icons.
