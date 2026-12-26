@@ -74,6 +74,9 @@ body {
   line-height: 1.55;
   background: var(--paper-panel);
   color: var(--ink);
+  /* Every text box takes its typing cursor from here. Unset, iPhones draw
+     their own blue one. */
+  caret-color: var(--accent);
 }
 
 a { color: var(--ink); }

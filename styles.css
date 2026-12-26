@@ -105,6 +105,9 @@ body {
   font-family: var(--font-ui);
   background: var(--desk);
   color: var(--ink);
+  /* Every text box takes its typing cursor from here. Unset, iPhones draw
+     their own blue one. */
+  caret-color: var(--accent);
   height: 100vh;
   height: 100dvh;
   display: flex;
@@ -1995,7 +1998,6 @@ header .nav-icon circle {
      caret, the selection and the typing. Safari needs the fill colour too. */
   color: transparent;
   -webkit-text-fill-color: transparent;
-  caret-color: var(--ink);
   font-family: var(--font-editor);
   font-size: var(--editor-font-size);
   line-height: var(--line-pitch);
