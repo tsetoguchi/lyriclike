@@ -2666,11 +2666,58 @@ function hideBottomNavUnderKeyboard() {
   bottomNavEl.classList.toggle('keyboard-up', isUp);
 }
 
+// The rhymes chip, or the note standing in for it, whichever shows.
+function findShownChip() {
+  return [document.getElementById('rhymes-chip'), document.getElementById('rhymes-button-note')]
+    .find(el => el && el.offsetHeight > 1);
+}
+
+// The middle, which a press growing the chip doesn't move.
+function readMiddleY(el) {
+  const box = el.getBoundingClientRect();
+  return box.top + box.height / 2;
+}
+
+function isGliding(el) {
+  return el.getAnimations().some(animation => animation.transitionProperty === 'translate');
+}
+
+// The chip hangs from the app's floor, and iOS reports the keyboard coming or
+// going in one step, so the floor, and the chip with it, jumped most of the
+// screen. The chip starts from where it was instead, and its own transition
+// slides it the whole way. Apple's copy (glass-buttons.js) follows that
+// transition too. A browser's toolbar sliding away moves the floor a little at
+// a time, and there the chip just keeps up.
+function glideChipThrough(refit) {
+  const chip = isMobileView() && !isMotionReduced() ? findShownChip() : null;
+  if (!chip) {
+    refit();
+    return;
+  }
+  const wasKeyboardUp = bottomNavEl.classList.contains('keyboard-up');
+  const wasGliding = isGliding(chip);
+  const from = readMiddleY(chip);
+  refit();
+  const isKeyboardMoving = bottomNavEl.classList.contains('keyboard-up') !== wasKeyboardUp;
+  if (!isKeyboardMoving && !wasGliding) return;
+
+  chip.style.transition = 'none';
+  const distance = from - readMiddleY(chip);
+  const [restX, restY = '0px'] = getComputedStyle(chip).translate.split(' ');
+  chip.style.translate = `${restX} ${parseFloat(restY) + distance}px`;
+  // Read, so the browser takes this as the start of the slide.
+  getComputedStyle(chip).translate;
+  chip.style.transition = '';
+  chip.style.translate = '';
+}
+
 // Only a resize changes how much room the writing has. Scrolling the visual
 // viewport does not, so it re-fits without disturbing where the writer is.
 function handleViewportResize() {
-  hideBottomNavUnderKeyboard();
-  fitAppToVisualViewport();
+  glideChipThrough(() => {
+    hideBottomNavUnderKeyboard();
+    fitAppToVisualViewport();
+  });
   requestAnimationFrame(isKeyboardRisingAfterTap() ? centerTappedLineNow : revealCaretLine);
 }
 
