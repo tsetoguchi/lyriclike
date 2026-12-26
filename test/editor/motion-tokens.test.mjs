@@ -249,15 +249,16 @@ describe('motion token ranges', () => {
   it('the last group slides its own rows', () => {
     const app = readFileSync(new URL('app.js', ROOT), 'utf8');
     assert.match(app, /playGroupRoll\(group, height, isOpening, !group\.nextElementSibling\)/);
-    assert.match(app, /items\.push\(\{ el: fold, distance: height \}\)/);
+    assert.match(app, /for \(const row of fold\.children\) items\.push\(\{ el: row, distance: height \}\)/);
     const styles = readFileSync(new URL('styles.css', ROOT), 'utf8');
     assert.match(styles, /#rhyme-results\.is-sliding > \.rhyme-group\.is-drawer \{\s*z-index: 1;/);
   });
 
-  // A long Ending only fold rose past the top of the list and showed as a
-  // thin strip of chips in the list's top padding, above Perfect.
-  it('the last group clips its rows at its own top edge', () => {
+  // On a real iPhone the sliding rows were drawn over the Ending only title,
+  // which z-index alone did not stop. The still box around the rows clips
+  // them, so they show nowhere above its top edge, the title's bottom.
+  it('the last group clips its rows at the bottom of its title', () => {
     const styles = readFileSync(new URL('styles.css', ROOT), 'utf8');
-    assert.match(styles, /\.rhyme-group\.is-drawer \{\s*z-index: 1;\s*clip-path: inset\(0\);/);
+    assert.match(styles, /\.rhyme-group\.is-drawer > \.rhyme-group-fold \{\s*clip-path: inset\(0\);/);
   });
 });

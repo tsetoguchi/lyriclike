@@ -429,7 +429,8 @@ function playGroupRoll(group, height, isOpening, slidesRows = false) {
   const fold = slidesRows && group.querySelector('.rhyme-group-fold');
   if (fold) {
     group.classList.add(GROUP_DRAWER_CLASS);
-    items.push({ el: fold, distance: height });
+    // The rows move and the fold around them stays put, to clip them.
+    for (const row of fold.children) items.push({ el: row, distance: height });
   }
   for (let el = group.nextElementSibling; el; el = el.nextElementSibling) items.push({ el, distance: height });
   const cover = document.createElement('div');
