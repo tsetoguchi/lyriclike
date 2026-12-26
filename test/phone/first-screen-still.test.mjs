@@ -50,10 +50,16 @@ describe('a visitor\'s first screen on a phone', () => {
   it('keeps Log in unseen until a tap on it can work', () => {
     const { button } = runBoot();
     assert.ok(button.classList.contains('is-early'));
-    assert.match(read('styles.css'), /\.sign-in-btn-phone\.is-early \{\s*visibility: hidden;/);
     const auth = read('auth.js');
     const isBound = auth.indexOf("button.addEventListener('click', () => openSignIn(button.dataset.signIn))");
     assert.ok(isBound > 0 && auth.indexOf('\nshowEarlySignIn();') > isBound);
+  });
+
+  it('fades Log in, over the step every floating button fades over', () => {
+    const css = read('styles.css');
+    assert.match(css, /\.page-meta \.sign-in-btn-phone:not\(\[hidden\]\) \{\s*transition: scale var\(--duration-press-now\) var\(--ease-press-now\),\s*opacity var\(--duration-fast\) var\(--ease-standard\);/);
+    assert.match(css, /\.page-meta \.sign-in-btn-phone\.is-early:not\(\[hidden\]\) \{\s*opacity: 0;\s*visibility: hidden;/);
+    assert.match(css, /html\.glass-buttons-native \.page-meta \.sign-in-btn-phone:not\(\[hidden\]\) \{\s*transition: none;/);
   });
 
   it('leaves Log in out for someone expected to be signed in', () => {
