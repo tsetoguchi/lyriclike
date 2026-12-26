@@ -515,3 +515,27 @@ describe('holding the phone chip to peek at the rhymes', () => {
     assert.equal(desktop.context.RhymesPanel.isOpen(), true);
   });
 });
+
+// Safari scrolls the page to show whatever takes focus. The X is still off
+// the right edge as the panel slides in, so the lyrics were shoved sideways.
+describe('focus on the X as the rhymes open', () => {
+  for (const phone of [false, true]) {
+    for (const [how, event] of [['a click', { detail: 1 }], ['the keyboard', { detail: 0 }]]) {
+      it(`does not scroll the lyrics, by ${how}, ${phone ? 'on a phone' : 'on a computer'}`, () => {
+        const page = loadPage({ stored: '0', phone });
+        page.chip.dispatch('click', event);
+        assert.equal(page.closeBtn.focused, true);
+        assert.equal(page.closeBtn.focusOptions.preventScroll, true);
+      });
+    }
+  }
+
+  it('keeps the ring for the keyboard and none for a click', () => {
+    const clicked = loadPage({ stored: '0' });
+    clicked.chip.dispatch('click', { detail: 1 });
+    assert.equal(clicked.closeBtn.focusOptions.focusVisible, false);
+    const typed = loadPage({ stored: '0' });
+    typed.chip.dispatch('click', { detail: 0 });
+    assert.equal('focusVisible' in typed.closeBtn.focusOptions, false);
+  });
+});

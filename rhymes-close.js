@@ -97,9 +97,12 @@
   // The chip disappears as the panel comes back, so focus lands on its X.
   // A tap or click (detail 1+) gets no ring: an iPhone tap doesn't focus the
   // chip, so WebKit would read the move as keyboard use and draw one. Enter,
-  // Space and the shortcut (no event) keep it.
+  // Space and the shortcut (no event) keep it. The X is still past the edge
+  // as the panel slides in, and Safari would scroll the lyrics sideways to
+  // reach it, so the focus never scrolls.
   function openFromChip(event) {
-    const focusOptions = event && event.detail > 0 ? { focusVisible: false } : undefined;
+    const focusOptions = { preventScroll: true };
+    if (event && event.detail > 0) focusOptions.focusVisible = false;
     if (root.isMobileView()) {
       root.switchMobileTab(RHYMES_TAB, 'chip');
       closeBtn.focus(focusOptions);
