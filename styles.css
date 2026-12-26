@@ -2016,6 +2016,11 @@ header .nav-icon circle {
   outline: none;
 }
 
+/* On the picked word's box, which by day is the cursor's own amber. */
+#lyrics.is-caret-on-pick {
+  caret-color: var(--picked-ink);
+}
+
 /* A line cut off at the bottom edge can look like the end of the page.
    Fading it says there is more below; a page that ends on screen keeps its
    last line sharp. The top edge does the same once the page is scrolled

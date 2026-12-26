@@ -1012,11 +1012,23 @@ function markClassFor(family, isSlant) {
 function markPickedWord() {
   const previous = highlightEl.querySelector('.highlight-word');
   if (previous) previous.classList.remove('highlight-word');
+  updateCaretOnPick();
   if (!pickedBounds) return;
   const selector = '.lyric-word[data-start="' + pickedBounds.start + '"]';
   const picked = highlightEl.querySelector(selector);
   if (picked) picked.classList.add('highlight-word');
 }
+
+// By day the picked word's box is the same amber as the typing cursor, so the
+// cursor takes the word's own letter color while it touches the word.
+function updateCaretOnPick() {
+  const caret = textareaEl.selectionStart;
+  const isOnPick = pickedBounds !== null &&
+    caret >= pickedBounds.start && caret <= pickedBounds.end;
+  textareaEl.classList.toggle('is-caret-on-pick', isOnPick);
+}
+
+document.addEventListener('selectionchange', updateCaretOnPick);
 
 // Moves the picked word along with any edit before it. An edit that reaches
 // the word itself unpicks it.

@@ -76,6 +76,13 @@ describe('light theme contrast', () => {
     assert.ok(ratio >= 4.5, ratio.toFixed(2));
   });
 
+  it('the typing cursor on the picked word takes its letter color, not the highlighter\'s', () => {
+    const styles = readFileSync(new URL('../../styles.css', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+    const rule = styles.match(/#lyrics\.is-caret-on-pick \{([^}]*)\}/);
+    assert.ok(rule, 'rule for the cursor on the picked word is missing');
+    assert.match(rule[1], /caret-color: var\(--picked-ink\)/);
+  });
+
   it('the rhymes panel word wears the highlighter in light mode', () => {
     const styles = readFileSync(new URL('../../styles.css', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
     const rule = styles.match(/:root\[data-theme="light"\] \.selected-word-bar \.word \{([^}]*)\}/);
