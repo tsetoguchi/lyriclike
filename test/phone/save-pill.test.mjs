@@ -28,6 +28,7 @@ function topLevel(name) {
 function fakeElement() {
   const classes = new Set();
   return {
+    style: {}, offsetWidth: 171,
     children: [], listeners: {}, className: '', textContent: '', disabled: false,
     classList: {
       add: name => classes.add(name),
@@ -96,6 +97,17 @@ describe('a failed save on a phone', () => {
     assert.equal(tries, 0);
   });
 
+  // The words change, not the glass: a button that snaps narrower and back
+  // looks broken beside ones that fade.
+  it('keeps its width while it says it is saving', () => {
+    const pill = loadPill();
+    pill.page.showSaveProblem(() => {});
+    pill.page.setSaveIndicator('Saving...');
+    assert.equal(pill.button.style.minWidth, '171px');
+    pill.page.showSaveProblem(() => {});
+    assert.equal(pill.button.style.minWidth, '');
+  });
+
   it('stays while the writer types on', () => {
     const pill = loadPill();
     pill.page.showSaveProblem(() => {});
@@ -162,6 +174,8 @@ describe('the pill it shows in', () => {
   // Apple's copies fade by themselves; the page's fade under them would
   // play a second one.
   it('leaves the fade to Apple in the app', () => {
+    assert.match(CSS, /html\.glass-buttons-native \.save-pill \.save-pill-btn \{\s*filter: opacity\(0\);/,
+      'the page\'s copy would flash before Apple\'s fades in');
     assert.match(CSS, /html\.glass-buttons-native \.save-pill \.save-pill-btn,\s*html\.glass-buttons-native \.save-pill ~ \.corner-pill \{\s*transition: none;/);
   });
 });

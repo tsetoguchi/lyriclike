@@ -29,8 +29,16 @@
     return span;
   }
 
+  // The glass keeps its width as its words change, so it doesn't snap
+  // narrower and back.
+  function sayStatus(status) {
+    button.style.minWidth = `${button.offsetWidth}px`;
+    button.replaceChildren(words(status));
+  }
+
   function show(sendAgain) {
     retry = sendAgain;
+    button.style.minWidth = '';
     button.replaceChildren(words(FAILED_WORDS, PROBLEM_TEXT_CLASS), words(RETRY_WORDS));
     pill.classList.add(UP_CLASS);
   }
@@ -42,7 +50,7 @@
   function follow(status) {
     if (!isUp() || status === UNSAVED_STATUS) return;
     retry = null;
-    if (status === SAVING_STATUS) button.replaceChildren(words(status));
+    if (status === SAVING_STATUS) sayStatus(status);
     else pill.classList.remove(UP_CLASS);
   }
 

@@ -3663,6 +3663,7 @@ body:not(.signed-in) .invite-btn {
     position: relative;
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: var(--space-1);
     box-sizing: border-box;
     height: var(--tap-target);
@@ -3714,6 +3715,12 @@ body:not(.signed-in) .invite-btn {
   html.glass-buttons-native .save-pill .save-pill-btn,
   html.glass-buttons-native .save-pill ~ .corner-pill {
     transition: none;
+  }
+
+  /* Unseen from the start, or the page's copy would flash at full strength
+     before Apple's begins its fade. */
+  html.glass-buttons-native .save-pill .save-pill-btn {
+    filter: opacity(0);
   }
 
   .corner-pill .page-actions-phone:not([hidden]) {
