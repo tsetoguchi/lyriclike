@@ -23,7 +23,7 @@ const root = option('--root', null);
 const TALL = { width: 393, height: 852 };
 const SHORT_PX = 500;
 const MAX_STEP_SHARE = 0.35;
-const WATCH_MS = 900;
+const WATCH_MS = 1300;
 
 const from = process.env.PLAYWRIGHT_CORE;
 const playwright = await import(from ? pathToFileURL(`${from}/index.mjs`).href : 'playwright-core');
@@ -50,9 +50,11 @@ function watchChip(ms) {
   });
 }
 
-async function resizeAndCheck(page, height, label) {
+async function resizeAndCheck(page, height, label, changeFocus) {
   await page.evaluate(watchChip, WATCH_MS);
-  await page.waitForTimeout(100);
+  await page.evaluate(changeFocus);
+  // The keyboard's own slide: the iPhone reports it only at the end.
+  await page.waitForTimeout(300);
   await page.evaluate(px => {
     Object.defineProperty(window.visualViewport, 'height', { configurable: true, get: () => px });
     window.visualViewport.dispatchEvent(new Event('resize'));
@@ -78,10 +80,10 @@ try {
   await page.goto(siteUrl);
   await page.waitForSelector('#rhymes-chip', { state: 'visible', timeout: 10000 });
   await page.waitForTimeout(1500);
-  await page.evaluate(() => document.getElementById('lyrics-panel-title').focus());
-  const up = await resizeAndCheck(page, SHORT_PX, 'keyboard up');
-  await page.evaluate(() => document.activeElement.blur());
-  const down = await resizeAndCheck(page, TALL.height, 'keyboard down');
+  const up = await resizeAndCheck(page, SHORT_PX, 'keyboard up',
+    () => document.getElementById('lyrics-panel-title').focus());
+  const down = await resizeAndCheck(page, TALL.height, 'keyboard down',
+    () => document.activeElement.blur());
   check(Math.abs(down.at(-1) - up[0]) < 1, 'it ends where it began');
 } finally {
   await browser.close();

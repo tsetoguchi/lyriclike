@@ -41,3 +41,11 @@ describe('measureKeyboardInset', () => {
     assert.equal(measureKeyboardInset(viewport, LAYOUT_HEIGHT), 0);
   });
 });
+
+describe('keyboard-inset.js on the page', () => {
+  it('loads after app.js, whose glide must see the rhymes chip before this moves it', () => {
+    const html = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
+    const at = name => html.indexOf(`<script src="${name}"></script>`);
+    assert.ok(at('app.js') >= 0 && at('keyboard-inset.js') > at('app.js'));
+  });
+});

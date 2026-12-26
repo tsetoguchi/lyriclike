@@ -1722,6 +1722,17 @@ header .nav-icon circle {
   pointer-events: none;
 }
 
+/* Never seen: app.js watches its width to hear a new text size. */
+.text-size-ruler {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1rem;
+  height: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
 .lyrics-wrapper {
   position: relative;
   flex: 1;
@@ -7792,21 +7803,11 @@ body.signed-in .sidebar-links {
     transition: opacity var(--duration-slow) var(--ease-standard);
   }
 
-  /* Editor metrics shrink together: one token change keeps the text,
-     overlay, and gutters in lockstep.
-
-     16px is the floor, not a preference: iOS Safari zooms the page when a
-     text field it focuses is set below it, and the editor is a text field.
-     It also sits in the same band as the apps this is read beside — iOS body
-     text is 17pt, Spotify's titles about 16, X's body 15 — and the editor
-     face is wider per character than any of them, so it reads a size larger
-     than it measures.
-
-     The pitch comes down with it. Holding 31px under a 16px face would leave
-     nearly two lines of air per line; 26px keeps the page open without the
-     lyrics drifting apart. */
+  /* The lyrics keep the 17px of tokens.css, the size Apple's Notes uses,
+     and grow with the text size set in iPhone Settings. Never go below 16px:
+     iOS Safari zooms the page when a text field it focuses is smaller.
+     Only the pitch is tighter than on a computer; 26px is Notes' own. */
   :root {
-    --editor-font-size: calc(16 * var(--reading-unit));
     --line-pitch: calc(26 * var(--reading-unit));
     --editor-pad: 16px;
   }
@@ -9633,4 +9634,50 @@ html.glass-buttons-native .coach-next[data-native-glass-drawn] {
     padding-bottom: var(--space-2);
     padding-right: calc(var(--tap-target) + var(--space-4));
   }
+}
+
+/* On a phone's browser the page itself scrolls (page-scroll.js), so
+   Safari shrinks its address bar. What floats is pinned to the screen. The
+   words run off the screen's edges, so they need no fade there. */
+html.page-scrolls body {
+  display: block;
+  height: auto;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow: visible;
+  padding-bottom: 0;
+  background: var(--paper-panel);
+}
+
+html.page-scrolls #app-content {
+  height: auto;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+html.page-scrolls :is(.main, .lyrics-panel) {
+  display: block;
+  overflow: visible;
+}
+
+html.page-scrolls .main {
+  overflow-x: clip;
+}
+
+html.page-scrolls .lyrics-area {
+  overflow: visible;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+html.page-scrolls :is(.bottom-nav, .corner-pill, .save-pill) {
+  position: fixed;
+}
+
+html.page-scrolls body:not(.quiet-start) .main.show-lyrics:not(.is-previewing):not(.has-side-panel) :is(.rhymes-chip, .rhymes-button-note:not([hidden])) {
+  position: fixed;
+}
+
+html.page-scrolls body:has(.bottom-nav.keyboard-up) .main.show-lyrics:not(.is-previewing):not(.has-side-panel) :is(.rhymes-chip, .rhymes-button-note:not([hidden])) {
+  bottom: calc(var(--space-3) + var(--keyboard-inset, 0px));
 }

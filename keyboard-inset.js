@@ -27,7 +27,7 @@
     requestAnimationFrame(revealFocusedField);
   }
 
-  window.KeyboardInset = { measureKeyboardInset };
+  window.KeyboardInset = { measureKeyboardInset, apply: applyKeyboardInset };
   if (!window.visualViewport) return;
   window.visualViewport.addEventListener('resize', applyKeyboardInset);
   window.visualViewport.addEventListener('scroll', applyKeyboardInset);
