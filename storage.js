@@ -39,6 +39,10 @@ const PAUSED_MESSAGE = 'Live editing is paused. You can read this page.';
 const PAUSED_COPY_MESSAGE = 'Live editing is paused, so your newest words are saved as a new page.';
 const LOST_ACCESS_MESSAGE =
   'You no longer have access to this page. Your text is saved as a new page.';
+const SONGS_FAILED_MESSAGE = "Couldn't open your songs. They're safe.";
+const RETRY_LOAD_LABEL = 'Try again';
+// Hides the blank page, which would read as songs that are gone (styles.css).
+const LOAD_FAILED_CLASS = 'songs-load-failed';
 const UNAVAILABLE_MESSAGE = "This page isn't available to this account.";
 const COPY_SUFFIX = ' (my copy)';
 const MAX_TITLE_LENGTH = 300;
@@ -1137,6 +1141,7 @@ function keepDraftOnLeaving({ id, stamp, text, confirmed, delta }) {
 
 // A notice is about the page it was shown on, so another page drops it.
 function clearPageNotice() {
+  document.body.classList.remove(LOAD_FAILED_CLASS);
   PageNotice.hide();
 }
 
@@ -1289,8 +1294,27 @@ async function openNotebookPage() {
   const lyrics = await NotebookList.load();
   await reconcileRestoredDraft();
   if (typeof openPendingShare === 'function' && await openPendingShare()) return;
-  if (lyrics && lyrics.length > 0 && isPadUnused()) await loadLyric(lyrics[0].id);
+  if (isPadUnused()) await openFirstSong(lyrics);
   saveSignedOutWords();
+}
+
+// `lyrics` is null when the list could not be had, and undefined when the
+// sign-in ran out, which has a notice of its own. Offline, the list waits
+// for the connection and asks again by itself.
+async function openFirstSong(lyrics) {
+  if (lyrics === null && !isOffline()) return showSongsFailed();
+  if (!lyrics || lyrics.length === 0) return;
+  const status = await loadLyric(lyrics[0].id);
+  const isAnswered = [HTTP_OK, HTTP_UNAUTHORIZED, HTTP_NOT_FOUND].includes(status);
+  if (!isAnswered && isPadUnused()) showSongsFailed();
+}
+
+// Opening or starting any other page gives the editor back (clearPageNotice).
+function showSongsFailed() {
+  document.body.classList.add(LOAD_FAILED_CLASS);
+  PageNotice.show(SONGS_FAILED_MESSAGE, [
+    { label: RETRY_LOAD_LABEL, onClick: () => window.location.reload() },
+  ], { closable: false });
 }
 
 // Words written signed out were never saved: their saves were skipped with no
@@ -1648,7 +1672,7 @@ function clearLyricState() {
   queuedForce = false;
   restoredDraft = null;
   pendingConflict = null;
-  PageNotice.hide();
+  clearPageNotice();
   setPageInfo({});
   // Nothing an extension put in the panel may stay for the next person.
   if (window.SidePanel) window.SidePanel.close();

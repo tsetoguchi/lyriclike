@@ -2054,6 +2054,13 @@ header .nav-icon circle {
   visibility: visible;
 }
 
+/* The songs could not be fetched (storage.js). An empty page to write on
+   would say they are gone, so only the notice shows. On a phone the page head,
+   with the notice, sits inside the lyrics area (page-head.js) and stays. */
+.songs-load-failed :is(#lyrics-panel-title, .lyrics-area > :not(.page-head), #lyrics:placeholder-shown + #blank-greeting) {
+  visibility: hidden;
+}
+
 .blank-greeting-title {
   font-size: var(--text-title-2);
   line-height: var(--line-pitch);
