@@ -157,7 +157,8 @@ function refreshOnReturn() {
 }
 
 // The phone's extra Log in buttons wait, hidden, until the sign-in check
-// answers, so a signed-in writer never sees them flash.
+// answers, so a signed-in writer never sees them flash. For a visitor the
+// page's own Log in is there sooner (page-head-boot.js).
 const EXTRA_SIGN_IN_IDS = ['sign-in-btn-phone', 'sidebar-sign-in'];
 
 function extraSignInButtons() {
@@ -381,6 +382,12 @@ document.getElementById('sign-up-btn').addEventListener('click', () => openSignI
 extraSignInButtons().forEach((button) => {
   button.addEventListener('click', () => openSignIn(button.dataset.signIn));
 });
+
+function showEarlySignIn() {
+  document.getElementById('sign-in-btn-phone').classList.remove('is-early');
+}
+
+showEarlySignIn();
 
 // An explicit sign-out or a deleted account leaves nothing of the account on
 // screen. An expired session does not come through here, so writing that

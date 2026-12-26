@@ -18,6 +18,11 @@
   const EXPECTS_ACCOUNT_CLASS = 'expects-account';
   const NOTEBOOK_OPENED_EVENT = 'notebook-opened';
   const LIFTED_EVENT = 'splash-lifted';
+  // In the iPhone app the page's top padding (the clock's strip) reads 0 until
+  // iOS says how tall it is, a few frames in. Where there is none, the wait ends,
+  // counted from when the page was requested.
+  const MAX_STRIP_WAIT_MS = 1500;
+  const IOS_PLATFORM = 'ios';
   // Counted from when the page was requested.
   const MIN_SHOW_MS = 600;
   const MAX_SHOW_MS = 3000;
@@ -91,17 +96,33 @@
     return document.fonts ? document.fonts.ready : null;
   }
 
+  function hasClockStrip() {
+    const content = document.getElementById('app-content');
+    return Boolean(content) && parseFloat(root.getComputedStyle(content).paddingTop) > 0;
+  }
+
+  function clockStripSettled() {
+    if (!isAppLaunch() || root.NativeShell.platform !== IOS_PLATFORM) return null;
+    return new Promise(done => {
+      function look() {
+        if (hasClockStrip() || performance.now() >= MAX_STRIP_WAIT_MS) done();
+        else requestAnimationFrame(look);
+      }
+      look();
+    });
+  }
+
   async function whenAccountPageReady(authChecked, notebookOpened, scriptsReady) {
     await Promise.all([authChecked, scriptsReady]);
     if (!root.currentUser) return;
-    await Promise.all([notebookOpened, rhymesSettled(), extensionsSettled(), fontsReady()]);
+    await Promise.all([notebookOpened, rhymesSettled(), extensionsSettled(), fontsReady(), clockStripSettled()]);
   }
 
   // A signed-out page needs no answer from the server, which is a phone
   // network away in the app: the sample is drawn once every script has run.
   async function whenGuestPageReady(scriptsReady) {
     await scriptsReady;
-    await Promise.all([rhymesSettled(), fontsReady()]);
+    await Promise.all([rhymesSettled(), fontsReady(), clockStripSettled()]);
   }
 
   function reveal() {

@@ -8433,6 +8433,11 @@ body.signed-in .sidebar-links {
   display: none;
 }
 
+/* Its room is kept while the page loads (page-head-boot.js). */
+.sign-in-btn-phone.is-early {
+  visibility: hidden;
+}
+
 @media (max-width: 768px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
   /* Off the start screen nothing is left for a header: signed in it was
      already gone, and signed out its Log in moved down to the page. */
