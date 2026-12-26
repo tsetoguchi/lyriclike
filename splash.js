@@ -1,7 +1,7 @@
 // A visit opens on the logo and fades into the page once it is in place, so
 // its parts arrive together instead of one at a time. A signed-in visit waits
 // for the notebook, the rhymes and any extension items. Every launch of the
-// phone app gets it too: a new user's sample verse, its counts and its button
+// phone app gets it too, and so does the way back from signing in: a new user's sample verse, its counts and its button
 // used to land one after another and shove each other around. The session
 // cookie cannot be read from here, so a note left at sign-in says who is
 // expected. This runs in the head, before the page is drawn, and catches
@@ -10,6 +10,8 @@
   'use strict';
 
   const SIGNED_IN_HINT_KEY = 'signed_in_hint';
+  // Kept for this tab alone, from leaving for Google or Apple to coming back.
+  const SIGN_IN_STARTED_KEY = 'sign_in_started';
   const SPLASH_CLASS = 'is-splashing';
   const FADING_CLASS = 'is-splash-fading';
   // hub-gate.js reads this: only an expected account may open on the hub.
@@ -33,6 +35,26 @@
   function wasSignedIn() {
     try {
       return localStorage.getItem(SIGNED_IN_HINT_KEY) === '1';
+    } catch {
+      return false;
+    }
+  }
+
+  // auth.js calls this as it sends the writer to Google or Apple. The page they
+  // come back to would otherwise draw Log in and a blank page first, then
+  // swap both once the server says who they are.
+  function noteSignInStarted() {
+    try {
+      sessionStorage.setItem(SIGN_IN_STARTED_KEY, '1');
+    } catch {}
+  }
+
+  // Good for one page load, so a sign-in given up halfway costs one splash.
+  function takeSignInStarted() {
+    try {
+      const wasStarted = sessionStorage.getItem(SIGN_IN_STARTED_KEY) !== null;
+      sessionStorage.removeItem(SIGN_IN_STARTED_KEY);
+      return wasStarted;
     } catch {
       return false;
     }
@@ -106,6 +128,8 @@
 
   root.rememberSignedIn = rememberSignedIn;
   root.wasSignedIn = wasSignedIn;
-  const expectsAccount = wasSignedIn();
+  root.noteSignInStarted = noteSignInStarted;
+  const isBackFromSignIn = takeSignInStarted();
+  const expectsAccount = wasSignedIn() || isBackFromSignIn;
   if (expectsAccount || isAppLaunch()) startSplash(expectsAccount);
 })(this);
