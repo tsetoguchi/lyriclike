@@ -96,8 +96,9 @@
     return lyrics;
   }
 
-  // The rows, or nothing when they could not be had: then the list says why,
-  // or, offline, keeps what it shows and asks again once back online.
+  // The rows, or null when they could not be had: then the list says why,
+  // or, offline, keeps what it shows and asks again once back online. A
+  // sign-in that ran out answers undefined: that is not a failure.
   async function fetchList() {
     try {
       const res = await fetch('/api/lyrics');
@@ -112,7 +113,7 @@
       }
       if (!res.ok) {
         showListMessage(LOAD_FAILED_MESSAGE);
-        return;
+        return null;
       }
 
       const lyrics = await res.json();
