@@ -9632,3 +9632,49 @@ html.glass-buttons-native .coach-next[data-native-glass-drawn] {
     padding-right: calc(var(--tap-target) + var(--space-4));
   }
 }
+
+/* On a phone's browser the page itself scrolls (page-scroll.js), so
+   Safari shrinks its address bar. What floats is pinned to the screen. The
+   words run off the screen's edges, so they need no fade there. */
+html.page-scrolls body {
+  display: block;
+  height: auto;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow: visible;
+  padding-bottom: 0;
+  background: var(--paper-panel);
+}
+
+html.page-scrolls #app-content {
+  height: auto;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+html.page-scrolls :is(.main, .lyrics-panel) {
+  display: block;
+  overflow: visible;
+}
+
+html.page-scrolls .main {
+  overflow-x: clip;
+}
+
+html.page-scrolls .lyrics-area {
+  overflow: visible;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+html.page-scrolls :is(.bottom-nav, .corner-pill, .save-pill) {
+  position: fixed;
+}
+
+html.page-scrolls body:not(.quiet-start) .main.show-lyrics:not(.is-previewing):not(.has-side-panel) :is(.rhymes-chip, .rhymes-button-note:not([hidden])) {
+  position: fixed;
+}
+
+html.page-scrolls body:has(.bottom-nav.keyboard-up) .main.show-lyrics:not(.is-previewing):not(.has-side-panel) :is(.rhymes-chip, .rhymes-button-note:not([hidden])) {
+  bottom: calc(var(--space-3) + var(--keyboard-inset, 0px));
+}
