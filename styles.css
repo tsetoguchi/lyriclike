@@ -1719,6 +1719,17 @@ header .nav-icon circle {
   pointer-events: none;
 }
 
+/* Never seen: app.js watches its width to hear a new text size. */
+.text-size-ruler {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1rem;
+  height: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
 .lyrics-wrapper {
   position: relative;
   flex: 1;

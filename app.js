@@ -2868,6 +2868,23 @@ if (window.ResizeObserver) {
   }).observe(lyricsAreaEl);
 }
 
+// A new text size in iPhone Settings re-wraps the lines while every box keeps
+// its width, so nothing above hears it. This box is one root font size wide.
+// Forgetting the width too lets an editor hidden right now catch up when it
+// comes back.
+function watchTextSize() {
+  if (!window.ResizeObserver) return;
+  const ruler = document.createElement('div');
+  ruler.className = 'text-size-ruler';
+  ruler.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(ruler);
+  new ResizeObserver(function onTextSizeChange() {
+    lastMeasuredWidth = null;
+    remeasureIfWidthChanged();
+  }).observe(ruler);
+}
+watchTextSize();
+
 // Initialize mobile view with lyrics tab
 if (isMobileView()) {
   switchMobileTab(LYRICS_TAB);

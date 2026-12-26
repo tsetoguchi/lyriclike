@@ -70,8 +70,17 @@ describe('the type scale', () => {
     assert.match(CSS, /--line-pitch:\s*calc\(26 \* var\(--reading-unit\)\);/);
   });
 
+  it('measures the lines again when the text size changes', () => {
+    const app = readFileSync(new URL('../../app.js', import.meta.url), 'utf8');
+    const start = app.indexOf('function watchTextSize()');
+    const body = app.slice(start, app.indexOf('\n}\n', start));
+    assert.match(CSS, /\.text-size-ruler \{[^}]*width:\s*1rem/);
+    assert.match(body, /lastMeasuredWidth = null;\s*remeasureIfWidthChanged\(\);/);
+    assert.match(app, /\nwatchTextSize\(\);/);
+  });
+
   it('leaves no menu width in rem, which now means 17px', () => {
-    assert.equal(CSS.match(/:\s*[\d.]+rem;/g), null);
+    assert.deepEqual(CSS.match(/:\s*[\d.]+rem;/g), [': 1rem;'], 'only the text size ruler');
   });
 });
 
