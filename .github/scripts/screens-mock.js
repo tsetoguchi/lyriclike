@@ -9,7 +9,7 @@
   const HTTP_NOT_FOUND = 404;
 
   const SONGS = {
-    home: { title: 'Nobody Home', body: 'I left the porch light on for you\nThe way I did the year before\nThe tea is cold, the sky is blue\nAnd still I listen for the door\n\nSo come back slow, come back late\nI kept the gate, I kept the gate\n\nThe radio still finds your song\nIt plays it right and plays it wrong\nI wash two cups, I set one down\nThe quiet is the loudest sound' },
+    home: { title: 'Nobody Home', body: 'I left the porch light on for you\nThe way I did the year before\nThe tea is cold, the sky is blue\nAnd still I listen for the door\n\nCome back slow, come back late\nI kept the gate, I kept the gate\n\nThe radio still finds your song\nIt plays it right and plays it wrong\nI wash two cups, I set one down\nThe quiet is the loudest sound' },
     land: { title: 'Call Me When You Land', body: "Call me when you land tonight\nI'll be sitting by the phone\nTell me that the sky was bright\nTell me that you're not alone\n\nTell me what they gave you there\nPeanuts and an empty chair" },
     tuesday: { title: 'Tuesday Again', body: "Tuesday, and the rain came back\nThe bus is late, the street is black\nI owe my sister forty bucks\nThe radio is out of luck\n\nTuesday, and it's Tuesday still\nThe same old song on the same old hill" },
     car: { title: "Mom's Car", body: "We took your mother's car out to the lake\nWindows down and singing by mistake\nYou drove slow in case there was a deer\nI said the best part's getting out of here\n\nThe map was old, the road was not\nWe swore we knew a better spot" },
@@ -44,7 +44,7 @@
 
   function account() {
     return {
-      id: 'sample', email: 'ann@example.com', name: 'Ann Lee', avatar_url: null, has_password: false,
+      id: 'sample', email: 'sam@example.com', name: 'Sam Rivera', avatar_url: null, has_password: false,
       providers: [], can_share: true, page_count: 4, page_limit: null, people_limit: 1, limits_enforced: false,
       invite_pages_per_friend: 2, extension_script_url: null, reminders_on: true, welcome_due: false,
       question_due: null, deletion_cancelled_at: null,
@@ -56,7 +56,7 @@
     if (path === '/api/lyrics') return songList();
     const song = path.match(/^\/api\/lyrics\/song-(\w+)$/);
     if (!song) return null;
-    return { ...songRow(song[1], 0), body: SONGS[song[1]].body, revision: 1, owner_name: 'Ann Lee', role: 'owner', live: false };
+    return { ...songRow(song[1], 0), body: SONGS[song[1]].body, revision: 1, owner_name: 'Sam Rivera', role: 'owner', live: false };
   }
 
   const realFetch = window.fetch.bind(window);

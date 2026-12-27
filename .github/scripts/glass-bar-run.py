@@ -104,7 +104,7 @@ def start_simulator(app, bundle_id, log_path):
     simctl("bootstatus", udid, "-b")
     # The app follows the phone's theme until one is picked; the run starts dark.
     simctl("ui", udid, "appearance", "dark")
-    simctl("status_bar", udid, "override", "--time", "9:41", "--batteryState", "charged", "--batteryLevel", "100",
+    simctl("status_bar", udid, "override", "--time", "9:41", "--batteryState", "discharging", "--batteryLevel", "100",
            "--cellularBars", "4", "--wifiBars", "3")
     simctl("install", udid, str(app))
     simctl("launch", "--terminate-running-process", f"--stdout={log_path}", f"--stderr={log_path}",
