@@ -1478,7 +1478,9 @@ async function refreshCleanDraft(id) {
   } catch {
     return;
   }
-  if (id !== currentLyricId || hasUnsavedEdits()) return;
+  if (id !== currentLyricId) return;
+  // Typed before the sign-in check answered, no save was due for these.
+  if (hasUnsavedEdits()) return scheduleSave();
   if (res.status === HTTP_NOT_FOUND) {
     dropUnavailablePage();
     return;
