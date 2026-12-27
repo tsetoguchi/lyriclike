@@ -30,7 +30,7 @@ function loadPage({ save, revision = 1, isPadUnused = false } = {}) {
   const seen = { shown: [], notices: [], saves: [], dialogs: [], scheduled: 0 };
   const answers = new Map();
   const page = {
-    REQUEST_FAILED: 0, NOT_SHOWN: -1, HTTP_UNAUTHORIZED: 401, UNSAVED_LEAVE_MESSAGE: 'not saved yet',
+    REQUEST_FAILED: 0, NOT_SHOWN: -1, HTTP_UNAUTHORIZED: 401, HTTP_NOT_FOUND: 404, UNSAVED_LEAVE_MESSAGE: 'not saved yet',
     DELETE_FAILED_HEADING: 'no', DELETE_FAILED_MESSAGE: 'no', DELETE_LYRIC_HEADING: 'Delete page',
     DEFAULT_TITLE: 'Untitled',
     currentLyricId: 'open', currentRevision: revision, lastSavedBody: 'saved', wantedLyricId: null,
@@ -152,5 +152,13 @@ describe('a delete the server refused', () => {
     assert.deepEqual(seen.shown, []);
     assert.deepEqual(seen.dialogs, ['Delete page', 'no']);
     assert.equal(seen.scheduled, 1);
+  });
+
+  it('is no refusal when the page was gone already', async () => {
+    const { page, seen } = loadPage();
+    page.sendDelete = async () => ({ ok: false, status: 404 });
+    await page.deleteLyric({ id: 'open', title: 'Song' });
+    assert.deepEqual(seen.shown, ['blank']);
+    assert.deepEqual(seen.dialogs, ['Delete page']);
   });
 });

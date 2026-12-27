@@ -602,7 +602,9 @@ async function deleteLyric({ id, title, shared, owner_name: ownerName }) {
     await waitForSaves();
   }
   const res = await sendDelete(id);
-  if (!res || !res.ok) {
+  // Not found means it is gone already, deleted on another device.
+  const isGone = res && (res.ok || res.status === HTTP_NOT_FOUND);
+  if (!isGone) {
     // The page is still there, so the save held back for the delete goes out.
     if (id === currentLyricId && hasUnsavedEdits()) scheduleSave();
     return tellDeleteFailed(res);
