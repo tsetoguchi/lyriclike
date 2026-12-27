@@ -20,7 +20,7 @@ function functionSource(name) {
 
 const FUNCTIONS = [
   'loadLyric', 'openLyricWhenOnline', 'openLyric', 'saveWordsTypedMeanwhile', 'flushSave',
-  'hasWordsAtRisk', 'isEmptyNewPage', 'hasUnsavedEdits', 'deleteLyric', 'tellDeleteFailed',
+  'hasWordsAtRisk', 'isEmptyNewPage', 'hasUnsavedEdits', 'deleteLyric', 'tellRequestFailed',
 ];
 
 // A page 'open' on screen, saved at revision 1 as "saved". `server` holds what
@@ -31,7 +31,7 @@ function loadPage({ save, revision = 1, isPadUnused = false } = {}) {
   const answers = new Map();
   const page = {
     REQUEST_FAILED: 0, NOT_SHOWN: -1, HTTP_UNAUTHORIZED: 401, HTTP_NOT_FOUND: 404, UNSAVED_LEAVE_MESSAGE: 'not saved yet',
-    DELETE_FAILED_HEADING: 'no', DELETE_FAILED_MESSAGE: 'no', DELETE_LYRIC_HEADING: 'Delete page',
+    REQUEST_FAILED_HEADING: 'no', REQUEST_FAILED_MESSAGE: 'no', DELETE_LYRIC_HEADING: 'Delete page',
     DEFAULT_TITLE: 'Untitled',
     currentLyricId: 'open', currentRevision: revision, lastSavedBody: 'saved', wantedLyricId: null,
     pendingConflict: null, isLiveDraft: false, isEditorLocked: false, saveTimer: null,

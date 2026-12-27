@@ -108,7 +108,11 @@
   // Phones and word processors type ’ for an apostrophe; it has to read as '
   // or "you’re" splits into "you" and "re".
   const CURLY_APOSTROPHES = /[‘’]/g;
-  const WORD_RUNS_SOURCE = "[a-zA-Z'‘’]+";
+  // Accented letters belong to the word too, or "café" splits into "caf" and
+  // "é". Some keyboards type the accent as a mark of its own.
+  const WORD_CHARS = "a-zA-Z\\u00C0-\\u00D6\\u00D8-\\u00F6\\u00F8-\\u024F\\u0300-\\u036F'‘’";
+  const WORD_RUNS_SOURCE = `[${WORD_CHARS}]+`;
+  const ACCENT_MARKS = /[\u0300-\u036F]/g;
   // A stray quote mark matches WORD_RUNS_SOURCE but is not a syllable.
   const HAS_LETTER = /[a-z]/;
 
@@ -379,8 +383,10 @@
 
   // ── Rhyme search ──
 
+  // The dictionary has no accents: "café" is "cafe" there.
   function normalizeWord(text) {
-    return text.toLowerCase().replace(CURLY_APOSTROPHES, "'").replace(/[^a-z']/g, '');
+    const plain = text.normalize('NFD').replace(ACCENT_MARKS, '');
+    return plain.toLowerCase().replace(CURLY_APOSTROPHES, "'").replace(/[^a-z']/g, '');
   }
 
   function isSamePhonemeList(list1, list2) {
@@ -1715,6 +1721,7 @@
 
   const RhymeCore = {
     RHYME_TYPES,
+    WORD_CHARS,
     normalizeWord,
     extractRhymePart,
     extractEndRhymePart,

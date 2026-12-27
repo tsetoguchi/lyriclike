@@ -71,8 +71,8 @@ const SIGN_OUT_HEADING = 'Log out';
 const OFFLINE_HEADING = "You're offline";
 const OFFLINE_MESSAGE = 'Connect to the internet and try again.';
 const OFFLINE_SAVE_STATUS = 'Offline';
-const DELETE_FAILED_HEADING = "That didn't work";
-const DELETE_FAILED_MESSAGE = 'Something went wrong. Try again in a moment.';
+const REQUEST_FAILED_HEADING = "That didn't work";
+const REQUEST_FAILED_MESSAGE = 'Something went wrong. Try again in a moment.';
 const SAVE_FAILED_STATUS = 'Not saved.';
 const RETRY_SAVE_LABEL = 'Try again';
 const SAVE_PROBLEM_CLASS = 'is-problem';
@@ -607,7 +607,7 @@ async function deleteLyric({ id, title, shared, owner_name: ownerName }) {
   if (!isGone) {
     // The page is still there, so the save held back for the delete goes out.
     if (id === currentLyricId && hasUnsavedEdits()) scheduleSave();
-    return tellDeleteFailed(res);
+    return tellRequestFailed(res);
   }
 
   if (id === currentLyricId) startBlankPage(DEFAULT_TITLE);
@@ -625,15 +625,15 @@ async function sendDelete(id) {
   }
 }
 
-async function tellDeleteFailed(res) {
+async function tellRequestFailed(res) {
   if (!res) return tellOffline();
   if (res.status === HTTP_UNAUTHORIZED && window.handleSessionExpired) {
     window.handleSessionExpired();
     return undefined;
   }
   return Dialog.open({
-    heading: DELETE_FAILED_HEADING,
-    message: DELETE_FAILED_MESSAGE,
+    heading: REQUEST_FAILED_HEADING,
+    message: REQUEST_FAILED_MESSAGE,
     confirmLabel: 'OK',
     noCancel: true,
   });
@@ -698,7 +698,7 @@ async function renameLyric(id, oldTitle) {
   if (isOffline()) return tellOffline();
   const entered = await askForLyricName({ heading: RENAME_HEADING, confirmLabel: 'Rename', value: oldTitle });
   if (entered === null) return;
-  const newTitle = entered.trim();
+  const newTitle = entered.trim().slice(0, MAX_TITLE_LENGTH);
   if (!newTitle || newTitle === oldTitle) return;
 
   if (id === currentLyricId) {
@@ -710,12 +710,9 @@ async function renameLyric(id, oldTitle) {
     return;
   }
 
-  try {
-    await sendRename(id, newTitle);
-  } catch {
-    // The list keeps the name the server has.
-    return tellOffline();
-  }
+  // On a failure the list keeps the name the server has.
+  const res = await sendRename(id, newTitle).catch(() => null);
+  if (!res || !res.ok) return tellRequestFailed(res);
   NotebookList.load();
 }
 
@@ -723,6 +720,33 @@ async function renameLyric(id, oldTitle) {
 // into someone else's words. A page not on the server yet has nothing to
 // rename; its create goes out instead, carrying the name. One whose create
 // is still on its way is renamed once that lands.
+// Names the server has not taken yet, by page. They go out again after the next
+// save that works and when the connection is back; saving words alone would say
+// "Saved" with the old name still on the server.
+const unsentTitles = new Map();
+
+async function sendUnsentTitles() {
+  for (const [pageId, title] of [...unsentTitles]) {
+    unsentTitles.delete(pageId);
+    const res = await sendRename(pageId, title).catch(() => null);
+    if (res && res.ok) {
+      if (pageId === currentLyricId) showSaved();
+      NotebookList.refreshIfBehind();
+    } else if (!res || res.status !== HTTP_NOT_FOUND) {
+      // A newer name given meanwhile wins.
+      if (!unsentTitles.has(pageId)) unsentTitles.set(pageId, title);
+      if (pageId === currentLyricId) showTitleFailure();
+    }
+  }
+}
+
+function showTitleFailure() {
+  if (isOffline()) setSaveIndicator(OFFLINE_SAVE_STATUS);
+  else showSaveProblem(renameCurrentPage);
+}
+
+window.addEventListener('online', sendUnsentTitles);
+
 async function renameCurrentPage() {
   const pageId = currentLyricId;
   if (isLive()) {
@@ -736,9 +760,13 @@ async function renameCurrentPage() {
     return;
   }
 
+  const title = currentTitle;
+  unsentTitles.delete(pageId);
   setSaveIndicator('Saving...');
   try {
-    const res = await sendRename(pageId, currentTitle);
+    const res = await sendRename(pageId, title);
+    if (!res.ok) unsentTitles.set(pageId, title);
+    if (pageId !== currentLyricId) return;
     if (res.status === HTTP_UNAUTHORIZED) {
       setSaveIndicator('Log in to save');
       if (window.handleSessionExpired) window.handleSessionExpired();
@@ -750,7 +778,8 @@ async function renameCurrentPage() {
     }
     showSaved();
   } catch {
-    showSaveProblem(renameCurrentPage);
+    unsentTitles.set(pageId, title);
+    if (pageId === currentLyricId) showTitleFailure();
   }
 }
 
@@ -936,6 +965,7 @@ async function sendSave(force) {
   if (res.ok) {
     const { revision, live } = await res.json();
     savedAs(body, revision);
+    sendUnsentTitles();
     if (live) goLiveFromRest();
     // A new page can change the account's limits (an invite's reward).
     if (isCreate) document.dispatchEvent(new CustomEvent('page-created', { detail: { id: pageId } }));
@@ -1181,7 +1211,7 @@ function writeDraft() {
   // make them look like a returning visitor next time. The revision and
   // whether there are unsaved edits come back with it on reload.
   if (isSampleShowing()) return;
-  localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify({
+  const draft = JSON.stringify({
     id: currentLyricId,
     title: currentTitle,
     body: document.getElementById('lyrics').value,
@@ -1193,7 +1223,13 @@ function writeDraft() {
     copyText: liveCopyText,
     liveBase: liveConfirmedText,
     liveDelta,
-  }));
+  });
+  // Full or blocked storage must not stop the save to the server after this.
+  try {
+    localStorage.setItem(DRAFT_STORAGE_KEY, draft);
+  } catch (err) {
+    console.error(err);
+  }
 }
 
 // The local copy is on disk, so the draft can show its words. While
@@ -1351,7 +1387,8 @@ function emptyErasedTitle() {
 titleEl.addEventListener('input', emptyErasedTitle);
 titleEl.addEventListener('blur', () => {
   if (isTitleHeld) return;
-  const newTitle = titleEl.textContent.trim() || DEFAULT_TITLE;
+  // The server refuses a longer one.
+  const newTitle = titleEl.textContent.trim().slice(0, MAX_TITLE_LENGTH) || DEFAULT_TITLE;
   titleEl.textContent = titleForDisplay(newTitle);
   if (newTitle !== currentTitle) {
     currentTitle = newTitle;

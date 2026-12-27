@@ -183,6 +183,7 @@ rhymeSchemeGutterEl.classList.toggle('visible', rhymeSchemeVisible);
 // writer wants rhymes rather than at startup. Every reader of `rhymeIndex`
 // already tolerates a null, and onRhymeDataReady() re-renders what was waiting.
 let rhymeDataPromise = null;
+const RHYME_DATA_RETRY_MS = 10000;
 
 function ensureRhymeData() {
   if (rhymeDataPromise) return rhymeDataPromise;
@@ -226,12 +227,14 @@ function onRhymeDataReady() {
   redrawPreview();
 }
 
-// Clearing the promise lets the next interaction retry, which matters now that
-// loading is triggered by the writer rather than once at startup.
+// Clearing the promise lets the next interaction retry. It is also asked for
+// again by itself: the writer has no other way to know the rhymes are missing.
 function onRhymeDataError(err) {
   rhymeDataPromise = null;
   statusEl.textContent = RHYME_DATA_ERROR_MESSAGE;
   console.error(err);
+  setTimeout(ensureRhymeData, RHYME_DATA_RETRY_MS);
+  window.addEventListener('online', ensureRhymeData, { once: true });
 }
 
 async function loadDictionary() {
@@ -1088,7 +1091,8 @@ function isWholeWordAt(text, bounds, word) {
 
 const HOVER_QUERY = window.matchMedia('(hover: hover) and (pointer: fine)');
 // ’ included so "you’re" is one word, as in rhyme-core.js.
-const WORD_CHAR = /[a-zA-Z'‘’]/;
+const WORD_CHAR = new RegExp(`[${RhymeCore.WORD_CHARS}]`);
+const NOT_WORD_CHARS = new RegExp(`[^${RhymeCore.WORD_CHARS}]`, 'g');
 
 let hoveredWordEl = null;
 let hoverFrame = 0;
@@ -1294,7 +1298,7 @@ function handleSelection(event) {
       return;
     }
     if (/\s/.test(word)) return;
-    word = word.replace(/[^a-zA-Z'‘’]/g, '');
+    word = word.replace(NOT_WORD_CHARS, '');
     if (word.length < MIN_WORD_LENGTH) return;
 
     insertCaret = null;
@@ -2742,7 +2746,8 @@ function handleViewportResize() {
   const wasKeyboardUp = bottomNavEl.classList.contains('keyboard-up');
   glideChipThrough(() => {
     // The chip over a scrolling page is placed by this, so it must be fresh.
-    window.KeyboardInset.apply();
+    // A resize can come before its script has loaded.
+    if (window.KeyboardInset) window.KeyboardInset.apply();
     hideBottomNavUnderKeyboard();
     fitAppToVisualViewport();
   });

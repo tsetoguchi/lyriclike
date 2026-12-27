@@ -119,7 +119,7 @@ describe('what Try again does', () => {
     return loadIndicator(['renameCurrentPage'], {
       currentLyricId: 'p1', currentTitle: 'New name', currentRevision: 3, HTTP_UNAUTHORIZED: 401,
       isLive: () => false, waitForSaves: async () => {}, performSave() { throw new Error('saved words, not the name'); },
-      sendRename, window: {},
+      sendRename, window: {}, unsentTitles: new Map(),
     });
   }
 
