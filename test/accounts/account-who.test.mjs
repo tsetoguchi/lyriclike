@@ -38,7 +38,7 @@ function loadAuth({ logo = { cloneNode: () => ({ isLogo: true }) } } = {}) {
       documentElement: fakeElement(),
     },
     matchMedia: () => ({ matches: false, addEventListener() {} }),
-    fetch: async () => ({ ok: false, json: async () => null }),
+    fetch: async () => ({ ok: false, status: 401, json: async () => null }),
     Event: class {},
     NotebookList: { load() {} },
     setSignedInProperty() {},
