@@ -71,6 +71,8 @@ const SIGN_OUT_HEADING = 'Log out';
 const OFFLINE_HEADING = "You're offline";
 const OFFLINE_MESSAGE = 'Connect to the internet and try again.';
 const OFFLINE_SAVE_STATUS = 'Offline';
+const DELETE_FAILED_HEADING = "That didn't work";
+const DELETE_FAILED_MESSAGE = 'Something went wrong. Try again in a moment.';
 const SAVE_FAILED_STATUS = 'Not saved.';
 const RETRY_SAVE_LABEL = 'Try again';
 const SAVE_PROBLEM_CLASS = 'is-problem';
@@ -88,6 +90,9 @@ const SIGN_OUT_WAIT_MS = 8000;
 const PREFETCH_MAX_AGE_MS = 3000;
 // What openLyric answers when the request itself failed.
 const REQUEST_FAILED = 0;
+// What openLyric answers when the page came but was not shown: another page
+// was asked for meanwhile, or the writer had started typing.
+const NOT_SHOWN = -1;
 
 let currentLyricId = crypto.randomUUID();
 let currentTitle = 'Untitled';
@@ -255,28 +260,30 @@ async function handleCreateClick() {
 // runs alongside that save rather than after it. The row lights up at once,
 // its title pulses while the page is slow to come, and it goes back to the
 // open page if this one does not open.
-async function loadLyric(id) {
+// With onlyIfUnused, the page is only shown while the pad is still unused.
+async function loadLyric(id, { onlyIfUnused = false } = {}) {
   NotebookList.mark(id);
   wantedLyricId = id;
   const loadingTimer = setTimeout(() => NotebookList.markLoading(id), readMotionMs('--delay-loading-show'));
-  const status = await openLyricWhenOnline(id);
+  const status = await openLyricWhenOnline(id, onlyIfUnused);
   clearTimeout(loadingTimer);
   if (wantedLyricId === id) {
     wantedLyricId = null;
     NotebookList.markLoading(null);
   }
-  NotebookList.mark(currentLyricId);
+  // A newer tap's row stays lit while its page is on the way.
+  NotebookList.mark(wantedLyricId || currentLyricId);
   return status;
 }
 
 // With no connection the page can't come yet, so it is asked for again once
 // the device is back online, unless another page was asked for meanwhile.
-async function openLyricWhenOnline(id) {
-  let status = await openLyric(id);
+async function openLyricWhenOnline(id, onlyIfUnused) {
+  let status = await openLyric(id, onlyIfUnused);
   while (status === REQUEST_FAILED && isOffline() && wantedLyricId === id) {
     await waitForOnline();
     if (wantedLyricId !== id) return status;
-    status = await openLyric(id);
+    status = await openLyric(id, onlyIfUnused);
   }
   return status;
 }
@@ -291,7 +298,10 @@ function waitForOnline() {
 
 // The open page itself is fetched only after its save lands: fetched during
 // it, the older words would come back and replace the newer ones.
-async function openLyric(id) {
+// The editor stays open while the page is on its way, so what is typed then is
+// saved too before it goes. A page that comes after a newer tap is dropped, or
+// it would replace the page the writer has moved on to.
+async function openLyric(id, onlyIfUnused = false) {
   const isOpenPage = id === currentLyricId;
   const early = isOpenPage ? null : takePrefetchedLyric(id) || fetchLyric(id);
   if (!await flushSave()) return 0;
@@ -303,10 +313,26 @@ async function openLyric(id) {
   }
   if (!res.ok) return res.status;
   const lyric = await res.json();
+  if (wantedLyricId !== id) return NOT_SHOWN;
+  if (onlyIfUnused && !isPadUnused()) return NOT_SHOWN;
+  // The open page again, and written in since: the screen is the newer one.
+  const isScreenNewer = hasUnsavedEdits() || lyric.revision < currentRevision;
+  if (isOpenPage && !isRoomSaved() && isScreenNewer) return res.status;
+  if (!await saveWordsTypedMeanwhile()) return REQUEST_FAILED;
+  if (wantedLyricId !== id) return NOT_SHOWN;
 
   showLyric(lyric);
   Sidebar.close();
   return res.status;
+}
+
+// Writing can go on during the save itself, so it is asked again after.
+async function saveWordsTypedMeanwhile() {
+  if (isRoomSaved()) return flushSave();
+  while (hasWordsAtRisk()) {
+    if (!await flushSave()) return false;
+  }
+  return true;
 }
 
 function fetchLyric(id) {
@@ -428,6 +454,8 @@ function refreshLivePageInfo(lyric) {
 
 // A new page is on screen but not on the server, so its first save creates it.
 function startBlankPage(title) {
+  // A page still on its way must not land on top of this one.
+  wantedLyricId = null;
   closeLiveSession();
   clearPageNotice();
   clearTimeout(saveTimer);
@@ -574,10 +602,14 @@ async function deleteLyric({ id, title, shared, owner_name: ownerName }) {
     await waitForSaves();
   }
   const res = await sendDelete(id);
-  if (!res) return tellOffline();
+  if (!res || !res.ok) {
+    // The page is still there, so the save held back for the delete goes out.
+    if (id === currentLyricId && hasUnsavedEdits()) scheduleSave();
+    return tellDeleteFailed(res);
+  }
 
   if (id === currentLyricId) startBlankPage(DEFAULT_TITLE);
-  else if (res.ok && !shared && isPageBlocked()) saveBlockedPage();
+  else if (!shared && isPageBlocked()) saveBlockedPage();
 
   NotebookList.load();
 }
@@ -589,6 +621,20 @@ async function sendDelete(id) {
   } catch {
     return null;
   }
+}
+
+async function tellDeleteFailed(res) {
+  if (!res) return tellOffline();
+  if (res.status === HTTP_UNAUTHORIZED && window.handleSessionExpired) {
+    window.handleSessionExpired();
+    return undefined;
+  }
+  return Dialog.open({
+    heading: DELETE_FAILED_HEADING,
+    message: DELETE_FAILED_MESSAGE,
+    confirmLabel: 'OK',
+    noCancel: true,
+  });
 }
 
 // Nothing was changed, so the page and the notebook stay as they are.
@@ -789,7 +835,27 @@ async function flushSave() {
   await waitForSaves();
   // Checked after the save: a page reopened from its draft learns only now.
   if (isPageBlocked()) return askToLeaveBlockedPage();
+  // Someone else's words came back instead of an answer.
+  if (pendingConflict) return keepMineAsCopy();
+  // The save failed. The draft kept on this device holds one page, so the next
+  // page would write over the only copy of these words.
+  if (hasWordsAtRisk()) {
+    PageNotice.show(UNSAVED_LEAVE_MESSAGE);
+    return false;
+  }
   return true;
+}
+
+// Whether the screen holds writing the server lacks. The sample, and a new
+// page with nothing in it, hold none. Signed out, nothing is ever saved.
+function hasWordsAtRisk() {
+  if (!window.currentUser || isLive() || !hasUnsavedEdits() || isSampleShowing()) return false;
+  if (isPageBlocked()) return false;
+  return !isEmptyNewPage();
+}
+
+function isEmptyNewPage() {
+  return currentRevision === null && document.getElementById('lyrics').value.trim() === '';
 }
 
 // Leaving a live page waits for the room to save its words, or stays, and
@@ -808,7 +874,7 @@ async function confirmSignOut() {
   // they are kept as a page of their own first.
   if (pendingConflict && !await keepMineAsCopy()) return askToLogOutAnyway();
   // Its last save goes out first, so a page over the limit can ask.
-  if (!isLiveDraft) return flushSave();
+  if (!isLiveDraft) return await flushSave() || (hasWordsAtRisk() && askToLogOutAnyway());
   if (isLive() && await currentLiveSession().flush(SIGN_OUT_WAIT_MS)) return true;
   return askToLogOutAnyway();
 }
@@ -832,7 +898,9 @@ async function sendSave(force) {
   if (pendingConflict) return;
   const typed = document.getElementById('lyrics').value;
   if (!force) {
-    if (!typed.trim()) return;
+    // A new page waits for its first words. A saved one the writer emptied is
+    // saved empty, or the old words would come back.
+    if (isEmptyNewPage()) return;
     if (isSampleShowing()) return;
     if (typed === lastSavedBody) return;
   }
@@ -992,13 +1060,16 @@ async function loadTheirVersion() {
 async function keepMineAsCopy() {
   if (!pendingConflict) return true;
   setSaveIndicator('Saving...');
-  if (!await createCopy(currentTitle, document.getElementById('lyrics').value)) {
+  const copied = document.getElementById('lyrics').value;
+  if (!await createCopy(currentTitle, copied)) {
     // No button here: the conflict bar still holds the two choices.
     showSaveProblem();
     return false;
   }
   setSaveIndicator('');
   clearConflict();
+  // They are safe in the copy, so leaving does not save them a second time.
+  lastSavedBody = copied;
   return true;
 }
 
@@ -1361,8 +1432,8 @@ async function openNotebookPage() {
 async function openFirstSong(lyrics) {
   if (lyrics === null && !isOffline()) return showSongsFailed();
   if (!lyrics || lyrics.length === 0) return;
-  const status = await loadLyric(lyrics[0].id);
-  const isAnswered = [HTTP_OK, HTTP_UNAUTHORIZED, HTTP_NOT_FOUND].includes(status);
+  const status = await loadLyric(lyrics[0].id, { onlyIfUnused: true });
+  const isAnswered = [HTTP_OK, HTTP_UNAUTHORIZED, HTTP_NOT_FOUND, NOT_SHOWN].includes(status);
   if (!isAnswered && isPadUnused()) showSongsFailed();
 }
 
@@ -1717,6 +1788,8 @@ NotebookList.load();
 // notebook list, in the rhymes panel, or in the draft kept on this device.
 // The draft is removed after the input event, which saves an empty one.
 function clearLyricState() {
+  // The last account's page may still be on its way.
+  wantedLyricId = null;
   closeLiveSession();
   forgetLiveCopies();
   clearTimeout(saveTimer);

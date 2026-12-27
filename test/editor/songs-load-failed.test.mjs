@@ -32,7 +32,7 @@ async function openNotebook({ list, status = 200, isPadUnused = true, isOffline 
   const classes = new Set();
   const seen = { notices: [], reloads: 0, classes };
   const context = {
-    HTTP_OK: 200, HTTP_UNAUTHORIZED: 401, HTTP_NOT_FOUND: 404,
+    HTTP_OK: 200, HTTP_UNAUTHORIZED: 401, HTTP_NOT_FOUND: 404, NOT_SHOWN: -1,
     document: { body: { classList: { add: c => classes.add(c), remove: c => classes.delete(c) } } },
     window: { location: { reload: () => { seen.reloads += 1; } } },
     PageNotice: {
