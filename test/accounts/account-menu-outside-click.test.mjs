@@ -41,7 +41,7 @@ async function openMenu() {
   const context = {
     document,
     matchMedia: () => ({ matches: false, addEventListener() {} }),
-    fetch: async () => ({ ok: false, json: async () => ({}) }),
+    fetch: async () => ({ ok: false, status: 401, json: async () => ({}) }),
     Event: class {},
     NotebookList: { load() {}, refreshPageCount() {} },
     setSignedInProperty() {},
