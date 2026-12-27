@@ -51,6 +51,7 @@ async function loadAuth({ firstAnswer = answer(SIGNED_IN) } = {}) {
     },
   };
   const context = {
+    setTimeout() {}, addEventListener() {},
     document,
     matchMedia: () => ({ matches: false, addEventListener() {} }),
     fetch: async () => {

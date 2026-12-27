@@ -57,7 +57,7 @@ async function loadAuth(answers) {
 }
 
 function answer(body, ok = true) {
-  return { ok, json: async () => body };
+  return { ok, status: ok ? 200 : 401, json: async () => body };
 }
 
 const NOT_SIGNED_IN = answer(null, false);

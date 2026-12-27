@@ -72,6 +72,12 @@ function noteCounted() {
   lastCheckedAt = Date.now();
 }
 
+// How long to wait before asking again who is signed in, when no answer came.
+// The last wait repeats.
+const SIGN_IN_RETRY_MS = [2000, 5000, 15000, 60000];
+let signInTries = 0;
+let signInRetryTimer = null;
+
 let isLoggedOutNoticeUp = false;
 
 // A sign-in that ran out leaves the notebook looking empty, so the page says
@@ -107,18 +113,38 @@ async function initAuth() {
       noteCounted();
       const user = await res.json();
       showUser(user);
-    } else {
-      const hasRunOut = res.status === SIGNED_OUT_STATUS
-        && Boolean(window.wasSignedIn && window.wasSignedIn());
+    } else if (res.status === SIGNED_OUT_STATUS) {
+      const hasRunOut = Boolean(window.wasSignedIn && window.wasSignedIn());
       // Only a real answer forgets the account: offline, the splash
       // (splash.js) still shows next time.
       if (window.rememberSignedIn) window.rememberSignedIn(false);
       showSignIn(await res.json().catch(() => null));
       if (hasRunOut) whenPageIsUp(showLoggedOutNotice);
+    } else {
+      waitForSignInAnswer();
     }
   } catch {
-    showSignIn();
+    waitForSignInAnswer();
   }
+}
+
+// No answer yet (offline, or the server had a problem). The page works as if
+// signed out meanwhile, and asks again: a signed-in writer would otherwise
+// look logged out, with nothing saving, until they reloaded.
+function waitForSignInAnswer() {
+  if (window.currentUser !== null) showSignIn();
+  const delay = SIGN_IN_RETRY_MS[Math.min(signInTries, SIGN_IN_RETRY_MS.length - 1)];
+  signInTries += 1;
+  signInRetryTimer = setTimeout(askWhoIsSignedInAgain, delay);
+  window.addEventListener('online', askWhoIsSignedInAgain, { once: true });
+}
+
+// Someone who signed in by hand meanwhile needs no second answer.
+function askWhoIsSignedInAgain() {
+  if (signInRetryTimer === null) return;
+  clearTimeout(signInRetryTimer);
+  signInRetryTimer = null;
+  if (!window.currentUser) initAuth();
 }
 
 // Asked again after something on the server changed the account, such as a

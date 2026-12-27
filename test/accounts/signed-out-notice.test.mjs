@@ -45,6 +45,7 @@ async function loadAuth({ wasSignedIn, fetch, readyState = 'complete' }) {
     trackEvent: (name) => seen.events.push(name),
     trackEventOnce() {},
     openNotebook() {},
+    setTimeout() {}, addEventListener() {},
     wasSignedIn: () => seen.remembered,
     rememberSignedIn: (isSignedIn) => { seen.remembered = isSignedIn; },
   };
