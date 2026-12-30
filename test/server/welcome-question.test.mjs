@@ -268,6 +268,19 @@ describe('the question on the page', () => {
     assert.equal(page.choices().length, 4);
   });
 
+  it('waits while they name the song, and asks when they leave the title', () => {
+    const page = loadPage();
+    const title = page.document.getElementById('lyrics-panel-title');
+    page.document.activeElement = title;
+    page.runTimers();
+    assert.equal(page.choices().length, 0);
+
+    page.document.activeElement = null;
+    page.fire('focusout', { target: title });
+    page.runTimers();
+    assert.equal(page.choices().length, 4);
+  });
+
   it('waits again when they come back to the lyrics and type', () => {
     const page = loadPage({ editorFocused: true });
     page.typeLine();

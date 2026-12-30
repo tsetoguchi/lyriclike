@@ -411,6 +411,15 @@ describe('Apple sign-in', () => {
     assert.equal(failures, 1);
   });
 
+  // With no connection the sheet still closed, and nothing else happened.
+  it('says so when the server cannot be reached', async () => {
+    const apiFetch = async () => { throw new TypeError('Load failed'); };
+    await shell.startAppleSignIn({ appleSignIn: fakeSheet(SHEET), apiFetch });
+
+    assert.equal(failures, 1);
+    assert.equal(reloads, 0);
+  });
+
   it('says so, and keeps no session, when the server turns the sign-in away', async () => {
     const api = await makeApi({ answer: () => new Response(null, { status: 401 }) });
     await shell.startAppleSignIn({ appleSignIn: fakeSheet(SHEET), apiFetch: api.apiFetch });

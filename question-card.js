@@ -117,8 +117,14 @@
     if (document.querySelector(BUSY_SELECTOR) || isSidebarOverWords()) return true;
     const tour = byId('coach-tour');
     if (tour && tour.classList.contains(TOUR_OPEN_CLASS)) return true;
+    if (isTitle(document.activeElement)) return true;
     const editor = byId('lyrics');
     return isWriting && Boolean(editor) && document.activeElement === editor;
+  }
+
+  // Naming the song: the card would take the cursor mid-word.
+  function isTitle(element) {
+    return Boolean(element) && element === byId('lyrics-panel-title');
   }
 
   function isEditor(event) {
@@ -260,8 +266,9 @@
   document.addEventListener('auth-checked', onAuthChecked);
   document.addEventListener('input', event => { if (isEditor(event)) isWriting = true; });
   document.addEventListener('focusin', event => { if (isEditor(event)) isWriting = false; });
-  // Only leaving the lyrics counts, not focus moving elsewhere on the page.
-  document.addEventListener('focusout', event => { if (isEditor(event)) tryLater(); });
+  // Only leaving the lyrics or the title counts, not focus moving elsewhere
+  // on the page.
+  document.addEventListener('focusout', event => { if (isEditor(event) || isTitle(event.target)) tryLater(); });
   document.addEventListener('visibilitychange', tryLater);
   // The sign-in check may have finished before this script ran.
   if (root.currentUser) onAuthChecked();

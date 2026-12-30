@@ -446,20 +446,28 @@ async function signOut() {
   try {
     // Live words still on their way get a moment to save (storage.js).
     if (window.OpenPage && !await window.OpenPage.confirmSignOut()) return;
-    if (await sendLogout()) endSession();
-    else await tellSignOutOffline();
+    const res = await sendLogout();
+    if (res && res.ok) endSession();
+    else await tellSignOutFailed(res);
   } finally {
     button.disabled = false;
   }
 }
 
+// The server's answer, or null when the request itself failed.
 async function sendLogout() {
   try {
-    await fetch('/api/auth/logout', { method: 'POST' });
-    return true;
+    return await fetch('/api/auth/logout', { method: 'POST' });
   } catch {
-    return false;
+    return null;
   }
+}
+
+// Still signed in: a session the server kept would be back on the next load,
+// so the page must not look logged out.
+function tellSignOutFailed(res) {
+  closeAccountMenu();
+  return window.OpenPage ? window.OpenPage.tellRequestFailed(res) : undefined;
 }
 
 function tellSignOutOffline() {

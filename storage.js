@@ -488,7 +488,7 @@ async function createLyric() {
   trackEvent('page_created');
 
   if (!await flushSave()) return releaseHeldTitle();
-  startBlankPage(DEFAULT_TITLE);
+  startBlankPage(heldTitle() || DEFAULT_TITLE);
   // The word picked on the last page isn't on this one.
   window.resetRhymesPanel();
   isTitleHeld = false;
@@ -506,12 +506,15 @@ async function openEmptyUntitledPage() {
   const id = await findEmptyUntitledPageId();
   if (!id) return false;
   // Held, the title would keep the opened page's header from being drawn.
+  const typedName = heldTitle();
   isTitleHeld = false;
   if (await loadLyric(id) !== HTTP_OK) {
-    holdTitleForNewPage();
+    holdTitleForNewPage(typedName);
     return false;
   }
   window.resetRhymesPanel();
+  // Back in the box, a name typed during the wait is saved when it is left.
+  if (typedName && !heldTitle()) titleEl.textContent = typedName;
   titleEl.focus();
   return true;
 }
@@ -548,10 +551,15 @@ function isEmptyUntitledPage(lyric) {
 
 // iPhone Safari raises the keyboard only for a focus made during the tap
 // itself, so the title is taken before the waits in createLyric.
-function holdTitleForNewPage() {
+function holdTitleForNewPage(typedName = '') {
   isTitleHeld = true;
-  titleEl.textContent = '';
+  titleEl.textContent = typedName;
   titleEl.focus();
+}
+
+// The new page's name, as far as it is typed.
+function heldTitle() {
+  return titleEl.textContent.trim().slice(0, MAX_TITLE_LENGTH);
 }
 
 // No new page opened, so the page still open gets its own title back.
@@ -1376,7 +1384,10 @@ let isTitleHeld = false;
 titleEl.addEventListener('keydown', e => {
   // Enter goes on to the words, so a new page can be named and written in
   // without reaching for the mouse.
-  if (e.key === 'Enter') { e.preventDefault(); document.getElementById('lyrics').focus(); }
+  if (e.key !== 'Enter') return;
+  e.preventDefault();
+  // While Create waits, the words on screen are still the last page's.
+  if (!isTitleHeld) document.getElementById('lyrics').focus();
 });
 // Erased to nothing, some browsers leave a line break in it, which would keep
 // the placeholder away.
@@ -1819,6 +1830,7 @@ window.OpenPage = {
   goLiveAfterShare,
   confirmSignOut,
   tellOffline,
+  tellRequestFailed,
   clear: clearLyricState,
 };
 
