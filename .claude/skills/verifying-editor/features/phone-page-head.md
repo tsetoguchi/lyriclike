@@ -7,12 +7,16 @@ whole time, as icons in one glass pill.
 ## Sub-features
 
 - `head-scroll` the title lives inside the lyric's scroller (`#page-head`
-  is a child of `.lyrics-area`), so it scrolls away with the words. Signed
+  is a child of `.lyrics-area`), so it scrolls away with the words. In a
+  browser it is the page that scrolls; setting `.lyrics-area`'s `scrollTop`
+  moves it all the same. Signed
   in, it starts below the pill.
 - `head-pill` keeps Share (`#share-btn-phone`) and Invite
   (`#invite-btn-panel`) on screen in `#corner-pill` at every scroll
   position. Each is a 44×44 icon with no word showing. A page's own extra
-  buttons (`#page-actions-phone`) join the same pill.
+  buttons (`#page-actions-phone`) join the same pill. After a failed save
+  "Not saved. Try again" (`#save-pill-btn`) takes its place (`save-a-page.md`
+  in the accounts guide).
 - `head-title-tap` a tap on the title puts the cursor where you tapped and
   selects nothing. Enter moves to the words.
 - `head-invite-single` never shows the row's own Invite (`#invite-btn`) on

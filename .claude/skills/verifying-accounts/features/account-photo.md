@@ -22,7 +22,7 @@ it or backs out. They can remove it later.
 Preconditions:
 
 - Logged in as Pat, who has no photo, with the Account section open
-  (`#account-settings-btn`).
+  (`#account-settings-btn`, then `#settings-tab-account`).
 
 Both open the system's file picker. Skip it
 and hand the file to the hidden input:
@@ -37,11 +37,13 @@ await page.setInputFiles('#account-photo-input', file);
 ```
 
 - **Pick.** `#account-photo-confirm` shows Cancel and Save photo, and the
-  circle holds an `img`. The account button has no `img` yet.
+  circle holds an `img`. The account button has no `img` yet, and
+  "Change photo" is hidden.
 - **Cancel.** Click `#account-photo-cancel`: the initial is back.
 - **Save.** Pick again, click `#account-photo-save`. The buttons go, the
   circle and `#account-settings-btn` both hold an `img`, and
-  `#account-photo-remove` ("Remove photo") shows.
+  `#account-photo-remove` ("Remove photo") shows. `/api/me` has an
+  `avatar_url` starting `data:image/jpeg`.
 - **Remove.** Click `#account-photo-remove`: the initial is back in both
   places. It does not ask first.
 - **Proof.** Screenshots to `.playwright-mcp/account-photo/`.

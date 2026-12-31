@@ -15,7 +15,8 @@ sidebar opens that page's menu under the finger so one slide picks.
 - `swipe-rhymes` a swipe left on the lyrics opens the rhymes, sidebar
   stays shut.
 - `hold-cursor` a finger held still on the lyrics for 350ms, then dragged
-  either way, moves the cursor: no rhymes, no sidebar.
+  either way, moves the cursor: no rhymes, no sidebar. From the screen's left
+  20px a drag right still opens the sidebar.
 - `swipe-back` a swipe right on the rhymes goes back to the lyrics,
   sidebar stays shut.
 - `blank-tap` a tap on blank space in the rhymes goes back to the lyrics.
@@ -101,6 +102,51 @@ sidebar with `window.Sidebar.isOpen()`. Wait 600ms after each swipe.
   at its centre and wait 450ms: `show-rhymes`. Send `pointerup` to
   `window`, then `#rhymes-chip.click()` to stand in for the phone's click:
   back on the lyrics after a short fade (wait 700ms).
+- **Hold cursor.** With `holdDrag` below: `holdDrag(150, 350, 450)` and
+  `holdDrag(300, 100, 450)` return `false` and the writer stays on the lyrics,
+  sidebar shut. The same move with no hold, `holdDrag(300, 100, 0)`, returns
+  `true` and opens the rhymes. `holdDrag(5, 220, 450)` opens the sidebar. This
+  shows only that no swipe takes the finger; made-up touches don't move the
+  cursor, so check that on an iPhone.
+
+```js
+// Rest for `hold` ms, then drag. Returns whether a swipe took the finger.
+const holdDrag = (x0, x1, hold) => page.evaluate(async ([x0, x1, hold]) => {
+  const el = document.getElementById('lyrics');
+  const wait = ms => new Promise(done => setTimeout(done, ms));
+  const fire = (type, x, isDown) => {
+    const t = new Touch({ identifier: 1, target: el, clientX: x, clientY: 400 });
+    return el.dispatchEvent(new TouchEvent(type, { bubbles: true, cancelable: true,
+      touches: isDown ? [t] : [], changedTouches: [t] }));
+  };
+  fire('touchstart', x0, true);
+  await wait(hold);
+  let isTaken = false;
+  for (let i = 1; i <= 6; i++) {
+    await wait(30);
+    if (!fire('touchmove', x0 + (x1 - x0) * i / 6, true)) isTaken = true;
+  }
+  fire('touchend', x1, false);
+  return isTaken;
+}, [x0, x1, hold]);
+```
+- **Chip flick.** On the lyrics, `flick(30)`: it springs back and no rhymes
+  open. Wait 700ms, `flick(50)`: `<html>` has `rhymes-button-hidden` and
+  `#rhymes-button-note` reads "Rhymes hidden" with Undo. Tap
+  `#rhymes-button-undo`: the class goes. Flick again and wait 9s: the note is
+  gone and the chip stays hidden. Signed out, load `/`: the chip is back.
+
+```js
+const flick = dy => page.evaluate(dy => {
+  const chip = document.getElementById('rhymes-chip');
+  const r = chip.getBoundingClientRect();
+  const x = r.x + r.width / 2, y = r.y + r.height / 2;
+  const fire = (type, y) => chip.dispatchEvent(new PointerEvent(type, { bubbles: true,
+    pointerType: 'touch', pointerId: 11, isPrimary: true, clientX: x, clientY: y }));
+  fire('pointerdown', y); fire('pointermove', y + dy); fire('pointerup', y + dy);
+  if (dy < 40) chip.click(); // the click a phone sends after a short drag
+}, dy);
+```
 - **Hold name.** Note `aria-pressed` on `#rhyme-scheme-toggle`.
   `press('pointerdown', cx, cy)` at its centre, wait 450ms. `#switch-name`
   is not `hidden`, reads "Rhyme Scheme", and its centre is over the

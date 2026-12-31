@@ -24,7 +24,9 @@ common mistakes live in `../SKILL.md`.
 - On a wide screen it opens a settings window (`#settings-window`), on the
   section used last. A section's rows can't be clicked until it is picked:
   - General (`#settings-tab-general`), the first time: Light mode
-    (`#theme-toggle-btn`), Song reminders and Keyboard shortcuts.
+    (`#theme-toggle-btn`), Song reminders, Rhymes button
+    (`#rhymes-button-toggle-btn`, see the editor's `pick-a-word.md`) and
+    Keyboard shortcuts.
   - Account (`#settings-tab-account`): the photo, Change password and
     Delete account.
   - Help & legal (`#settings-tab-help`): Send feedback and Privacy.

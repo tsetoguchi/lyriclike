@@ -8,6 +8,7 @@ each with a back arrow.
 
 - `page-all` shows every group at once: Settings, Notifications, Account and
   Legal.
+- `page-rhymes-button` hides or shows the rhymes button over the lyrics.
 - `page-password` changes the password with no box at the end, only a line.
 - `page-delete` asks for the password on its own page.
 - `page-feedback` opens Send feedback as a page.
@@ -24,9 +25,12 @@ Preconditions:
 - Fresh seed, logged in as Pat, 393x852.
 
 - **Open.** Click `#notebook-btn`, then `#account-settings-btn`. The page
-  shows Send feedback, Light mode, Song reminders, Change password, Log out,
-  Delete account and Privacy. `#settings-window`, the desktop
-  window, stays hidden.
+  shows Send feedback, Light mode, Rhymes button, Song reminders, Change
+  password, Log out, Delete account and Privacy. `#settings-window`, the
+  desktop window, stays hidden.
+- **Rhymes button.** Tap `#rhymes-button-toggle-btn`: `<html>` has
+  `rhymes-button-hidden` and `localStorage.rhymes_button_hidden` is `'1'`. Tap
+  again to put it back.
 - **Password.** Click `#change-password-btn`: `#password-overlay` has
   `is-page open`. Fill `#current-password` and `#new-password`, click
   `#save-password-btn`. The page slides away, `#security-status` reads
@@ -39,6 +43,7 @@ Preconditions:
   `is-page open`. `#feedback-page-back` goes back.
 - **Log out, then Cancel.** `#settings-sign-out-btn` asks first.
   `#dialog-cancel` keeps you signed in, and the account page stays open.
+- **Close.** `#account-page-close` (✕) closes the page.
 - **Proof.** Screenshots to `.playwright-mcp/phone-account-page/`.
 
 ## Gotchas

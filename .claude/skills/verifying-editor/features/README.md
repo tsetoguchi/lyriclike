@@ -53,7 +53,7 @@ mistakes live in `../SKILL.md`.
   bottom bar, a soft grey pill behind the on ones; word switches with a chip
   behind the on ones in the desktop bar under the lyrics.
 - [Edge fades](./edge-fades.md): top and bottom of the lyrics fade while
-  there is more past them.
+  there is more past them, except where a phone browser scrolls the page.
 - [Tap targets](./tap-targets.md): unseen 44px strips on small sidebar
   controls under a fingertip.
 - [Reopen spot](./reopen-spot.md): a saved page reopens at the same

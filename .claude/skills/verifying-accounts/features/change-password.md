@@ -25,6 +25,9 @@ Preconditions:
 
 - **Open.** Click `#account-settings-btn`, then `#settings-tab-account`, then
   `#change-password-btn`. `#password-overlay` gets `open`.
+- **Short.** Fill `#current-password` with anything and `#new-password` with
+  `short`, then click `#save-password-btn`. `#security-error` reads "Use at
+  least 8 characters."
 - **Wrong.** Fill `#current-password` with a wrong one and `#new-password`
   with `changed-pass-55-kv`, then click `#save-password-btn`.
   `#security-error` reads "That password isn't right." (a 403).

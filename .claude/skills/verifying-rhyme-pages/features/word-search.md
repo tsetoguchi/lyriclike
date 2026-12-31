@@ -7,7 +7,8 @@ there, even ones with no page.
 ## Sub-features
 
 - `search-open` sends the typed word to the editor as `/?rhymes=<word>`.
-- `search-check` blocks anything but one word of letters.
+- `search-check` blocks anything but one word of letters. An apostrophe is
+  fine ("don't").
 
 ## How to get to it (user POV)
 
@@ -30,6 +31,8 @@ Preconditions:
   address stays on the word page.
 - **From the 404.** On `/rhymes/zzqqx/`, search "river". The editor opens
   with river's rhymes in the panel. A draft already there is kept.
+- **Phone.** At 393 the word goes on the page but isn't selected, and no
+  keyboard comes up. Its rhymes are behind the rhymes chip.
 - **Proof.** Screenshot to `.playwright-mcp/word-search/`.
 
 ## Gotchas

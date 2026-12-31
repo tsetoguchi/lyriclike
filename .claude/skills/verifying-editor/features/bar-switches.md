@@ -11,8 +11,8 @@ turned off: `AMBER_ON` in `switch-look.js`.)
 
 On a desktop (above 768px), the same switches (Syllables, Rhyme Scheme,
 Internal Rhymes) sit in the bar under the lyrics (`#lyric-bar`), a rounded
-bar as wide as the lyrics (720px at most), or just as wide as the switches
-when it holds no other button. An on switch has a lighter chip
+bar as wide as the lyrics (720px at most). In a window 1200px or wider it
+shrinks to the switches when it holds no other button. An on switch has a lighter chip
 behind it and light text; an off one has no chip and grey text. The bar
 shows words only: the icons are hidden there, unless the bar is 500px wide
 or less, when icons take over. It also holds Share and the
@@ -50,7 +50,8 @@ readers; signed out, it keeps the wordmark, Log in and Sign up.
 
 Preconditions:
 
-- Phone width per `phone-layout.md`, welcome tour closed.
+- Phone width per `phone-layout.md`, with `localStorage.sample_seen` and
+  `tour_seen` `'1'` (a first visit hides the bar).
 
 Read a switch with:
 

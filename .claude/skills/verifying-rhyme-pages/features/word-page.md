@@ -31,8 +31,8 @@ Preconditions:
   "What night means", groups Perfect (206), Family, Additive, Subtractive,
   Assonance, Consonance.
 - **Topic list.** Click each link under "On this page": it lands on the
-  heading of the same name and takes the full ink. From 1080px wide the list
-  stays put on scroll. Below that it sits under the search box.
+  heading of the same name. From 1080px wide that link turns brighter than
+  the others, and the list stays put on scroll. Below that it sits under the search box.
 - **To editor.** One "Write with these rhymes" link goes to
   `/?rhymes=night`. From a clean start (README), follow it at 1440: the
   editor has "night" on the page, selected 0 to 5, night's rhymes in the

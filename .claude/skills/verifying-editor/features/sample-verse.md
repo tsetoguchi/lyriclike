@@ -23,9 +23,11 @@ back once the writer pauses.
 - `sample-pointer` shows the "Click a word to see its rhymes" hint ("Tap
   a word…" on a touch screen) instead
   when the tour has been seen and no word has been picked in the sample
-  yet (`sample_hint_seen` unset).
+  yet (`sample_hint_seen` unset). It points at the rhymes panel, so a phone,
+  where the panel is hidden, shows nothing.
 - `tour-replay` "Take the tour" in the sidebar (`#tutorial-btn`) plays the
-  tour again, even once seen.
+  tour again, even once seen. On the writer's own page it is a different tour
+  of 4 steps, starting "Write here".
 - `sample-tag` signed out, the notebook lists the open example as
   "Nobody Home" with an "Example" tag.
 - `quiet-start` `body` has `quiet-start quiet-bar quiet-rail`. Typing
@@ -66,7 +68,7 @@ Preconditions:
 - **Pointer.** Fresh again, set `localStorage.tour_seen = '1'`, reload,
   click `#start-example-btn`. `#sample-pointer` has `.is-shown` and
   reads "Click a word to see its rhymes" ("Tap a word to see its rhymes"
-  on a touch screen).
+  on a wide touch screen). At 393×852 it has no `.is-shown`.
 - **Proof.** Screenshot to `.playwright-mcp/sample-verse/first-visit.png`.
 
 ## Gotchas

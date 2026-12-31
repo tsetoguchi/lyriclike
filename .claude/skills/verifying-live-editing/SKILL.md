@@ -31,14 +31,19 @@ app.
    ```powershell
    foreach ($p in 8787,8788,8789,8790,8791) { try { Get-NetTCPConnection -LocalPort $p -State Listen -ErrorAction Stop | Out-Null; "$p busy" } catch { "$p free" } }
    ```
-   The room must get 8787. The site can use any free port: the room is
-   found by name, not port. `<port>` below is the one you picked.
+   The site can use any free port: the room is found by name, not port.
+   `<port>` below is the one you picked.
+   If another session's room holds 8787, leave it and keep yours apart: put
+   `WRANGLER_REGISTRY_PATH=<scratchpad>/registry` in front of both commands
+   below, and add `--port 8797 --inspector-port 9297` to the room's. Without
+   the private registry two rooms share one name, and your site can reach
+   theirs.
 2. Copy `.dev.vars` into a new worktree, then start the room first, in the
    background. Starting both at once gives `SQLITE_BUSY`:
    ```bash
    cd collab && npm ci && npx --yes wrangler@4.131.2 dev --persist-to ../.wrangler/state
    ```
-   Wait for `Ready on http://127.0.0.1:8787`.
+   Wait for `Ready on http://127.0.0.1:8787` (or the port you gave it).
 3. Apply migrations and load the seed (`running-lyriclike-locally`).
 4. Start the site with the switch on:
    ```bash
