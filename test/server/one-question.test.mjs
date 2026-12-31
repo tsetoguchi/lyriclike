@@ -286,6 +286,20 @@ describe('the card on the page', () => {
     assert.equal(page.isOpen(), true);
   });
 
+  it('waits while they name the song, and opens once they leave the title', () => {
+    const page = loadPage();
+    const title = page.el('lyrics-panel-title');
+    page.document.activeElement = title;
+    page.fire('save-worked');
+    page.runTimers();
+    assert.equal(page.isOpen(), false);
+
+    page.document.activeElement = null;
+    page.fire('focusout', { target: title });
+    page.runTimers();
+    assert.equal(page.isOpen(), true);
+  });
+
   // Seen on the preview: an add-on moved focus 80 times in 5 seconds, and each
   // move restarted the wait, so the card never opened.
   it('opens even while focus keeps moving elsewhere on the page', () => {

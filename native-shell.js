@@ -320,8 +320,10 @@
     const rawNonce = randomVerifier();
     const fields = await askApple(appleSignIn, rawNonce);
     if (!fields) return;
-    const response = await apiFetch(APPLE_SIGN_IN_PATH, appleSignInRequest(fields, rawNonce, invite));
-    if (response.ok) globalThis.location.reload();
+    // A network failure must end like a refusal, not as an unhandled rejection.
+    const response = await apiFetch(APPLE_SIGN_IN_PATH, appleSignInRequest(fields, rawNonce, invite))
+      .catch(() => null);
+    if (response && response.ok) globalThis.location.reload();
     else failSignIn();
   }
 

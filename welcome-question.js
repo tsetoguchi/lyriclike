@@ -38,6 +38,9 @@
     if (dialog && !dialog.hidden) return true;
     const tour = document.getElementById('coach-tour');
     if (tour && tour.classList.contains(TOUR_OPEN_CLASS)) return true;
+    // Naming the song: the question would take the cursor mid-word.
+    const title = document.getElementById('lyrics-panel-title');
+    if (title && document.activeElement === title) return true;
     const editor = document.getElementById('lyrics');
     return isWriting && Boolean(editor) && document.activeElement === editor;
   }
