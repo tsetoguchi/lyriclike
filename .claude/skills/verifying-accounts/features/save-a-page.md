@@ -60,9 +60,8 @@ Preconditions:
 ## Gotchas
 
 - Signed out, "Create page" opens the sign-up box instead.
-- Known bug (12-31): on a slow connection, Enter does nothing until the new
-  page opens, so a first line typed right after it lands in the title. Wait
-  half a second after "Create page" before typing.
+- On a slow connection, what is typed after Enter shows as a second line in
+  the title until the new page opens, then moves into the lyrics.
 - If an empty "Untitled" page already exists, "Create page" reopens it
   instead of making another. The blank page a signed-in person with no
   pages lands on counts as one.
