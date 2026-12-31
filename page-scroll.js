@@ -68,12 +68,21 @@
     });
   }
 
+  // Not left to the scroll event alone: it comes a frame later, and the
+  // lyrics can hide before that (reopen-spot.js opens the rhymes at once).
+  function noteTop() {
+    if (main.classList.contains(LYRICS_SHOWN)) lastTop = area.scrollTop;
+  }
+
   function answerForPage() {
     Object.defineProperties(area, {
       scrollTop: {
         configurable: true,
         get: () => Math.max(0, viewport.pageTop),
-        set: (top) => root.scrollTo(0, top),
+        set: (top) => {
+          root.scrollTo(0, top);
+          noteTop();
+        },
       },
       clientHeight: { configurable: true, get: () => Math.round(viewport.height) },
       scrollTo: { configurable: true, value: (options) => root.scrollTo(options) },
@@ -140,7 +149,7 @@
 
   root.addEventListener('scroll', () => {
     if (!isOn || !main.classList.contains(LYRICS_SHOWN)) return;
-    lastTop = area.scrollTop;
+    noteTop();
     area.dispatchEvent(new Event('scroll'));
   }, { passive: true });
 
