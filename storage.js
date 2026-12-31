@@ -488,13 +488,13 @@ async function createLyric() {
   trackEvent('page_created');
 
   if (!await flushSave()) return releaseHeldTitle();
-  startBlankPage(heldTitle() || DEFAULT_TITLE);
+  const typed = readHeldTitle();
+  startBlankPage(typed.name || DEFAULT_TITLE);
   // The word picked on the last page isn't on this one.
   window.resetRhymesPanel();
-  isTitleHeld = false;
-  saveDraft();
   Sidebar.close();
-  titleEl.focus();
+  placeHeldTitle(typed);
+  saveDraft();
 
   await saveNewLyric();
 }
@@ -505,17 +505,12 @@ async function openEmptyUntitledPage() {
   if (isOpenPageEmptyUntitled()) return showOpenPageForWriting();
   const id = await findEmptyUntitledPageId();
   if (!id) return false;
-  // Held, the title would keep the opened page's header from being drawn.
-  const typedName = heldTitle();
-  isTitleHeld = false;
-  if (await loadLyric(id) !== HTTP_OK) {
-    holdTitleForNewPage(typedName);
-    return false;
-  }
+  // Drawing the page wipes the title if the cursor has left it.
+  const typedBefore = readHeldTitle();
+  if (await loadLyric(id) !== HTTP_OK) return false;
   window.resetRhymesPanel();
-  // Back in the box, a name typed during the wait is saved when it is left.
-  if (typedName && !heldTitle()) titleEl.textContent = typedName;
-  titleEl.focus();
+  const typed = readHeldTitle();
+  placeHeldTitle(typed.name || typed.isEntered ? typed : typedBefore);
   return true;
 }
 
@@ -551,20 +546,59 @@ function isEmptyUntitledPage(lyric) {
 
 // iPhone Safari raises the keyboard only for a focus made during the tap
 // itself, so the title is taken before the waits in createLyric.
-function holdTitleForNewPage(typedName = '') {
+function holdTitleForNewPage() {
   isTitleHeld = true;
-  titleEl.textContent = typedName;
+  titleEl.textContent = '';
   titleEl.focus();
 }
 
-// The new page's name, as far as it is typed.
-function heldTitle() {
-  return titleEl.textContent.trim().slice(0, MAX_TITLE_LENGTH);
+// Enter while Create waits: the new page's words have nowhere to go yet, so
+// they start on a line of their own under the name. A last line break is only
+// drawn with another after it, so the title ends in a spare one.
+function startHeldWords() {
+  titleEl.classList.add(HELD_WORDS_CLASS);
+  const range = window.getSelection().getRangeAt(0);
+  range.deleteContents();
+  const lineBreak = document.createTextNode('\n');
+  range.insertNode(lineBreak);
+  if (!titleEl.textContent.endsWith('\n\n')) titleEl.append('\n');
+  window.getSelection().collapse(lineBreak, 1);
+}
+
+// What is typed so far for the page on its way: its name and, once Enter was
+// pressed, its first words.
+function readHeldTitle() {
+  // Browsers type some spaces as no-break ones in an editable title.
+  const text = titleEl.textContent.replace(/\u00a0/g, ' ').replace(/\n$/, '');
+  const [firstLine, ...lines] = text.split('\n');
+  return {
+    name: firstLine.trim().slice(0, MAX_TITLE_LENGTH),
+    words: lines.join('\n'),
+    isEntered: lines.length > 0,
+  };
+}
+
+// The page is open. A name still being typed stays in the title, and is saved
+// when the cursor leaves it; after Enter the writer goes on in the words.
+function placeHeldTitle({ name, words, isEntered }) {
+  isTitleHeld = false;
+  titleEl.classList.remove(HELD_WORDS_CLASS);
+  if (isEntered || (name && titleEl.textContent === '')) titleEl.textContent = name;
+  titleEl.focus();
+  if (!isEntered) return;
+  const textarea = document.getElementById('lyrics');
+  textarea.focus();
+  if (!words) return;
+  textarea.value = words;
+  textarea.setSelectionRange(words.length, words.length);
+  // Bubbles as typing does, so question-card.js knows someone is writing.
+  textarea.dispatchEvent(new Event('input', { bubbles: true }));
 }
 
 // No new page opened, so the page still open gets its own title back.
 function releaseHeldTitle() {
   isTitleHeld = false;
+  titleEl.classList.remove(HELD_WORDS_CLASS);
   titleEl.textContent = titleForDisplay(currentTitle);
   if (document.activeElement === titleEl) titleEl.blur();
 }
@@ -1379,15 +1413,18 @@ const titleEl = document.getElementById('lyrics-panel-title');
 // True while Create waits with the cursor already in the title. What shows
 // there then belongs to the page about to open, not the one still open.
 let isTitleHeld = false;
+const HELD_WORDS_CLASS = 'has-held-words';
 // A tap on the title puts the caret where it landed, as in any text field:
 // selecting the whole title made a tap to fix one letter wipe it.
 titleEl.addEventListener('keydown', e => {
   // Enter goes on to the words, so a new page can be named and written in
   // without reaching for the mouse.
-  if (e.key !== 'Enter') return;
+  // While a Japanese word is being picked, Enter only picks it.
+  if (e.key !== 'Enter' || e.isComposing) return;
   e.preventDefault();
   // While Create waits, the words on screen are still the last page's.
-  if (!isTitleHeld) document.getElementById('lyrics').focus();
+  if (isTitleHeld) startHeldWords();
+  else document.getElementById('lyrics').focus();
 });
 // Erased to nothing, some browsers leave a line break in it, which would keep
 // the placeholder away.

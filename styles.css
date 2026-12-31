@@ -1706,6 +1706,11 @@ header .nav-icon circle {
   box-shadow: 0 0 0 1px var(--rule);
 }
 
+/* A new page's first words, typed before it has opened (storage.js). */
+#lyrics-panel-title.has-held-words {
+  white-space: pre-wrap;
+}
+
 /* With the cursor in it the placeholder turns quiet, as in any text field,
    and stands in for the box, which with no words was a small grey square.
    It takes no room, or the caret would sit after it. */

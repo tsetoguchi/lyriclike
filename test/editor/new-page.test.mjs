@@ -26,24 +26,34 @@ function functionSource(name) {
 // happened, in order.
 function loadCreate({ isBlankOpen = false, blankPageId = null, loadStatus = HTTP_OK, canLeave = true, typedName = '' } = {}) {
   const calls = [];
+  const lyrics = {
+    value: '', focus: () => { calls.push('focus words'); }, setSelectionRange() {},
+    dispatchEvent: () => { calls.push('typed'); },
+  };
   const note = name => (...args) => { calls.push([name, ...args].join(' ')); };
   const page = {
-    HTTP_OK, DEFAULT_TITLE: 'Untitled', MAX_TITLE_LENGTH: 300, isTitleHeld: false,
-    titleEl: { textContent: typedName, focus: note('focus title') },
+    HTTP_OK, DEFAULT_TITLE: 'Untitled', MAX_TITLE_LENGTH: 300, HELD_WORDS_CLASS: 'has-held-words', Event, lyrics,
+    isTitleHeld: false,
+    titleEl: { textContent: typedName, focus: note('focus title'), classList: { remove() {} } },
+    document: { getElementById: () => lyrics },
     Sidebar: { close() {} },
     trackEvent() {}, saveDraft() {}, saveNewLyric() {},
-    holdTitleForNewPage: (name = page.titleEl.textContent) => { page.titleEl.textContent = name; }, releaseHeldTitle() {},
+    holdTitleForNewPage() {}, releaseHeldTitle() {},
     isOpenPageEmptyUntitled: () => isBlankOpen,
     showOpenPageForWriting: () => true,
     findEmptyUntitledPageId: async () => blankPageId,
     // Opening a page draws its own title, which is blank here.
-    loadLyric: async (id) => { calls.push(`load ${id}`); page.titleEl.textContent = ''; return loadStatus; },
+    loadLyric: async (id) => {
+      calls.push(`load ${id}`);
+      if (loadStatus === HTTP_OK) page.titleEl.textContent = '';
+      return loadStatus;
+    },
     flushSave: async () => canLeave,
     startBlankPage: note('blank page'),
     resetRhymesPanel: note('reset rhymes'),
   };
   page.window = page;
-  vm.runInNewContext(['createLyric', 'openEmptyUntitledPage', 'heldTitle'].map(functionSource).join('\n'), page);
+  vm.runInNewContext(['createLyric', 'openEmptyUntitledPage', 'readHeldTitle', 'placeHeldTitle'].map(functionSource).join('\n'), page);
   return { page, calls };
 }
 
@@ -94,6 +104,33 @@ describe('a name typed while the new page is on its way', () => {
     assert.ok(calls.includes('blank page Night Song'), calls.join(', '));
   });
 
+  // Enter was thrown away during the wait, so the first line of the song
+  // ended up in its name.
+  it('splits at Enter into the name and the first words', async () => {
+    for (const blankPageId of [null, 'blank-1']) {
+      const { page, calls } = loadCreate({ typedName: 'Night Song\nfirst\u00a0line\nsecond\n', blankPageId });
+      await page.createLyric();
+      assert.equal(page.titleEl.textContent, 'Night Song');
+      assert.equal(page.lyrics.value, 'first line\nsecond');
+      assert.ok(calls.indexOf('typed') > calls.indexOf('focus words'), calls.join(', '));
+      assert.ok(calls.includes('focus words'));
+    }
+  });
+
+  it('moves to the words after Enter with nothing typed yet', async () => {
+    const { page, calls } = loadCreate({ typedName: 'Night Song\n\n' });
+    await page.createLyric();
+    assert.ok(calls.includes('focus words'));
+    assert.equal(page.lyrics.value, '');
+  });
+
+  it('stays in the title when Enter was taken back', async () => {
+    const { page, calls } = loadCreate({ typedName: 'Night Song\n' });
+    await page.createLyric();
+    assert.ok(calls.includes('blank page Night Song'), calls.join(', '));
+    assert.ok(!calls.includes('focus words'));
+  });
+
   // Enter moved the cursor into the last page's words, so the first line of
   // the new song was written, and saved, on the old one.
   it('keeps Enter from going to the last page\'s words', () => {
@@ -101,18 +138,23 @@ describe('a name typed while the new page is on its way', () => {
     const source = STORAGE.slice(start, STORAGE.indexOf('\n});\n', start) + 5);
     let press;
     let moves = 0;
+    let breaks = 0;
     const page = {
       isTitleHeld: true,
+      startHeldWords: () => { breaks += 1; },
       titleEl: { addEventListener: (type, handler) => { press = handler; } },
       document: { getElementById: () => ({ focus: () => { moves += 1; } }) },
     };
     vm.runInNewContext(source, page);
     const enter = { key: 'Enter', preventDefault() {} };
     press(enter);
-    assert.equal(moves, 0);
+    assert.deepEqual([moves, breaks], [0, 1]);
     page.isTitleHeld = false;
     press(enter);
-    assert.equal(moves, 1);
+    assert.deepEqual([moves, breaks], [1, 1]);
+    // Picking a Japanese word, not leaving the title.
+    press({ ...enter, isComposing: true });
+    assert.deepEqual([moves, breaks], [1, 1]);
   });
 });
 
