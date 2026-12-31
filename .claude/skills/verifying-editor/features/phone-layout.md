@@ -59,6 +59,12 @@ Preconditions:
   `document.elementFromPoint` returns `#rhyme-results` or
   `#rhymes-panel`: back to the lyrics after a short fade (wait 900ms). `Escape` inside the rhymes does the
   same.
+- **Page scroll.** Fill the page with 60 lines and blur. `<html>` has
+  `page-scrolls`. `window.scrollTo(0, 300)`: `scrollY` and `.lyrics-area`'s
+  `scrollTop` are both 300 and `#bottom-nav` has `ducked`. Focus `#lyrics` with
+  `{ preventScroll: true }`: the class goes and `.lyrics-area` stays at 300.
+  Blur: the class is back, `scrollY` 300. Open and close the rhymes: still 300.
+  Turn to 852×393: the class goes; turned back, it returns.
 - **Proof.** Screenshots to `.playwright-mcp/phone-layout/`.
 
 ## Gotchas
@@ -74,7 +80,8 @@ Preconditions:
 - Signed in, a reload can reopen on the rhymes (`reopen-spot.md`).
   Clear `localStorage` before a run that expects the lyrics first.
 - Upright, the bar leaves while the rhymes are open and ducks once the lyric
-  scrolls. A visibility check can still pass at opacity 0; read the class.
+  scrolls, but only if the words reach down to the bar. A short lyric keeps it. A visibility check can still pass at opacity 0; read the class.
+- `pickWord` focuses the pad. Blur it before you expect `page-scrolls`.
 - An iPhone tap doesn't focus the button tapped, so code that moves focus
   after a tap can draw the keyboard ring there. Chrome here focuses the
   button and hides that. Copy the tap with a `MouseEvent('click',

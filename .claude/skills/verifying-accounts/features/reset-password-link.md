@@ -36,7 +36,7 @@ Preconditions:
   `lyric-test-pass-42` gets 401. The new password gets 200.
 - **Used.** Clear cookies, open the link again and submit. The form hides
   and it reads "That link has expired or was already used. Ask for a new
-  one." with a "Send a new link" button.
+  one." with a "Send a new link" button. Click it: "Reset password" opens.
 - **Proof.** Screenshots to `.playwright-mcp/reset-password-link/`.
 
 ## Gotchas

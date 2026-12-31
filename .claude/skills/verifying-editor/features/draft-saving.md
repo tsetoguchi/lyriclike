@@ -42,3 +42,5 @@ Preconditions:
 - The sample verse is never saved. While it shows, `swag_draft` is
   `null`: it is never written, not written empty.
 - Signing out wipes `swag_draft`.
+- With two or more lines written signed out, a "Keep this page" button
+  (`#save-keep`) can show. It opens sign-in (`save-nudge.js`).

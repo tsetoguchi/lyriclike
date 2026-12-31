@@ -50,5 +50,8 @@ Preconditions:
 
 - There is no swipe between lyrics and rhymes here, and only the left edge
   opens the sidebar by swipe.
+- With the rhymes button hidden (`chip-flick` in `phone-gestures.md`), a
+  sideways phone has no way to open the rhymes: the chip is 1×1px and there is
+  no swipe. Turn it upright. Reported 12-31, not fixed.
 - The notch's side margins show only on a real iPhone, in Safari. Ask the
   user to turn theirs.

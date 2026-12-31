@@ -8,6 +8,8 @@ again after signing out and back in.
 - `save-create` makes a blank page, with no title prompt.
 - `save-title` names the page from its title line.
 - `save-autosave` saves typed text to the account.
+- `save-failed` says when words aren't saved, and keeps the page open.
+- `save-load-failed` says so when the songs can't be opened.
 - `save-return` opens the page and its text after logging back in.
 
 ## How to get to it (user POV)
@@ -40,11 +42,27 @@ Preconditions:
 - **Log out, log in.** Log out (`password-log-in.md`; it asks first), then log in as Pat again. The newest
   page opens by itself with the typed line, and its title is in
   `#lyrics-list-items`.
+- **Failed save.** `page.route('**/api/lyrics/*', r => r.request().method() ===
+  'PUT' ? r.abort() : r.continue())`, type more, wait 2.5s. `#save-indicator`
+  reads "Not saved." with a "Try again" button. On a phone
+  `#save-pill-btn` says it instead, in place of the corner pill.
+- **Can't leave.** Click "Create page": the same page stays open and
+  `#page-notice-text` starts "Your newest words on this page aren't saved yet".
+  Log out asks a second time, with "Log out anyway"; click `#dialog-cancel`.
+- **Try again.** Drop the route and click "Try again". `/api/lyrics/<id>` has
+  every word.
+- **Songs don't load.** Answer `**/api/lyrics/*` with a 500, remove
+  `localStorage.swag_draft` and load `/`. `#page-notice` reads "Couldn't open
+  your songs. They're safe." with "Try again", and `#lyrics` is hidden. Drop
+  the route, click it: the page is back.
 - **Proof.** Screenshots to `.playwright-mcp/save-a-page/`.
 
 ## Gotchas
 
 - Signed out, "Create page" opens the sign-up box instead.
+- Known bug (12-31): on a slow connection, Enter does nothing until the new
+  page opens, so a first line typed right after it lands in the title. Wait
+  half a second after "Create page" before typing.
 - If an empty "Untitled" page already exists, "Create page" reopens it
   instead of making another. The blank page a signed-in person with no
   pages lands on counts as one.

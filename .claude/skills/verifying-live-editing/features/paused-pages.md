@@ -39,11 +39,16 @@ Preconditions:
   (`#page-notice [aria-label="Dismiss"]`): it hides, and the page stays
   read-only.
 - **Follow.** Ann types at the end. Bo's `#lyrics` shows it within about 10
-  seconds, with no reload, and stays read-only.
+  seconds, with no reload, and stays read-only. The dismissed notice comes
+  back with it.
+- **Owner's Share.** Ann clicks `#share-btn`: the people are listed, with no
+  email box.
 - **Proof.** Screenshot Bo's window to
   `.playwright-mcp/paused-pages/notice.png`.
 
 ## Gotchas
 
+- The 10 seconds hold while Bo has done something in the last 2 minutes. After
+  that it is a minute, and after 15 minutes it stops (`sharing.js`).
 - Only co-writers are paused. A 409 means the request ran as the owner,
   or the switch is still on.

@@ -7,7 +7,8 @@ letter, and internal rhymes can be marked inside lines.
 
 - `count-syllables` fills `#syllable-gutter` per line.
 - `count-scheme` fills `#rhyme-scheme-gutter` with letters.
-- `count-internal` marks internal rhymes with `.rhyme-mark` spans.
+- `count-internal` marks internal rhymes with `.rhyme-mark` spans; near
+  rhymes are paler (`.mark-slant`).
 - `count-toggles` turns each layer on and off.
 
 ## How to get to it (user POV)
@@ -34,13 +35,15 @@ Preconditions:
   `sessionStorage` holds `syllablesVisible`, `rhymeSchemeVisible` and
   `internalRhymesVisible` (`'0'` or `'1'`).
 - **Internal marks.** With internal rhymes on, `#lyrics-highlight` has
-  `.rhyme-mark` spans (4 for the three lines).
+  `.rhyme-mark` spans (4 for the three lines, 2 of them `.mark-slant`). Pick
+  "night": "night" and "light" gain `.is-focus-mark` and the others fade.
 - **Proof.** Screenshot to `.playwright-mcp/counts-and-scheme/typed.png`.
 
 ## Gotchas
 
-- With a layer off, its gutter loses the class `visible` but the old rows can
-  stay in the page. Read the class, not the rows.
+- With a layer off, its gutter loses the class `visible`. The scheme's old
+  rows stay in the page; the syllable rows no longer hold counts. Read the
+  class, not the rows.
 - Text set without an `input` event leaves the highlight layer stale, so
   the lyrics look blank. Type with the keyboard.
 - The gutter's `textContent` runs the rows together (`888`). Read the rows.

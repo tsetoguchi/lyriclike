@@ -11,6 +11,7 @@ message on a wrong password, and can sign out.
 - `login-case` accepts the email in any capitals.
 - `login-out` asks first, then logs out from the account menu. Cancel keeps
   you signed in.
+- `login-ran-out` when the sign-in has run out, the next load says so.
 
 ## How to get to it (user POV)
 
@@ -18,8 +19,8 @@ message on a wrong password, and can sign out.
   top right of the page (`#sign-in-btn-phone`) and at the foot of the
   sidebar (`#sidebar-sign-in`).
 - Log out: the account row at the sidebar's foot (or the bottom of the
-  rail when the sidebar is folded), then Account, then "Log out", then
-  "Log out" again in the box that asks.
+  rail when the sidebar is folded), then "Log out" (at the foot of the list,
+  whatever section is open), then "Log out" again in the box that asks.
 
 ## Driving it with Playwright MCP
 
@@ -37,10 +38,17 @@ Preconditions:
 - **Log out, then Cancel.** Click `#account-settings-btn`, then
   `#settings-sign-out-btn`. A "Log out" box asks
   "Are you sure you want to log out?" and `/api/me` is still 200. Click
-  `#dialog-cancel`: still signed in, and the account menu is still open.
-- **Log out.** Click `#settings-sign-out-btn` again, then
-  `#dialog-confirm`. `/api/me` is 401 and the editor is empty.
+  `#dialog-cancel`: still signed in. On a wide screen the settings window has
+  closed (it closes before the question); on a phone the account page stays.
+- **Log out.** Open the menu again, click `#settings-sign-out-btn`, then
+  `#dialog-confirm`. `/api/me` is 401 and the editor is empty. Loading `/`
+  again shows no notice.
 - **Mixed case.** Log in again as `PAT@Local.test`. `/api/me` returns Pat.
+- **Ran out.** Still signed in, `context.clearCookies()` and load `/`.
+  `#page-notice-text` reads "You were logged out. Log in to get back to your
+  songs." Log in: it goes.
+- **Server problem.** Answer the log out's `POST` with a 500 (`page.route` on
+  `**/api/auth/**`): a box says "That didn't work" and `/api/me` is still 200.
 - **Proof.** Screenshots of each box to
   `.playwright-mcp/password-log-in/`.
 
@@ -48,4 +56,5 @@ Preconditions:
 
 - Every password wrong means the server pepper doesn't match the seed.
 - 429 answers are rate limits. Rerun the seed.
-- Only a Google button means `PASSWORD_AUTH_ENABLED` is missing.
+- Only a Google button means `PASSWORD_AUTH_ENABLED` is missing, or
+  `/api/auth/methods` is slow or failed. Wait a second before deciding.

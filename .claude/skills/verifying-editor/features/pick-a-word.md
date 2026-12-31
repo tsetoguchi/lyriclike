@@ -18,6 +18,11 @@ it, which they can sort and click to see what each one means.
   rhyme count, and reopens the panel.
 - `pick-search` the Search box at the top of the panel (`#rhyme-lookup`)
   shows rhymes for any typed word, without touching the lyrics.
+- `pick-fold` a click on a group's header folds or opens it. A new word opens
+  the first group again.
+- `pick-hide` (desktop, signed in) with "Rhymes button" off in the settings
+  window, closing the panel shows "Rhymes hidden" with Undo and no chip.
+- `pick-keys` Ctrl (⌘ on a Mac) and the period key open and close the panel.
 - `pick-empty` before any pick, the panel says "Click a word to see its
   rhymes" ("Tap a word in your lyrics / and its rhymes appear here" on a
   touch screen).
@@ -76,6 +81,18 @@ Preconditions:
   saved page signed in brings its word back instead (`reopen-spot.md`).
 - **Proof.** Screenshot the closed panel with the chip to
   `.playwright-mcp/pick-a-word/`.
+- **Keys.** With the panel closed, `Control+.` opens it.
+- **Fold.** Click the first `.rhyme-group-header`: its `.rhyme-group` loses
+  `open`. Pick another word: the first group is open.
+- **Accents.** Type "I sit in the café" and pick "café": the whole word is lit
+  and `#selected-word` is `café`.
+- **Cursor.** Signed in with `localStorage.theme = 'light'`, pick a word:
+  `#lyrics` has `is-caret-on-pick` and its `caretColor` is dark,
+  `rgb(20, 25, 34)`.
+- **Hidden button.** Signed in, turn off `#rhymes-button-toggle-btn` (settings
+  window, General) and close the window. Click `#rhymes-close-btn`:
+  `#rhymes-button-note` reads "Rhymes hidden" with Undo. Click
+  `#rhymes-button-undo`: the chip is back, with focus.
 - **Reset.** Pick `[data-order="closest"]` to set the sort back, and make
   sure the panel is open (`rhymes_panel_open` not `'0'`).
 

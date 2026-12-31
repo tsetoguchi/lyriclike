@@ -29,5 +29,7 @@ Preconditions:
 ## Gotchas
 
 - The app showing instead means `404.html` is missing or moved.
-- Words in the editor with no page are often left out on purpose: names,
-  rare or crude words, or `tools/rhymes/page-excluded-words.json`.
+- Words in the editor with no page are often left out on purpose: rare or
+  crude words, words with fewer than 10 rhymes, or
+  `tools/rhymes/page-excluded-words.json`. Names do get pages
+  (`/rhymes/michael/` answers 200).

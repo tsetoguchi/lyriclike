@@ -7,13 +7,14 @@ find every page through the sitemap.
 
 - `index-featured` lists the most searched words first, under "Rhymes
   people search for".
-- `index-list` links every word page from `/rhymes/`, A to Z, with a row of
-  letters that jump down the page.
+- `index-list` links every word page from `/rhymes/`, A to Z, with a block
+  of letters that jump down the page.
 - `sitemap-all` lists every word page plus the site's other pages.
 
 ## How to get to it (user POV)
 
-- Open `/rhymes/`, or click "Rhyming dictionary" on any word page. Search
+- Click "Rhyming dictionary" in the editor's sidebar (or its icon when the
+  sidebar is folded), or on any word page or the 404 page. Search
   engines read `/sitemap.xml`.
 
 ## Driving it with Playwright MCP
