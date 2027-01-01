@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: ios-glass-bar-screens
+  group: sound-check
   cancel-in-progress: false
 
 permissions:
@@ -39,36 +39,14 @@ jobs:
         working-directory: mobile
         run: npm ci
 
-      # The probe walks the states and asks for each screenshot. It goes into
-      # this screenshot build only; the shipped app never carries it.
-      - name: Copy the site into the app, with the screenshot probe
+      - name: Put the sound test page in the app
         working-directory: mobile
         run: |
           set -euo pipefail
           npm run copy
-          cp "$GITHUB_WORKSPACE/.github/scripts/glass-bar-probe.js" www/glass-bar-probe.js
-          sed -i '' 's#</body>#<script src="glass-bar-probe.js"></script></body>#' www/index.html
-          grep -q 'glass-bar-probe.js' www/index.html
+          cp "$GITHUB_WORKSPACE"/.github/sound-check/*.{html,js,mp4,webm} www/
           npx cap sync ios
-
-      # The runner's simulator has no window to turn, so this build can turn
-      # itself when the probe asks (probe-rotate.swift). Only this build.
-      - name: Let the screenshot build turn the phone
-        run: |
-          set -euo pipefail
-          delegate="$PROJECT_DIR/App/SceneDelegate.swift"
-          python3 - "$delegate" <<'PY'
-          import sys
-          path = sys.argv[1]
-          text = open(path).read()
-          text = text.replace("import Capacitor\n", "import Capacitor\nimport WebKit\n", 1)
-          anchor = "window?.makeKeyAndVisible()\n"
-          assert anchor in text
-          text = text.replace(anchor, anchor + "        ProbeRotate.install(window)\n", 1)
-          open(path, "w").write(text)
-          PY
-          cat "$GITHUB_WORKSPACE/.github/scripts/probe-rotate.swift" >> "$delegate"
-          grep -q 'ProbeRotate.install' "$delegate"
+          plutil -insert NSMicrophoneUsageDescription -string "LyricLike uses the microphone when you record a tune." ios/App/App/Info.plist
 
       - name: Pick Xcode 27.1
         run: sudo xcode-select -s /Applications/Xcode_27.1.app
@@ -83,11 +61,26 @@ jobs:
             -derivedDataPath "$RUNNER_TEMP/derived" \
             ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
 
-      - name: Take the screenshots
+      # A pretend mic that hears a tone, since the runner has none.
+      - name: Give the Mac a pretend mic
+        continue-on-error: true
+        timeout-minutes: 6
         run: |
-          python3 "$GITHUB_WORKSPACE/.github/scripts/glass-bar-run.py" \
-            --app "$RUNNER_TEMP/derived/Build/Products/Debug-iphonesimulator/App.app" \
-            --bundle-id "$BUNDLE_ID" --shots "$SHOTS_DIR"
+          brew install blackhole-2ch switchaudio-osx
+          sudo killall coreaudiod || true
+          sleep 5
+          SwitchAudioSource -t input -s "BlackHole 2ch"
+          SwitchAudioSource -t output -s "BlackHole 2ch"
+          python3 -c "
+          import math, struct, wave
+          w = wave.open('/tmp/tone.wav', 'wb'); w.setparams((1, 2, 44100, 0, 'NONE', ''))
+          w.writeframes(b''.join(struct.pack('<h', int(12000 * math.sin(2 * math.pi * 220 * i / 44100))) for i in range(44100 * 60)))"
+          nohup bash -c 'while true; do afplay /tmp/tone.wav; done' > /dev/null 2>&1 &
+          SwitchAudioSource -a
+
+      - name: Run the sound test
+        timeout-minutes: 30
+        run: python3 .github/sound-check/run.py "$RUNNER_TEMP/derived/Build/Products/Debug-iphonesimulator/App.app" "$BUNDLE_ID" "$SHOTS_DIR"
 
       - name: Show the report
         if: always()
