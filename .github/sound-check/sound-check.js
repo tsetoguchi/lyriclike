@@ -1,8 +1,8 @@
 // A throwaway test page for the simulator. Never part of the app.
-const RUNNER = 'http://127.0.0.1:8724';
+const RUNNER = location.protocol === 'http:' ? '' : 'http://127.0.0.1:8724';
 const FILES = ['chrome-aac.mp4', 'chrome.mp4', 'chrome.webm', 'firefox.webm'];
 const wait = ms => new Promise(r => setTimeout(r, ms));
-const ask = async text => (await fetch(RUNNER, { method: 'POST', body: text })).text();
+const ask = async text => (await fetch(RUNNER + '/', { method: 'POST', body: text })).text();
 const log = text => { document.getElementById('o').textContent += text + '\n'; return ask('LOG|' + text); };
 const limit = (promise, ms, name) => Promise.race([promise, wait(ms).then(() => { throw new Error(name + ' timed out'); })]);
 
@@ -63,33 +63,42 @@ async function asking() {
   mic(false).then(s => log('question answered yes, tracks ' + s.getTracks().length), e => log('question ended: ' + e.name));
   await wait(4000); await ask('SHOT|mic-question');
 }
-async function main2(db) {
-  await log(navigator.userAgent); await log('address ' + location.href);
-  await step('types', async () => ['audio/mp4', 'audio/mp4;codecs=mp4a.40.2', 'audio/mp4;codecs=opus', 'audio/webm'].map(t => `${t}=${MediaRecorder.isTypeSupported(t)}`).join(' '));
+async function playAll() {
   for (const f of FILES) await step('play ' + f, async () => {
     const b = await (await fetch(f)).arrayBuffer(); return play(new Blob([b], { type: f.endsWith('mp4') ? 'audio/mp4' : 'audio/webm' }));
   });
+}
+async function main2(db) {
+  await log(navigator.userAgent); await log('address ' + location.href);
+  await step('types', async () => ['audio/mp4', 'audio/mp4;codecs=mp4a.40.2', 'audio/mp4;codecs=opus', 'audio/webm'].map(t => `${t}=${MediaRecorder.isTypeSupported(t)}`).join(' '));
+  await playAll();
   await step('keep screen on', async () => { if (!('wakeLock' in navigator)) return 'not offered'; const w = await limit(navigator.wakeLock.request('screen'), 4000, 'wakeLock'); return 'given, released=' + w.released; });
-  let source;
-  for (const fix of [true, false]) await step('mic, fixing ' + (fix ? 'on' : 'off'), async () => {
-    const s = await limit(mic(fix), 10000, 'mic'); const t = s.getAudioTracks()[0]; const g = t.getSettings();
-    const r = await record(s, 6000); await sendFile(`iphone-fix-${fix ? 'on' : 'off'}.mp4`, r.blob);
-    const text = `${t.label} muted=${t.muted} echo=${g.echoCancellation} noise=${g.noiseSuppression} gain=${g.autoGainControl} rate=${g.sampleRate} ${describe(r, 6000)} | ${await play(r.blob)} | ${await loudness(r.blob)} | cut short: ${await play(new Blob(r.parts.slice(0, 3), { type: r.type }))}`;
-    s.getTracks().forEach(x => x.stop()); source = 'mic'; return text;
-  });
   await step('made-up tone', async () => {
     const t = toneStream(); await limit(t.resume(), 4000, 'resume').catch(() => {}); const r = await record(t.stream, 6000); await sendFile('iphone-tone.mp4', r.blob);
     return `sound=${t.state()} ${describe(r, 6000)} | ${await play(r.blob)} | ${await loudness(r.blob)} | cut short: ${await play(new Blob(r.parts.slice(0, 3), { type: r.type }))}`;
   });
-  const stream = async () => source === 'mic' ? mic(false) : toneStream().stream;
-  await step('three minutes', async () => {
-    const s = await stream(); const r = await record(s, 180000); s.getTracks().forEach(x => x.stop());
+  const stream = async () => toneStream().stream;
+  await step('ninety seconds', async () => {
+    const s = await stream(); const r = await record(s, 90000); s.getTracks().forEach(x => x.stop());
     await keep(db, 'finished', r.type, r.blob);
-    return `${source || 'tone'} ${describe(r, 180000)} | ${await play(r.blob)}`;
+    return `tone ${describe(r, 90000)} | ${await play(r.blob)}`;
   });
   const s = await stream(); let n = 0;
   record(s, 60000, (piece, type) => keep(db, 'cut off', type, piece).then(() => { n += 1; }));
   await wait(8500); await log(`killing the app mid-recording, pieces kept: ${n}`); await ask('KILL|');
+}
+async function micTest() {
+  for (const fix of [true, false]) await step('mic, fixing ' + (fix ? 'on' : 'off'), async () => {
+    const s = await limit(mic(fix), 10000, 'mic'); const t = s.getAudioTracks()[0]; const g = t.getSettings();
+    const r = await record(s, 6000); await sendFile(`iphone-fix-${fix ? 'on' : 'off'}.mp4`, r.blob);
+    const text = `${t.label} muted=${t.muted} echo=${g.echoCancellation} noise=${g.noiseSuppression} gain=${g.autoGainControl} rate=${g.sampleRate} ${describe(r, 6000)} | ${await play(r.blob)} | ${await loudness(r.blob)} | cut short: ${await play(new Blob(r.parts.slice(0, 3), { type: r.type }))}`;
+    s.getTracks().forEach(x => x.stop()); return text;
+  });
+}
+async function oldPhone() {
+  await log(navigator.userAgent);
+  await step('types', async () => window.MediaRecorder ? ['audio/mp4;codecs=mp4a.40.2', 'audio/webm'].map(x => `${x}=${MediaRecorder.isTypeSupported(x)}`).join(' ') : 'no recorder');
+  await playAll();
 }
 async function reopened(db) {
   const rows = await readAll(db);
@@ -102,7 +111,7 @@ async function reopened(db) {
 }
 (async () => {
   const stage = await ask('STAGE|');
-  try { if (stage === 'question') await asking(); else { const db = await openStore(); if (stage === 'main') await main2(db); else await reopened(db); } }
+  try { if (stage === 'question') await asking(); else if (stage === 'mic') await micTest(); else if (stage === 'old') await oldPhone(); else { const db = await openStore(); if (stage === 'main') await main2(db); else await reopened(db); } }
   catch (e) { await log('STAGE FAILED ' + stage + ' ' + e.stack); }
   await ask('DONE|');
 })();

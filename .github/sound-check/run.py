@@ -4,10 +4,15 @@ import base64, http.server, json, queue, subprocess, sys, threading, time
 from pathlib import Path
 app, bundle, out = sys.argv[1], sys.argv[2], Path(sys.argv[3]); out.mkdir(parents=True, exist_ok=True)
 steps = queue.Queue(); stage = {"now": ""}; lines = []; where = {"udid": "", "dir": out}
-def say(t): print(t, flush=True); lines.append(t)
+def say(t):
+    print(t, flush=True); lines.append(t); (out / 'report.md').write_text('```\n' + '\n'.join(lines) + '\n```\n')
 def simctl(*a, check=True):
-    return subprocess.run(["xcrun", "simctl", *a], check=check, capture_output=True, text=True, timeout=400).stdout
+    return subprocess.run(["xcrun", "simctl", *a], check=check, capture_output=True, text=True, timeout=300).stdout
 class H(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        f = Path(__file__).parent / (self.path.strip("/").split("?")[0] or "index.html")
+        if f.suffix not in (".html", ".js", ".mp4", ".webm") or not f.is_file(): self.send_error(404); return
+        d = f.read_bytes(); self.send_response(200); self.send_header("Content-Type", {".html": "text/html", ".js": "text/javascript", ".mp4": "audio/mp4", ".webm": "audio/webm"}[f.suffix]); self.send_header("Content-Length", str(len(d))); self.end_headers(); self.wfile.write(d)
     def do_POST(self):
         text = self.rfile.read(int(self.headers.get("Content-Length", 0))).decode(); kind, _, rest = text.partition("|"); body = b""
         if kind == "STAGE": body = stage["now"].encode()
@@ -22,7 +27,8 @@ threading.Thread(target=http.server.ThreadingHTTPServer(("127.0.0.1", 8724), H).
 def launch(name, seconds):
     stage["now"] = name; say(f"-- {name}")
     while not steps.empty(): steps.get()
-    simctl("launch", "--terminate-running-process", where["udid"], bundle)
+    if app == "safari": simctl("openurl", where["udid"], "http://127.0.0.1:8724/")
+    else: simctl("launch", "--terminate-running-process", where["udid"], bundle)
     try: return steps.get(timeout=seconds)
     except queue.Empty: say(f"  FAIL: {name} went quiet"); simctl("io", where["udid"], "screenshot", str(where["dir"] / f"stuck-{name}.png"), check=False)
 listing = json.loads(simctl("list", "-j")); key = lambda r: tuple(int(x) for x in r["version"].split("."))
@@ -31,15 +37,20 @@ for r in sorted((r for r in listing["runtimes"] if r.get("isAvailable") and r.ge
     phones = [k for k in r.get("supportedDeviceTypes", []) if k.get("productFamily") == "iPhone" and "Duo" not in k["name"]]
     say(f"runtime {r['name']} phones={len(phones)}")
     if phones: found.append((r, phones[-1]))
-for r, phone in ([found[0], found[-1]] if len(found) > 1 else found):
+majors = {}
+for r, p in found: majors.setdefault(r["version"].split(".")[0], (r, p))
+for r, phone in (list(majors.values()) if app == "safari" else found[-1:]):
     say(f"\n===== {r['name']} {phone['name']}"); where["dir"] = out / r["name"].replace(" ", "-"); where["dir"].mkdir(exist_ok=True)
     try:
         u = where["udid"] = simctl("create", "sound check", phone["identifier"], r["identifier"]).strip()
-        simctl("boot", u); simctl("bootstatus", u, "-b"); simctl("install", u, app)
-        launch("question", 60); simctl("terminate", u, bundle, check=False)
-        simctl("privacy", u, "grant", "microphone", bundle); time.sleep(2)
-        if launch("main", 420) == "KILL": simctl("terminate", u, bundle, check=False)
-        time.sleep(3); launch("reopened", 60)
+        simctl("boot", u); simctl("bootstatus", u, "-b")
+        if app == "safari": launch("old", 180); continue
+        simctl("install", u, app)
+        if launch("main", 300) == "KILL": simctl("terminate", u, bundle, check=False)
+        time.sleep(3); launch("reopened", 120)
+        launch("question", 90)
+        simctl("privacy", u, "grant", "microphone", bundle); time.sleep(2); launch("mic", 120)
     except Exception as e: say(f"  RUNNER FAILED {e}")
-    finally: simctl("shutdown", where["udid"], check=False)
-(out / "report.md").write_text("```\n" + "\n".join(lines) + "\n```\n")
+    finally:
+        try: simctl("shutdown", where["udid"], check=False)
+        except Exception: pass

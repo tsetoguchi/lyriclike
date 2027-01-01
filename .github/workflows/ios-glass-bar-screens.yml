@@ -61,23 +61,6 @@ jobs:
             -derivedDataPath "$RUNNER_TEMP/derived" \
             ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
 
-      # A pretend mic that hears a tone, since the runner has none.
-      - name: Give the Mac a pretend mic
-        continue-on-error: true
-        timeout-minutes: 6
-        run: |
-          brew install blackhole-2ch switchaudio-osx
-          sudo killall coreaudiod || true
-          sleep 5
-          SwitchAudioSource -t input -s "BlackHole 2ch"
-          SwitchAudioSource -t output -s "BlackHole 2ch"
-          python3 -c "
-          import math, struct, wave
-          w = wave.open('/tmp/tone.wav', 'wb'); w.setparams((1, 2, 44100, 0, 'NONE', ''))
-          w.writeframes(b''.join(struct.pack('<h', int(12000 * math.sin(2 * math.pi * 220 * i / 44100))) for i in range(44100 * 60)))"
-          nohup bash -c 'while true; do afplay /tmp/tone.wav; done' > /dev/null 2>&1 &
-          SwitchAudioSource -a
-
       - name: Run the sound test
         timeout-minutes: 30
         run: python3 .github/sound-check/run.py "$RUNNER_TEMP/derived/Build/Products/Debug-iphonesimulator/App.app" "$BUNDLE_ID" "$SHOTS_DIR"
@@ -94,3 +77,19 @@ jobs:
           path: ${{ env.SHOTS_DIR }}
           retention-days: 7
           if-no-files-found: warn
+
+  # Older iPhones, in their own browser: only whether the sounds play.
+  older:
+    runs-on: macos-15
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - name: Play the sounds on older iPhones
+        timeout-minutes: 28
+        run: python3 .github/sound-check/run.py safari none "$RUNNER_TEMP/older"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: older
+          path: ${{ runner.temp }}/older
+          retention-days: 7
