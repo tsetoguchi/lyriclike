@@ -175,7 +175,7 @@ describe('asking to delete', () => {
     });
     assert.ok(mail, 'no email went to Ann');
     assert.match(mail.subject, new RegExp(date));
-    assert.match(mail.text, /sign in before then/i);
+    assert.match(mail.text, /log in before then/i);
   });
 
   it('still wants the password', async () => {

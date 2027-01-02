@@ -136,7 +136,7 @@ describe('the daily run', () => {
     assert.deepEqual(songCounts(await runReminders(env, NOW)), { due: 1, sent: 1, held: 0 });
     const [mail] = services.mail;
     assert.deepEqual(mail.to, [ANN.email]);
-    assert.equal(mail.subject, 'Your song "Midnight Drive" is waiting');
+    assert.equal(mail.subject, '"Midnight Drive" is waiting');
     assert.ok(mail.text.includes('https://lyriclike.com/open/song-1?from=reminder'));
     assert.match(mail.text, /#reminder_stop=ann-1\./);
     assert.ok(!mail.text.includes(SECRET_WORDS));
@@ -148,7 +148,7 @@ describe('the daily run', () => {
   it('names an untitled song as such', async () => {
     await addSong(ANN.id, { title: 'Untitled' });
     await runReminders(env, NOW);
-    assert.equal(services.mail[0].subject, 'Your untitled song is waiting');
+    assert.equal(services.mail[0].subject, 'Your untitled page is waiting');
   });
 
   it('records the send, so a second run the same day sends nothing', async () => {
