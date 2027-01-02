@@ -183,13 +183,13 @@ function confirmSignupMessage(env, token, invite) {
     ...renderEmail(env, {
       heading: 'Confirm your email',
       paragraphs: [
-        'Open the link and enter the password you chose to finish creating your account.',
+        'Open the link and enter the password you chose. Then your account is ready.',
         `The link works for ${SIGNUP_LINK_HOURS} hours.`,
       ],
       button: {
         label: 'Confirm email', url: linkTo(env, 'signup_token', token, invite ? `invite=${invite}` : ''),
       },
-      footer: "If you didn't sign up, ignore this email. Nothing is created until you confirm.",
+      footer: "If you didn't sign up, ignore this email. There is no account until you confirm.",
     }),
   };
 }
@@ -200,12 +200,12 @@ function existingAccountMessage(env) {
     ...renderEmail(env, {
       heading: 'You already have an account',
       paragraphs: [
-        'Someone, hopefully you, tried to create a LyricLike account with this address, ' +
-          'but one already exists.',
-        'Log in, or use "Forgot password?" when you log in if you need a new password.',
+        'Someone tried to create a LyricLike account with this address, but it already has one.',
+        'If it was you, log in. If you need a new password, choose "Forgot password?" ' +
+          'when you log in.',
       ],
       button: { label: 'Go to LyricLike', url: linkTo(env) },
-      footer: "If this wasn't you, you can ignore this email. Your account is unchanged.",
+      footer: "If it wasn't you, ignore this email. Your account hasn't changed.",
     }),
   };
 }
@@ -217,10 +217,10 @@ function resetMessage(env, token) {
       heading: 'Reset your password',
       paragraphs: [
         'Open the link to choose a new password.',
-        `The link works for ${RESET_LINK_MINUTES} minutes and can be used once.`,
+        `The link works for ${RESET_LINK_MINUTES} minutes, and only once.`,
       ],
       button: { label: 'Set a new password', url: linkTo(env, 'reset_token', token) },
-      footer: "If you didn't ask for this, ignore this email. Your password stays as it is.",
+      footer: "If you didn't ask for this, ignore this email. Your password won't change.",
     }),
   };
 }
@@ -231,12 +231,12 @@ function setPasswordMessage(env, token) {
     ...renderEmail(env, {
       heading: 'Add a password',
       paragraphs: [
-        'Open the link to choose a password. You can then log in with your email and ' +
-          'password, as well as with Google.',
-        `The link works for ${RESET_LINK_MINUTES} minutes and can be used once.`,
+        'Open the link to choose a password. After that, you can log in with ' +
+          'your email and password too.',
+        `The link works for ${RESET_LINK_MINUTES} minutes, and only once.`,
       ],
       button: { label: 'Choose a password', url: linkTo(env, 'reset_token', token) },
-      footer: "If you didn't ask for this, ignore this email. Your account stays as it is.",
+      footer: "If you didn't ask for this, ignore this email. Your account won't change.",
     }),
   };
 }
@@ -247,12 +247,12 @@ function passwordChangedMessage(env) {
     ...renderEmail(env, {
       heading: 'Your password was changed',
       paragraphs: [
-        'The password on your LyricLike account was just set or changed, and any other ' +
-          'devices were logged out.',
-        "If that was you, there's nothing to do.",
+        'Someone just set or changed the password on your LyricLike account. Any other ' +
+          'devices are now logged out.',
+        "If it was you, you don't need to do anything.",
       ],
       button: { label: 'Go to LyricLike', url: linkTo(env) },
-      footer: "If it wasn't you, use \"Forgot password?\" when you log in, right away.",
+      footer: "If it wasn't you, set a new password now. Choose \"Forgot password?\" when you log in.",
     }),
   };
 }
@@ -271,9 +271,9 @@ function deletionScheduledMessage(env, deleteAfter) {
     ...renderEmail(env, {
       heading: `Your account will be deleted on ${date}`,
       paragraphs: [
-        'You asked to delete your LyricLike account. It and every page saved to it ' +
-          `will be gone for good on ${date}.`,
-        'To keep it, log in before then. Everything will be just as you left it.',
+        'You asked to delete your LyricLike account. Every page in it will be deleted too. ' +
+          "After that, you can't get them back.",
+        'To keep your account, log in before then. Your pages will still be there.',
       ],
       button: { label: 'Log in to keep it', url: linkTo(env) },
       footer: "If you didn't ask for this, log in now and change your password.",
@@ -287,7 +287,7 @@ function accountDeletedMessage(env) {
     ...renderEmail(env, {
       heading: 'Your account is deleted',
       paragraphs: [
-        'Your LyricLike account and every page saved to it are now gone, as you asked.',
+        'Your LyricLike account and every page in it are deleted, as you asked.',
         'You can make a new account any time.',
       ],
       button: { label: 'Go to LyricLike', url: linkTo(env) },
@@ -305,12 +305,12 @@ function providerAddedMessage(env, token, provider) {
     ...renderEmail(env, {
       heading: `${label} was added to your account`,
       paragraphs: [
-        `Someone logged in with ${label} using this address. Your LyricLike account now ` +
-          `works with ${label} too.`,
-        `If that wasn't you, set a new password now. The link works for ${RESET_LINK_MINUTES} minutes.`,
+        `Someone logged in with ${label} using this address. You can now log in to ` +
+          `your LyricLike account with ${label} too.`,
+        `If it wasn't you, set a new password now. The link works for ${RESET_LINK_MINUTES} minutes.`,
       ],
       button: { label: 'Set a new password', url: linkTo(env, 'reset_token', token) },
-      footer: "If it was you, there's nothing to do.",
+      footer: "If it was you, you don't need to do anything.",
     }),
   };
 }
@@ -382,18 +382,18 @@ function inviteMessage(env, { to, senderName, title, lyricId, hasAccount, stopUr
   const content = hasAccount
     ? {
       heading: `${sender} shared a page with you`,
-      paragraphs: [`${sender} shared "${pageTitle}" with you on LyricLike. You can read it and edit it.`],
+      paragraphs: [`${sender} shared "${pageTitle}" with you on LyricLike. You can read and edit it.`],
       button: { label: 'Open page', url: sharedPageUrl(env, lyricId, { to, signup: false }) },
       footer: `You got this because ${sender} shared a page with this address.`,
     }
     : {
       heading: `${sender} shared a page with you`,
       paragraphs: [
-        `${sender} is writing on LyricLike and wants you in on "${pageTitle}".`,
-        'Create a free account with this email to read it and write with them.',
+        `${sender} wants to write "${pageTitle}" with you on LyricLike.`,
+        'Create a free account with this email address to read and edit it.',
       ],
       button: { label: 'Sign up to see it', url: sharedPageUrl(env, lyricId, { to, signup: true }) },
-      footer: 'Not interested?',
+      footer: `You got this because ${sender} shared a page with this address.`,
     };
   return {
     subject: `${sender} shared "${pageTitle}" with you`,
@@ -492,9 +492,9 @@ function reminderMessage(env, { title, lyricId, stopToken }) {
     subject: headline,
     ...renderEmail(env, {
       heading: headline,
-      paragraphs: [`You left ${named} a few days ago. Pick it up where you stopped.`],
+      paragraphs: [`You last wrote in ${named} a few days ago. Open it to keep going.`],
       button: { label: 'Open page', url: openPageUrl(env, lyricId) },
-      footer: 'You got this because a page sat unfinished. I send at most one every two weeks.',
+      footer: 'I send this at most once every two weeks.',
       footerLink: { label: REMINDER_STOP_LABEL, url: linkTo(env, 'reminder_stop', stopToken) },
     }),
   };
@@ -508,14 +508,14 @@ const SAMPLE_VERSE = Object.freeze([
 
 function firstSongMessage(env, { lyricId, stopToken }) {
   return {
-    subject: 'Your first song starts with one line',
+    subject: 'Write the first line of your song',
     ...renderEmail(env, {
       heading: 'Write your first line',
       preheader: 'Pick a word you like and write one line that ends with it.',
       paragraphs: [
         "You started a page on LyricLike but haven't written much on it yet.",
-        'Try this: pick a word you like and write one line that ends with it. ' +
-          'When you start the next line, the rhymes for that word show up.',
+        'Pick a word you like and write one line that ends with it. ' +
+          'When you start the next line, LyricLike shows rhymes for that word.',
       ],
       verse: SAMPLE_VERSE,
       button: { label: 'Write a line', url: openPageUrl(env, lyricId, FROM_FIRST_SONG) },
@@ -578,8 +578,8 @@ function quotaWarningMessage(env, pool, count) {
     ...renderEmail(env, {
       heading: `Today's ${pool} email is filling up`,
       paragraphs: [
-        `${count} of today's ${limit} ${pool} emails have been used. At ${limit}, ` +
-          'people are told to try again tomorrow.',
+        `LyricLike has sent ${count} of today's ${limit} ${pool} emails. After ${limit}, ` +
+          'people have to try again tomorrow.',
         'If this keeps happening, upgrade the Resend plan and raise POOL_DAILY_LIMIT ' +
           'in functions/_email.js.',
       ],

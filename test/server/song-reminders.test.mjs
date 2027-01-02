@@ -398,7 +398,7 @@ describe('the first-song email', () => {
     assert.deepEqual(result.firstSongs, { due: 1, sent: 1, held: 0 });
     const [mail] = services.mail;
     assert.deepEqual(mail.to, [ANN.email]);
-    assert.equal(mail.subject, 'Your first song starts with one line');
+    assert.equal(mail.subject, 'Write the first line of your song');
     assert.ok(mail.text.includes('https://lyriclike.com/open/song-1?from=firstsong'));
     assert.match(mail.text, /#reminder_stop=ann-1\./);
     assert.ok(!mail.text.includes('secret'));

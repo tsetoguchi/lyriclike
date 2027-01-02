@@ -1,8 +1,8 @@
 # Song reminders
 
 A signed-in person turns the "your song is waiting" email off or on from
-the account menu. The same switch also covers the one "Your first song
-starts with one line" email a new account gets if it hasn't written. The
+the account menu. The same switch also covers the one "Write the first
+line of your song" email a new account gets if it hasn't written. The
 choice is saved to the account.
 
 ## Sub-features
