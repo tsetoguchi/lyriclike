@@ -44,6 +44,13 @@ const AMBER_TINT = '#201e1b';
 const INK = '#e2e7ef';
 const FADED_INK = '#8b96a6';
 const PAGE_BACKGROUND = '#0a0d13';
+const CARD = '#1c222d';
+const RHYME_COLORS = Object.freeze({ A: '#5ad19a' });
+
+// Tao makes LyricLike alone and signs its mail. A reply reaches a real inbox,
+// not the noreply address it comes from.
+const SIGNATURE = 'Tao from LyricLike';
+const REPLY_TO = 'support@lyriclike.com';
 
 // The app's own type: iA Writer Quattro throughout, bold for headings, with
 // the same fallbacks as --font-editor (minus system-ui, which mail clients do
@@ -100,9 +107,9 @@ function fontFaceRules(env) {
 // The page color sits on a full-width table too, since Gmail drops <body>
 // styles. One button, the app's amber pill, with no edge. An optional footer link
 // (the invite's stop link) goes in both parts.
-// An optional preheader is the inbox's preview line. It is hidden in the
-// email, and the run of zero-width characters after it stops inboxes from
-// filling the rest of the line with the heading.
+// The preheader is the inbox's preview line, the first paragraph unless one is
+// given. It is hidden in the email, and the run of zero-width characters after
+// it stops inboxes from filling the rest of the line with the heading.
 const PREHEADER_PADDING = '&zwnj;&nbsp;'.repeat(60);
 
 function preheaderHtml(preheader) {
@@ -111,30 +118,61 @@ function preheaderHtml(preheader) {
     + `font-size:1px;line-height:1px;mso-hide:all;">${escapeHtml(preheader)}${PREHEADER_PADDING}</div>\n`;
 }
 
-function renderEmail(env, { heading, paragraphs, button, footer, footerLink, preheader }) {
+// Lines of a song as the app shows them: the count, the words, and the rhyme
+// letter right after the last word. A no-break space holds the two together,
+// so a line that wraps never leaves its letter alone.
+function verseHtml(verse) {
+  const rows = verse.map(({ count, words, letter }, i) => {
+    const gap = i ? 'padding-top:8px;' : '';
+    const cell = `${gap}font-family:${FONT_BODY};font-size:15px;line-height:1.5;vertical-align:top;`;
+    return `<tr><td style="${cell}padding-right:12px;color:${FADED_INK};">${count}</td>`
+      + `<td style="${cell}color:${INK};">${escapeHtml(words)}&nbsp;`
+      + `<b style="color:${RHYME_COLORS[letter]};">${letter}</b></td></tr>`;
+  }).join('\n');
+  return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:20px 0;">'
+    + `<tr><td bgcolor="${CARD}" style="background:${CARD};border-radius:8px;padding:16px;">\n`
+    + `<table role="presentation" cellpadding="0" cellspacing="0" border="0">\n${rows}\n</table></td></tr></table>\n`;
+}
+
+function renderEmail(env, {
+  heading, paragraphs, verse = [], button, footer, footerLink, preheader = paragraphs[0],
+  signature = SIGNATURE,
+}) {
   const footerText = footerLink ? `${footer} ${footerLink.label}: ${footerLink.url}` : footer;
   const footerHtml = escapeHtml(footer) + (footerLink
     ? ` <a href="${escapeHtml(footerLink.url)}" style="color:${FADED_INK};">${escapeHtml(footerLink.label)}</a>`
     : '');
-  const text = [heading, '', ...paragraphs, '', `${button.label}: ${button.url}`, '', footerText]
-    .join('\n');
-  const html = `<!doctype html><html><head><meta charset="utf-8">
+  const verseText = verse.map(({ count, words, letter }) => `${count}  ${words}  ${letter}`);
+  const text = [
+    heading, '', ...paragraphs, '',
+    ...(verse.length ? [...verseText, ''] : []),
+    `${button.label}: ${button.url}`, '',
+    ...(signature ? [signature, ''] : []),
+    footerText,
+  ].join('\n');
+  // Outlook on Windows ignores max-width, so it gets a fixed-width table, and
+  // ignores padding on a link, so mso-padding-alt pads the button's cell.
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
 <meta name="supported-color-schemes" content="dark">
+<title>${escapeHtml(heading)}</title>
 <style>
 :root{color-scheme:dark;}
 ${fontFaceRules(env)}
 </style></head>
 <body style="margin:0;background:${PAGE_BACKGROUND};" bgcolor="${PAGE_BACKGROUND}">
 ${preheaderHtml(preheader)}<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${PAGE_BACKGROUND}" style="background:${PAGE_BACKGROUND};"><tr><td>
+<!--[if mso]><table role="presentation" width="480" align="center" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
 <div style="max-width:480px;margin:0 auto;padding:32px 24px;font-family:${FONT_BODY};color:${INK};">
 <p style="margin:0 0 20px -${LOGO_PLATE_INSET}px;"><a href="${escapeHtml(baseUrl(env))}/" style="text-decoration:none;"><img src="${escapeHtml(baseUrl(env))}/${LOGO_PATH}" alt="LyricLike" width="${LOGO_WIDTH}" height="${LOGO_HEIGHT}" style="display:block;border:0;width:${LOGO_WIDTH}px;height:${LOGO_HEIGHT}px;font-family:${FONT_BODY};font-weight:700;font-size:20px;color:${INK};"></a></p>
-<h1 style="font-family:${FONT_BODY};font-weight:700;font-size:20px;line-height:1.3;margin:0 0 16px;color:${INK};">${escapeHtml(heading)}</h1>
-${paragraphs.map(p => `<p style="font-size:15px;line-height:1.5;margin:0 0 12px;color:${INK};">${escapeHtml(p)}</p>`).join('\n')}
-<p style="margin:24px 0;"><a href="${escapeHtml(button.url)}" style="display:inline-block;padding:12px 24px;background:${AMBER_TINT};color:${AMBER};text-decoration:none;border-radius:999px;font-family:${FONT_BODY};font-weight:700;font-size:15px;">${escapeHtml(button.label)}</a></p>
-<p style="font-family:${FONT_BODY};font-style:italic;font-size:13px;line-height:1.5;color:${FADED_INK};margin:0;">${footerHtml}</p>
-</div></td></tr></table></body></html>`;
+<h1 style="font-family:${FONT_BODY};font-weight:700;font-size:20px;line-height:1.3;margin:0 0 8px;color:${INK};">${escapeHtml(heading)}</h1>
+${paragraphs.map(p => `<p style="font-size:17px;line-height:1.5;margin:0 0 12px;color:${INK};">${escapeHtml(p)}</p>`).join('\n')}
+${verse.length ? verseHtml(verse) : ''}<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0;"><tr><td bgcolor="${AMBER_TINT}" style="background:${AMBER_TINT};border-radius:999px;mso-padding-alt:12px 24px;"><a href="${escapeHtml(button.url)}" style="display:inline-block;padding:12px 24px;background:${AMBER_TINT};color:${AMBER};text-decoration:none;border-radius:999px;font-family:${FONT_BODY};font-weight:700;font-size:15px;line-height:20px;">${escapeHtml(button.label)}</a></td></tr></table>
+${signature ? `<p style="font-size:17px;line-height:1.5;margin:0 0 24px;color:${INK};">${escapeHtml(signature)}</p>\n` : ''}<p style="font-family:${FONT_BODY};font-size:13px;line-height:1.5;color:${FADED_INK};margin:0;">${footerHtml}</p>
+</div>
+<!--[if mso]></td></tr></table><![endif]-->
+</td></tr></table></body></html>`;
   return { text, html };
 }
 
@@ -145,13 +183,13 @@ function confirmSignupMessage(env, token, invite) {
     ...renderEmail(env, {
       heading: 'Confirm your email',
       paragraphs: [
-        'Open the link and enter the password you chose to finish creating your account.',
+        'Open the link and enter the password you chose. Then your account is ready.',
         `The link works for ${SIGNUP_LINK_HOURS} hours.`,
       ],
       button: {
         label: 'Confirm email', url: linkTo(env, 'signup_token', token, invite ? `invite=${invite}` : ''),
       },
-      footer: "If you didn't sign up, ignore this email. Nothing is created until you confirm.",
+      footer: "If you didn't sign up, ignore this email. There is no account until you confirm.",
     }),
   };
 }
@@ -162,12 +200,12 @@ function existingAccountMessage(env) {
     ...renderEmail(env, {
       heading: 'You already have an account',
       paragraphs: [
-        'Someone, hopefully you, tried to create a LyricLike account with this address, ' +
-          'but one already exists.',
-        'Log in, or use "Forgot password?" when you log in if you need a new password.',
+        'Someone tried to create a LyricLike account with this address, but it already has one.',
+        'If it was you, log in. If you need a new password, choose "Forgot password?" ' +
+          'when you log in.',
       ],
       button: { label: 'Go to LyricLike', url: linkTo(env) },
-      footer: "If this wasn't you, you can ignore this email. Your account is unchanged.",
+      footer: "If it wasn't you, ignore this email. Your account hasn't changed.",
     }),
   };
 }
@@ -179,10 +217,10 @@ function resetMessage(env, token) {
       heading: 'Reset your password',
       paragraphs: [
         'Open the link to choose a new password.',
-        `The link works for ${RESET_LINK_MINUTES} minutes and can be used once.`,
+        `The link works for ${RESET_LINK_MINUTES} minutes, and only once.`,
       ],
       button: { label: 'Set a new password', url: linkTo(env, 'reset_token', token) },
-      footer: "If you didn't ask for this, ignore this email. Your password stays as it is.",
+      footer: "If you didn't ask for this, ignore this email. Your password won't change.",
     }),
   };
 }
@@ -193,12 +231,12 @@ function setPasswordMessage(env, token) {
     ...renderEmail(env, {
       heading: 'Add a password',
       paragraphs: [
-        'Open the link to choose a password. You can then sign in with your email and ' +
-          'password, as well as with Google.',
-        `The link works for ${RESET_LINK_MINUTES} minutes and can be used once.`,
+        'Open the link to choose a password. After that, you can log in with ' +
+          'your email and password too.',
+        `The link works for ${RESET_LINK_MINUTES} minutes, and only once.`,
       ],
       button: { label: 'Choose a password', url: linkTo(env, 'reset_token', token) },
-      footer: "If you didn't ask for this, ignore this email. Your account stays as it is.",
+      footer: "If you didn't ask for this, ignore this email. Your account won't change.",
     }),
   };
 }
@@ -209,12 +247,12 @@ function passwordChangedMessage(env) {
     ...renderEmail(env, {
       heading: 'Your password was changed',
       paragraphs: [
-        'The password on your LyricLike account was just set or changed, and any other ' +
-          'devices were signed out.',
-        "If that was you, there's nothing to do.",
+        'Someone just set or changed the password on your LyricLike account. Any other ' +
+          'devices are now logged out.',
+        "If it was you, you don't need to do anything.",
       ],
       button: { label: 'Go to LyricLike', url: linkTo(env) },
-      footer: "If it wasn't you, use \"Forgot password?\" when you log in, right away.",
+      footer: "If it wasn't you, set a new password now. Choose \"Forgot password?\" when you log in.",
     }),
   };
 }
@@ -233,12 +271,12 @@ function deletionScheduledMessage(env, deleteAfter) {
     ...renderEmail(env, {
       heading: `Your account will be deleted on ${date}`,
       paragraphs: [
-        'You asked to delete your LyricLike account. It and every page saved to it ' +
-          `will be gone for good on ${date}.`,
-        'To keep it, sign in before then. Everything will be just as you left it.',
+        'You asked to delete your LyricLike account. Every page in it will be deleted too. ' +
+          "After that, you can't get them back.",
+        'To keep your account, log in before then. Your pages will still be there.',
       ],
-      button: { label: 'Sign in to keep it', url: linkTo(env) },
-      footer: "If you didn't ask for this, sign in now and change your password.",
+      button: { label: 'Log in to keep it', url: linkTo(env) },
+      footer: "If you didn't ask for this, log in now and change your password.",
     }),
   };
 }
@@ -249,11 +287,11 @@ function accountDeletedMessage(env) {
     ...renderEmail(env, {
       heading: 'Your account is deleted',
       paragraphs: [
-        'Your LyricLike account and every page saved to it are now gone, as you asked.',
+        'Your LyricLike account and every page in it are deleted, as you asked.',
         'You can make a new account any time.',
       ],
       button: { label: 'Go to LyricLike', url: linkTo(env) },
-      footer: 'This is the last email this account will get from us.',
+      footer: 'This is the last email this account will get.',
     }),
   };
 }
@@ -263,16 +301,16 @@ const PROVIDER_LABELS = Object.freeze({ google: 'Google', apple: 'Apple' });
 function providerAddedMessage(env, token, provider) {
   const label = PROVIDER_LABELS[provider];
   return {
-    subject: `${label} sign-in was added to your LyricLike account`,
+    subject: `${label} was added to your LyricLike account`,
     ...renderEmail(env, {
-      heading: `${label} sign-in was added`,
+      heading: `${label} was added to your account`,
       paragraphs: [
-        `Someone signed in with ${label} using this address, so ${label} sign-in now works ` +
-          'on your existing LyricLike account.',
-        `If that wasn't you, set a new password now. The link works for ${RESET_LINK_MINUTES} minutes.`,
+        `Someone logged in with ${label} using this address. You can now log in to ` +
+          `your LyricLike account with ${label} too.`,
+        `If it wasn't you, set a new password now. The link works for ${RESET_LINK_MINUTES} minutes.`,
       ],
       button: { label: 'Set a new password', url: linkTo(env, 'reset_token', token) },
-      footer: "If it was you, there's nothing to do.",
+      footer: "If it was you, you don't need to do anything.",
     }),
   };
 }
@@ -344,18 +382,18 @@ function inviteMessage(env, { to, senderName, title, lyricId, hasAccount, stopUr
   const content = hasAccount
     ? {
       heading: `${sender} shared a page with you`,
-      paragraphs: [`${sender} shared "${pageTitle}" with you on LyricLike. You can read it and edit it.`],
-      button: { label: 'Open the page', url: sharedPageUrl(env, lyricId, { to, signup: false }) },
+      paragraphs: [`${sender} shared "${pageTitle}" with you on LyricLike. You can read and edit it.`],
+      button: { label: 'Open page', url: sharedPageUrl(env, lyricId, { to, signup: false }) },
       footer: `You got this because ${sender} shared a page with this address.`,
     }
     : {
       heading: `${sender} shared a page with you`,
       paragraphs: [
-        `${sender} is writing on LyricLike and wants you in on "${pageTitle}".`,
-        'Create a free account with this email to read it and write with them.',
+        `${sender} wants to write "${pageTitle}" with you on LyricLike.`,
+        'Create a free account with this email address to read and edit it.',
       ],
       button: { label: 'Sign up to see it', url: sharedPageUrl(env, lyricId, { to, signup: true }) },
-      footer: 'Not interested?',
+      footer: `You got this because ${sender} shared a page with this address.`,
     };
   return {
     subject: `${sender} shared "${pageTitle}" with you`,
@@ -380,7 +418,7 @@ export async function sendInviteEmail(
       'List-Unsubscribe': `<${oneClickUrl}>`,
       'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
     };
-    const { ok } = await sendEmail(env, { to, ...message, headers });
+    const { ok } = await sendEmail(env, { to, ...message, headers, replyTo: REPLY_TO });
     if (!ok) await logEmailEvent(context, 'email_failed');
     await warnIfPoolFilling(context, EMAIL_POOL.INVITE, poolCount);
   } catch (err) {
@@ -448,33 +486,40 @@ function openPageUrl(env, lyricId, from = FROM_REMINDER) {
 function reminderMessage(env, { title, lyricId, stopToken }) {
   const pageTitle = oneLine(title, REMINDER_TITLE_MAX);
   const isUntitled = !pageTitle || pageTitle === UNTITLED;
-  const named = isUntitled ? 'your untitled song' : `"${pageTitle}"`;
+  const named = isUntitled ? 'your untitled page' : `"${pageTitle}"`;
+  const headline = `${isUntitled ? 'Your untitled page' : named} is waiting`;
   return {
-    subject: isUntitled ? 'Your untitled song is waiting' : `Your song "${pageTitle}" is waiting`,
+    subject: headline,
     ...renderEmail(env, {
-      heading: 'Your song is waiting',
-      preheader: `You left ${named} a few days ago. Pick it up where you stopped.`,
-      paragraphs: [`You left ${named} a few days ago. Pick it up where you stopped.`],
-      button: { label: 'Open the song', url: openPageUrl(env, lyricId) },
-      footer: "You got this because a song sat unfinished. We send at most one every two weeks.",
+      heading: headline,
+      paragraphs: [`You last wrote in ${named} a few days ago. Open it to keep going.`],
+      button: { label: 'Open page', url: openPageUrl(env, lyricId) },
+      footer: 'I send this at most once every two weeks.',
       footerLink: { label: REMINDER_STOP_LABEL, url: linkTo(env, 'reminder_stop', stopToken) },
     }),
   };
 }
 
+// Our own words, never a real artist's.
+const SAMPLE_VERSE = Object.freeze([
+  { count: 8, words: 'I left the porch light on for you', letter: 'A' },
+  { count: 8, words: 'The tea is cold, the sky is blue', letter: 'A' },
+]);
+
 function firstSongMessage(env, { lyricId, stopToken }) {
   return {
-    subject: 'Your first song starts with one line',
+    subject: 'Write the first line of your song',
     ...renderEmail(env, {
       heading: 'Write your first line',
       preheader: 'Pick a word you like and write one line that ends with it.',
       paragraphs: [
         "You started a page on LyricLike but haven't written much on it yet.",
-        'Try this: pick a word you like and write one line that ends with it. ' +
-          'When you start the next line, the rhymes for that word show up.',
+        'Pick a word you like and write one line that ends with it. ' +
+          'When you start the next line, LyricLike shows rhymes for that word.',
       ],
+      verse: SAMPLE_VERSE,
       button: { label: 'Write a line', url: openPageUrl(env, lyricId, FROM_FIRST_SONG) },
-      footer: 'You got this because you started a page. We only send it once.',
+      footer: 'You got this because you started a page. I only send it once.',
       footerLink: { label: REMINDER_STOP_LABEL, url: linkTo(env, 'reminder_stop', stopToken) },
     }),
   };
@@ -496,7 +541,7 @@ async function sendReminderKind(context, { to, userId, buildMessage }) {
       'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
     };
     const { event, ...message } = buildMessage(env, stopToken);
-    const { ok } = await sendEmail(env, { to, ...message, headers });
+    const { ok } = await sendEmail(env, { to, ...message, headers, replyTo: REPLY_TO });
     await logEmailEvent(context, ok ? event : 'email_failed');
     await warnIfPoolFilling(context, EMAIL_POOL.REMINDER, count);
     return { sent: ok };
@@ -533,13 +578,14 @@ function quotaWarningMessage(env, pool, count) {
     ...renderEmail(env, {
       heading: `Today's ${pool} email is filling up`,
       paragraphs: [
-        `${count} of today's ${limit} ${pool} emails have been used. At ${limit}, ` +
-          'people are told to try again tomorrow.',
+        `LyricLike has sent ${count} of today's ${limit} ${pool} emails. After ${limit}, ` +
+          'people have to try again tomorrow.',
         'If this keeps happening, upgrade the Resend plan and raise POOL_DAILY_LIMIT ' +
           'in functions/_email.js.',
       ],
       button: { label: 'Open Resend', url: RESEND_DASHBOARD_URL },
       footer: 'Sent at most once a day per pool, because ALERT_EMAIL is set.',
+      signature: '',
     }),
   };
 }
@@ -626,7 +672,7 @@ async function deliverEmail(context, pool, to, build) {
       return;
     }
     const message = build(context.env);
-    const { ok } = await sendEmail(context.env, { to, ...message });
+    const { ok } = await sendEmail(context.env, { to, ...message, replyTo: REPLY_TO });
     if (!ok) await logEmailEvent(context, 'email_failed');
     await warnIfPoolFilling(context, pool, count);
   } catch (err) {

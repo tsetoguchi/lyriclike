@@ -294,6 +294,15 @@ describe('email', () => {
     assert.doesNotMatch(button, /border:/);
   });
 
+  it('is signed by Tao, and a reply reaches him', async () => {
+    await sendConfirmSignupEmail(context(), { to: 'a@example.com', token: 'b'.repeat(64) });
+    const [{ text, html, reply_to: replyTo }] = services.mail;
+
+    assert.match(text, /^Tao from LyricLike$/m);
+    assert.match(html, />Tao from LyricLike</);
+    assert.equal(replyTo, 'support@lyriclike.com');
+  });
+
   it('asks an account with no password to add one, not to reset it', async () => {
     await sendSetPasswordEmail(context(), { to: 'a@example.com', token: 'c'.repeat(64) });
     const [{ subject, text }] = services.mail;

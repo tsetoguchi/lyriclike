@@ -314,7 +314,7 @@ describe('Google sign-in callback: linking ladder', () => {
 
     assert.equal(sentMail.length, 1);
     assert.deepEqual(sentMail[0].to, ['ann@example.com']);
-    assert.match(sentMail[0].subject, /Google sign-in was added/);
+    assert.match(sentMail[0].subject, /Google was added/);
     const [, token] = /#reset_token=([0-9a-f]{64})/.exec(sentMail[0].text);
     const stored = await query('SELECT token_hash, user_id, expires_at FROM reset_tokens');
     assert.deepEqual(stored.map(row => row.user_id), ['local']);

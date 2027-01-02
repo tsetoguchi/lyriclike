@@ -261,7 +261,7 @@ describe('Sign in with Apple: an account that exists', () => {
     assert.equal(await userCount(), 1);
     assert.deepEqual(await events(env), ['oauth_linked']);
     const [mail] = services.mail;
-    assert.equal(mail.subject, 'Apple sign-in was added to your LyricLike account');
+    assert.equal(mail.subject, 'Apple was added to your LyricLike account');
     assert.ok(mail.to.includes('ann@example.com'));
   });
 
